@@ -35,7 +35,11 @@ public static class GameFolders
     public static bool IsDebugProfile { get; private set; }
 
     /// <summary>The profile's saves: sram.dat, the save states, the game files' options and achievements, the mods' data.</summary>
-    public static string Saves => Path.Combine(Profile, "saves");
+    public static string CartridgeGame { get; internal set; }
+    public static string Saves => Path.Combine(Profile, CartridgeGame switch
+    {
+        "zelda1" => "saves-zelda1", "zelda2" => "saves-zelda2", _ => "saves"
+    });
 
     /// <summary>The profile's mods (the debug profile's: the game's own Mods\).</summary>
     public static string Mods => Path.Combine(IsDebugProfile ? Game : Profile, "Mods");

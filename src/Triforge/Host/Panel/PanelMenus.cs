@@ -30,13 +30,22 @@ internal sealed class PanelMenus
     private int _state;
 
     // (the retro screens are the size of the game's picture and want its buttons: not those)
-    private List<Entry> All => _all ??= ModLoader.MenuEntries.Where(m => m.Open == null)
+    private List<Entry> All => _all ??= ModLoader.MenuEntries.Where(m => m.Open == null && !string.Equals(m.Mod.Id, "StartMenuBelow", StringComparison.OrdinalIgnoreCase))
         .Select(m => new Entry($"{m.Mod.Id}/{m.Label}", m.Label, m.Mod.Name, m.Build != null ? () => new ModMenuScreen(m.Build(), m.Mod) : () => m.OpenHd(), m.OpenHd != null))
+        .Prepend(StartMenu())
         .Append(new Entry("/achievements", EngineTexts.PauseAchievements, "Triforge", () => new AchievementsScreen(), false)).ToList();
 
     private static DisplaySettings Set => SettingsStore.General.Display;
 
-    private Entry Chosen => All.Find(e => e.Id == Set.PanelMenu);
+    private static Entry StartMenu()
+    {
+        StartMenuBelow.Words.Choose();
+        return new Entry("/start", StartMenuBelow.Words.Menu, "Triforge", () => new StartMenuBelow.StartScreen(), false);
+    }
+
+    private Entry Chosen => string.IsNullOrEmpty(Set.PanelMenu) ||
+        Set.PanelMenu.StartsWith("StartMenuBelow/", StringComparison.OrdinalIgnoreCase)
+        ? All[0] : All.Find(e => e.Id == Set.PanelMenu);
 
     /// <summary>The page's name on its tab.</summary>
     public string Title => Chosen?.Name ?? EngineTexts.PanelMenus;

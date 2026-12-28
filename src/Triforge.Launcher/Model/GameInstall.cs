@@ -79,6 +79,7 @@ public static class GameInstall
     /// </summary>
     public static bool FilmTitle(GameData.Entry e, Action<double> progress, Func<bool> wanted = null)
     {
+        if (e.IsNes) return false;
         if (Folder == null || !GameSystem.Current.FilmsTitles || File.Exists(e.TitleClipPath))
             return File.Exists(e.TitleClipPath);
         string work = Path.Combine(ProfileStore.LauncherFolder, "title-clip");
@@ -156,7 +157,39 @@ public static class GameInstall
             problem = Missing;
             return null;
         }
-        string data = GameData.DataFor(profile);
+        var selected = GameData.Of(profile);
+        string data = null;
+        try
+        {
+            if (selected is { IsNes: true })
+            {
+                var rom = RomData.Cartridge.Read(File.ReadAllBytes(selected.RomPath));
+                if (rom == null || rom.Game != selected.Game || rom.Sha1 != selected.Sha1)
+                    throw new InvalidDataException("The selected cartridge no longer matches this profile.");
+                // The first quest uses Triforge's shared art, UI and world engine.
+                if (rom.Game == RomData.Cartridge.First)
+                {
+                    foreach (var item in GameData.All())
+                        if (!item.IsNes && !item.Edited && GameData.DataOf(item) is { } assets)
+                        {
+                            data = assets;
+                            break;
+                        }
+                    if (data == null)
+                    {
+                        problem = "Add A Link to the Past to Game data first. Its assets are used by the first quest.";
+                        return null;
+                    }
+                }
+                else data = selected.RomPath;
+            }
+            else data = GameData.DataFor(profile);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            problem = ex.Message;
+            return null;
+        }
         if (data == null)
         {
             problem = "Choose this profile's ROM first.";
@@ -171,7 +204,9 @@ public static class GameInstall
         StopFilming();
         try
         {
-            var args = new List<string> { "--profile", profile.Folder, "--assets", data };
+            var args = new List<string> { "--profile", profile.Folder };
+            if (selected?.Game != RomData.Cartridge.Second) args.AddRange(new[] { "--assets", data });
+            if (selected is { IsNes: true }) args.AddRange(new[] { "--cartridge", selected.RomPath });
             if (Languages.Current is { } language)
                 args.AddRange(new[] { "--language", language.File });
             if (ProfileStore.IsShared)

@@ -19,7 +19,7 @@ public static class Backups
 
     public sealed record Copy(string Path, DateTime At, long Bytes);
 
-    private static string FolderOf(Profile p) => Path.Combine(p.Folder, "backups");
+    private static string FolderOf(Profile p) => Path.Combine(p.Folder, "backups" + p.GameSuffix);
 
     public static IReadOnlyList<Copy> Of(Profile p)
     {

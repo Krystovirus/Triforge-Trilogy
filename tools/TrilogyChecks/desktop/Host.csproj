@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compile the full desktop host, without building the editor or the platform-specific shader tools. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Triforge</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../src/Triforge/**/*.cs" Exclude="../../../src/Triforge/bin/**;../../../src/Triforge/obj/**;../../../src/Triforge/Content/**" />
+    <ProjectReference Include="../../../src/Triforge.Api/Triforge.Api.csproj" />
+    <ProjectReference Include="../../../src/Triforge.RomData/Triforge.RomData.csproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
+  </ItemGroup>
+</Project>

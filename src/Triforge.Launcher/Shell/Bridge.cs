@@ -149,7 +149,7 @@ internal sealed class Bridge
     }
 
     private const long MaxRom = 0x800000 + 0x200, MaxSharedGame = 512L * 1024 * 1024;
-    private static readonly string[] s_romExtensions = { ".sfc", ".smc" };
+    private static readonly string[] s_romExtensions = { ".sfc", ".smc", ".nes" };
 
     private Profile ProfileOf(JsonObject a) =>
         ProfileStore.Find(Str(a, "profile")) ?? throw new InvalidOperationException("This profile is no longer there.");
@@ -225,7 +225,7 @@ internal sealed class Bridge
             // ------------------------------------------------------------ a profile's ROM (GameData)
             case "rom.pick":
             {
-                return Chosen(_window.OpenFiles(Language.Say("Your A Link to the Past ROM"), false, (Language.Say("SNES ROM"), new[] { "*.sfc", "*.smc" })));
+                return Chosen(_window.OpenFiles("Triforge Trilogy", false, ("SNES / NES", new[] { "*.sfc", "*.smc", "*.nes" })));
             }
             case "rom.add":
             {

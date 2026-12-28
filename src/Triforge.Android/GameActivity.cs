@@ -22,6 +22,7 @@ public sealed class GameActivity : AndroidGameActivity
     public const string Arguments = "args";
 
     private TriforgeEngine _engine;
+    private Host.Adventure.AdventureGame _adventure;
     private SecondDisplay _second;
     private KeptSurface _surface;
 
@@ -37,16 +38,22 @@ public sealed class GameActivity : AndroidGameActivity
             DeviceInfo.Chip = OperatingSystem.IsAndroidVersionAtLeast(31) ? $"{Android.OS.Build.SocManufacturer} {Android.OS.Build.SocModel}" : Android.OS.Build.Hardware;
             DeviceInfo.GraphicsCard = () => Android.Opengl.GLES20.GlGetString(Android.Opengl.GLES20.GlRenderer);
             CrashReport.Watch();
-            if (!ZeldaGame.GameFolders.Chosen || !System.IO.File.Exists(ZeldaGame.GameFolders.AssetsFile))
+            if (!ZeldaGame.GameFolders.Chosen || (ProgramRun.AdventureImage == null && !System.IO.File.Exists(ZeldaGame.GameFolders.AssetsFile)))
             {
                 Finish();
                 return;
             }
             TriforgeEngine.Ended = () => RunOnUiThread(Finish);
-            _engine = new TriforgeEngine();
-            _engine.Content = new EsContent(_engine.Services, _engine.Content.RootDirectory);
+            Game host;
+            if (ProgramRun.AdventureImage is { } cartridge)
+                host = _adventure = new Host.Adventure.AdventureGame(cartridge);
+            else
+            {
+                host = _engine = new TriforgeEngine();
+                _engine.Content = new EsContent(_engine.Services, _engine.Content.RootDirectory);
+            }
             Presentation.Hd.ShaderFx.Prepared = EsContent.ForPhones;   // (the mods' shaders too)
-            var view = (View)_engine.Services.GetService(typeof(View));
+            var view = (View)host.Services.GetService(typeof(View));
             SetContentView(view);
             if (view is SurfaceView shown && view is ISurfaceHolderCallback game)
                 _surface = new KeptSurface(game, shown);
@@ -54,8 +61,9 @@ public sealed class GameActivity : AndroidGameActivity
             Fingers(view);
             Files();
             Screens();
-            BackPress.Listen(this, Presentation.Input.TouchPad.PressMenu);
-            _engine.Run();
+            if (_adventure != null) BackPress.Listen(this, _adventure.RequestExit);
+            else BackPress.Listen(this, Presentation.Input.TouchPad.PressMenu);
+            host.Run();
         }
         catch (Exception ex)
         {
@@ -262,7 +270,7 @@ public sealed class GameActivity : AndroidGameActivity
     protected override void OnPause()
     {
         _surface?.Watch(false);
-        try { _engine?.SaveNow(); }
+        try { _engine?.SaveNow(); _adventure?.SavePosition(); }
         catch (Exception ex) { TriforgeApp.Note(ex); }
         base.OnPause();
     }

@@ -190,7 +190,7 @@ function phProfile(p) {
         <div class="on"><h1>${esc(p.name)}</h1><small>${stats}</small></div></div>
       <div class="m-go">${playButton(p)}<p class="cont">${continueLine(p, false)}</p></div></div>
     <div class="m-body m-two"><div>${phSec('The game')}${phLines(
-        phLine({ act: 'dataPick', icon: I.data, title: 'Game data', sub: rom ? esc(rom.name) : 'Choose the game it plays', badge: rom ? flag(rom.language) : '<span class="chip gold">Choose</span>' }),
+        phLine({ act: 'dataPick', icon: I.data, title: 'Game data', sub: rom ? esc([rom.name, cartridgeHint(rom)].filter(Boolean).join(' · ')) : 'Choose the game it plays', badge: rom ? flag(rom.language) : '<span class="chip gold">Choose</span>' }),
         open('mods', { icon: I.mods, title: 'Mods', sub: p.mods.length ? T(`${on} on`) + (off ? ' · ' + T(`${off} off`) : '') : 'None: the original game', badge: bad ? '<span class="chip warn">One will not load</span>' : updates ? `<span class="chip gold">${plural(updates, 'update')}</span>` : '' }),
         open('options', { icon: I.settings, title: 'Game options', sub: 'Touch screen, picture, sound, controls' }))}</div>
       <div>${phSec('Your adventure')}${phLines(
@@ -383,7 +383,7 @@ function phVersions() {
 function phData() {
   const rows = S.data.roms.map(r => `<div class="m-line" role="button" tabindex="0" data-act="dataMore" data-r="${esc(r.sha1)}">${flag(r.language)}<span class="tx"><b>${esc(r.name)}</b>
       <small>${txt(dataKind(r))} · ${esc(langName(r.language))} · ${size(r.bytes)}</small><small>${r.usedBy.length ? `Played by ${r.usedBy.map(esc).join(', ')}` : 'In no profile'}</small></span><span class="mr">${PI.more}</span></div>`).join('');
-  return phPage('Game data', `<p class="muted m-say">The game itself, made from your own ROM of A Link to the Past. Each profile plays one.</p><div class="m-lines">${rows}</div>
+  return phPage('Game data', `<p class="muted m-say">The game itself, made from your own SNES / NES ROM. Each profile plays one.</p><div class="m-lines">${rows}</div>
     <button class="btn gold wide" data-act="dataAdd">${PI.plus} Add game data</button><button class="btn wide" data-act="dataShared">Add a shared game…</button>
     <p class="muted m-say">A shared game (.tfgame) is made by someone with the GD Editor: it is played with your own ROM.</p>`);
 }

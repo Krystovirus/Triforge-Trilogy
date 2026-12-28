@@ -148,7 +148,7 @@ public static class ProfileStore
     {
         string name = FreeName(from.Name + " (copy)");
         string folder = NewFolder(name);
-        CopyProfile(from.Folder, folder, d => Path.GetFileName(d) == "backups");
+        CopyProfile(from.Folder, folder, d => Path.GetFileName(d) is "backups" or "backups-zelda1" or "backups-zelda2");
         var p = Profile.Load(folder);
         p.Name = name;
         p.LastPlayed = null;
@@ -307,7 +307,7 @@ public static class ProfileStore
         foreach (string f in Directory.EnumerateFiles(p.Folder, "*", SearchOption.AllDirectories))
         {
             string rel = Path.GetRelativePath(p.Folder, f).Replace('\\', '/');
-            if (rel.StartsWith("saves/", StringComparison.Ordinal) || rel.StartsWith("backups/", StringComparison.Ordinal) || rel is "Mods/mods.log" or SharedProfile.NoteName)
+            if (rel.StartsWith("saves-", StringComparison.OrdinalIgnoreCase) || rel.StartsWith("backups-", StringComparison.OrdinalIgnoreCase) || rel.StartsWith("saves/", StringComparison.Ordinal) || rel.StartsWith("backups/", StringComparison.Ordinal) || rel is "Mods/mods.log" or SharedProfile.NoteName)
                 continue;
             zip.CreateEntryFromFile(f, rel);
         }
@@ -434,7 +434,7 @@ public static class ProfileStore
                 if (!to.StartsWith(root, StringComparison.Ordinal))
                     throw new InvalidDataException($"a file outside the profile: {e.FullName}");
                 // (a shared profile never holds game files or copies: none is taken from one)
-                if (e.FullName.StartsWith("saves/", StringComparison.OrdinalIgnoreCase) || e.FullName.StartsWith("backups/", StringComparison.OrdinalIgnoreCase))
+                if (e.FullName.StartsWith("saves-", StringComparison.OrdinalIgnoreCase) || e.FullName.StartsWith("backups-", StringComparison.OrdinalIgnoreCase) || e.FullName.StartsWith("saves/", StringComparison.OrdinalIgnoreCase) || e.FullName.StartsWith("backups/", StringComparison.OrdinalIgnoreCase))
                     continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(to));
                 // the bytes counted as they come: what the zip says of its sizes is not trusted

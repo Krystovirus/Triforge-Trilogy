@@ -25,6 +25,9 @@ public static class GameData
     public sealed class Entry
     {
         public string Sha1 { get; set; }
+        public string Game { get; set; }
+        public string Title { get; set; }
+        internal bool IsNes => Game is Cartridge.First or Cartridge.Second;
         /// <summary>The player's name for it (shown where the data is chosen); by default its version's.</summary>
         public string Name { get; set; }
         /// <summary>The version, for the player (USA, Europe...).</summary>
@@ -40,9 +43,9 @@ public static class GameData
 
         internal string Folder => Path.Combine(RomsFolder, Sha1);
         internal string DataPath => Path.Combine(Folder, GameDataBuilder.FileName);
-        internal string RomPath => Path.Combine(Folder, "rom.sfc");
-        internal long Bytes => File.Exists(DataPath) ? new FileInfo(DataPath).Length : 0;
-        internal string Shown => string.IsNullOrWhiteSpace(Name) ? DefaultName(Label) : Name;
+        internal string RomPath => Path.Combine(Folder, IsNes ? "rom.nes" : "rom.sfc");
+        internal long Bytes => IsNes && File.Exists(RomPath) ? new FileInfo(RomPath).Length : File.Exists(DataPath) ? new FileInfo(DataPath).Length : 0;
+        internal string Shown => string.IsNullOrWhiteSpace(Name) ? (IsNes ? Title : DefaultName(Label)) : Name;
         /// <summary>Its title screen filmed when it was added (GameInstall.FilmTitle): the picture of the profiles
         /// that have no clip of their own yet.</summary>
         internal string TitleClipPath => Path.Combine(Folder, "title.tfclip");
@@ -79,7 +82,8 @@ public static class GameData
         try
         {
             string json = Path.Combine(RomsFolder, sha1, "rom.json");
-            return File.Exists(json) ? JsonSerializer.Deserialize<Entry>(File.ReadAllText(json), Profile.Json) : null;
+            var item = File.Exists(json) ? JsonSerializer.Deserialize<Entry>(File.ReadAllText(json), Profile.Json) : null;
+            return item?.Sha1 == sha1 && item.Game is null or Cartridge.First or Cartridge.Second ? item : null;
         }
         catch (Exception ex) when (ex is JsonException or IOException) { return null; }
     }
@@ -94,7 +98,7 @@ public static class GameData
     public static string DataFor(Profile p)
     {
         var e = Of(p);
-        if (e == null)
+        if (e == null || e.IsNes)
             return null;
         lock (s_lock)
         {
@@ -110,6 +114,7 @@ public static class GameData
     /// <summary>The data file of a game data, ready (made again first from its ROM when Triforge makes it another way).</summary>
     public static string DataOf(Entry e)
     {
+        if (e.IsNes) return null;
         lock (s_lock)
         {
             if (File.Exists(e.DataPath) && (e.Edited || GameDataBuilder.IsCurrent(e.Builder, e.Language)))
@@ -298,6 +303,19 @@ public static class GameData
     {
         lock (s_lock)
         {
+            if (Cartridge.Read(file) is { } cart)
+            {
+                var old = Find(cart.Sha1);
+                existed = old != null;
+                var entry = new Entry { Game = cart.Game, Title = cart.Title, Sha1 = cart.Sha1,
+                    Name = old?.Name, Label = cart.Label, Language = cart.Language, Added = old?.Added ?? DateTime.Now };
+                Directory.CreateDirectory(entry.Folder);
+                string temp = entry.RomPath + ".new";
+                File.WriteAllBytes(temp, file);
+                File.Move(temp, entry.RomPath, true);
+                entry.Save();
+                return entry;
+            }
             string sha = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(
                 (file.Length & 0x7fff) == 0x200 ? file.AsSpan(0x200) : file.AsSpan()));
             existed = Find(sha) != null;
@@ -311,6 +329,8 @@ public static class GameData
     /// </summary>
     public static (string Name, string Label, string Language) Recognise(byte[] file)
     {
+        if (Cartridge.Read(file) is { } cart)
+            return (Find(cart.Sha1)?.Shown ?? cart.Title, cart.Label, cart.Language);
         var v = VersionOf(file);
         string sha = new Rom(file).Sha1;
         return (Find(sha)?.Shown ?? DefaultName(v.Label), v.Label, v.Language);
@@ -352,7 +372,7 @@ public static class GameData
 
     /// <summary>The versions Triforge plays (their labels), as RomVersions knows them.</summary>
     public static string[] Playable =>
-        Triforge.RomData.RomVersions.All.Where(v => v.Supported).Select(v => v.Label).Distinct().ToArray();
+        Triforge.RomData.RomVersions.All.Where(v => v.Supported).Select(v => v.Label).Distinct().Append("The Legend of Zelda (NES)").Append("Zelda II (NES, preview)").ToArray();
 
     /// <summary>The playable versions in words: "USA, France or Japan 1.0".</summary>
     private static string PlayableText

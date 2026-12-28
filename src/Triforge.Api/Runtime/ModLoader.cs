@@ -62,6 +62,9 @@ internal static class ModLoader
     /// step is reported to <see cref="ModLoading"/> for the loading screen; it may run on a thread of its own while
     /// the screen is drawn (the game does not run meanwhile).
     /// </summary>
+    // A built-in game needs the same world, event and save lifecycle as the engine's extensions.
+    // Its source is statically linked. Never discover external assemblies for this cartridge.
+    internal static Mod FirstQuest { get; set; }
     public static void LoadAll()
     {
         string own = typeof(ModLoader).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "?";
@@ -75,15 +78,22 @@ internal static class ModLoader
             Build(BuildFirst);
         // the mods put in as one file (.tfmod): installed into their folder first, then loaded as every mod
         ModLoading.SetPhase("Installing mods");
-        ModPackages.InstallAll(root);
+        if (FirstQuest == null) ModPackages.InstallAll(root);
         var dirs = Directory.Exists(root)
             ? Directory.GetDirectories(root).Where(d => !Path.GetFileName(d).StartsWith('.'))
                 .OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToArray()
             : Array.Empty<string>();
 
         ModLoading.SetPhase("Looking for mods");
-        foreach (string dir in dirs)
-            Discover(dir, s_entries);
+        if (FirstQuest != null)
+        {
+            string folder = Path.Combine(Triforge.ZeldaGame.GameFolders.Profile, "FirstQuest");
+            Directory.CreateDirectory(folder);
+            s_entries.Add(new ModEntry { Mod = FirstQuest, Folder = folder });
+        }
+        else
+            foreach (string dir in dirs)
+                Discover(dir, s_entries);
 
         ModLoading.SetPhase("Checking mods");
         // What every mod must give (Id, Name, Version, Author, Description); ids valid and unique.
@@ -190,6 +200,8 @@ internal static class ModLoader
             ModLoading.End(e.Mod, ModLoadState.Ready, "Ready");
             ModLog.Write(e.Mod.Id, $"loaded: {e.Mod.Name} {e.Mod.Version}");
         }
+        if (FirstQuest != null && !running.Any(e => e.Mod == FirstQuest && e.Loaded))
+            throw new InvalidDataException("First quest initialization failed. " + s_entries[0].Problem);
         ModLoading.Finish();
         ModLog.Reported = null;
     }

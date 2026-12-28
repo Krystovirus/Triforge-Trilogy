@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <RollForward>Major</RollForward>
@@ -26,6 +26,7 @@
   <!-- The program: puts the layers together (TriforgeEngine, Host/) and holds the content (shaders, fonts, pictures). -->
   <ItemGroup>
     <ProjectReference Include="..\Triforge.Api\Triforge.Api.csproj" />
+    <ProjectReference Include="..\Triforge.RomData\Triforge.RomData.csproj" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.*" />
   </ItemGroup>

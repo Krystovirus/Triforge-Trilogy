@@ -14,6 +14,8 @@ namespace Triforge.Host;
 internal static class ProgramRun
 {
     /// <summary>Reads what the run plays (the profile, the game's data, the mods being made); true for the debug profile.</summary>
+    public static byte[] AdventureImage { get; private set; }
+
     public static bool Read(string[] args)
     {
         bool debugProfile = false;
@@ -38,6 +40,16 @@ internal static class ProgramRun
                 Language.Speak(args[++i]);
             else if (args[i] == "--shared-profile")
                 SharedProfile.Player = args[++i];
+            else if (args[i] == "--cartridge")
+            {
+                var bytes = File.ReadAllBytes(args[++i]);
+                var image = RomData.Cartridge.Read(bytes) ?? throw new InvalidDataException("Unknown cartridge");
+                GameFolders.CartridgeGame = image.Game;
+                if (image.Game == RomData.Cartridge.First)
+                    Modding.ModLoader.FirstQuest = new FirstQuest.WorldLifecycle(new FirstQuest.WorldSession(bytes));
+                else
+                    AdventureImage = bytes;
+            }
             else if (args[i] == "--assets")
                 GameFolders.UseAssets(args[++i]);
             else if (args[i] == "--build")

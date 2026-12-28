@@ -27,7 +27,7 @@ internal static class State
         game = GameInstall.Folder != null,
             roms = GameData.All().Select(e => new
             {
-                sha1 = e.Sha1, name = e.Shown, label = e.Label, language = e.Language, added = e.Added, bytes = e.Bytes,
+                sha1 = e.Sha1, game = e.Game ?? "alttp", name = e.Shown, label = e.Label, language = e.Language, added = e.Added, bytes = e.Bytes,
                 edited = e.Edited, baseName = e.Edited ? GameData.Find(e.Base)?.Shown : null, project = e.Edited ? GameData.ProjectKind(e) : null,
                 usedBy = ProfileStore.All.Where(p => string.Equals(p.Rom, e.Sha1, StringComparison.OrdinalIgnoreCase)).Select(p => p.Name).ToArray(),
             }).ToArray(),

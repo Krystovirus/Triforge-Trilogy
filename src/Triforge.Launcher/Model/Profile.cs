@@ -21,7 +21,11 @@ public sealed class Profile
     [JsonIgnore] public string InfoPath => Path.Combine(Folder, FileName);
     [JsonIgnore] public string ModsFolder => Path.Combine(Folder, "Mods");
     [JsonIgnore] public string OffFolder => Path.Combine(Folder, "Mods.off");
-    [JsonIgnore] public string SavesFolder => Path.Combine(Folder, "saves");
+    [JsonIgnore] public string GameSuffix => GameData.Of(this)?.Game switch
+    {
+        "zelda1" => "-zelda1", "zelda2" => "-zelda2", _ => ""
+    };
+    [JsonIgnore] public string SavesFolder => Path.Combine(Folder, "saves" + GameSuffix);
 
     public string Name { get; set; }
     /// <summary>The player's own notes about it.</summary>

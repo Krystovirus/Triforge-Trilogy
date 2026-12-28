@@ -1,4 +1,4 @@
-﻿using Triforge;
+using Triforge;
 using Triforge.Host;
 
 // --mods <folder>: the mods loaded from that folder only (a mod being made, run from its project: the mod template's
@@ -34,6 +34,14 @@ if (!Triforge.ZeldaGame.GameFolders.Chosen)
         return;
     }
     Triforge.ZeldaGame.GameFolders.PlayDebugProfile();
+}
+
+if (ProgramRun.AdventureImage is { } cartridge)
+{
+    using var adventure = new Triforge.Host.Adventure.AdventureGame(cartridge);
+    adventure.Run();
+    LauncherGate.After();
+    return;
 }
 
 if (!LauncherGate.GameDataThere(debugProfile))
