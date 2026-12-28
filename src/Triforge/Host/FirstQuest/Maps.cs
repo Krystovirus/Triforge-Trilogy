@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Game = Triforge.Api.Game;
 using Microsoft.Xna.Framework;
 using Triforge.Api;
+using Triforge.Host;
 using Triforge.Presentation.Ui;
 
 namespace FirstQuest;
@@ -140,9 +141,10 @@ public sealed class LandMapScreen : FarMap
 
     private const int Across = RomReader.Across, Down = RomReader.Down, ScreenW = RomReader.ScreenW, ScreenH = RomReader.ScreenH;
     // pictures kept from one opening to the next: by the look, how wide, and the screen
-    private static readonly Dictionary<(bool Nes, int W, int Screen), uint[]> s_small = new();
+    private static readonly Dictionary<(bool Nes, int W, int H, int Screen), uint[]> s_small = new();
     /// <summary>A screen changed (a secret opened): drawn again when next seen.</summary>
     public static void Forget(int screen) { foreach (var k in s_small.Keys.Where(k => k.Screen == screen).ToArray()) s_small.Remove(k); }
+    internal static void ClearCache() => s_small.Clear();
 
     private readonly Source _is;
     private int _col, _row;
@@ -173,9 +175,35 @@ public sealed class LandMapScreen : FarMap
 
     private uint[] Small(int s, int w, int h)
     {
-        if (s_small.TryGetValue((_is.Nes, w, s), out var px)) return px;
+        if (s_small.TryGetValue((_is.Nes, w, h, s), out var px)) return px;
         if (s_small.Count > 600) s_small.Clear();            // (the window changed its size many times)
-        return s_small[(_is.Nes, w, s)] = Shrink(_is.Picture(s), ScreenW, ScreenH, w, h);
+        return s_small[(_is.Nes, w, h, s)] = Shrink(_is.Picture(s), ScreenW, ScreenH, w, h);
+    }
+
+    private void Landscape(int stride, int rows, int s, int left, int top, int cw, int ch)
+    {
+        bool seen = Shows(s);
+        if (seen) Stamp(_px, stride, rows, Small(s, cw, ch), cw, ch, left, top);
+        if (_is.Nes)
+        {
+            if (!seen) { Fill(_px,stride,rows,left,top,cw,1,s_line); Fill(_px,stride,rows,left,top,1,ch,s_line); }
+            return;
+        }
+        int col=s%Across, row=s/Across;
+        bool west=col>0 && !Shows(s-1), east=col+1<Across && !Shows(s+1);
+        bool north=row>0 && !Shows(s-Across), south=row+1<Down && !Shows(s+Across);
+        if (seen && !west && !east && !north && !south) return;
+        for (int y=Math.Max(0,-top);y<ch && y+top<rows;y++)
+        for (int x=Math.Max(0,-left);x<cw && x+left<stride;x++)
+        {
+            int u=x*ScreenW/cw, v=y*ScreenH/ch;
+            int distance=Math.Min(Math.Min(west ? u : 99, east ? ScreenW-1-u : 99),
+                                  Math.Min(north ? v : 99, south ? ScreenH-1-v : 99));
+            if (seen && distance>27) continue;
+            uint cloud=AtlasSky.Cloud((col*ScreenW+u)/2,(row*ScreenH+v)/2);
+            int at=(y+top)*stride+x+left;
+            _px[at]=seen ? AtlasSky.Mix(_px[at],cloud,256-distance*14+(int)(cloud&255)-180) : cloud;
+        }
     }
 
     private static readonly uint s_unknown = Rgb(0x1A, 0x17, 0x14), s_line = Rgb(0x26, 0x21, 0x1B),
@@ -210,11 +238,11 @@ public sealed class LandMapScreen : FarMap
         _cell = new Point(cw * fine, ch * fine);
         _where = new Rectangle(room.X + (room.Width - w * fine) / 2, room.Y + (room.Height - h * fine) / 2, w * fine, h * fine);
         bool plain = _is.Way == LandMap.Plain, squares = _is.Way == LandMap.Squares;
-        string key = $"{cw}";
+        string key = $"w{cw},{ch}";
         if (_drawn != key)
         {
             // as many screens as there is time for each frame: the map is there at once, and fills in within a moment
-            if (_px == null || _px.Length != w * h) { _px = new uint[w * h]; Array.Fill(_px, plain ? Rgb(0x74, 0x74, 0x74) : s_unknown); _done = 0; }
+            if (_done == 0 || _px == null || _px.Length != w * h) { _px = new uint[w * h]; Array.Fill(_px, plain ? Rgb(0x74, 0x74, 0x74) : s_unknown); _done = 0; }
             var clock = System.Diagnostics.Stopwatch.StartNew();
             for (; _done < Across * Down && clock.ElapsedMilliseconds < 14; _done++)
             {
@@ -226,8 +254,7 @@ public sealed class LandMapScreen : FarMap
                     Fill(_px, w, h, x + gap, y + gap, cw - gap * 2, ch - gap * 2, _is.Seen(s) ? s_seen : s_dim);
                     continue;
                 }
-                if (Shows(s)) Stamp(_px, w, h, Small(s, cw, ch), cw, ch, x, y);
-                else { Fill(_px, w, h, x, y, cw, 1, s_line); Fill(_px, w, h, x, y, 1, ch, s_line); }
+                Landscape(w,h,s,x,y,cw,ch);
             }
             if (_done == Across * Down) { _drawn = key; _done = 0; }
         }
@@ -241,6 +268,36 @@ public sealed class LandMapScreen : FarMap
         if (!plain) p.Frame(new Rectangle(_where.X + _col * _cell.X, _where.Y + _row * _cell.Y, _cell.X, _cell.Y), UiTheme.Text, Math.Max(2, (int)(2 * S)));
     }
     private int _done;
+
+    private Color[] _atlas;
+    // The lower screen follows the live position. Rebuild only as new areas open.
+    internal void Panel(UiPainter p, Rectangle box, float zoom, int x, int y)
+    {
+        const int cw=64, ch=44, w=Across*cw, h=Down*ch;
+        if (_atlas==null)
+        {
+            _px=new uint[w*h];
+            Array.Fill(_px,s_unknown);
+            for(int s=0;s<Across*Down;s++)
+                Landscape(w,h,s,s%Across*cw,s/Across*ch,cw,ch);
+            _atlas=Array.ConvertAll(_px,c=>new Color(c));
+            _px=null;
+        }
+        float scale=Math.Min(box.Width/(float)w,box.Height/(float)h)*MathF.Pow(1.65f,Math.Max(0,zoom));
+        int width=(int)(w*scale),height=(int)(h*scale);
+        int px=Math.Clamp(x,0,Across*ScreenW-1)*width/(Across*ScreenW);
+        int py=Math.Clamp(y,0,Down*ScreenH-1)*height/(Down*ScreenH);
+        int left=width<=box.Width ? box.Center.X-width/2 : Math.Clamp(box.Center.X-px,box.Right-width,box.X);
+        int top=height<=box.Height ? box.Center.Y-height/2 : Math.Clamp(box.Center.Y-py,box.Bottom-height,box.Y);
+        p.Clip(box);
+        p.Veil(w,h,_atlas,new Rectangle(left,top,width,height));
+        int radius=Math.Max(4,box.Height/53);
+        var marker=new Rectangle(left+px-radius,top+py-radius,radius*2+1,radius*2+1);
+        p.Fill(marker,Color.Black);
+        marker.Inflate(-2,-2);
+        p.Fill(marker,Color.Gold);
+        p.Clip(null);
+    }
 
     // The land's own pixels, whole ones, around the screen chosen.
     private void Closer(UiPainter p, Rectangle room, int fine)
@@ -260,9 +317,9 @@ public sealed class LandMapScreen : FarMap
                 for (int col = left / ScreenW; col < Across && col * ScreenW < left + w; col++)
                 {
                     int s = row * 16 + col, x = col * ScreenW - left, y = row * ScreenH - top;
-                    if (Shows(s)) Stamp(_px, w, h, Small(s, ScreenW, ScreenH), ScreenW, ScreenH, x, y);
-                    else { Fill(_px, w, h, x, y, ScreenW, 1, s_line); Fill(_px, w, h, x, y, 1, ScreenH, s_line); }
+                    Landscape(w,h,s,x,y,ScreenW,ScreenH);
                 }
+            _done = 0;
             _drawn = key;
         }
         int unit = zoom * fine;

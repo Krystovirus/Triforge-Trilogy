@@ -7,6 +7,7 @@ namespace FirstQuest;
 // Only this fixed adapter knows about it. A profile starts the session directly.
 internal sealed class WorldLifecycle(WorldSession session) : Mod
 {
+    internal WorldSession Session => session;
     public override string Id => "FirstQuest";
     public override string Name => "The Legend of Zelda (1986)";
     public override Version Version => new(1, 0, 0);

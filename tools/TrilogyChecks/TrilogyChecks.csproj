@@ -8,7 +8,9 @@
     <Compile Remove="desktop/**" />
     <ProjectReference Include="../../src/Triforge.Api/Triforge.Api.csproj" />
     <ProjectReference Include="../../src/Triforge.Android/LauncherCore/Triforge.Launcher.Core.csproj" />
-    <Compile Include="../../src/Triforge/Host/Adventure/World.cs" Link="World.cs" />
+    <Compile Include="../../src/Triforge/Host/Adventure/*.cs" Exclude="../../src/Triforge/Host/Adventure/AdventureGame.cs" LinkBase="Adventure" />
+    <Compile Include="../../src/Triforge/Host/AtlasSky.cs" Link="AtlasSky.cs" />
     <Compile Include="../../src/Triforge/Host/FirstQuest/RomReader*.cs" LinkBase="FirstQuest" />
+    <Compile Include="../../src/Triforge/Host/FirstQuest/Look.cs" LinkBase="FirstQuest" />
   </ItemGroup>
 </Project>

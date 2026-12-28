@@ -110,7 +110,8 @@ internal sealed class PanelPainter
     {
         var page = Page(size);
         Glide(playing && Shown == PanelPage.Map && !page.IsEmpty);
-        if (!playing || Shown != PanelPage.Map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.InDungeon != null)
+        if (!playing || Shown != PanelPage.Map || page.IsEmpty || Config.Instance.WorldMap < 2 ||
+            PanelMaps.InDungeon != null || Modding.ModLoader.FirstQuest != null)
             return null;
         var (dark, at) = PanelMaps.Link();
         return PanelMapView.Of(page.Size, dark, at ?? (PanelMaps.WorldSide / 2, PanelMaps.WorldSide / 2), _near);
@@ -274,6 +275,12 @@ internal sealed class PanelPainter
             if (!inside.Equals(_inside))   // (Link took the stairs: the floor he is on again)
                 (_inside, _floor) = (inside, inside.Floor);
             Dungeon(p, r, PanelMaps.DungeonFloor(_floor));
+            return;
+        }
+        if (Modding.ModLoader.FirstQuest is FirstQuest.WorldLifecycle quest)
+        {
+            quest.Session.DrawPanel(p,r,_near);
+            Zooms(p,r);
             return;
         }
         var (dark, at) = PanelMaps.Link();

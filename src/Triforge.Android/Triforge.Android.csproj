@@ -15,8 +15,8 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationId>io.github.krystovirus.trilogy</ApplicationId>
     <ApplicationTitle>Triforge Trilogy</ApplicationTitle>
-    <ApplicationDisplayVersion>1.1.0-preview.1</ApplicationDisplayVersion>
-    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.0-preview.2</ApplicationDisplayVersion>
+    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">2</ApplicationVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
     <!-- nothing taken out of the libraries: the mods, unknown here, may use any of them -->

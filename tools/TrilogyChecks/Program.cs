@@ -104,8 +104,54 @@ for (int r=0;r<4;r++)
 }
 Console.WriteLine($"PASS 4 regions, {moves} moves, {walls} blocks, save/restore");
 
+var frames=Traveler.Frames();
+Check(frames.Length==18*23*6 && frames.Distinct().Count()>10, "traveler frames");
+var journal=new Exploration();
+Check(!journal.Restore([0]),"invalid exploration");
+for(int region=0;region<4;region++)
+{
+    world.Visit(region);
+    var before=world.Snapshot();
+    var art=new Landscape(world.Maps[region]);
+    Check(art.Pixels.Length==Landscape.Width*world.Height*Landscape.Unit &&
+        art.Pixels.All(c=>(c>>24)==255) && art.Pixels.Distinct().Count()>50,"terrain");
+    journal.Reveal(world);
+    var cover = new uint[Exploration.Width*world.Height*Exploration.Scale];
+    journal.Cover(world,cover);
+    Check(cover[(world.Y*Exploration.Scale+3)*Exploration.Width+world.X*Exploration.Scale+3]==0 &&
+        cover.Any(c=>c>>24==255) && cover.Any(c=>c>>24 is >0 and <255),"map visibility");
+    var copy=new Exploration();
+    Check(copy.Restore(journal.Snapshot()), "load exploration");
+    var again=new uint[cover.Length];
+    copy.Cover(world,again);
+    Check(cover.SequenceEqual(again) && world.Snapshot().SequenceEqual(before),"map persistence and isolation");
+    if (args.Length>1 && args[1]=="--art" && region==0)
+    {
+        using var output=new BinaryWriter(File.Create(Path.Combine(AppContext.BaseDirectory,"landscape.rgba")));
+        foreach (var color in art.Pixels) output.Write(color);
+        foreach (var color in frames) output.Write(color);
+    }
+}
+Console.WriteLine("PASS 4 landscapes, hero frames, exploration, cloud edges, save isolation");
+
 var profileTest = new Profile { Id="switch", Name="Switch", Folder=Path.Combine(AppContext.BaseDirectory,"switch") };
 var baseGame = GameData.Add(copies["alttp"], null);
+var assets = Path.Combine(GameData.RomsFolder,baseGame.Sha1,"zelda3_assets.dat");
+Triforge.ZeldaGame.Assets.LoadAssets(assets);
+Triforge.ZeldaGame.LoadGfx.InitializeStaticTilesetData();
+Triforge.ZeldaGame.ZeldaRtl.Initialize();
+var look=new Look(quest);
+for(int i=0;i<128;i++)
+{
+    var picture=look.Draw(i);
+    Check(picture.Length==256*176 && picture.Distinct().Take(3).Count()>=3, $"first quest landscape {i}");
+    if(args.Length>1 && args[1]=="--art" && i==quest.StartScreen)
+    {
+        using var output=new BinaryWriter(File.Create(Path.Combine(AppContext.BaseDirectory,"first.rgba")));
+        foreach (var color in picture) output.Write(color);
+    }
+}
+Console.WriteLine("PASS 128 first quest screens using Triforge art");
 foreach (string title in new[]{"alttp", Cartridge.First, Cartridge.Second, "alttp"})
 {
     profileTest.Rom = title == "alttp" ? baseGame.Sha1 : Cartridge.Read(copies[title]).Sha1;

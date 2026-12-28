@@ -120,10 +120,15 @@ internal sealed class WorldSession
             Game.Ui.Screens.Open(new DungeonMapScreen(dungeon, _ctx.Settings.Get("RoomMap", true), _ctx.Settings.Get("CompassRooms", true), _hints.OnMap && _hints.Tells(Hidden.Bomb)));
             return;
         }
+        Game.Ui.Screens.Open(new LandMapScreen(MapSource()));
+    }
+
+    private LandMapScreen.Source MapSource()
+    {
         bool cave = InCave, nes = Nes;
         int at = cave ? _ctx.FileData.Get("InScreen", _rom.StartScreen) : ScreenAt(Game.Link.X + 8, Game.Link.Y + 12);
         int x = cave ? _ctx.FileData.Get("OutX", 0) * 16 + 8 : Game.Link.X + 8, y = (cave ? _ctx.FileData.Get("OutY", Top) * 16 - 8 : Game.Link.Y + 12) - TopPx;
-        Game.Ui.Screens.Open(new LandMapScreen(new LandMapScreen.Source
+        return new LandMapScreen.Source
         {
             Picture = s => nes ? _rom.Draw(_rom.Screen(s), s) : _look.Draw(s),
             Seen = s => Has("LandSeen", s),
@@ -131,7 +136,24 @@ internal sealed class WorldSession
             Hidden = _hints.OnMap ? _secrets.StillHidden().Where(h => Has("LandSeen", h.S) && _hints.Tells(h.What)).ToArray() : Array.Empty<(int, int, int, Hidden)>(),
             Way = LandWay, Marks = _ctx.Settings.Get("MapMarks", true), Nes = nes, At = at,
             Link = (Math.Clamp(x / 256f - at % 16, 0.03f, 0.97f), Math.Clamp(y / 176f - at / 16, 0.03f, 0.97f))
-        }));
+        };
+    }
+
+    private LandMapScreen _panelMap;
+    private (string Seen, bool Nes, LandMap Way) _panelKey;
+    internal void DrawPanel(Triforge.Presentation.Ui.UiPainter painter, Microsoft.Xna.Framework.Rectangle box, float zoom)
+    {
+        if (_rom == null || _ctx.FileData.File == 0) return;
+        var key=(_ctx.FileData.Get("LandSeen",""),Nes,LandWay);
+        if (_panelMap==null || key!=_panelKey)
+        {
+            _panelKey=key;
+            _panelMap=new LandMapScreen(MapSource());
+        }
+        bool cave=InCave;
+        int x=cave ? _ctx.FileData.Get("OutX",0)*16+8 : Game.Link.X+8;
+        int y=(cave ? _ctx.FileData.Get("OutY",Top)*16-8 : Game.Link.Y+12)-TopPx;
+        _panelMap.Panel(painter,box,zoom,x,y);
     }
 
     private LandMapScreen.Place Found(int s)
@@ -255,7 +277,7 @@ internal sealed class WorldSession
             }
     }
 
-    private bool Nes => _ctx.Settings.Get("Nes", true);
+    private bool Nes => _ctx.Settings.Get("Nes", false);
 
     // The other look chosen: the pictures around go, and the land is loaded again under Link.
     private void Relook()
@@ -301,6 +323,8 @@ internal sealed class WorldSession
     // A file is loaded from the file select, before the game puts Link anywhere.
     private void FileStarted()
     {
+        _panelMap=null;
+        LandMapScreen.ClearCache();
         if (_rom == null) return;
         (_back, _spot, _fellIn) = (null, default, null);
         _hints.Forget();
@@ -445,6 +469,7 @@ internal sealed class WorldSession
             }
         _look.Refresh(s);
         LandMapScreen.Forget(s);
+        _panelMap=null;
         if (!_laidNes)
             for (int y = sy * 11; y < sy * 11 + 11; y++)
                 for (int x = sx * 16; x < sx * 16 + 16; x++)
@@ -568,8 +593,33 @@ internal sealed class WorldSession
 
     private bool _last;
     private Classic _classic;
+    private long _skyTicks;
+    private bool _outdoorLight;
     private void Light()
     {
+        if (_rom != null && !Game.World.IsIndoors && Game.World.ModWorld == _world && !Nes)
+        {
+            Lamp.Outside();
+            if (Game.World.IsPlaying) _skyTicks++;
+            var (night, rain) = Triforge.Host.AtlasSky.Weather(_skyTicks);
+            var grade = Game.Graphics.Grade;
+            grade.Darkness = night * 1.65f;
+            grade.LightWarmth = Game.Time.Lights.Warmth;
+            grade.LightRadius = Game.Items[ItemId.Lamp].Level > 0 ? Game.Time.Lights.LampRadius : 0;
+            Game.Graphics.Sky.CloudCover = 0.18f + rain * 0.62f;
+            Game.Graphics.Sky.SetFall(rain > 0 ? Precipitation.Rain : Precipitation.None, rain * 0.48f);
+            if (night > 0) Game.World.Lights.Glow(Game.Link.X + 8, Game.Link.Y + 12, 55,
+                LightColor.Lantern, 0.22f * night, 0.85f);
+            _outdoorLight = true;
+            return;
+        }
+        if (_outdoorLight)
+        {
+            Game.Graphics.Grade.Darkness = Game.Graphics.Grade.LightRadius = 0;
+            Game.Graphics.Sky.CloudCover = null;
+            Game.Graphics.Sky.SetFall(Precipitation.None, 0);
+            _outdoorLight = false;
+        }
         if (_rom != null && Game.World.IsIndoors && Interiors.IsOurs(Game.World.Room)) Lamp.Inside(DungeonHere?.IsUnlit == true, _arriving || !Game.World.IsPlaying && DungeonHere == null);
         else Lamp.Outside();
     }
