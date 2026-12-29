@@ -24,7 +24,7 @@ namespace Triforge.Droid;
 [IntentFilter(new[] { "android.content.action.DOCUMENTS_PROVIDER" })]
 public sealed class FilesProvider : DocumentsProvider
 {
-    public const string Authority = "io.github.lejiww.triforge.files";
+    public const string Authority = "io.github.krystovirus.trilogy.files";
     private const string kTop = "profiles";   // the root's own document; the others: "profiles/<path>"
 
     private static readonly string[] kRootColumns =
@@ -75,7 +75,7 @@ public sealed class FilesProvider : DocumentsProvider
         c.NewRow()!.Add(DocumentsContract.Root.ColumnRootId, kTop)!
             .Add(DocumentsContract.Root.ColumnFlags, (int)(DocumentRootFlags.LocalOnly | DocumentRootFlags.SupportsCreate | DocumentRootFlags.SupportsIsChild))!
             .Add(DocumentsContract.Root.ColumnIcon, Resource.Mipmap.icon)!
-            .Add(DocumentsContract.Root.ColumnTitle, "Triforge")!
+            .Add(DocumentsContract.Root.ColumnTitle, "Triforge Trilogy")!
             .Add(DocumentsContract.Root.ColumnDocumentId, kTop);
         return c;
     }
@@ -88,7 +88,7 @@ public sealed class FilesProvider : DocumentsProvider
         var when = new DateTimeOffset(File.GetLastWriteTimeUtc(path), TimeSpan.Zero).ToUnixTimeMilliseconds();
         var row = c.NewRow()!.Add(DocumentsContract.Document.ColumnDocumentId, IdOf(path))!
             .Add(DocumentsContract.Document.ColumnMimeType, Kind(path))!
-            .Add(DocumentsContract.Document.ColumnDisplayName, top ? "Triforge" : Path.GetFileName(path))!
+            .Add(DocumentsContract.Document.ColumnDisplayName, top ? "Triforge Trilogy" : Path.GetFileName(path))!
             .Add(DocumentsContract.Document.ColumnLastModified, when)!
             .Add(DocumentsContract.Document.ColumnFlags, (int)flags)!;
         if (!folder)
