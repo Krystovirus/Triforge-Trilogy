@@ -16,7 +16,7 @@ namespace Triforge.Droid;
 [ContentProvider(new[] { Authority }, Exported = false, GrantUriPermissions = true)]
 public sealed class UpdateProvider : ContentProvider
 {
-    private const string Authority = "io.github.lejiww.triforge.update";
+    private const string Authority = "io.github.krysto.triforge.update";
     public const string Kind = "application/vnd.android.package-archive";
 
     /// <summary>The address of the file, for the installer.</summary>

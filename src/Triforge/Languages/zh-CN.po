@@ -5348,16 +5348,16 @@ msgid "Your bug report is saved"
 msgstr "错误报告已保存"
 
 #. a bug reported from the pause menu
-msgid "Post it on Discord with your report."
-msgstr "将其与报告一同发布到 Discord。"
+msgid "Post it on GitHub with your report."
+msgstr ""
 
 #. the marked moments reported, closing the game ({0}: how many)
 msgid "Your {0} bug reports are saved"
 msgstr "已保存 {0} 份错误报告"
 
 #. the marked moments reported, closing the game
-msgid "Post them on Discord."
-msgstr "将它们发布到 Discord。"
+msgid "Post them on GitHub."
+msgstr ""
 
 #. a moment marked while playing
 msgid "Marked for a bug report"
@@ -5467,33 +5467,33 @@ msgstr "Shift"
 msgid "Delete"
 msgstr "删除"
 
-#. a bug reported from the pause menu, once Discord was opened
-msgid "The invite opens in your browser. If it does not, paste it there: the link is copied."
-msgstr "邀请链接将在浏览器中打开；若未自动打开，可手动粘贴已复制的链接。"
+#. a bug reported from the pause menu, once GitHub was opened
+msgid "The page opens in your browser. If it does not, paste its address there: it is copied."
+msgstr ""
 
-#. a bug reported from the pause menu ({0}: the invite's link)
-msgid "Join the Discord: {0}"
-msgstr "加入 Discord：{0}"
+#. a bug reported from the pause menu ({0}: the page's address)
+msgid "Open this page and sign in to GitHub: {0}"
+msgstr ""
 
-#. a bug reported from the pause menu ({0}: the Discord channel)
-msgid "In {0}, make a new thread with a short description of the bug as the title."
-msgstr "请在 {0} 新建讨论串，并用简短的问题描述作为标题。"
+#. a bug reported from the pause menu
+msgid "Make a new issue, with a short description of the bug as its title."
+msgstr ""
 
 #. a bug reported from the pause menu ({0}: the files)
-msgid "Attach the files to that thread: {0}"
-msgstr "将文件附加到该讨论串：{0}"
+msgid "Drop the files into it, the .tfreplay put in a .zip first: {0}"
+msgstr ""
 
 #. a bug reported from the pause menu: a button
-msgid "Open Discord"
-msgstr "打开 Discord"
+msgid "Open GitHub"
+msgstr ""
 
-#. the marked moments reported, closing the game ({0}: the Discord channel)
-msgid "In {0}, make a new thread for each report, with what you wrote: it is at the top of its .txt file."
-msgstr "请在 {0} 为每份报告新建讨论串，并填写问题描述；描述位于对应 .txt 文件开头。"
+#. the marked moments reported, closing the game
+msgid "Make a new issue for each report, with what you wrote: it is at the top of its .txt file."
+msgstr ""
 
 #. the marked moments reported, closing the game ({0}: the folder)
-msgid "Attach the two files of each report (.txt and .tfreplay) to its own thread. They are in: {0}"
-msgstr "请将每份报告的两个文件（.txt 和 .tfreplay）分别附加到对应讨论串。文件位于：{0}"
+msgid "Drop the two files of each report into its own issue, the .tfreplay put in a .zip first. They are in: {0}"
+msgstr ""
 
 #. a bug reported from the pause menu
 msgid "No bug report to save"

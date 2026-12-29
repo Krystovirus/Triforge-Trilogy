@@ -3,6 +3,6 @@ contact_links:
   - name: A bug of a mod
     url: https://github.com/Lejiww/Triforge-mods/issues
     about: The Randomizer, Living World and every mod of the Browse page
-  - name: Discord
-    url: https://discord.gg/kHYyqwqM4s
-    about: Help, ideas, and a talk with the others
+  - name: Triforge itself
+    url: https://github.com/Lejiww/Triforge
+    about: The original project. Please report there only what also happens in the official Triforge, without this fork.

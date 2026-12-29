@@ -29,7 +29,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Triforge version
+      label: Triforge Trilogy version
       description: At the bottom of the launcher's Settings page.
       placeholder: 1.0.5
     validations:

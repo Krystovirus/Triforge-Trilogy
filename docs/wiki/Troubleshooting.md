@@ -185,7 +185,7 @@ your session opens at that moment: move to where the bug is if you need to, then
 which is needed, and give the report a name if you want one, then choose a folder. Each moment makes its own report: two files are
 saved there, a small `.txt` (what you wrote, the version, the system, the mods, the place, the errors, what happened around that moment) and a
 `.tfreplay` (the game from 2 minutes before the moment to 30 seconds after it). Once a report is saved, the
-next moment you marked opens by itself. After the last one, the game tells how to post them in #bug-reports on Discord,
+next moment you marked opens by itself. After the last one, the game tells how to post them in this fork's issues on GitHub,
 each report in a thread of its own. From the pause menu, **Report now** does it at once and the game goes on. Nothing is sent by itself.
 
 The next session is written over this one, so the logs never pile up: report what you marked when the game asks.
@@ -229,7 +229,7 @@ To fix a bug with a report, and check the fix on it, see [Bug reports and replay
 
 ## Reporting a bug
 
-Report bugs in [the project's issues](https://github.com/Lejiww/Triforge/issues). Give:
+Report bugs in [this fork's issues](https://github.com/Krystovirus/Triforge-Trilogy/issues). Give:
 
 - the version of Triforge (the launcher's **Settings > About**) and your system;
 - the version of the game you play, as the launcher names it (USA, France, Japan 1.0…);

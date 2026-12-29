@@ -1,4 +1,6 @@
-# Contributing to Triforge
+# Contributing to Triforge Trilogy
+
+This is an unofficial fork of [Triforge](https://github.com/Lejiww/Triforge). What is about A Link to the Past, its mods or the GD Editor is best proposed there.
 
 > [!CAUTION]
 > ## No copyrighted content. None.
@@ -8,9 +10,9 @@
 
 ## Reporting a problem
 
-Open an [issue](https://github.com/Lejiww/Triforge/issues) and say:
+Open an [issue](https://github.com/Krystovirus/Triforge-Trilogy/issues) and say:
 
-- the version of Triforge and your system;
+- the version of Triforge Trilogy, your system, and which of the three games;
 - which mods were on, and which version of the game you play (USA, France, Japan 1.0...);
 - what you did, what you expected, what happened.
 

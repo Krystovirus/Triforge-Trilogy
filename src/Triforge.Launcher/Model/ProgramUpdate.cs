@@ -114,7 +114,7 @@ public static class ProgramUpdate
         try
         {
             NothingOpen();
-            string file = Download(version, $"Triforge-{version}-{end}", f => progress(f * 0.9));
+            string file = Download(version, $"Triforge-Trilogy-{version}-{end}", f => progress(f * 0.9));
             NothingOpen();   // (opened while it was downloading)
             closes = GameSystem.Current.InstallUpdate(file, version);
             progress(1);

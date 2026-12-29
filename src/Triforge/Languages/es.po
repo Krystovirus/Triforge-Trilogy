@@ -5348,16 +5348,16 @@ msgid "Your bug report is saved"
 msgstr "Tu reporte de error se ha guardado"
 
 #. a bug reported from the pause menu
-msgid "Post it on Discord with your report."
-msgstr "Publícalo en Discord junto a tu reporte."
+msgid "Post it on GitHub with your report."
+msgstr ""
 
 #. the marked moments reported, closing the game ({0}: how many)
 msgid "Your {0} bug reports are saved"
 msgstr "Tus {0} reportes de error se han guardado"
 
 #. the marked moments reported, closing the game
-msgid "Post them on Discord."
-msgstr "Publícalos en Discord."
+msgid "Post them on GitHub."
+msgstr ""
 
 #. a moment marked while playing
 msgid "Marked for a bug report"
@@ -5467,33 +5467,33 @@ msgstr "Mayús"
 msgid "Delete"
 msgstr "Supr"
 
-#. a bug reported from the pause menu, once Discord was opened
-msgid "The invite opens in your browser. If it does not, paste it there: the link is copied."
-msgstr "La invitación se abre en tu navegador. Si no, pégala ahí: el enlace ya está copiado."
+#. a bug reported from the pause menu, once GitHub was opened
+msgid "The page opens in your browser. If it does not, paste its address there: it is copied."
+msgstr ""
 
-#. a bug reported from the pause menu ({0}: the invite's link)
-msgid "Join the Discord: {0}"
-msgstr "Únete al Discord: {0}"
+#. a bug reported from the pause menu ({0}: the page's address)
+msgid "Open this page and sign in to GitHub: {0}"
+msgstr ""
 
-#. a bug reported from the pause menu ({0}: the Discord channel)
-msgid "In {0}, make a new thread with a short description of the bug as the title."
-msgstr "En {0}, crea un nuevo hilo con una breve descripción del error como título."
+#. a bug reported from the pause menu
+msgid "Make a new issue, with a short description of the bug as its title."
+msgstr ""
 
 #. a bug reported from the pause menu ({0}: the files)
-msgid "Attach the files to that thread: {0}"
-msgstr "Adjunta los archivos a ese hilo: {0}"
+msgid "Drop the files into it, the .tfreplay put in a .zip first: {0}"
+msgstr ""
 
 #. a bug reported from the pause menu: a button
-msgid "Open Discord"
-msgstr "Abrir Discord"
+msgid "Open GitHub"
+msgstr ""
 
-#. the marked moments reported, closing the game ({0}: the Discord channel)
-msgid "In {0}, make a new thread for each report, with what you wrote: it is at the top of its .txt file."
-msgstr "En {0}, crea un nuevo hilo para cada reporte con lo que escribiste: está al principio de su archivo .txt."
+#. the marked moments reported, closing the game
+msgid "Make a new issue for each report, with what you wrote: it is at the top of its .txt file."
+msgstr ""
 
 #. the marked moments reported, closing the game ({0}: the folder)
-msgid "Attach the two files of each report (.txt and .tfreplay) to its own thread. They are in: {0}"
-msgstr "Adjunta los dos archivos de cada reporte (.txt y .tfreplay) a su hilo correspondiente. Están en: {0}"
+msgid "Drop the two files of each report into its own issue, the .tfreplay put in a .zip first. They are in: {0}"
+msgstr ""
 
 #. a bug reported from the pause menu
 msgid "No bug report to save"

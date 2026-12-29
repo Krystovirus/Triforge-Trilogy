@@ -2,10 +2,24 @@
  "latest": {
   "version": "1.11.0",
   "date": "2026-12-30",
-  "url": "https://github.com/Lejiww/Triforge/releases/latest",
-  "notes": "Patches made by fans now work: play the game in your language, or with a new look. A mirrored world, a new game with what you won, and many new options."
+  "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
+  "notes": "The first release of Triforge Trilogy: A Link to the Past, The Legend of Zelda and Zelda II in one app, on Triforge 1.11.0."
  },
  "items": [
+  {
+   "date": "2026-12-30",
+   "kind": "Release",
+   "title": "Triforge Trilogy 1.11.0",
+   "link": "https://github.com/Krystovirus/Triforge-Trilogy",
+   "lead": "An unofficial fork of Triforge, by Lejiww: it also plays The Legend of Zelda (1986) and Zelda II, from your own ROMs. This is its first release, on Triforge 1.11.0.",
+   "new": [
+    "A profile plays the game of its ROM: A Link to the Past (.sfc, .smc), The Legend of Zelda or Zelda II (.nes).",
+    "The two NES games in wide screen, with a second screen, touch controls, save states, achievements and the way back in time.",
+    "Graphics style, one line in the options: Classic, Modern, Modern HD or UHD 3D.",
+    "The Legend of Zelda can also be played as a remake on A Link to the Past's engine, from Cloudhaacker's Link to the First.",
+    "The game's Start menu on the lower screen's third tab, for the three games."
+   ]
+  },
   {
    "date": "2026-12-30",
    "kind": "Release",

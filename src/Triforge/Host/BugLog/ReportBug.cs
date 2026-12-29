@@ -22,7 +22,7 @@ namespace Triforge.Host;
 /// </summary>
 internal static class ReportBug
 {
-    private const string kInvite = "https://discord.gg/Xtc8v82gmz", kChannel = "#bug-reports";
+    private const string kPage = "https://github.com/Krystovirus/Triforge-Trilogy/issues";   // (this fork's own, not Triforge's Discord)
     private const int kBefore = 2 * 60 * 60, kAfter = 30 * 60;   // frames of the game around the moment
 
     private static Action s_quit;            // the game closes: the marks are shown, then this
@@ -313,22 +313,22 @@ internal static class ReportBug
             Post(s_kept, then);
     }
 
-    // What is left to the player: it stays there while they go to Discord.
+    // What is left to the player: it stays there while they go to GitHub.
     private static void Post(IReadOnlyList<string> kept, Action then, bool opened = false)
     {
         bool many = kept.Count > 1;
         var steps = new[]
         {
-            ("1", EngineTexts.ReportJoin.Format(kInvite)),
-            ("2", (many ? EngineTexts.ReportWriteMany : EngineTexts.ReportWrite).Format(kChannel)),
+            ("1", EngineTexts.ReportJoin.Format(kPage)),
+            ("2", many ? EngineTexts.ReportWriteMany : EngineTexts.ReportWrite),
             ("3", many ? EngineTexts.ReportAttachMany.Format(string.Join(", ", kept.Select(Where).Distinct())) : EngineTexts.ReportAttach.Format(kept[0])),
         };
         var question = new Question(many ? EngineTexts.ReportTitleMany.Format(kept.Count) : EngineTexts.ReportTitle,
             opened ? EngineTexts.ReportOpened : many ? EngineTexts.ReportTextMany : EngineTexts.ReportText, steps, EngineTexts.ReportOpen, EngineTexts.ReportDone) { YesFirst = !opened, OnNo = then };
         UiScreens.Open(new ConfirmScreen(question, () =>
         {
-            Clipboard.Text = kInvite;
-            WebPages.Open(kInvite);   // (no browser: the link is copied)
+            Clipboard.Text = kPage;
+            WebPages.Open(kPage);   // (no browser: the link is copied)
             Post(kept, then, opened: true);
         }));
     }

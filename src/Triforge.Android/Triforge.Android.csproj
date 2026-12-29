@@ -13,10 +13,10 @@
     <RootNamespace>Triforge.Droid</RootNamespace>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <ApplicationId>io.github.lejiww.triforge</ApplicationId>
-    <ApplicationTitle>Triforge</ApplicationTitle>
+    <ApplicationId>io.github.krysto.triforge</ApplicationId>
+    <ApplicationTitle>Triforge Trilogy</ApplicationTitle>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
-    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">1</ApplicationVersion>
+    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">1110199</ApplicationVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
     <!-- nothing taken out of the libraries: the mods, unknown here, may use any of them -->
