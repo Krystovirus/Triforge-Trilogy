@@ -52,8 +52,16 @@ if (instance == null && !SceneMaker.Active)
 
 Triforge.Host.DevTools.DevPanelLink.Start(args);
 
-using (var engine = new TriforgeEngine())
+if (Triforge.Host.Classic.ClassicStart.Is(Triforge.ZeldaGame.GameFolders.AssetsFile))
+{
+    using var classic = new Triforge.Host.Classic.ClassicEngine();
+    classic.Run();
+}
+else
+{
+    using var engine = new TriforgeEngine();
     engine.Run();
+}
 if (SharedProfile.Player is { } computer)
     SharedProfile.Ends(Triforge.ZeldaGame.GameFolders.Profile, computer);
 LauncherGate.After();

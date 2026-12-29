@@ -21,7 +21,19 @@ public sealed class Profile
     [JsonIgnore] public string InfoPath => Path.Combine(Folder, FileName);
     [JsonIgnore] public string ModsFolder => Path.Combine(Folder, "Mods");
     [JsonIgnore] public string OffFolder => Path.Combine(Folder, "Mods.off");
-    [JsonIgnore] public string SavesFolder => Path.Combine(Folder, "saves");
+    [JsonIgnore] public string GameSuffix
+    {
+        get
+        {
+            var g = GameData.Of(this)?.Game;
+            if (string.Equals(g, "Zelda1", StringComparison.OrdinalIgnoreCase))
+                return Zelda1Remake ? "-zelda1-remake" : "-zelda1";
+            if (string.Equals(g, "Zelda2", StringComparison.OrdinalIgnoreCase))
+                return "-zelda2";
+            return "";
+        }
+    }
+    [JsonIgnore] public string SavesFolder => Path.Combine(Folder, "saves" + GameSuffix);
 
     public string Name { get; set; }
     /// <summary>The player's own notes about it.</summary>
@@ -31,6 +43,8 @@ public sealed class Profile
     public string Cover { get; set; }
     /// <summary>The ROM it plays (its SHA-1, GameData); null: the player chooses it before playing.</summary>
     public string Rom { get; set; }
+    /// <summary>For The Legend of Zelda (1986): false = standalone Classic HD engine (Quest 1 &amp; 2); true = seamless ALttP-engine FirstQuest remake.</summary>
+    public bool Zelda1Remake { get; set; }
     /// <summary>
     /// The mods kept at a version the player asked for by its number (mod id, version): no update is offered for
     /// them, "Update all" leaves them (the version a multiplayer server plays).

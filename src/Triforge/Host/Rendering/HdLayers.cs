@@ -49,6 +49,8 @@ public sealed class HdLayers
     public bool LightsOn { get; private set; }
     public bool AtmosphereOn { get; private set; }
     public bool GradeOn { get; private set; }
+    public bool UhdReliefOn { get; private set; }
+    public bool DioramaOn { get; private set; }
 
     /// <summary>The mods' drawings under the HUD (Game.Ui.Hud.AddUnder) go over this picture: it is the world, not a map.</summary>
     public bool UnderOn { get; private set; }
@@ -65,8 +67,8 @@ public sealed class HdLayers
     /// <summary>That is the first time in a while, and the picture was made without where its HUD is: it is to be made again.</summary>
     public bool Incomplete => UnderOn && _underLeft > 0 && !NeedLightMap;
 
-    // the light map serves the Lights, Atmosphere and Grade passes, and what is drawn under the HUD
-    private bool NeedLightMap => LightsOn || AtmosphereOn || GradeOn || _underMap || Mods.NeedLight;
+    // the light map serves the Lights, Atmosphere, Grade, Volumetric UHD Relief/Diorama passes, and what is drawn under the HUD
+    private bool NeedLightMap => LightsOn || AtmosphereOn || GradeOn || UhdReliefOn || DioramaOn || _underMap || Mods.NeedLight;
     private bool NeedWater => WaterOn || Mods.NeedWater;
 
     public bool HasLightMap => _prep.HasLightMap;
@@ -93,6 +95,9 @@ public sealed class HdLayers
         AtmosphereOn = on && (cfg.EnhAtmosphere || cfg.EnhShadows || cfg.EnhCloudShadows || cfg.EnhDarkMiasma);
         // A mod's color grade or sky (Presentation.Hd.ScreenGrade / Sky): its pass needs the HUD map too.
         GradeOn = on && (Presentation.Hd.GradeFx.IsSet || Presentation.Hd.SkyFx.IsSet || HdScene.StormOutside());   // (the storm's night)
+        var fx = Engine.Settings.SettingsStore.General.Effects;
+        UhdReliefOn = on && fx.UhdRelief > 0;
+        DioramaOn = on && fx.DioramaFocus > 0;
         UnderOn = GameHost.PortAdditions && !IsPreview && Presentation.Ui.UiScreens.HasUnder && !WorldMapArt.Drawn && !ZeldaRtl.DungeonMapShown;
         _underMap = UnderOn && _underLeft > 0;
         if (_underLeft > 0)
@@ -137,6 +142,17 @@ public sealed class HdLayers
             _woods = HdScene.Outdoors && _wasOutdoors ? Math.Clamp(over, _woods - 1 / 32f, _woods + 1 / 32f) : over;
             _wasOutdoors = HdScene.Outdoors;
         }
+    }
+
+    /// <summary>Updates frame/cloud clock for classic games whose scene is built by <see cref="Classic.ClassicHd"/>.</summary>
+    public void Made(uint frame, bool newFrame)
+    {
+        _frame = frame;
+        HasOver = false;
+        _woods = 0f;
+        _flash = 0f;
+        if (newFrame)
+            _cloudTime += Presentation.Hd.SkyFx.Wind / 60.0;
     }
 
     /// <summary>Once the picture is in its texture: the passes' maps, made on the GPU.</summary>
@@ -239,6 +255,24 @@ public sealed class HdLayers
             case "Grade":
                 SetGradeParameters(fx, frame);
                 break;
+            case "UhdRelief":
+            {
+                int mode = Math.Clamp(Engine.Settings.SettingsStore.General.Effects.UhdRelief, 0, 3);
+                float strength = mode switch { 1 => 0.45f, 2 => 0.90f, 3 => 1.35f, _ => 0f };
+                fx.Parameters["EnhTexture"]?.SetValue(HasLightMap ? _prep.LightMap : NoHud());
+                fx.Parameters["ReflectionTexture"]?.SetValue(HasWater ? _prep.WaterInfo : NoHud());
+                fx.Parameters["UhdReliefStrength"]?.SetValue(strength);
+                fx.Parameters["UhdHasWater"]?.SetValue(HasWater ? 1f : 0f);
+                break;
+            }
+            case "DioramaFocus":
+            {
+                int mode = Math.Clamp(Engine.Settings.SettingsStore.General.Effects.DioramaFocus, 0, 3);
+                fx.Parameters["EnhTexture"]?.SetValue(HasLightMap ? _prep.LightMap : NoHud());
+                fx.Parameters["DioramaBloomStrength"]?.SetValue(mode is 1 or 3 ? 0.58f : 0f);
+                fx.Parameters["DioramaTiltStrength"]?.SetValue(mode == 2 ? 0.85f : mode == 3 ? 1.0f : 0f);
+                break;
+            }
             case "NightLights":
                 SetNightLights(fx, frame, snesWidth, snesHeight);
                 break;

@@ -29,14 +29,26 @@ internal sealed class PanelMenus
     private bool _touched;
     private int _state;
 
-    // (the retro screens are the size of the game's picture and want its buttons: not those)
-    private List<Entry> All => _all ??= ModLoader.MenuEntries.Where(m => m.Open == null)
-        .Select(m => new Entry($"{m.Mod.Id}/{m.Label}", m.Label, m.Mod.Name, m.Build != null ? () => new ModMenuScreen(m.Build(), m.Mod) : () => m.OpenHd(), m.OpenHd != null))
-        .Append(new Entry("/achievements", EngineTexts.PauseAchievements, "Triforge", () => new AchievementsScreen(), false)).ToList();
+    private readonly Func<IEnumerable<Entry>> _made;
+
+    public PanelMenus(Func<IEnumerable<Entry>> made = null) => _made = made ?? OfTheGame;
+
+    internal static Entry Achievements => new("/achievements", EngineTexts.PauseAchievements, "Triforge", () => new AchievementsScreen(), false);
+
+    internal static Entry Start(Func<UiScreen> page) => new("/start", EngineTexts.StartMenu, "Triforge", page, false);
+
+    private static IEnumerable<Entry> OfTheGame() => new[]
+    {
+        Start(() => new StartMenuPage()),
+        Achievements,
+    }.Concat(ModLoader.MenuEntries.Where(m => m.Open == null)
+        .Select(m => new Entry($"{m.Mod.Id}/{m.Label}", m.Label, m.Mod.Name, m.Build != null ? () => new ModMenuScreen(m.Build(), m.Mod) : () => m.OpenHd(), m.OpenHd != null)));
+
+    private List<Entry> All => _all ??= _made().ToList();
 
     private static DisplaySettings Set => SettingsStore.General.Display;
 
-    private Entry Chosen => All.Find(e => e.Id == Set.PanelMenu);
+    private Entry Chosen => All.Find(e => e.Id == Set.PanelMenu) ?? All.FirstOrDefault();
 
     /// <summary>The page's name on its tab.</summary>
     public string Title => Chosen?.Name ?? EngineTexts.PanelMenus;

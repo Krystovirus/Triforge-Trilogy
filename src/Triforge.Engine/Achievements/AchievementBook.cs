@@ -90,9 +90,12 @@ public static class AchievementBook
     public static UnlockSound SoundOf(Achievement a) =>
         a?.Sound ?? (a != null && SourceSounds.TryGetValue(a.Source, out var s) ? s : null) ?? DefaultSound ?? UnlockSound.None;
 
+    private static IReadOnlyList<Achievement> s_other;
+
     /// <summary>The game file played has its achievements on (a file opened, its option on).</summary>
-    public static bool Active => s_file != 0 && SettingsStore.CurrentFile == s_file && SettingsStore.Current.Achievements
-                                 && !ZeldaRtl.ForeignGame;   // a replay, another player's game: not this file's
+    public static bool Active => s_other != null ? s_file != 0
+        : s_file != 0 && SettingsStore.CurrentFile == s_file && SettingsStore.Current.Achievements
+          && !ZeldaRtl.ForeignGame;   // a replay, another player's game: not this file's
 
     /// <summary>The game file whose achievements are loaded (0: none).</summary>
     public static int File => s_file;
@@ -116,11 +119,45 @@ public static class AchievementBook
         if (s_gameSetAdded)
             return;
         s_gameSetAdded = true;
-        foreach (var a in GameAchievements.Make())
+        foreach (var a in s_other ?? GameAchievements.Make())
         {
             s_all.Add(a);
             s_byId[a.Id] = a;
         }
+    }
+
+    internal static void PlayOther(IReadOnlyList<Achievement> set) => s_other = set;
+
+    internal static void AfterOtherFrame(int file, bool counts, bool begun)
+    {
+        WriteOut();
+        if (!s_catalogWritten)
+        {
+            AddGameSet();
+            WriteCatalog();
+        }
+        if (file != s_file)
+            Open(file);
+        if (s_file == 0)
+            return;
+        if (!Stats.Known)
+        {
+            Stats.Known = true;
+            Stats.FromStart = begun;
+            Save();
+        }
+        if (counts)
+            Stats.Frames++;
+        if (++s_sinceSaved >= 3600)
+            Save();
+        ReadGameSet();
+    }
+
+    internal static void FileRemoved(int file)
+    {
+        for (int i = file; i < 3; i++)
+            CopyFile(i + 1, i);
+        EraseFile(3);
     }
 
     // ------------------------------------------------------------------ unlocking
@@ -229,6 +266,11 @@ public static class AchievementBook
             Save();   // the time kept once a minute (and with each change)
         if (!Active)
             return;   // the game file's achievements turned off
+        ReadGameSet();
+    }
+
+    private static void ReadGameSet()
+    {
         AddGameSet();
         bool quiet = !s_primed;
         int found = 0;

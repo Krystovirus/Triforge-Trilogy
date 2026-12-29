@@ -425,6 +425,10 @@ public sealed class TriforgeEngine : Game
         _clock.Rate = Math.Min(1, ReplayPlayer.Speed);
         if (speed > 1 && !underScreen && !ReplayPlayer.Active)
             Engine.Achievements.AchievementBook.MarkUnclean(_input.Turbo ? "turbo" : "game speed");   // the game run faster than the console
+        if (InputRouter.CanRewind && Engine.Play.Rewind.Keep < 1800)
+            Engine.Play.Rewind.Keep = 1800;
+        if (_input.Rewinds && !underScreen)
+            Engine.Play.Rewind.Go(60);
         if (_mapShown && !WorldMapArt.Drawn)
             _clock.TryAgain();   // (the map is the heaviest picture: a card too slow for it is not for the game)
         _mapShown = WorldMapArt.Drawn;

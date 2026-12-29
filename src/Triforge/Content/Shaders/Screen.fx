@@ -2065,6 +2065,169 @@ float4 HudJoinPS(VertexShaderOutput input) : COLOR
     return float4(min(tex2D(SpriteTextureSampler, input.TextureCoordinates).rgb, cover.xxx), cover);
 }
 
+// ---- Volumetric UHD / PixelRamp HD-2D & Switch Toy-Diorama Passes ----
+// EnhSampler (s1) = HdPrep LightMap (R = fire glow, G = torch/lamp pool, B = contact shadow,
+//   A: 1.0 = HUD/text, 100/255 = sprite/character, 10/255 = elevated roof/canopy, 0.0 = scenery)
+// ReflectionSampler (s3) = HdPrep WaterInfo when UhdHasWater > 0.5 (R = water mask, G = shore fade, B = shore dist)
+float UhdReliefStrength;
+float UhdHasWater;
+float DioramaBloomStrength;
+float DioramaTiltStrength;
+
+float UhdLuma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
+
+float UhdHeight(float3 c)
+{
+    return dot(c, float3(0.30, 0.58, 0.12)) + 0.16 * max(c.r, max(c.g, c.b));
+}
+
+float RampWeight(float3 a, float3 b, float la, float lb)
+{
+    float3 na = a / (la + 0.08);
+    float3 nb = b / (lb + 0.08);
+    float chroma = 1.0 - smoothstep(0.16, 0.42, length(na - nb));
+    float stepOk = 1.0 - smoothstep(0.14, 0.36, abs(la - lb));
+    float notInk = smoothstep(0.05, 0.13, min(la, lb));
+    return chroma * stepOk * notInk;
+}
+
+float4 UhdReliefPS(VertexShaderOutput input) : COLOR
+{
+    float2 uv = input.TextureCoordinates;
+    float3 c0 = BaseColor(uv);
+    float4 enh = tex2D(EnhSampler, uv);
+    float4 water = tex2D(ReflectionSampler, uv);
+
+    // Layer classification from HdPrep LightMap.a + WaterInfo
+    float hudMask = smoothstep(0.55, 0.72, enh.a);
+    float spotMask = (Spotlight > 0.5 && dot(c0, float3(1.0, 1.0, 1.0)) < 0.012) ? 1.0 : 0.0;
+    float skipMask = saturate(hudMask + spotMask);
+    float spriteMask = smoothstep(0.28, 0.36, enh.a) * (1.0 - smoothstep(0.46, 0.58, enh.a));
+    float waterMask = UhdHasWater * smoothstep(0.10, 0.30, water.r) * (1.0 - spriteMask);
+    float shoreLip = UhdHasWater * smoothstep(0.01, 0.15, water.b) * (1.0 - smoothstep(0.15, 0.34, water.b)) * (1.0 - waterMask) * (1.0 - spriteMask);
+    float bgMask = (1.0 - spriteMask) * (1.0 - hudMask) * (1.0 - waterMask);
+
+    // Multi-scale UHD neighborhoods (fine screen-space bevel + medium source-space volume)
+    float2 pxF = float2(1.35, 1.35) / TextureSize;
+    float2 pxM = float2(0.42, 0.42) / SourceSize;
+    float3 fL = BaseColor(uv - float2(pxF.x, 0.0));
+    float3 fR = BaseColor(uv + float2(pxF.x, 0.0));
+    float3 fU = BaseColor(uv - float2(0.0, pxF.y));
+    float3 fD = BaseColor(uv + float2(0.0, pxF.y));
+    float3 mL = BaseColor(uv - float2(pxM.x, 0.0));
+    float3 mR = BaseColor(uv + float2(pxM.x, 0.0));
+    float3 mU = BaseColor(uv - float2(0.0, pxM.y));
+    float3 mD = BaseColor(uv + float2(0.0, pxM.y));
+
+    // 1) PixelRamp palette-aware smooth tonal ramp interpolation (keeps dark outlines crisp)
+    float l0 = UhdLuma(c0);
+    float wL = RampWeight(c0, mL, l0, UhdLuma(mL));
+    float wR = RampWeight(c0, mR, l0, UhdLuma(mR));
+    float wU = RampWeight(c0, mU, l0, UhdLuma(mU));
+    float wD = RampWeight(c0, mD, l0, UhdLuma(mD));
+    float wSum = 1.65 + wL + wR + wU + wD;
+    float3 cBlend = (c0 * 1.65 + mL * wL + mR * wR + mU * wU + mD * wD) / wSum;
+    float3 cRamp = lerp(c0, cBlend, saturate(UhdReliefStrength * 0.58) * (1.0 - waterMask));
+
+    // 2) Multi-scale 3D heightfield & normal reconstruction
+    float h0 = UhdHeight(cRamp) + shoreLip * 0.18;
+    float hFL = UhdHeight(fL), hFR = UhdHeight(fR), hFU = UhdHeight(fU), hFD = UhdHeight(fD);
+    float hML = UhdHeight(mL), hMR = UhdHeight(mR), hMU = UhdHeight(mU), hMD = UhdHeight(mD);
+    float2 dFine = float2(hFR - hFL, hFD - hFU);
+    float2 dMed = float2(hMR - hML, hMD - hMU);
+    float2 slope = lerp(dFine * 0.55 + dMed * 1.12, dFine * 0.18 + dMed * 1.40, spriteMask) * UhdReliefStrength;
+    float3 N = normalize(float3(-slope.x * 2.35, -slope.y * 2.35, 1.0));
+
+    // 3) Dynamic 3D lighting: overhead NW sun + live 2D gradient of torches/lantern/flames
+    float2 pxL = float2(2.2, 2.2) / SourceSize;
+    float4 eL = tex2D(EnhSampler, uv - float2(pxL.x, 0.0));
+    float4 eR = tex2D(EnhSampler, uv + float2(pxL.x, 0.0));
+    float4 eU = tex2D(EnhSampler, uv - float2(0.0, pxL.y));
+    float4 eD = tex2D(EnhSampler, uv + float2(0.0, pxL.y));
+    float2 lGrad = float2((eR.r + eR.g) - (eL.r + eL.g), (eD.r + eD.g) - (eU.r + eU.g));
+    float torchAmt = saturate((enh.r + enh.g) * 1.35 + length(lGrad) * 3.2);
+    float3 Lsun = normalize(float3(-0.48, -0.60, 0.64));
+    float3 Ltorch = normalize(float3(lGrad.x * 4.5, lGrad.y * 4.5, 0.52));
+    float3 L = normalize(lerp(Lsun, Ltorch, torchAmt * 0.72));
+
+    float ndotl = dot(N, L);
+    float baseLit = L.z;
+    float relief = clamp((ndotl - baseLit) * lerp(0.56, 0.44, spriteMask), -0.32, 0.36);
+
+    // Glossy toy-figurine specular on sprites + crisp stone/wood bevel glint on scenery
+    float3 H = normalize(L + float3(0.0, 0.0, 1.0));
+    float spec = pow(saturate(dot(N, H)), lerp(16.0, 26.0, spriteMask)) * saturate(length(slope) * 2.5) * UhdReliefStrength * lerp(0.10, 0.24, spriteMask);
+    float3 specTint = lerp(float3(1.0, 0.98, 0.93), float3(1.0, 0.80, 0.50), torchAmt * 0.70);
+
+    // 4) Screen-Space Crevice Ambient Occlusion (SSAO)
+    float avgH = 0.25 * (hML + hMR + hMU + hMD);
+    float crevice = saturate((avgH - h0) * 2.8) * (1.0 - spriteMask * 0.65);
+    float ao = 1.0 - crevice * saturate(UhdReliefStrength * 0.27);
+
+    // 5) PixelRamp Layer-Z elevation drop-shadow (sprites & high-priority canopies cast shadow onto ground)
+    float aUL1 = tex2D(EnhSampler, uv + float2(-1.25, -1.65) / SourceSize).a;
+    float aUL2 = tex2D(EnhSampler, uv + float2(-2.35, -3.10) / SourceSize).a;
+    float cast1 = smoothstep(0.28, 0.36, aUL1) * (1.0 - smoothstep(0.46, 0.58, aUL1))
+                + 0.42 * smoothstep(0.024, 0.035, aUL1) * (1.0 - smoothstep(0.048, 0.065, aUL1));
+    float cast2 = smoothstep(0.28, 0.36, aUL2) * (1.0 - smoothstep(0.46, 0.58, aUL2))
+                + 0.35 * smoothstep(0.024, 0.035, aUL2) * (1.0 - smoothstep(0.048, 0.065, aUL2));
+    float zShadow = saturate(cast1 * 0.62 + cast2 * 0.38) * bgMask * saturate(UhdReliefStrength * 0.24);
+
+    // Combine shading + subtle diorama vibrance + shore bank warmth
+    float3 shaded = cRamp * (1.0 + relief + shoreLip * 0.10 * UhdReliefStrength) * ao;
+    shaded *= lerp(float3(1.0, 1.0, 1.0), float3(0.68, 0.70, 0.82), zShadow);
+    shaded += specTint * spec;
+    float sl = UhdLuma(shaded);
+    shaded = lerp(sl.xxx, shaded, 1.0 + 0.08 * saturate(UhdReliefStrength));
+
+    float3 finalCol = lerp(lerp(shaded, c0, waterMask), c0, skipMask);
+    return PassColor(saturate(finalCol), uv);
+}
+
+static const float2 kDioramaRing[8] = {
+    float2(1.0, 0.0), float2(0.707, 0.707), float2(0.0, 1.0), float2(-0.707, 0.707),
+    float2(-1.0, 0.0), float2(-0.707, -0.707), float2(0.0, -1.0), float2(0.707, -0.707)
+};
+
+float4 DioramaFocusPS(VertexShaderOutput input) : COLOR
+{
+    float2 uv = input.TextureCoordinates;
+    float3 c0 = BaseColor(uv);
+    float4 enh = tex2D(EnhSampler, uv);
+    float hudMask = smoothstep(0.55, 0.72, enh.a);
+    float spotMask = (Spotlight > 0.5 && dot(c0, float3(1.0, 1.0, 1.0)) < 0.012) ? 1.0 : 0.0;
+    float skipMask = saturate(hudMask + spotMask);
+
+    // Miniature Switch tilt-shift depth-of-field bands (top 15%, bottom 14%; center 71% stays 100% sharp)
+    float topBand = smoothstep(0.15, 0.0, uv.y);
+    float botBand = smoothstep(0.86, 1.0, uv.y);
+    float tilt = saturate((topBand * topBand + botBand * botBand) * DioramaTiltStrength) * (1.0 - skipMask) * (1.0 - step(0.5, Spotlight));
+
+    float2 blurStep = (tilt * 3.2) / SourceSize;
+    float2 bloomStep = float2(3.6, 3.6) / SourceSize;
+
+    float3 blurAcc = c0 * 2.0;
+    float3 bloomAcc = max(c0 - 0.70, 0.0);
+    [unroll]
+    for (int i = 0; i < 8; i++)
+    {
+        float2 dir = kDioramaRing[i];
+        float3 sb = BaseColor(uv + dir * blurStep);
+        blurAcc += sb;
+        float3 sh = BaseColor(uv + dir * bloomStep);
+        float lum = UhdLuma(sh);
+        float em = smoothstep(0.66, 0.96, lum);
+        bloomAcc += sh * em;
+    }
+    float3 focused = lerp(c0, blurAcc / 10.0, tilt);
+    float3 bloom = (bloomAcc / 9.0) * float3(1.06, 0.98, 0.86) * (0.28 + 0.40 * enh.r) * DioramaBloomStrength;
+    float3 outCol = lerp(focused + bloom, c0, skipMask);
+    return PassColor(saturate(outCol), uv);
+}
+
+technique UhdRelief { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL UhdReliefPS(); } };
+technique DioramaFocus { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL DioramaFocusPS(); } };
+
 technique HudJoin { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL HudJoinPS(); } };
 technique ScaleFx0 { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL ScaleFx0PS(); } };
 technique ScaleFx1 { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL ScaleFx1PS(); } };

@@ -110,6 +110,13 @@ public sealed class EffectSettings
     public int LightStrength { get; set; } = 100;
     /// <summary>With the HD lights: the lit rooms in a dim light, their torches glowing, Link's lamp lighting around him.</summary>
     public bool Ambience { get; set; }
+    public bool OriginalPictures { get; set; }
+    /// <summary>Volumetric UHD / HD-2D 3D relief shading (0 Off, 1 Subtle, 2 HD-2D, 3 Deep Switch 3D Diorama).</summary>
+    public int UhdRelief { get; set; } = 2;
+    /// <summary>HD-2D Diorama Focus & HDR Micro-Bloom (0 Off, 1 Micro-Bloom, 2 Tilt-Shift, 3 Switch Diorama).</summary>
+    public int DioramaFocus { get; set; } = 1;
+    /// <summary>Cloud fog-of-war on the second-screen overworld map for classic games.</summary>
+    public bool FogOfWar { get; set; } = true;
     public bool CloudShadows { get; set; }
     public bool DarkMiasma { get; set; }
     public bool Atmosphere { get; set; }
@@ -175,6 +182,8 @@ public sealed class ControlSettings
     public string GamepadLoadState { get; set; } = "";
     public string KeyboardScreenshot { get; set; } = "";
     public string GamepadScreenshot { get; set; } = "";
+    public string KeyboardRewind { get; set; } = "";
+    public string GamepadRewind { get; set; } = "";
     /// <summary>What confirms and what goes back in the menus ("confirm, back"), where the player wants others than the game's A and B; "" theirs.</summary>
     public string KeyboardInMenus { get; set; } = "";
     public string GamepadInMenus { get; set; } = "";

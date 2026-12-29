@@ -17,7 +17,7 @@ namespace Triforge.Droid;
 /// nothing of its own to see, it copies them in the app and leaves them to the launcher (<see cref="OpenedFiles"/>), brought in
 /// front as it was - a game being played stays there, and takes them itself.
 /// </summary>
-[Activity(Label = "Triforge", Exported = true, NoHistory = true, ExcludeFromRecents = true, TaskAffinity = "", Theme = "@android:style/Theme.Translucent.NoTitleBar")]
+[Activity(Label = "Triforge Trilogy", Exported = true, NoHistory = true, ExcludeFromRecents = true, TaskAffinity = "", Theme = "@android:style/Theme.Translucent.NoTitleBar")]
 [IntentFilter(new[] { Intent.ActionView }, Categories = new[] { Intent.CategoryDefault }, DataSchemes = new[] { "content" },
     DataMimeTypes = new[] { "application/octet-stream", "application/json", "application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml", "text/plain", "application/zip" })]
 [IntentFilter(new[] { Intent.ActionSend, Intent.ActionSendMultiple }, Categories = new[] { Intent.CategoryDefault },

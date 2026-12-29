@@ -40,6 +40,12 @@ internal static class ProgramRun
                 SharedProfile.Player = args[++i];
             else if (args[i] == "--assets")
                 GameFolders.UseAssets(args[++i]);
+            else if (args[i] == "--first-quest")
+            {
+                string romPath = args[++i];
+                GameFolders.SavesSuffix = "-zelda1-remake";
+                Modding.ModLoader.FirstQuest = new FirstQuest.WorldLifecycle(new FirstQuest.WorldSession(File.ReadAllBytes(romPath)));
+            }
             else if (args[i] == "--build")
                 Modding.ModLoader.BuildFirst = Path.GetFullPath(args[++i]);
             else if (args[i] == "--build-config")
@@ -68,6 +74,8 @@ internal static class ProgramRun
             var said = Presentation.Ui.EngineTexts.All.Select(t => (t.Original, t.Where)).Concat(Presentation.Ui.EngineTexts.OnOtherSystems)
                 .Concat(Presentation.Settings.GameSettings.Groups.Select(g => (g, "the options: the header of a group")))
                 .Concat(Engine.Achievements.GameAchievements.Make().SelectMany(a => new[] { (a.Name, "an achievement"), (a.Description, $"the achievement \"{a.Name}\"") }))
+                .Concat(Zelda1.Zelda1Game.FeatTexts.SelectMany(a => new[] { (a.Name, "an achievement of The Legend of Zelda"), (a.Description, $"The Legend of Zelda: the achievement \"{a.Name}\"") }))
+                .Concat(Zelda2.Zelda2Game.FeatTexts.SelectMany(a => new[] { (a.Name, "an achievement of Zelda II"), (a.Description, $"Zelda II: the achievement \"{a.Name}\"") }))
                 .Concat(Engine.Achievements.GamePlaces.Names.Concat(Presentation.Hd.MapPlaceNames.Game.SelectMany(w => w.Select(n => n.Name))).Select(n => (n, "a place's name")))
                 .Concat(ZeldaGame.CodeRevision.All.Select(r => (r.Label, "a version of the game")));
             File.WriteAllText(args[texts + 1], string.Concat(said.Select(t => t.Item1 + "\x1f" + t.Item2 + "\x1e")));

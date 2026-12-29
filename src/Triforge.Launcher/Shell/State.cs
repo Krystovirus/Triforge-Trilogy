@@ -28,7 +28,7 @@ internal static class State
             roms = GameData.All().Select(e => new
             {
                 sha1 = e.Sha1, name = e.Shown, label = e.Label, language = e.Language, added = e.Added, bytes = e.Bytes,
-                edited = e.Edited, baseName = e.Edited ? GameData.Find(e.Base)?.Shown : null, project = e.Edited ? GameData.ProjectKind(e) : null,
+                edited = e.Edited, nes = e.IsNes, game = e.Game, baseName = e.Edited ? GameData.Find(e.Base)?.Shown : null, project = e.Edited ? GameData.ProjectKind(e) : null,
                 usedBy = ProfileStore.All.Where(p => string.Equals(p.Rom, e.Sha1, StringComparison.OrdinalIgnoreCase)).Select(p => p.Name).ToArray(),
             }).ToArray(),
         playable = GameData.Playable,
@@ -78,7 +78,9 @@ internal static class State
         name = p.Name,
         notes = p.Notes,
         confirms = p.Confirms,
-        rom = GameData.Of(p) is { } r ? new { sha1 = r.Sha1, name = r.Shown, label = r.Label } : null,
+        rom = GameData.Of(p) is { } r ? new { sha1 = r.Sha1, name = r.Shown, label = r.Label, game = r.Game } : null,
+        zelda1Remake = p.Zelda1Remake,
+        canZelda1Remake = GameData.All().Any(e => !e.IsNes && !e.Edited),
         lastPlayed = p.LastPlayed,
         frames = p.Frames,
         mods = p.Mods.Select(m => new

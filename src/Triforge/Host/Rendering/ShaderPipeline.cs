@@ -87,7 +87,7 @@ public sealed partial class ShaderPipeline
             _screenEffect ??= _content.Load<Effect>("Shaders/Screen");
             var cfg = Config.Instance;
             var used = Shaders.Passes(cfg.Filter, cfg.ScreenEffect);
-            used.AddRange(new[] { "Water", "Lights", "Atmosphere", "NightLights", "NightFewLights", "Grade", "Brightness" });
+            used.AddRange(new[] { "Water", "Lights", "Atmosphere", "NightLights", "NightFewLights", "Grade", "UhdRelief", "DioramaFocus", "Brightness" });
             if (Presentation.Ui.UiScreens.HasUnder)
                 used.Add("Under");
             EffectWarmup.Draw(_gd, _screenEffect, used);
@@ -123,7 +123,7 @@ public sealed partial class ShaderPipeline
             return shown;
         var cfg = Config.Instance;
         if (Shaders.Passes(cfg.Filter, cfg.ScreenEffect).Count == 0 && !_hd.Mods.Any && WorldMapArt.Texture == null && !_hd.UnderOn
-            && !(_hd.WaterOn && _hd.HasWater) && !((_hd.LightsOn || _hd.AtmosphereOn || _hd.GradeOn) && _hd.HasLightMap))
+            && !(_hd.WaterOn && _hd.HasWater) && !((_hd.LightsOn || _hd.AtmosphereOn || _hd.GradeOn || _hd.UhdReliefOn || _hd.DioramaOn) && _hd.HasLightMap))
             return shown;
         int scale = Math.Max(1, lines / snesHeight);
         return new Point(snesWidth * scale, snesHeight * scale);
@@ -181,6 +181,10 @@ public sealed partial class ShaderPipeline
         Step(FxStep.Lights, "Lights", _hd.LightsOn && _hd.HasLightMap);
         Step(FxStep.Atmosphere, "Atmosphere", _hd.AtmosphereOn && _hd.HasLightMap);
         Step(FxStep.Grade, "Grade", _hd.GradeOn && _hd.HasLightMap);
+        if (_hd.UhdReliefOn && _hd.HasLightMap)
+            passes.Insert(at++, "UhdRelief");
+        if (_hd.DioramaOn && _hd.HasLightMap)
+            passes.Insert(at++, "DioramaFocus");
         if (_underPainted != dest.Size)
             PaintUnder(dest.Size, snesWidth, snesHeight);
         _underPainted = Point.Zero;
@@ -440,7 +444,7 @@ public sealed partial class ShaderPipeline
     // The options' Brightness, in percent.
     private static int Brightness => Math.Clamp(Engine.Settings.SettingsStore.General.Display.Brightness, 50, 150);
 
-    private static bool IsHdPass(string technique) => technique is "Water" or "Lights" or "Atmosphere" or "Grade" or "Under";
+    private static bool IsHdPass(string technique) => technique is "Water" or "Lights" or "Atmosphere" or "Grade" or "UhdRelief" or "DioramaFocus" or "Under";
 
     // Sets the screen effect's technique and sizes for one pass, reading `input`.
     private Effect Pass(string technique, Texture2D input, int outW, int outH, bool filtered)

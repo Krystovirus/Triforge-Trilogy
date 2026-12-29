@@ -121,7 +121,7 @@ internal readonly record struct InputBinding(BindingKind Kind, int Code = 0, int
 }
 
 /// <summary>What Triforge itself does at an input of the player's choice, beside the pause menu and saving and quitting.</summary>
-internal enum Shortcut { Turbo, SaveState, LoadState, Screenshot }
+internal enum Shortcut { Turbo, SaveState, LoadState, Screenshot, Rewind }
 
 /// <summary>
 /// The player's controls (host): for each SNES button one keyboard key and one controller input, read from and saved
@@ -773,7 +773,8 @@ internal static class InputBindings
     /// <summary>A shortcut's work, as a refusal says it ("F11 is kept for screenshots").</summary>
     public static string ShortcutName(Shortcut s) => s switch
     {
-        Shortcut.Turbo => "turbo", Shortcut.SaveState => "saving a state", Shortcut.LoadState => "loading a state", _ => "screenshots",
+        Shortcut.Turbo => "turbo", Shortcut.SaveState => "saving a state", Shortcut.LoadState => "loading a state",
+        Shortcut.Rewind => "going back in time", _ => "screenshots",
     };
 
     /// <summary>
@@ -871,6 +872,7 @@ internal static class InputBindings
         ReadShortcut(Shortcut.SaveState, c.KeyboardSaveState, c.GamepadSaveState);
         ReadShortcut(Shortcut.LoadState, c.KeyboardLoadState, c.GamepadLoadState);
         ReadShortcut(Shortcut.Screenshot, c.KeyboardScreenshot, c.GamepadScreenshot);
+        ReadShortcut(Shortcut.Rewind, c.KeyboardRewind, c.GamepadRewind);
         ReadInMenus(c.KeyboardInMenus, s_chosenKeyboard, true);
         ReadInMenus(c.GamepadInMenus, s_chosenController, false);
         Deadzone = Math.Clamp(c.Deadzone, 0f, 0.95f);
@@ -944,6 +946,7 @@ internal static class InputBindings
         (c.KeyboardSaveState, c.GamepadSaveState) = (ShortcutLine(Shortcut.SaveState, true), ShortcutLine(Shortcut.SaveState, false));
         (c.KeyboardLoadState, c.GamepadLoadState) = (ShortcutLine(Shortcut.LoadState, true), ShortcutLine(Shortcut.LoadState, false));
         (c.KeyboardScreenshot, c.GamepadScreenshot) = (ShortcutLine(Shortcut.Screenshot, true), ShortcutLine(Shortcut.Screenshot, false));
+        (c.KeyboardRewind, c.GamepadRewind) = (ShortcutLine(Shortcut.Rewind, true), ShortcutLine(Shortcut.Rewind, false));
         c.KeyboardInMenus = InMenusLine(s_chosenKeyboard);
         c.GamepadInMenus = InMenusLine(s_chosenController);
         c.Deadzone = Deadzone;

@@ -34,6 +34,22 @@ internal static class FiresBeyond
     private static float[] s_warm = new float[0];
     private static bool s_anyWarm;
 
+    /// <summary>Clears any off-screen fires (for classic games without ALttP PPU rooms).</summary>
+    public static void None()
+    {
+        Columns = (HdScene.Width + kCell - 1) / kCell + 2 * kReach;
+        Rows = (HdScene.Height + kCell - 1) / kCell + 2 * kReach;
+        int n = Columns * Rows;
+        if (Cells.Length != n)
+        {
+            Cells = new float[n];
+            s_warm = new float[n];
+        }
+        else if (Any)
+            Array.Clear(Cells);
+        Any = false;
+    }
+
     /// <summary>The flames around the picture <see cref="HdScene.Update"/> has just placed.</summary>
     public static void Find(Ppu ppu)
     {

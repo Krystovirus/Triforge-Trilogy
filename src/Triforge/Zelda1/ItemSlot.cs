@@ -1,0 +1,38 @@
+namespace Triforge.Zelda1;
+
+internal enum ItemSlot
+{
+	Sword,
+	Bombs,
+	Arrow,
+	Bow,
+	Candle,
+	Recorder,
+	Food,
+	Potion,
+	Rod,
+	Raft,
+	Book,
+	Ring,
+	Ladder,
+	MagicKey,
+	Bracelet,
+	Letter,
+	Compass,
+	Map,
+	Compass9,
+	Map9,
+	Clock,
+	Rupees,
+	Keys,
+	HeartContainers,
+	PartialHeart_Unused,
+	TriforcePieces,
+	PowerTriforce,
+	Boomerang,
+	MagicShield,
+	MaxBombs,
+	RupeesToAdd,
+	RupeesToSubtract,
+	MaxItems
+}

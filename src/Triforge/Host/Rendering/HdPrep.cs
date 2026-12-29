@@ -179,7 +179,7 @@ public sealed class HdPrep
         p["Indoors"]?.SetValue(HdScene.Indoors ? 1f : 0f);
         p["WaterOnBg1"]?.SetValue(HdScene.WaterOnBg1 ? 1f : 0f);
         p["Chests"]?.SetValue(HdScene.Chests ? 1f : 0f);
-        p["InWorld"]?.SetValue(HdScene.Indoors ? 2f : HdScene.Outdoors && ZeldaRtl.Env.ppu.oamHasFire ? 1f : 0f);   // (the file select's Links are no flames)
+        p["InWorld"]?.SetValue(HdScene.Indoors && !HdScene.OwnFires ? 2f : (HdScene.Outdoors || HdScene.OwnFires) && ZeldaRtl.Env.ppu.oamHasFire ? 1f : 0f);   // (the file select's Links are no flames)
         p["DrawnColumns"]?.SetValue(new Vector2(HdScene.DrawnFrom, HdScene.DrawnTo));
     }
 
@@ -261,6 +261,11 @@ public sealed class HdPrep
                 float wave = 1f + Math.Clamp(l.Flicker, 0f, 1f) * 0.1f * (float)Math.Sin(HdScene.Frame * 0.18 + i * 1.7);
                 _roomLights[i] = new Vector4(l.X - HdScene.WorldLeft, l.Y - HdScene.WorldTop, l.Radius * wave, Math.Clamp(l.Strength, 0f, 1f));
             }
+        }
+        for (int k = 0; k < HdScene.OwnLights.Count && k < _roomLights.Length; k++)
+        {
+            var (ox, oy, reach, strength) = HdScene.OwnLights[k];
+            _roomLights[k] = new Vector4(ox, oy, reach * (1f + 0.03f * (float)Math.Sin(HdScene.Frame * 0.17 + k * 1.7)), strength);
         }
         p["RoomLights"]?.SetValue(_roomLights);
         Array.Clear(_windows);

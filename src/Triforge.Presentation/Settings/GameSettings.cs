@@ -85,8 +85,14 @@ internal static class GameSettings
 
     public const string GameFileTab = "GAME FILE";
 
+    private static string[] s_tabsOfOnly;
+    /// <summary>When set (for Zelda 1 / Zelda II), restricts visible options to the keys in this set.</summary>
+    public static IReadOnlySet<string> Only { get; set; }
+
     /// <summary>Menu tabs; MODS only shows when there are mods in the Mods folder.</summary>
-    public static string[] Tabs => s_modLines.Count != 0 ? kTabsWithMods : kTabs;
+    public static string[] Tabs => Only != null
+        ? (s_tabsOfOnly ??= kTabs.Where(t => All.Any(s => s.Tab == t && Only.Contains(s.Key))).ToArray())
+        : (s_modLines.Count != 0 ? kTabsWithMods : kTabs);
     private static readonly string[] kTabs = Input.TouchPad.Exists
         ? new[] { GameFileTab, "TOUCH", "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" }
         : new[] { GameFileTab, "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" };
@@ -114,7 +120,7 @@ internal static class GameSettings
         string name = Tabs[tab];
         if (name == "MODS")
             return new List<Setting>(s_modLines);
-        var l = All.Concat(s_modOptions).Where(s => s.Tab == name && (OriginalGame || !s.OriginalGameOnly) && (hidden || DebugMenu || !s.InDebugMenu)).ToList();
+        var l = All.Concat(s_modOptions).Where(s => s.Tab == name && (Only == null || Only.Contains(s.Key)) && (OriginalGame || !s.OriginalGameOnly) && (hidden || DebugMenu || !s.InDebugMenu)).ToList();
         if (name != "TOUCH")   // (the original game had none of it)
             l.Add(ResetLine(tab));
         return l;
@@ -139,7 +145,8 @@ internal static class GameSettings
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "LinkHairColor" }),
         ("VIDEO", "The HUD and the menus", new[] { "HudSize", "LargeNumbers", "HudAtEdges", "HudLayout", "MenuTextSize" }),
         ("VIDEO", "Counters", new[] { "ShowPlayTime", "ShowFps", "ShowUps" }),
-        ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7" }),
+        ("HD EFFECTS", "The picture", new[] { "OriginalPictures", "UhdRelief", "DioramaFocus" }),
+        ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7", "FogOfWar" }),
         ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterStyle", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
             "EnhSkyReflection", "EnhWaterGlints", "EnhCaustics" }),
         ("HD EFFECTS", "Light and sky", new[] { "EnhLights", "LightStrength", "EnhAmbience", "EnhCloudShadows", "EnhAtmosphere", "EnhShadows", "EnhDarkMiasma" }),
@@ -381,7 +388,7 @@ internal static class GameSettings
         // ---- VIDEO ----
         new Setting
         {
-            Tab = "VIDEO", Key = "Quality", Label = "Picture quality", Choices = new[] { "Fast", "Balanced", "Beautiful", "Custom" }, Cards = true,
+            Tab = "VIDEO", Key = "Quality", Label = "Picture quality", Choices = new[] { "Fast", "Balanced", "Beautiful", "UHD Diorama", "Custom" }, Cards = true,
             Get = () => (int)PicturePresets.Of(G), Set = v => PicturePresets.Choose(G, (PicturePreset)v),
             Has = v => v != (int)PicturePreset.Custom || PicturePresets.HasOwn(G),
         },
@@ -502,6 +509,16 @@ internal static class GameSettings
             "Enhancement. With HD water, the sun shines softly on the waves. No glints under the shadow of a cloud. Indoors, the light of the room glints faintly."),
         Toggle("HD EFFECTS", "EnhCaustics", "Caustics", () => G.Effects.Caustics, v => G.Effects.Caustics = v,
             "Enhancement. With HD water, faint moving patterns of light play on the bottom of shallow water."),
+        Toggle("HD EFFECTS", "OriginalPictures", "Original pictures", () => G.Effects.OriginalPictures, v => G.Effects.OriginalPictures = v,
+            "The Legend of Zelda and Zelda II are drawn anew, with cliffs, grass and shaded characters like those of A Link to the Past. On, they have the pictures they had in 1986 and 1987."),
+        Pick("HD EFFECTS", "UhdRelief", "Volumetric UHD relief", new[] { "Off", "Subtle", "HD-2D", "Toy Diorama 3D" }, new[] { 0, 1, 2, 3 },
+            () => Math.Clamp(G.Effects.UhdRelief, 0, 3), v => G.Effects.UhdRelief = v,
+            "PixelRamp palette-aware gradient smoothing, 3D normal-mapped relief, dynamic torch and lantern shading, crevice occlusion, shoreline bevels and Layer-Z sprite drop shadows across all three games.", original: 0),
+        Pick("HD EFFECTS", "DioramaFocus", "HD-2D bloom and tilt-shift", new[] { "Off", "HDR Micro-Bloom", "Tilt-Shift", "Switch Diorama" }, new[] { 0, 1, 2, 3 },
+            () => Math.Clamp(G.Effects.DioramaFocus, 0, 3), v => G.Effects.DioramaFocus = v,
+            "Adds warm HD-2D emissive bloom on flames, magic and Triforce highlights, plus optional miniature Switch-style tilt-shift depth of field at the top and bottom edges while keeping the gameplay center and HUD sharp.", original: 0),
+        Toggle("HD EFFECTS", "FogOfWar", "Classic map fog of war", () => G.Effects.FogOfWar, v => G.Effects.FogOfWar = v,
+            "Shrouds unvisited areas on the second-screen overworld map of The Legend of Zelda and Zelda II under drifting clouds that clear as Link explores.", original: 0),
         Toggle("HD EFFECTS", "EnhLights", "Torches and lamps light", () => G.Effects.Lights, v => G.Effects.Lights = v,
             "Enhancement. Torches, flames and fire glow softly. In dark rooms, the lantern casts a smooth flickering light around Link, toward where he looks, instead of the hard cone."),
         Pick("HD EFFECTS", "LightStrength", "Light strength", new[] { "25%", "50%", "75%", "100%" }, new[] { 25, 50, 75, 100 },
@@ -800,8 +817,9 @@ internal static class GameSettings
             "Quality" => new[]
             {
                 "The game as the Super Nintendo shows it, with nothing added. For a small phone, an old computer or a long battery life.",
-                "The HD effects that ask little: the water and its reflections, the light of the torches, the shadows of the clouds, the mist and the rain. For most devices.",
-                "Every HD effect, as sharp as your screen allows: the sky and the sun in the water, the light on its bottom, rooms lit by their torches alone, the haze of the Dark World. For a good graphics card.",
+                "The HD effects that ask little: the water and its reflections, the light of the torches, the shadows of the clouds, the mist, the rain and subtle volumetric shading. For most devices.",
+                "Every HD effect, as sharp as your screen allows: full water, torch ambience, Dark World miasma, Volumetric UHD HD-2D relief and HDR micro-bloom.",
+                "Full Switch toy-diorama UHD mode: xBRZ smoothing, deep 3D PixelRamp relief with Layer-Z shadows, HDR bloom, miniature tilt-shift depth of field and every HD effect.",
                 "Your own choices, made in this tab and in HD effects. They are kept when you try another one: come back here to find them again.",
             },
             "WorldMap" => new[]

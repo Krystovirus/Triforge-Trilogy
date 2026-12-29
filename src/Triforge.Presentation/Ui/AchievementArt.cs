@@ -15,9 +15,11 @@ internal static class AchievementArt
 
     /// <summary>The name of a set: the game's own, else the mod's name (set by the layer that loads the mods).</summary>
     public static Func<string, string> SourceName;
+    /// <summary>When another game (Zelda 1 or Zelda II) is played: its title instead of A Link to the Past.</summary>
+    public static string OtherGame;
 
     public static string NameOf(string source) =>
-        source == Achievement.GameSource ? EngineTexts.AchGameSet : SourceName?.Invoke(source) ?? source;
+        source == Achievement.GameSource ? OtherGame ?? EngineTexts.AchGameSet : SourceName?.Invoke(source) ?? source;
 
     /// <summary>An achievement's icon in a box: dimmed while it is locked.</summary>
     public static void Icon(UiPainter p, Rectangle box, Achievement a)

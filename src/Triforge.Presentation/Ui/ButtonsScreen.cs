@@ -27,11 +27,11 @@ internal sealed class ButtonsScreen : UiScreen
         SnesButton.Y, SnesButton.L, SnesButton.R, SnesButton.Start, SnesButton.Select,
     };
     private const int MenuRow = 12, QuitRow = 13, TurboRow = 14, SaveStateRow = 15, LoadStateRow = 16, PictureRow = 17,
-        MarkRow = 18, ConfirmRow = 19, BackRow = 20, FirstModRow = 21;
+        RewindRow = 18, MarkRow = 19, ConfirmRow = 20, BackRow = 21, FirstModRow = 22;
     private static int RestoreRow => FirstModRow + ExtraControls.All.Count;
     private static int Rows => RestoreRow + 1;
 
-    private static bool IsShortcut(int row) => row is >= TurboRow and <= PictureRow;
+    private static bool IsShortcut(int row) => row is >= TurboRow and <= RewindRow;
     private static bool TakesSeveral(int row) => row is MenuRow or QuitRow or MarkRow || IsShortcut(row) || ModOf(row) != null;
     private static Shortcut ShortcutOf(int row) => (Shortcut)(row - TurboRow);
     private static ExtraControl ModOf(int row) => row >= FirstModRow && row < RestoreRow ? ExtraControls.All[row - FirstModRow] : null;
@@ -301,7 +301,7 @@ internal sealed class ButtonsScreen : UiScreen
     private static string RowName(int row) => row switch
     {
         MenuRow => EngineTexts.ButtonsMenu, QuitRow => EngineTexts.ButtonsQuit, TurboRow => EngineTexts.ButtonsTurbo,
-        SaveStateRow => EngineTexts.ButtonsSaveState, LoadStateRow => EngineTexts.ButtonsLoadState, PictureRow => EngineTexts.ButtonsPicture, MarkRow => EngineTexts.ButtonsMark, ConfirmRow => EngineTexts.ButtonsConfirm,
+        SaveStateRow => EngineTexts.ButtonsSaveState, LoadStateRow => EngineTexts.ButtonsLoadState, PictureRow => EngineTexts.ButtonsPicture, RewindRow => EngineTexts.ButtonsRewind, MarkRow => EngineTexts.ButtonsMark, ConfirmRow => EngineTexts.ButtonsConfirm,
         BackRow => EngineTexts.ButtonsBack, _ => ModOf(row)?.Name ?? ButtonName(kOrder[row]),
     };
 
@@ -309,7 +309,7 @@ internal sealed class ButtonsScreen : UiScreen
     {
         MenuRow => EngineTexts.ButtonsMenuHelp, QuitRow => EngineTexts.ButtonsQuitHelp, TurboRow => EngineTexts.ButtonsTurboHelp,
         SaveStateRow => EngineTexts.ButtonsSaveStateHelp, LoadStateRow => EngineTexts.ButtonsLoadStateHelp,
-        PictureRow => EngineTexts.ButtonsPictureHelp, MarkRow => EngineTexts.ButtonsMarkHelp, ConfirmRow => EngineTexts.ButtonsConfirmHelp,
+        PictureRow => EngineTexts.ButtonsPictureHelp, RewindRow => EngineTexts.ButtonsRewindHelp, MarkRow => EngineTexts.ButtonsMarkHelp, ConfirmRow => EngineTexts.ButtonsConfirmHelp,
         BackRow => EngineTexts.ButtonsBackHelp,
         _ => row == RestoreRow ? EngineTexts.ButtonsRestoreHelp : ModOf(row) is not { } mods ? EngineTexts.ButtonsHelp
             : mods.Help.Length != 0 ? mods.Help : EngineTexts.ButtonsModsHelp.Format(mods.Owner),
@@ -319,6 +319,7 @@ internal sealed class ButtonsScreen : UiScreen
     {
         MenuRow or MarkRow => EngineTexts.ButtonsMenuWhat, QuitRow => EngineTexts.ButtonsQuitWhat, TurboRow => EngineTexts.ButtonsTurboWhat,
         SaveStateRow => EngineTexts.ButtonsSaveStateWhat, LoadStateRow => EngineTexts.ButtonsLoadStateWhat, PictureRow => EngineTexts.ButtonsPictureWhat,
+        RewindRow => EngineTexts.ButtonsRewindWhat,
         ConfirmRow or BackRow => EngineTexts.ButtonsInMenusWhat,
         >= FirstModRow => ModOf(row)?.Owner,
         _ => kOrder[row] switch

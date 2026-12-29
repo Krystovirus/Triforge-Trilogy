@@ -34,8 +34,11 @@ public static class GameFolders
     /// <summary>The debug profile is played (a mod maker's run, not the launcher's).</summary>
     public static bool IsDebugProfile { get; private set; }
 
+    /// <summary>Optional per-game suffix isolating saves inside a profile ("-zelda1", "-zelda1-remake", "-zelda2", or "").</summary>
+    public static string SavesSuffix { get; set; } = "";
+
     /// <summary>The profile's saves: sram.dat, the save states, the game files' options and achievements, the mods' data.</summary>
-    public static string Saves => Path.Combine(Profile, "saves");
+    public static string Saves => Path.Combine(Profile, "saves" + SavesSuffix);
 
     /// <summary>The profile's mods (the debug profile's: the game's own Mods\).</summary>
     public static string Mods => Path.Combine(IsDebugProfile ? Game : Profile, "Mods");

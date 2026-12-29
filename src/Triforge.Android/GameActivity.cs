@@ -6,6 +6,7 @@ using Android.OS;
 using Android.Views;
 using Microsoft.Xna.Framework;
 using Triforge.Host;
+using Triforge.Host.Classic;
 
 namespace Triforge.Droid;
 
@@ -21,7 +22,7 @@ public sealed class GameActivity : AndroidGameActivity
 {
     public const string Arguments = "args";
 
-    private TriforgeEngine _engine;
+    private Game _engine;
     private SecondDisplay _second;
     private KeptSurface _surface;
 
@@ -43,7 +44,7 @@ public sealed class GameActivity : AndroidGameActivity
                 return;
             }
             TriforgeEngine.Ended = () => RunOnUiThread(Finish);
-            _engine = new TriforgeEngine();
+            _engine = ClassicStart.Is(ZeldaGame.GameFolders.AssetsFile) ? (Game)new ClassicEngine() : new TriforgeEngine();
             _engine.Content = new EsContent(_engine.Services, _engine.Content.RootDirectory);
             Presentation.Hd.ShaderFx.Prepared = EsContent.ForPhones;   // (the mods' shaders too)
             var view = (View)_engine.Services.GetService(typeof(View));
@@ -262,7 +263,11 @@ public sealed class GameActivity : AndroidGameActivity
     protected override void OnPause()
     {
         _surface?.Watch(false);
-        try { _engine?.SaveNow(); }
+        try
+        {
+            (_engine as TriforgeEngine)?.SaveNow();
+            (_engine as ClassicEngine)?.SaveNow();
+        }
         catch (Exception ex) { TriforgeApp.Note(ex); }
         base.OnPause();
     }

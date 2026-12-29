@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 
 namespace Triforge.Launcher.Model;
 
@@ -79,7 +80,7 @@ public static class GameInstall
     /// </summary>
     public static bool FilmTitle(GameData.Entry e, Action<double> progress, Func<bool> wanted = null)
     {
-        if (Folder == null || !GameSystem.Current.FilmsTitles || File.Exists(e.TitleClipPath))
+        if (e.IsNes || Folder == null || !GameSystem.Current.FilmsTitles || File.Exists(e.TitleClipPath))
             return File.Exists(e.TitleClipPath);
         string work = Path.Combine(ProfileStore.LauncherFolder, "title-clip");
         var psi = new ProcessStartInfo(Path.Combine(Folder, ExeName))
@@ -156,11 +157,22 @@ public static class GameInstall
             problem = Missing;
             return null;
         }
+        var selected = GameData.Of(profile);
         string data = GameData.DataFor(profile);
+        string firstQuestRom = null;
         if (data == null)
         {
             problem = "Choose this profile's ROM first.";
             return null;
+        }
+        if (selected != null && string.Equals(selected.Game, "Zelda1", StringComparison.OrdinalIgnoreCase) && profile.Zelda1Remake)
+        {
+            string alttp = GameData.All().Where(e => !e.IsNes && !e.Edited).Select(GameData.DataOf).FirstOrDefault(p => p != null);
+            if (alttp != null)
+            {
+                firstQuestRom = selected.RomPath;
+                data = alttp;
+            }
         }
         try
         {
@@ -172,6 +184,8 @@ public static class GameInstall
         try
         {
             var args = new List<string> { "--profile", profile.Folder, "--assets", data };
+            if (firstQuestRom != null)
+                args.AddRange(new[] { "--first-quest", firstQuestRom });
             if (Languages.Current is { } language)
                 args.AddRange(new[] { "--language", language.File });
             if (ProfileStore.IsShared)

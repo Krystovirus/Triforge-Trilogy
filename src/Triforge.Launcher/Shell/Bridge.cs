@@ -149,7 +149,7 @@ internal sealed class Bridge
     }
 
     private const long MaxRom = 0x800000 + 0x200, MaxSharedGame = 512L * 1024 * 1024;
-    private static readonly string[] s_romExtensions = { ".sfc", ".smc" };
+    private static readonly string[] s_romExtensions = { ".sfc", ".smc", ".nes" };
 
     private Profile ProfileOf(JsonObject a) =>
         ProfileStore.Find(Str(a, "profile")) ?? throw new InvalidOperationException("This profile is no longer there.");
@@ -225,7 +225,7 @@ internal sealed class Bridge
             // ------------------------------------------------------------ a profile's ROM (GameData)
             case "rom.pick":
             {
-                return Chosen(_window.OpenFiles(Language.Say("Your A Link to the Past ROM"), false, (Language.Say("SNES ROM"), new[] { "*.sfc", "*.smc" })));
+                return Chosen(_window.OpenFiles(Language.Say("Your ROM"), false, (Language.Say("SNES or NES ROM"), new[] { "*.sfc", "*.smc", "*.nes" })));
             }
             case "rom.add":
             {
@@ -236,7 +236,7 @@ internal sealed class Bridge
             {
                 byte[] bytes = Str(a, "file") is { Length: > 0 } ? File.ReadAllBytes(ChosenFile(a, MaxRom, s_romExtensions)) : FromBase64(Str(a, "data"));
                 var (name, label, language) = GameData.Recognise(bytes);
-                return new { name, label, language };
+                return new { name, label, language, game = GameData.GameOf(bytes) };
             }
             case "rom.drop":
             {
@@ -260,6 +260,15 @@ internal sealed class Bridge
                 var e = GameData.Find(Str(a, "sha1")) ?? throw new InvalidOperationException("This ROM is no longer there.");
                 NotWhilePlayingProfile(p);
                 p.Rom = e.Sha1;
+                p.Save();
+                ProfileStore.Reload();
+                return State.Of(_playing, true);
+            }
+            case "profile.setZelda1Remake":
+            {
+                var p = ProfileOf(a);
+                NotWhilePlayingProfile(p);
+                p.Zelda1Remake = a["remake"]?.GetValue<bool>() ?? false;
                 p.Save();
                 ProfileStore.Reload();
                 return State.Of(_playing, true);

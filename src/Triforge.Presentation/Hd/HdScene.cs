@@ -258,6 +258,10 @@ internal static class HdScene
     public static bool Lit => DarkRoom || Ambience;
     /// <summary>The contact shadows: the oval's middle on the picture and the character's level (4p + 2).</summary>
     public static readonly List<(float X, float Y, int Level)> Shadows = new();
+    /// <summary>Extra point lights supplied directly by classic games (Zelda 1 / Zelda II).</summary>
+    public static readonly List<(float X, float Y, float Reach, float Strength)> OwnLights = new();
+    /// <summary>When true, HdPrep reads fires/lights from <see cref="OwnLights"/> instead of ALttP tile detection.</summary>
+    public static bool OwnFires;
 
     // ---- water
 
@@ -652,6 +656,38 @@ internal static class HdScene
     private static readonly int[] s_indexCount = new int[256];
     private static readonly ushort[] s_tileColors = new ushort[64];
     private static float[] s_shore = new float[0];
+
+    /// <summary>Computes shore distance just beyond the viewport edges for classic games.</summary>
+    public static void ShoresBeyondOf(System.Func<int, int, int> water)
+    {
+        int n = System.Math.Max(Width, Height);
+        int left = (int)WorldLeft, top = (int)WorldTop;
+        if (ShoreBeyond.Length != n * 8)
+            ShoreBeyond = new float[n * 8];
+        System.Array.Fill(ShoreBeyond, 49f, 0, n * 4);
+        System.Array.Clear(ShoreBeyond, n * 4, n * 4);
+        for (int side = 0; side < 4; side++)
+        {
+            int len = side < 2 ? Width : Height;
+            if (s_shore.Length < len)
+                s_shore = new float[len];
+            for (int j = 0; j < len; j++)
+            {
+                int wx = left + (side < 2 ? j : side == 2 ? -1 : Width);
+                int wy = top + (side >= 2 ? j : side == 0 ? -1 : Height);
+                int k = 1;
+                var (dx, dy) = side switch { 0 => (0, -1), 1 => (0, 1), 2 => (-1, 0), _ => (1, 0) };
+                for (; k <= 48 && water(wx + dx * (k - 1), wy + dy * (k - 1)) != 0; k += 4) { }
+                s_shore[j] = System.Math.Min(k, 49);
+            }
+            for (int l = 1; l < len; l++)
+                s_shore[l] = System.Math.Min(s_shore[l], s_shore[l - 1] + 1f);
+            for (int l = len - 2; l >= 0; l--)
+                s_shore[l] = System.Math.Min(s_shore[l], s_shore[l + 1] + 1f);
+            for (int m = 0; m < len; m++)
+                ShoreBeyond[m * 4 + side] = s_shore[m];
+        }
+    }
 
     private static void FindShoresBeyond(Ppu ppu)
     {

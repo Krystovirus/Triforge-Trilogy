@@ -13,10 +13,10 @@
     <RootNamespace>Triforge.Droid</RootNamespace>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <ApplicationId>io.github.lejiww.triforge</ApplicationId>
-    <ApplicationTitle>Triforge</ApplicationTitle>
-    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
-    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">1</ApplicationVersion>
+    <ApplicationId>io.github.krystovirus.trilogy</ApplicationId>
+    <ApplicationTitle>Triforge Trilogy</ApplicationTitle>
+    <ApplicationDisplayVersion>1.1.0-uhd.1</ApplicationDisplayVersion>
+    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">11001</ApplicationVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
     <!-- nothing taken out of the libraries: the mods, unknown here, may use any of them -->
@@ -33,9 +33,11 @@
     <Compile Include="*.cs" />
     <Compile Include="..\Triforge\**\*.cs" Exclude="..\Triforge\bin\**;..\Triforge\obj\**;..\Triforge\Content\**;..\Triforge\Program.cs" LinkBase="Game" />
     <EmbeddedResource Include="..\Triforge\Benchmarks\*.tfbench" LogicalName="benchmarks/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Triforge\Zelda1\Data\*.csv" LogicalName="zelda1/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Triforge.Api\Triforge.Api.csproj" />
+    <ProjectReference Include="..\Triforge.RomData\Triforge.RomData.csproj" />
     <ProjectReference Include="LauncherCore\Triforge.Launcher.Core.csproj" />
     <PackageReference Include="MonoGame.Framework.Android" Version="3.8.*" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.*" />
@@ -71,7 +73,7 @@
   </ItemGroup>
   <Target Name="CompileAhead" AfterTargets="_LinkAssembliesNoShrink" Condition="'$(CompiledAhead)' == 'true'">
     <PropertyGroup>
-      <AheadCompiler>$(NuGetPackageRoot)microsoft.netcore.app.crossgen2.$(NETCoreSdkRuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/tools/crossgen2</AheadCompiler>
+      <AheadCompiler>$(NuGetPackageRoot)/microsoft.netcore.app.crossgen2.$(NETCoreSdkRuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/tools/crossgen2</AheadCompiler>
       <AheadCompiler Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(AheadCompiler).exe</AheadCompiler>
       <AheadFolder>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)ahead/</AheadFolder>
     </PropertyGroup>

@@ -9,11 +9,15 @@ obj/
 *.log
 debug_dump/
 saves/
+saves-*/
 screenshots/
 
 # Nintendo ROM and ROM-derived data (copyrighted, never commit)
 *.sfc
 *.smc
+*.nes
+*.sav
+*.keystore
 zelda3_assets.dat
 zelda3_assets.bps
 # the HD world map pictures (drawn after the game's own map): the user's, copied in, never versioned

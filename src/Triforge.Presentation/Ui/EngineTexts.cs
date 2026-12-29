@@ -492,6 +492,40 @@ internal static class EngineTexts
     public static readonly EngineText PanelItems = Add("panel.items", "Items", "the lower screen (or the part under the game on a phone held upright): its page of items");
     public static readonly EngineText PanelMap = Add("panel.map", "Map", "the lower screen: its page of the map");
     public static readonly EngineText PanelMenus = Add("panel.menus", "Menus", "the lower screen: its page of the mods' menus, while none is chosen");
+    public static readonly EngineText StartMenu = Add("start.menu", "Start menu", "the lower screen: the page with the menu the game opens with Start");
+    public static readonly EngineText StartTriforce = Add("start.triforce", "Triforce", "the lower screen: The Legend of Zelda's item menu there");
+    public static readonly EngineText StartItems = Add("start.items", "Items", "the lower screen: the game's item menu there");
+    public static readonly EngineText StartActions = Add("start.actions", "Do", "the lower screen: the game's item menu there");
+    public static readonly EngineText StartPendants = Add("start.pendants", "Pendants", "the lower screen: the game's item menu there");
+    public static readonly EngineText StartCrystals = Add("start.crystals", "Crystals", "the lower screen: the game's item menu there");
+    public static readonly EngineText StartBottles = Add("start.bottles", "Bottles", "the lower screen: the game's item menu there");
+    public static readonly EngineText StartEquipment = Add("start.equipment", "Equipment", "the lower screen: the game's item menu there");
+    public static readonly EngineText StartDungeon = Add("start.dungeon", "Dungeon", "the lower screen: the game's item menu there");
+    public static readonly EngineText StartHearts = Add("start.hearts", "Pieces of heart", "the lower screen: the game's item menu there");
+    public static readonly EngineText StartSpells = Add("start.spells", "Spells", "the lower screen: Zelda II's Start menu there");
+    public static readonly EngineText StartLevels = Add("start.levels", "Levels", "the lower screen: Zelda II's Start menu there (attack, magic, life)");
+    public static readonly EngineText LevelAttack = Add("level.attack", "Attack", "the lower screen: one of Link's levels in Zelda II, before its number");
+    public static readonly EngineText LevelMagic = Add("level.magic", "Magic", "the lower screen: one of Link's levels in Zelda II, before its number");
+    public static readonly EngineText LevelLife = Add("level.life", "Life", "the lower screen: one of Link's levels in Zelda II, before its number");
+    public static readonly EngineText SpellShield = Add("spell.shield", "Shield", "a spell of Zelda II");
+    public static readonly EngineText SpellJump = Add("spell.jump", "Jump", "a spell of Zelda II");
+    public static readonly EngineText SpellLife = Add("spell.life", "Life", "a spell of Zelda II");
+    public static readonly EngineText SpellFairy = Add("spell.fairy", "Fairy", "a spell of Zelda II");
+    public static readonly EngineText SpellFire = Add("spell.fire", "Fire", "a spell of Zelda II");
+    public static readonly EngineText SpellReflect = Add("spell.reflect", "Reflect", "a spell of Zelda II");
+    public static readonly EngineText SpellSpell = Add("spell.spell", "Spell", "a spell of Zelda II");
+    public static readonly EngineText SpellThunder = Add("spell.thunder", "Thunder", "a spell of Zelda II");
+    public static readonly EngineText StartNothing = Add("start.nothing", "Nothing", "the lower screen: the game's item menu there");
+    private static readonly EngineText[] s_startCan =
+    {
+        Add("start.lift", "Lift", "the lower screen: the game's item menu there: what Link can do"),
+        Add("start.read", "Read", "the lower screen: the game's item menu there: what Link can do"),
+        Add("start.talk", "Talk", "the lower screen: the game's item menu there: what Link can do"),
+        Add("start.pull", "Pull", "the lower screen: the game's item menu there: what Link can do"),
+        Add("start.run", "Run", "the lower screen: the game's item menu there: what Link can do"),
+        Add("start.swim", "Swim", "the lower screen: the game's item menu there: what Link can do"),
+    };
+    public static string StartCan(int i) => s_startCan[i];
     public static readonly EngineText PanelChoose = Add("panel.choose", "Which menu to show here?", "the lower screen: the list of the mods' menus");
     public static readonly EngineText HudLayoutTitle = Add("hud.layout.title", "Move the HUD", "the HUD's pieces moved (options, Video)");
     public static readonly EngineText HudLayoutText = Add("hud.layout.text", "Hearts, items, counters, what your mods add: put each one where you want it.", "the HUD's pieces moved (options, Video)");
@@ -555,14 +589,17 @@ internal static class EngineTexts
     public static readonly EngineText ButtonsSaveState = Add("buttons.savestate", "Save state", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsLoadState = Add("buttons.loadstate", "Load state", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsPicture = Add("buttons.picture", "Screenshot", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRewind = Add("buttons.rewind", "Back in time", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsTurboWhat = Add("buttons.what.turbo", "Faster while held", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsSaveStateWhat = Add("buttons.what.savestate", "Keeps this exact moment", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsLoadStateWhat = Add("buttons.what.loadstate", "Goes back to it", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsPictureWhat = Add("buttons.what.picture", "A picture of the screen", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRewindWhat = Add("buttons.what.rewind", "While held", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsTurboHelp = Add("buttons.turbo.help", "The game runs faster while it is held: one, or several together. How fast: Turbo speed, in Controls.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsSaveStateHelp = Add("buttons.savestate.help", "Keeps the exact moment you are at, in a place of its own: the states of F1 to F10 stay as they are.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsLoadStateHelp = Add("buttons.loadstate.help", "Goes back to the moment kept with Save state. The achievements earned after it are not marked clean.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsPictureHelp = Add("buttons.picture.help", "Saves what you see on the screen as a picture.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRewindHelp = Add("buttons.rewind.help", "The game goes back while it is held, over the last half minute at most. You play on from where you let go.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsLeftOfOne = Add("buttons.leftofone", "Left of 1", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText StateSaved = Add("shortcut.statesaved", "State saved", "a shortcut's line at the bottom of the picture");
     public static readonly EngineText StateLoaded = Add("shortcut.stateloaded", "State loaded", "a shortcut's line at the bottom of the picture");

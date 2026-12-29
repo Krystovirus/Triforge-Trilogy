@@ -1,0 +1,38 @@
+namespace Triforge.Zelda1;
+
+internal enum OverworldAnimationIds
+{
+	OW_Boulder,
+	OW_Whirlwind,
+	OW_OldMan,
+	OW_OldWoman,
+	OW_Merchant,
+	OW_FlyingRock,
+	OW_Armos_Down,
+	OW_Armos_Up,
+	OW_Armos_Right,
+	OW_Armos_Left,
+	OW_Octorock_Down,
+	OW_Octorock_Left,
+	OW_Octorock_Up,
+	OW_Octorock_Right,
+	OW_Mound,
+	OW_LeeverHalf,
+	OW_Leever,
+	OW_Peahat,
+	OW_Tektite,
+	OW_Lynel_Right,
+	OW_Lynel_Left,
+	OW_Lynel_Down,
+	OW_Lynel_Up,
+	OW_Ghini_Left,
+	OW_Ghini_Right,
+	OW_Ghini_UpLeft,
+	OW_Ghini_UpRight,
+	OW_Zora_Down,
+	OW_Zora_Up,
+	OW_Moblin_Right,
+	OW_Moblin_Left,
+	OW_Moblin_Down,
+	OW_Moblin_Up
+}

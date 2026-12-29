@@ -3,7 +3,7 @@ using System;
 namespace Triforge.Engine.Settings;
 
 /// <summary>The ready choices of the picture, the first line of the Video options; Custom: the player's own.</summary>
-public enum PicturePreset { Fast, Balanced, Beautiful, Custom }
+public enum PicturePreset { Fast, Balanced, Beautiful, UhdDiorama, Custom }
 
 /// <summary>
 /// The picture's settings in one choice: Fast (the game as the console shows it, for a small phone or an old computer), Balanced (the HD
@@ -24,7 +24,8 @@ public static class PicturePresets
         if (With(now, PicturePreset.Fast) with { RenderLines = now.RenderLines } == now)
             return PicturePreset.Fast;
         return With(now, PicturePreset.Balanced) == now ? PicturePreset.Balanced
-            : With(now, PicturePreset.Beautiful) == now ? PicturePreset.Beautiful : PicturePreset.Custom;
+            : With(now, PicturePreset.Beautiful) == now ? PicturePreset.Beautiful
+            : With(now, PicturePreset.UhdDiorama) == now ? PicturePreset.UhdDiorama : PicturePreset.Custom;
     }
 
     /// <summary>There are settings of the player's own to go back to (or they are in use).</summary>
@@ -52,15 +53,20 @@ public static class PicturePresets
             return now with
             {
                 Water = false, Lights = false, CloudShadows = false, DarkMiasma = false, Atmosphere = false, SoftShadows = false, ZoomEffects = false,
+                UhdRelief = 0, DioramaFocus = 0,
                 Filter = "", ScreenEffect = "",
                 // (the drawn world maps: a computer makes them with ease, a small phone does not)
                 RenderLines = OperatingSystem.IsAndroid() ? Lines(now) : now.RenderLines,
             };
-        bool all = p == PicturePreset.Beautiful;
+        bool diorama = p == PicturePreset.UhdDiorama;
+        bool all = p is PicturePreset.Beautiful or PicturePreset.UhdDiorama;
         return now with
         {
             Water = true, WaterSurface = true, WaterFoam = true, Reflections = true, Lights = true, CloudShadows = true, Atmosphere = true, SoftShadows = true,
             SkyReflection = all, WaterGlints = all, WaterMist = all, Caustics = all, Ambience = all, DarkMiasma = all, ZoomEffects = all,
+            UhdRelief = diorama ? 3 : all ? 2 : 1,
+            DioramaFocus = diorama ? 3 : 1,
+            Filter = diorama ? "xbrz" : now.Filter,
             WorldMap = now.WorldMap is WorldMapStyle.Original or WorldMapStyle.OriginalHd ? WorldMapStyle.RealWorld : now.WorldMap,
             RenderLines = all ? 0 : Lines(now),
         };
@@ -87,6 +93,8 @@ public sealed record PictureLook
     public bool Atmosphere { get; init; }
     public bool SoftShadows { get; init; }
     public bool ZoomEffects { get; init; }
+    public int UhdRelief { get; init; }
+    public int DioramaFocus { get; init; }
     public WorldMapStyle WorldMap { get; init; }
     public int RenderLines { get; init; }
     public string Filter { get; init; } = "";
@@ -100,7 +108,7 @@ public sealed record PictureLook
             Water = e.Water, WaterSurface = e.WaterSurface, WaterFoam = e.WaterFoam, WaterMist = e.WaterMist, Reflections = e.Reflections,
             SkyReflection = e.SkyReflection, WaterGlints = e.WaterGlints, Caustics = e.Caustics, Lights = e.Lights, Ambience = e.Ambience,
             CloudShadows = e.CloudShadows, DarkMiasma = e.DarkMiasma, Atmosphere = e.Atmosphere, SoftShadows = e.SoftShadows,
-            ZoomEffects = e.ZoomEffects, WorldMap = e.WorldMap,
+            ZoomEffects = e.ZoomEffects, UhdRelief = e.UhdRelief, DioramaFocus = e.DioramaFocus, WorldMap = e.WorldMap,
             RenderLines = d.RenderLines, Filter = d.Filter ?? "", ScreenEffect = d.ScreenEffect ?? "",
         };
     }
@@ -111,7 +119,7 @@ public sealed record PictureLook
         (e.Water, e.WaterSurface, e.WaterFoam, e.WaterMist, e.Reflections) = (Water, WaterSurface, WaterFoam, WaterMist, Reflections);
         (e.SkyReflection, e.WaterGlints, e.Caustics, e.Lights, e.Ambience) = (SkyReflection, WaterGlints, Caustics, Lights, Ambience);
         (e.CloudShadows, e.DarkMiasma, e.Atmosphere, e.SoftShadows) = (CloudShadows, DarkMiasma, Atmosphere, SoftShadows);
-        (e.ZoomEffects, e.WorldMap) = (ZoomEffects, WorldMap);
+        (e.ZoomEffects, e.UhdRelief, e.DioramaFocus, e.WorldMap) = (ZoomEffects, UhdRelief, DioramaFocus, WorldMap);
         (d.RenderLines, d.Filter, d.ScreenEffect) = (RenderLines, Filter, ScreenEffect);
     }
 }
