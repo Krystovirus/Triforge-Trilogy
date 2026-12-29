@@ -80,9 +80,44 @@ public sealed class GameActivity : AndroidGameActivity
             };
             if (RequestedOrientation != turn)   // (called at each change of the options)
                 RequestedOrientation = turn;
+            ApplyOutputMode();
             _second.Place();
         }
         Host.Display.ScreensChosen = () => RunOnUiThread(Chosen);
+    }
+
+    // Requests a matching hardware display mode (e.g. 4K 2160p / 1440p / 1080p) when connected to a 4K TV or multi-mode panel.
+    private void ApplyOutputMode()
+    {
+        try
+        {
+            var win = Window;
+            var disp = OperatingSystem.IsAndroidVersionAtLeast(30) ? Display : win?.WindowManager?.DefaultDisplay;
+            var modes = disp?.GetSupportedModes();
+            if (win?.Attributes == null || modes == null || modes.Length <= 1)
+                return;
+            int lines = Engine.Settings.SettingsStore.General.Display.RenderLines;
+            int wantedId = 0;
+            if (lines > 0)
+            {
+                Android.Views.Display.Mode best = null;
+                foreach (var m in modes)
+                {
+                    int shortSide = Math.Min(m.PhysicalWidth, m.PhysicalHeight);
+                    if (shortSide == lines && (best == null || m.RefreshRate > best.RefreshRate))
+                        best = m;
+                }
+                if (best != null)
+                    wantedId = best.ModeId;
+            }
+            if (win.Attributes.PreferredDisplayModeId != wantedId)
+            {
+                var attrs = win.Attributes;
+                attrs.PreferredDisplayModeId = wantedId;
+                win.Attributes = attrs;
+            }
+        }
+        catch (Exception ex) { TriforgeApp.Note(ex); }
     }
 
     protected override void OnStart()

@@ -140,7 +140,8 @@ internal static class GameSettings
         ("TOUCH", "On the screen", new[] { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout" }),
         ("TOUCH", "Playing", new[] { "TouchFollow", "TouchVibration", "TouchFast" }),
         ("VIDEO", "", new[] { "Quality" }),
-        ("VIDEO", "The screen", new[] { "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "HudOnPanel", "FillScreen", "RenderLines", "FpsLimit", "MotionSmoothing", "VSync" }),
+        ("VIDEO", "Graphics and resolution", new[] { "GraphicsStyle", "RenderLines" }),
+        ("VIDEO", "The screen", new[] { "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "HudOnPanel", "FillScreen", "FpsLimit", "MotionSmoothing", "VSync" }),
         ("VIDEO", "How much you see", new[] { "ExtendedAspectRatio", "ExtendY", "WideCamera", "ConsoleEnemies" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "LinkHairColor" }),
         ("VIDEO", "The HUD and the menus", new[] { "HudSize", "LargeNumbers", "HudAtEdges", "HudLayout", "MenuTextSize" }),
@@ -392,6 +393,14 @@ internal static class GameSettings
             Get = () => (int)PicturePresets.Of(G), Set = v => PicturePresets.Choose(G, (PicturePreset)v),
             Has = v => v != (int)PicturePreset.Custom || PicturePresets.HasOwn(G),
         },
+        new Setting
+        {
+            Tab = "VIDEO", Key = "GraphicsStyle", Label = "Graphics style",
+            Choices = new[] { "Classic", "Modern", "Modern HD", "UHD 3D" },
+            Get = () => (int)PicturePresets.StyleOf(G),
+            Set = v => PicturePresets.ApplyStyle(G, (GraphicsStyle)Math.Clamp(v, 0, 3)),
+            Original = -1,
+        },
         Pick("VIDEO", "Orientation", "Screen orientation", new[] { "Landscape", "Auto", "Portrait" },
             new[] { ScreenTurn.Landscape, ScreenTurn.Auto, ScreenTurn.Portrait }, () => G.Display.Orientation, v => G.Display.Orientation = v,
             "Which way you hold the screen. Auto turns with it. Held upright, the game is at the top, the buttons at the bottom, and between them the hearts, the counters, the items (touch one to put it on Y) and the map."),
@@ -402,9 +411,11 @@ internal static class GameSettings
             () => G.Display.HudOnPanel, v => G.Display.HudOnPanel = v,
             "Where the hearts, the magic and the counters are: over the game on the upper screen, or on the lower screen. Never on both. With one screen held upright, the lower screen is the part under the game.", original: -1),
         Resolution(),
-        Pick("VIDEO", "RenderLines", "Render resolution", new[] { "Full", "1440p", "1080p", "720p", "540p" }, new[] { 0, 1440, 1080, 720, 540 },
+        Pick("VIDEO", "RenderLines", "Output & render resolution",
+            new[] { "Auto (Screen)", "540p", "720p (HD)", "1080p (FHD)", "1440p (2K)", "2160p (4K UHD)" },
+            new[] { 0, 540, 720, 1080, 1440, 2160 },
             () => G.Display.RenderLines, v => G.Display.RenderLines = v,
-            "How finely the filters, the HD effects and the drawn world maps are made before the picture is enlarged to your screen. Full is the sharpest. Lower is faster" + (Input.TouchPad.Exists ? " and saves the battery" : "") + ". Without them it changes nothing. The menus stay sharp."),
+            "Internal rendering and display output resolution up to 4K UHD (3840x2160). Auto matches your screen. Higher than your screen (1440p, 2160p 4K UHD) renders shaders, water and 3D relief in 4K and supersamples down for razor-sharp edges; on 4K TVs and monitors it outputs native 4K. Lower (540p, 720p) boosts speed and saves battery."),
         Toggle("VIDEO", "FillScreen", "Fill screen", () => G.Display.FillScreen, v => G.Display.FillScreen = v,
             (Input.TouchPad.Exists ? "Scales the picture to fill the screen." : "Scales the picture to fill the window or the screen.") + " Off keeps every pixel exactly the same size which can leave black borders around the picture.", original: -1),
         Toggle("VIDEO", "Fullscreen", "Fullscreen", () => G.Display.Fullscreen, v => G.Display.Fullscreen = v,
@@ -814,6 +825,13 @@ internal static class GameSettings
         {
             "Filter" => Shaders.FilterHelp,
             "ScreenEffect" => Shaders.EffectHelp,
+            "GraphicsStyle" => new[]
+            {
+                "Original retro graphics (8-bit NES sprites and tiles in Zelda 1 & Zelda II, classic 1991 SNES look in A Link to the Past) with all HD effects and 3D relief turned off.",
+                "Modern redrawn 16-bit textures and sprites in Zelda 1 & Zelda II (and crisp HD map/Mode 7 in A Link to the Past) without HD water, lighting or 3D relief shaders.",
+                "Modern redrawn textures plus full Triforge HD effects (HD water, reflections, torches, room ambience, cloud shadows and soft shadows), without 3D relief.",
+                "Modern textures, all HD effects, xBRZ smoothing and full Volumetric UHD 3D PixelRamp relief with Layer-Z shadows, HDR bloom and Switch miniature tilt-shift.",
+            },
             "Quality" => new[]
             {
                 "The game as the Super Nintendo shows it, with nothing added. For a small phone, an old computer or a long battery life.",
@@ -884,6 +902,9 @@ internal static class GameSettings
         }
         catch (Exception) { }  // no graphics adapter (e.g. ZeldaDiff): only "Auto"
         AddSize("1280x720");   // (the debug mode's: DebugQuestion)
+        AddSize("1920x1080");
+        AddSize("2560x1440");
+        AddSize("3840x2160");
         AddSize(G.Display.Resolution);   // (a size set by hand)
         s_resolution = new Setting
         {

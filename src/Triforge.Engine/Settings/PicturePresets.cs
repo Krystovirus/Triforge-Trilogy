@@ -5,6 +5,9 @@ namespace Triforge.Engine.Settings;
 /// <summary>The ready choices of the picture, the first line of the Video options; Custom: the player's own.</summary>
 public enum PicturePreset { Fast, Balanced, Beautiful, UhdDiorama, Custom }
 
+/// <summary>Unified single-line graphics style preset across all three games.</summary>
+public enum GraphicsStyle { Classic, Modern, ModernHd, Uhd3D }
+
 /// <summary>
 /// The picture's settings in one choice: Fast (the game as the console shows it, for a small phone or an old computer), Balanced (the HD
 /// effects that cost little), Beautiful (all of them). A preset sets what costs time to draw and nothing else: neither the
@@ -46,6 +49,66 @@ public static class PicturePresets
         With(now, p).Give(s);
     }
 
+    /// <summary>Classifies the current profile settings into Classic / Modern / Modern HD / UHD 3D.</summary>
+    public static GraphicsStyle StyleOf(EngineSettings s)
+    {
+        var e = s.Effects;
+        if (e.OriginalPictures)
+            return GraphicsStyle.Classic;
+        if (e.UhdRelief > 0 || e.DioramaFocus >= 2)
+            return GraphicsStyle.Uhd3D;
+        if (e.Water || e.Lights || e.CloudShadows || e.Atmosphere || e.SoftShadows || e.DarkMiasma)
+            return GraphicsStyle.ModernHd;
+        return GraphicsStyle.Modern;
+    }
+
+    /// <summary>Applies a unified Classic / Modern / Modern HD / UHD 3D graphics style without altering RenderLines.</summary>
+    public static void ApplyStyle(EngineSettings s, GraphicsStyle style)
+    {
+        var (d, e) = (s.Display, s.Effects);
+        switch (style)
+        {
+            case GraphicsStyle.Classic:
+                e.OriginalPictures = true;
+                e.Water = false; e.Lights = false; e.CloudShadows = false; e.DarkMiasma = false;
+                e.Atmosphere = false; e.SoftShadows = false; e.ZoomEffects = false;
+                e.WorldMap = WorldMapStyle.Original;
+                e.UhdRelief = 0; e.DioramaFocus = 0;
+                d.Filter = ""; d.ScreenEffect = "";
+                break;
+            case GraphicsStyle.Modern:
+                e.OriginalPictures = false;
+                e.Water = false; e.Lights = false; e.CloudShadows = false; e.DarkMiasma = false;
+                e.Atmosphere = false; e.SoftShadows = false; e.ZoomEffects = true;
+                e.WorldMap = WorldMapStyle.OriginalHd;
+                e.UhdRelief = 0; e.DioramaFocus = 0;
+                d.Filter = ""; d.ScreenEffect = "";
+                break;
+            case GraphicsStyle.ModernHd:
+                e.OriginalPictures = false;
+                e.Water = true; e.WaterSurface = true; e.WaterFoam = true; e.WaterMist = true;
+                e.Reflections = true; e.SkyReflection = true; e.WaterGlints = true; e.Caustics = true;
+                e.Lights = true; e.Ambience = true; e.CloudShadows = true; e.DarkMiasma = true;
+                e.Atmosphere = true; e.SoftShadows = true; e.ZoomEffects = true;
+                if (e.WorldMap is WorldMapStyle.Original or WorldMapStyle.OriginalHd)
+                    e.WorldMap = WorldMapStyle.RealWorld;
+                e.UhdRelief = 0; e.DioramaFocus = 0;
+                break;
+            case GraphicsStyle.Uhd3D:
+                e.OriginalPictures = false;
+                e.Water = true; e.WaterSurface = true; e.WaterFoam = true; e.WaterMist = true;
+                e.Reflections = true; e.SkyReflection = true; e.WaterGlints = true; e.Caustics = true;
+                e.Lights = true; e.Ambience = true; e.CloudShadows = true; e.DarkMiasma = true;
+                e.Atmosphere = true; e.SoftShadows = true; e.ZoomEffects = true;
+                if (e.WorldMap is WorldMapStyle.Original or WorldMapStyle.OriginalHd)
+                    e.WorldMap = WorldMapStyle.RealWorld;
+                e.UhdRelief = 3; e.DioramaFocus = 3;
+                if (string.IsNullOrEmpty(d.Filter))
+                    d.Filter = "xbrz";
+                break;
+        }
+    }
+
     // The look with what a preset asks for; what it says nothing of stays.
     private static PictureLook With(PictureLook now, PicturePreset p)
     {
@@ -68,7 +131,7 @@ public static class PicturePresets
             DioramaFocus = diorama ? 3 : 1,
             Filter = diorama ? "xbrz" : now.Filter,
             WorldMap = now.WorldMap is WorldMapStyle.Original or WorldMapStyle.OriginalHd ? WorldMapStyle.RealWorld : now.WorldMap,
-            RenderLines = all ? 0 : Lines(now),
+            RenderLines = all ? (now.RenderLines >= 1440 ? now.RenderLines : 0) : Lines(now),
         };
     }
 

@@ -114,19 +114,27 @@ public sealed partial class ShaderPipeline
     private RenderTarget2D _fewerTarget;   // the picture drawn with fewer lines than it shows with
     private HudLayer _hudAfter;            // its HUD, drawn over it once enlarged
 
-    // The size the picture is drawn at to show at that one: with fewer lines where the player says so (Render resolution), a
-    // whole multiple of the game's then. As it is with no filter and no effect: its pixels cost nothing.
+    // The size the picture is drawn at to show at that one: supports both downscaling (540p/720p) and
+    // supersampling / native 4K UHD (1440p/2160p, safely clamped to GPU 4096x4096 max render-target size).
     private Point DrawnSize(Point shown, int snesWidth, int snesHeight)
     {
         int lines = Engine.Settings.SettingsStore.General.Display.RenderLines;
-        if (lines <= 0 || shown.Y <= lines || _screenEffectFailed || !GameHost.PortAdditions)
+        if (lines <= 0 || Math.Abs(shown.Y - lines) < 8 || _screenEffectFailed || !GameHost.PortAdditions)
             return shown;
-        var cfg = Config.Instance;
-        if (Shaders.Passes(cfg.Filter, cfg.ScreenEffect).Count == 0 && !_hd.Mods.Any && WorldMapArt.Texture == null && !_hd.UnderOn
-            && !(_hd.WaterOn && _hd.HasWater) && !((_hd.LightsOn || _hd.AtmosphereOn || _hd.GradeOn || _hd.UhdReliefOn || _hd.DioramaOn) && _hd.HasLightMap))
-            return shown;
-        int scale = Math.Max(1, lines / snesHeight);
-        return new Point(snesWidth * scale, snesHeight * scale);
+        if (lines < shown.Y)
+        {
+            int scale = Math.Max(1, lines / snesHeight);
+            return new Point(snesWidth * scale, snesHeight * scale);
+        }
+        double ratio = shown.Y > 0 ? (double)shown.X / shown.Y : (double)snesWidth / snesHeight;
+        int h = Math.Min(lines, 4096);
+        int w = Math.Max(1, (int)Math.Round(h * ratio));
+        if (w > 4096)
+        {
+            h = Math.Max(1, (int)Math.Round(h * (4096.0 / w)));
+            w = 4096;
+        }
+        return new Point(w, h);
     }
 
     /// <summary>Draws <paramref name="picture"/> (the game's, at the PPU's scale) at <paramref name="dest"/> on the screen, its HUD
@@ -140,10 +148,25 @@ public sealed partial class ShaderPipeline
             DrawAt(picture, dest, frame, snesWidth, snesHeight, layer, false);
             return;
         }
+        RenderTarget2D target;
+        try { target = PassTarget(ref _fewerTarget, size.X, size.Y); }
+        catch (Exception ex) when (ex is OutOfMemoryException or InvalidOperationException or ArgumentOutOfRangeException)
+        {
+            GameLog.LogOnce("rt_4k_fallback", $"render target {size.X}x{size.Y} fell back to {dest.Width}x{dest.Height}: {ex.Message}");
+            DrawAt(picture, dest, frame, snesWidth, snesHeight, layer, false);
+            return;
+        }
         var output = Output;
-        Output = PassTarget(ref _fewerTarget, size.X, size.Y);
+        Output = target;
         _hudAfter = null;
         try { DrawAt(picture, new Rectangle(Point.Zero, size), frame, snesWidth, snesHeight, layer, true); }
+        catch (Exception ex) when (ex is OutOfMemoryException or InvalidOperationException or ArgumentOutOfRangeException)
+        {
+            Output = output;
+            GameLog.LogOnce("rt_4k_draw_fallback", $"high-res pass {size.X}x{size.Y} fell back to {dest.Width}x{dest.Height}: {ex.Message}");
+            DrawAt(picture, dest, frame, snesWidth, snesHeight, layer, false);
+            return;
+        }
         finally { Output = output; }
         var hud = _hudAfter != null ? MakeHud(_hudAfter, dest.Width, dest.Height, new()) : null;
         WindowPicture.Set(_gd, Output);

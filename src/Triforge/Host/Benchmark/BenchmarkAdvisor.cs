@@ -15,7 +15,7 @@ internal static class BenchmarkAdvisor
 {
     public const string kLimit = "FpsLimit";
     private const string kLines = "RenderLines", kQuality = "Quality";
-    private static readonly int[] s_lines = { 0, 1440, 1080, 720, 540 };                // the choices of "RenderLines"
+    private static readonly int[] s_lines = { 0, 540, 720, 1080, 1440, 2160 };         // the choices of "RenderLines"
     private static readonly int[] s_limits = { 30, 50, 60, 90, 120, 144, 160, 0 };      // the choices of "FpsLimit"
 
     // the options' lines that make a step of the drawing, all turned off to be rid of it

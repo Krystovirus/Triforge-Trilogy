@@ -281,7 +281,7 @@ internal sealed class WorldSession
             }
     }
 
-    private bool Nes => _ctx.Settings.Get("Nes", false);
+    private bool Nes => _ctx.Settings.Get("Nes", false) || Triforge.Engine.Settings.SettingsStore.General.Effects.OriginalPictures;
 
     // The other look chosen: the pictures around go, and the land is loaded again under Link.
     private void Relook()

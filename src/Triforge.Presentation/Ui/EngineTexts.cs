@@ -487,6 +487,7 @@ internal static class EngineTexts
         Add("options.preset.fast", "As on the console", "the options, Video: the picture's presets"),
         Add("options.preset.balanced", "Light HD effects", "the options, Video: the picture's presets"),
         Add("options.preset.beautiful", "Every HD effect", "the options, Video: the picture's presets"),
+        Add("options.preset.uhd", "Volumetric 3D UHD", "the options, Video: the picture's presets"),
         Add("options.preset.custom", "Your own choices", "the options, Video: the picture's presets"),
     };
     public static readonly EngineText PanelItems = Add("panel.items", "Items", "the lower screen (or the part under the game on a phone held upright): its page of items");

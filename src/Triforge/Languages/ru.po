@@ -8507,3 +8507,57 @@ msgstr "Движок: Классика HD"
 
 msgid "Engine: ALttP Remake"
 msgstr "Движок: Ремейк ALttP"
+
+msgid "Graphics and resolution"
+msgstr "Графика и разрешение"
+
+msgid "Graphics style"
+msgstr "Стиль графики"
+
+msgid "Classic"
+msgstr "Classic"
+
+msgid "Modern"
+msgstr "Modern"
+
+msgid "Modern HD"
+msgstr "Modern HD"
+
+msgid "UHD 3D"
+msgstr "UHD 3D"
+
+msgid "Original retro graphics (8-bit NES sprites and tiles in Zelda 1 & Zelda II, classic 1991 SNES look in A Link to the Past) with all HD effects and 3D relief turned off."
+msgstr "Оригинальная ретро-графика (8-битные спрайты и тайлы NES в Zelda 1 и Zelda II, классический вид SNES 1991 года в A Link to the Past) без HD-эффектов и 3D-рельефа."
+
+msgid "Modern redrawn 16-bit textures and sprites in Zelda 1 & Zelda II (and crisp HD map/Mode 7 in A Link to the Past) without HD water, lighting or 3D relief shaders."
+msgstr "Современные перерисованные 16-битные текстуры и спрайты в Zelda 1 и Zelda II (и чёткие HD-карта/Mode 7 в A Link to the Past) без HD-воды, освещения и 3D-шейдеров."
+
+msgid "Modern redrawn textures plus full Triforge HD effects (HD water, reflections, torches, room ambience, cloud shadows and soft shadows), without 3D relief."
+msgstr "Современные текстуры и все классические HD-эффекты Triforge (HD-вода, отражения, факелы, освещение комнат, тени облаков и мягкие тени) без объёмного 3D-рельефа."
+
+msgid "Modern textures, all HD effects, xBRZ smoothing and full Volumetric UHD 3D PixelRamp relief with Layer-Z shadows, HDR bloom and Switch miniature tilt-shift."
+msgstr "Современные текстуры, все HD-эффекты, сглаживание xBRZ и максимальный объёмный 3D-рельеф UHD PixelRamp с тенями Layer-Z, HDR-свечением и миниатюрным Switch tilt-shift."
+
+msgid "Output & render resolution"
+msgstr "Разрешение вывода и рендера"
+
+msgid "Auto (Screen)"
+msgstr "Авто (Экран)"
+
+msgid "720p (HD)"
+msgstr "720p (HD)"
+
+msgid "1080p (FHD)"
+msgstr "1080p (FHD)"
+
+msgid "1440p (2K)"
+msgstr "1440p (2K)"
+
+msgid "2160p (4K UHD)"
+msgstr "2160p (4K UHD)"
+
+msgid "Internal rendering and display output resolution up to 4K UHD (3840x2160). Auto matches your screen. Higher than your screen (1440p, 2160p 4K UHD) renders shaders, water and 3D relief in 4K and supersamples down for razor-sharp edges; on 4K TVs and monitors it outputs native 4K. Lower (540p, 720p) boosts speed and saves battery."
+msgstr "Внутреннее разрешение рендера и вывода изображения вплоть до 4K UHD (3840x2160). Авто подстраивается под экран. Выше экрана (1440p, 2160p 4K UHD) рендерит шейдеры, воду и 3D-рельеф в 4K с суперсэмплингом для идеальной чёткости; на 4K ТВ и мониторах выводит нативное 4K. Ниже (540p, 720p) ускоряет работу и экономит заряд."
+
+msgid "Volumetric 3D UHD"
+msgstr "Объёмный 3D UHD"
