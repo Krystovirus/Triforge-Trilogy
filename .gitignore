@@ -36,3 +36,7 @@ mods/*/Package/screenshots/
 
 # MonoGame's effect compiler, fetched by the first build of a mod with shaders
 **/.triforge/Tools/
+saves-*/
+*.nes
+*.sav
+*.keystore
