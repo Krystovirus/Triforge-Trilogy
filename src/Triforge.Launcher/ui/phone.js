@@ -190,7 +190,7 @@ function phProfile(p) {
         <div class="on"><h1>${esc(p.name)}</h1><small>${stats}</small></div></div>
       <div class="m-go">${playButton(p)}<p class="cont">${continueLine(p, false)}</p></div></div>
     <div class="m-body m-two"><div>${phSec('The game')}${phLines(
-        phLine({ act: 'dataPick', icon: I.data, title: 'Game data', sub: rom ? esc(rom.name) : 'Choose the game it plays', badge: rom ? flag(rom.language) : '<span class="chip gold">Choose</span>' }),
+        phLine({ act: 'dataPick', icon: I.data, title: 'Game data', sub: rom ? gameOf(p) : 'Choose the game it plays', badge: rom ? flag(rom.language) : '<span class="chip gold">Choose</span>' }),
         p.canRemake ? phLine({ act: 'remake', icon: I.settings, title: 'How it plays', sub: p.remake ? 'Its first quest, on A Link to the Past\'s engine' : 'The game itself, both quests', badge: `<span class="chip">${p.remake ? 'Remake' : 'Original'}</span>` }) : '',
         open('mods', { icon: I.mods, title: 'Mods', sub: p.mods.length ? T(`${on} on`) + (off ? ' · ' + T(`${off} off`) : '') : 'None: the original game', badge: bad ? '<span class="chip warn">One will not load</span>' : updates ? `<span class="chip gold">${plural(updates, 'update')}</span>` : '' }),
         open('options', { icon: I.settings, title: 'Game options', sub: 'Touch screen, picture, sound, controls' }))}</div>

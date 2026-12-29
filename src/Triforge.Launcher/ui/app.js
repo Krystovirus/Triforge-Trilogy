@@ -164,6 +164,8 @@ const Lang = (() => {
   return { speak, of, theirs: t => { if (words.size && t.length > 1) others.add(t.replace(/\s+/g, ' ').trim()); } };
 })();
 const T = t => Lang.of(t);
+// the game a profile plays: its data's name, and whether it is the remake (it begins as another game would)
+const gameOf = p => esc(p.rom.name) + (p.remake ? ` · ${T('Remake')}` : '');
 const count = n => Number(n).toLocaleString(document.documentElement.lang);
 const plural = (n, one, more = one + 's') => T(`${count(n)} ${n === 1 ? one : more}`);
 const time = frames => { const min = Math.floor(Math.max(0, frames) / 3600); return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`; };
@@ -846,7 +848,7 @@ function continueLine(p, withGame = true) {
   if (!S.data.game) return 'Triforge is not complete: install it again.';
   if (!p.rom) return S.data.roms.length ? '' : 'Add your ROM to play.';
   const f = lastFile(p);
-  const game = withGame && S.data.roms.length > 1 ? ` · ${esc(p.rom.name)}` : '';
+  const game = withGame && S.data.roms.length > 1 ? ` · ${gameOf(p)}` : '';
   if (!f) return 'No game file yet: a new adventure starts.' + game;
   return `Last game: file ${f.slot} <b>${esc(fileName(f))}</b>` + (playedAt(p) ? `, ${when(playedAt(p))}` : '') + game;
 }
@@ -1043,7 +1045,7 @@ const FLAGS = {
 };
 // a hack's: the two worlds, one over the other
 FLAGS.pw = '<rect width="30" height="20" fill="#2b4ea8"/><path d="M30 0v20H0z" fill="#dfeaf7"/><path d="M15 3.5 22 15.5H8z" fill="#8f7ad6"/>';
-const flag = lang => `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAGS[lang] || FLAGS.us}</svg>`;
+const flag = lang => `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAGS[lang] || (/^[a-z]{2,3}$/.test(lang || '') ? `<rect width="30" height="20" fill="#5c4830"/><text x="15" y="15" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${lang.toUpperCase()}</text>` : FLAGS.us)}</svg>`;
 
 // the game data a profile plays: its own, the last one chosen; a list to change it
 function dataSelect(p) {
@@ -1051,8 +1053,8 @@ function dataSelect(p) {
   const list = S.dataMenu ? `<div class="menu pf-menu">${roms.map(r => `<button data-act="dataChoose" data-r="${esc(r.sha1)}" class="${cur && cur.sha1 === r.sha1 ? 'on' : ''}">${flag(r.language)}<span style="flex:1">${esc(r.name)}</span><span class="muted" style="font-size:12px">${esc(r.label)}</span></button>`).join('')}
       <hr><button data-act="dataAdd">+ Add game data…</button><button data-act="dataShared">Add a shared game…</button></div>` : '';
   return `<div class="pf-selwrap"><button class="pf-select" data-act="dataMenu" aria-haspopup="true" aria-expanded="${!!S.dataMenu}" title="The game this profile plays, made from your ROM" ${S.data.playing ? 'disabled' : ''}>${cur ? flag(cur.language) : `<span class="flag nof"></span>`}
-      <span class="t"><span class="k">Game data</span><span class="v">${cur ? esc(cur.name) : 'Choose…'}</span></span>${I.down}</button>${list}</div>${p.canRemake ? `
-      <button class="btn" data-act="remake" title="The game itself with both quests, or its first quest remade on A Link to the Past's engine: each has its own game files" ${S.data.playing ? 'disabled' : ''}>${p.remake ? 'Remake' : 'Original'}</button>` : ''}`;
+      <span class="t"><span class="k">Game data</span><span class="v">${cur ? gameOf(p) : 'Choose…'}</span></span>${I.down}</button>${list}</div>${p.canRemake ? `
+      <button class="btn" data-act="remake" title="The game itself with both quests, or its first quest remade on A Link to the Past's engine: each has its own game files" ${S.data.playing ? 'disabled' : ''}><span class="muted">How it plays</span> <b>${p.remake ? 'Remake' : 'Original'}</b></button>` : ''}`;
 }
 
 // the game files as cards: the one played last first

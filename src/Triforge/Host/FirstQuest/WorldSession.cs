@@ -78,6 +78,7 @@ internal sealed class WorldSession
 
         if (!Import(_image)) throw new InvalidDataException(_status);
 
+        Game.Ui.Title.Replace(new QuestTitle(Pictured, _rom.StartScreen).Draw);
         ctx.AddMenu("The Legend of Zelda", Menu);
         _world.SetMusic(Land, MusicTrack.LightWorld);
         // (its place is the other game's woods, which has a song of its own wherever it is asked)
@@ -144,6 +145,9 @@ internal sealed class WorldSession
         Game.Ui.Screens.Open(new LandMapScreen(MapSource()));
     }
 
+    // A screen of the land as it shows now, 256 x 176.
+    private uint[] Pictured(int screen) => Nes ? _rom.Draw(_rom.Screen(screen), screen) : _look.Draw(screen);
+
     private LandMapScreen.Source MapSource()
     {
         bool cave = InCave, nes = Nes;
@@ -151,7 +155,7 @@ internal sealed class WorldSession
         int x = cave ? _ctx.FileData.Get("OutX", 0) * 16 + 8 : Game.Link.X + 8, y = (cave ? _ctx.FileData.Get("OutY", Top) * 16 - 8 : Game.Link.Y + 12) - TopPx;
         return new LandMapScreen.Source
         {
-            Picture = s => nes ? _rom.Draw(_rom.Screen(s), s) : _look.Draw(s),
+            Picture = Pictured,
             Seen = s => Has("LandSeen", s),
             Inside = Found,
             Hidden = _hints.OnMap ? _secrets.StillHidden().Where(h => Has("LandSeen", h.S) && _hints.Tells(h.What)).ToArray() : Array.Empty<(int, int, int, Hidden)>(),

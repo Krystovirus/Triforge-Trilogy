@@ -80,6 +80,10 @@ msgid "This mod is no longer there."
 msgstr "Este mod ya no está ahí."
 
 #. the launcher
+msgid "Remake"
+msgstr ""
+
+#. the launcher
 msgid "{0} KB"
 msgstr "{0} KB"
 
@@ -1064,7 +1068,7 @@ msgid "The game itself with both quests, or its first quest remade on A Link to 
 msgstr ""
 
 #. the launcher
-msgid "Remake"
+msgid "How it plays"
 msgstr ""
 
 #. the launcher; the color picker's buttons; the options, tab VIDEO, "Hair color"; the options, tab HD EFFECTS, "World map"
@@ -2411,11 +2415,7 @@ msgstr "El juego"
 msgid "Choose the game it plays"
 msgstr "Elige el juego que ejecuta"
 
-#. the launcher
-msgid "How it plays"
-msgstr ""
-
-#. the launcher
+#. the launcher; the game
 msgid "Its first quest, on A Link to the Past's engine"
 msgstr ""
 

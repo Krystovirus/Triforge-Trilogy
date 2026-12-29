@@ -80,6 +80,10 @@ msgid "This mod is no longer there."
 msgstr "Этого мода больше нет."
 
 #. the launcher
+msgid "Remake"
+msgstr "Ремейк"
+
+#. the launcher
 msgid "{0} KB"
 msgstr "{0} КБ"
 
@@ -1064,8 +1068,8 @@ msgid "The game itself with both quests, or its first quest remade on A Link to 
 msgstr "Сама игра с обоими квестами или её первый квест, переделанный на движке A Link to the Past. У каждого варианта свои сохранения"
 
 #. the launcher
-msgid "Remake"
-msgstr "Ремейк"
+msgid "How it plays"
+msgstr "Во что играть"
 
 #. the launcher; the color picker's buttons; the options, tab VIDEO, "Hair color"; the options, tab HD EFFECTS, "World map"
 msgid "Original"
@@ -2411,11 +2415,7 @@ msgstr "Игра"
 msgid "Choose the game it plays"
 msgstr "Выберите игру профиля"
 
-#. the launcher
-msgid "How it plays"
-msgstr "Во что играть"
-
-#. the launcher
+#. the launcher; the game
 msgid "Its first quest, on A Link to the Past's engine"
 msgstr "Первый квест на движке A Link to the Past"
 
