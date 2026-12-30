@@ -7648,6 +7648,10 @@ msgid "Modern HD"
 msgstr ""
 
 #. the options, tab VIDEO, "Graphics style"
+msgid "Diorama"
+msgstr "微缩模型"
+
+#. the options, tab VIDEO, "Graphics style"
 msgid "The pictures each game had: 1986 and 1987 for the two NES games, 1991 for A Link to the Past. No HD effect."
 msgstr ""
 
@@ -7662,6 +7666,10 @@ msgstr ""
 #. the options, tab VIDEO, "Graphics style"
 msgid "All of that, smoothed, in relief, with a glow around the lights and the depth of a small model. For a good graphics card."
 msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "A Link to the Past in 3D as a small model you could touch: grass like felt, rounded stones, glossy roofs, no pixels. For a very good graphics card."
+msgstr "以 3D 呈现的《众神的三角力量》，宛如可以触摸的小模型：毛毡般的草地、圆润的石头、光亮的屋顶，没有像素。需要非常好的显卡。"
 
 #. the options, tab VIDEO, "Resolution"
 msgid "Resolution"

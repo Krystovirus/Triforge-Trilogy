@@ -458,7 +458,7 @@ internal static class GameSettings
         new Setting
         {
             Tab = "VIDEO", Key = "GraphicsStyle", Label = "Graphics style",
-            Choices = new[] { "Classic", "Modern", "Modern HD", "UHD 3D" },
+            Choices = PicturePresets.NewPictures ? new[] { "Classic", "Modern", "Modern HD", "UHD 3D" } : new[] { "Classic", "Modern", "Modern HD", "UHD 3D", "Diorama" },
             Get = () => (int)PicturePresets.StyleOf(G),
             Set = v => PicturePresets.ChooseStyle(G, (GraphicsStyle)v),
         },
@@ -959,6 +959,7 @@ internal static class GameSettings
                 "The Legend of Zelda and Zelda II drawn anew, in the manner of A Link to the Past; the finer world maps. No HD effect: as fast as the first.",
                 "The same with every HD effect: water, reflections, torches, clouds, shadows.",
                 "All of that, smoothed, in relief, with a glow around the lights and the depth of a small model. For a good graphics card.",
+                "A Link to the Past in 3D as a small model you could touch: grass like felt, rounded stones, glossy roofs, no pixels. For a very good graphics card.",
             },
             "Quality" => new[]
             {
@@ -977,6 +978,8 @@ internal static class GameSettings
             },
             _ => s.ChoiceHelp,
         };
+        if (s.Key == "GraphicsStyle")   // (Diorama is not for every game)
+            s.ChoiceHelp = s.ChoiceHelp[..s.Choices.Length];
         return s;
     }
 

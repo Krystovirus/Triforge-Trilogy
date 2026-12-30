@@ -7648,6 +7648,10 @@ msgid "Modern HD"
 msgstr "Modern HD"
 
 #. the options, tab VIDEO, "Graphics style"
+msgid "Diorama"
+msgstr "Диорама"
+
+#. the options, tab VIDEO, "Graphics style"
 msgid "The pictures each game had: 1986 and 1987 for the two NES games, 1991 for A Link to the Past. No HD effect."
 msgstr "Картинка каждой игры, какой она была: 1986 и 1987 год для двух игр NES, 1991 для A Link to the Past. Без HD-эффектов."
 
@@ -7662,6 +7666,10 @@ msgstr "То же самое со всеми HD-эффектами: вода, о
 #. the options, tab VIDEO, "Graphics style"
 msgid "All of that, smoothed, in relief, with a glow around the lights and the depth of a small model. For a good graphics card."
 msgstr "Всё это, но ещё сглаженное и рельефное, со свечением вокруг огней и глубиной маленького макета. Для хорошей видеокарты."
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "A Link to the Past in 3D as a small model you could touch: grass like felt, rounded stones, glossy roofs, no pixels. For a very good graphics card."
+msgstr "A Link to the Past в 3D как маленький макет, который хочется потрогать: трава как войлок, округлые камни, блестящие крыши и никаких пикселей. Для очень хорошей видеокарты."
 
 #. the options, tab VIDEO, "Resolution"
 msgid "Resolution"

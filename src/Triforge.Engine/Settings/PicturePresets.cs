@@ -5,8 +5,8 @@ namespace Triforge.Engine.Settings;
 /// <summary>The ready choices of the picture, the first line of the Video options; Custom: the player's own.</summary>
 public enum PicturePreset { Fast, Balanced, Beautiful, Uhd, Custom }
 
-/// <summary>How the three games look, in one line: the pictures they had, drawn anew, with the HD effects, with the relief too.</summary>
-public enum GraphicsStyle { Classic, Modern, ModernHd, Uhd3D }
+/// <summary>How the three games look, in one line: the pictures they had, drawn anew, with the HD effects, with the relief too; the last for A Link to the Past alone.</summary>
+public enum GraphicsStyle { Classic, Modern, ModernHd, Uhd3D, Diorama }
 
 /// <summary>
 /// The picture's settings in one choice: Fast (the game as the console shows it, for a small phone or an old computer), Balanced (the HD
@@ -63,6 +63,7 @@ public static class PicturePresets
     {
         var e = s.Effects;
         return Of(s) == PicturePreset.Fast || NewPictures && e.OriginalPictures ? GraphicsStyle.Classic
+            : !NewPictures && e is { UhdRelief: > 0, World3D: true, Diorama: true } ? GraphicsStyle.Diorama
             : e.UhdRelief > 0 || e.DioramaFocus > 0 ? GraphicsStyle.Uhd3D
             : e.Water || e.Lights || e.CloudShadows || e.Atmosphere || e.SoftShadows || e.DarkMiasma ? GraphicsStyle.ModernHd : GraphicsStyle.Modern;
     }
@@ -72,7 +73,10 @@ public static class PicturePresets
     {
         var (d, e) = (s.Display, s.Effects);
         int lines = d.RenderLines;
-        Choose(s, style switch { GraphicsStyle.Uhd3D => PicturePreset.Uhd, GraphicsStyle.ModernHd => PicturePreset.Beautiful, _ => PicturePreset.Fast });
+        e.Diorama = style == GraphicsStyle.Diorama;
+        if (e.Diorama)
+            e.World3D = true;
+        Choose(s, style switch { GraphicsStyle.Uhd3D or GraphicsStyle.Diorama => PicturePreset.Uhd, GraphicsStyle.ModernHd => PicturePreset.Beautiful, _ => PicturePreset.Fast });
         d.RenderLines = lines;
         if (style != GraphicsStyle.Modern)
             return;
