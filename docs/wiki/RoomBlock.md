@@ -7,24 +7,27 @@
 public struct RoomBlock : IEquatable<RoomBlock>
 ```
 
-A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 2 tiles), on the upper layer or not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there. `X`: Its place, x (8-pixel tiles, 0-63). `Y`: Its place, y. `IsUpper`: On the upper layer.
+A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 2 tiles), on the upper layer or not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there. `X`: Its place, x (8-pixel tiles, 0-63). `Y`: Its place, y; 64 more (64-127) on the lower one of a room's two levels. `IsUpper`: On the upper layer.
 
 **Constructors**
 
 | Member | What it does |
 |---|---|
-| `RoomBlock(int X, int Y, bool IsUpper = false)` | A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 2 tiles), on the upper layer or not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there. `X`: Its place, x (8-pixel tiles, 0-63). `Y`: Its place, y. `IsUpper`: On the upper layer. |
+| `RoomBlock(int X, int Y, bool IsUpper = false)` | A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 2 tiles), on the upper layer or not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there. `X`: Its place, x (8-pixel tiles, 0-63). `Y`: Its place, y; 64 more (64-127) on the lower one of a room's two levels. `IsUpper`: On the upper layer. |
 
 **Properties**
 
 | Member | What it does |
 |---|---|
 | `bool IsUpper { get; init; }` | On the upper layer. |
+| `TileLook Look { get; init; }` | The look it has, at rest, pushed and in its new place: any room's or area's graphics and colors (null: the room's). |
 | `int X { get; init; }` | Its place, x (8-pixel tiles, 0-63). |
-| `int Y { get; init; }` | Its place, y. |
+| `int Y { get; init; }` | Its place, y; 64 more (64-127) on the lower one of a room's two levels. |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
 | `static RoomBlock FromStored(ushort t)` | A block from the game's word for it (its tile, bit 14 the upper layer). |
+
+**Types used here:** [TileLook](TileLook)

@@ -262,18 +262,23 @@ public static class LinkColors
         for (int i = 0; i < kColors; i++)
             if (Array.IndexOf(kPlaces, i) < 0 && (main_palette_buffer[kInGame + i] != Now(link_armor, i) || aux_palette_buffer[kInGame + i] != Now(link_armor, i)))
                 return;
+        s_changed = false;
         foreach (int place in kPlaces)
             if (place != kGloves)
                 Load(kInGame + place, link_armor, place, 0, false);
         if (main_palette_buffer[kInGame + kGloves] != Now(link_armor, kGloves))
             GlovesLoaded(kInGame, link_armor, link_item_gloves);
-        flag_update_cgram_in_nmi++;
+        if (s_changed)   // (else the game is the state loaded, to the byte)
+            flag_update_cgram_in_nmi++;
     }
+
+    private static bool s_changed;   // by Put, since AfterStateLoad began
 
     private static void Put(int index, ushort color)
     {
         if (main_palette_buffer[index] == color && aux_palette_buffer[index] == color)
             return;
+        s_changed = true;
         main_palette_buffer[index] = color;
         aux_palette_buffer[index] = color;
     }

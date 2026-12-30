@@ -76,6 +76,7 @@ const I = {
   log: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H6v18h12V7l-4-4ZM9 12h6M9 16h6"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 7h16M10 7V4h4v3m-8 0 1 13h10l1-13"/></svg>',
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/></svg>',
+  patch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7 7h10v10H7z" stroke-width="1.6" stroke-dasharray="2.4 1.6"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>',
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
   file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H6v18h12V7l-4-4Zm0 0v4h4M12 11v6m-3-3 3 3 3-3"/></svg>',
@@ -337,6 +338,35 @@ async function askText(title, value, ok) {
   const v = input.value.trim();
   return n === 1 && v ? v : null;
 }
+// A file asked for on a TV (Shell/SentFiles): sent from a phone or a computer, which open the address shown here; or chosen on the TV itself.
+let sendDlg = null;
+Bridge.on(async (evt, d) => {
+  if (evt === 'send.progress' && sendDlg) sendDlg.told(d);
+  if (evt === 'send.end' && sendDlg) sendDlg.end();
+  if (evt !== 'send') return;
+  const n = d.qr ? d.qr.length : 0;
+  const dots = n ? d.qr.map((row, y) => [...row].map((c, x) => c === '1' ? `M${x + 4} ${y + 4}h1v1h-1z` : '').join('')).join('') : '';
+  let over = false;
+  const answer = ask({ title: d.title, wide: true, buttons: ['Cancel', 'A file on this TV…'], html: `<div class="send">
+      ${n ? `<svg viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff" d="M0 0h${n + 8}v${n + 8}H0z"/><path fill="#000" d="${dots}"/></svg>` : ''}
+      <ol><li>${txt(n ? 'On your phone or your computer, on the same Wi-Fi, open this address (or point the phone’s camera at the square):' : 'On your phone or your computer, on the same Wi-Fi, open this address:')}<b class="addr">${esc(d.address)}</b></li>
+        <li>${txt('Write this code there:')}<b class="addr">${esc(d.code)}</b></li>
+        <li>${txt('Choose your file there: it comes to this TV.')}</li></ol></div>
+      <div class="sendbar"><div class="t" role="status">${txt('Waiting for your file…')}</div><span class="bar"><i style="width:0%"></i></span></div>` });
+  const bg = ask.open, bar = bg.querySelector('.sendbar'), t = bar.querySelector('.t');
+  sendDlg = {
+    told(p) {
+      bar.classList.toggle('on', !!p);
+      t.innerHTML = p ? `Receiving “${esc(p.name)}”…` : txt('Waiting for your file…');
+      bar.querySelector('i').style.width = Math.round(p ? p.f * 100 : 0) + '%';
+    },
+    end() { over = true; sendDlg = null; bg.querySelector('[data-b="0"]').click(); },
+  };
+  const pressed = await answer;
+  if (over) return;
+  sendDlg = null;
+  Bridge.call(pressed === 1 ? 'send.here' : 'send.cancel');
+});
 // A file or a folder chosen in the page, where the system has no dialog of its own to give (Shell/PageFiles): the program tells the folder's
 // names, the page answers with their numbers.
 Bridge.on((evt, d) => { if (evt === 'files') chooseFile(d); });
@@ -435,14 +465,23 @@ async function run(what, args, okText) {
 // dialog. Resolves true once the profile has it.
 let romDlg = null;
 const GAMES = '<b>A Link to the Past</b>, <b>The Legend of Zelda</b> or <b>Zelda II: The Adventure of Link</b>';
-const isRom = f => /\.(sfc|smc|nes)$/i.test(f.name), isPatch = f => /\.(ips|ups|zip)$/i.test(f.name);
+const isRom = f => /\.(sfc|smc|nes)$/i.test(f.name), isPatch = f => /\.(ips|ups|bps|zip|rar|7z)$/i.test(f.name);
 // the files dropped to be played: a ROM, a patch, or both together (the ROM first: the patch is put on it)
 const romFiles = files => {
   const given = [files.find(isRom), files.find(isPatch)].filter(f => f);
   return (given.length ? given : files.slice(0, 1)).filter(f => f.size <= 8 * 1024 * 1024);
 };
-const hacksText = () => (S.data?.hacks || []).length ? `<br>Or a patch of the USA version, .ips, .ups or .zip · ${esc(S.data.hacks.join(', '))}` : '';
-const romAsk = () => onPhone() ? 'Your ROM, a file on this phone' : 'Drop your ROM here';
+const hacksText = () => `<br>${txt('Or a patch for one of your games: a translation, other pictures, other maps')} · .ips, .ups, .bps, .zip, .rar, .7z`;
+// Which patch, of a file with several (its name put in args). False: none chosen.
+async function whichPatch(args) {
+  const r = await Bridge.call('rom.recognise', args);
+  if (!r.several) return r;
+  const pick = await pickOne({ title: 'Which patch?', text: 'There are several patches in this file.', go: 'Put it on', sel: r.several[0], items: r.several.map(n => ({ id: n, name: n })) });
+  if (!pick) return null;
+  args.pick = pick;
+  return whichPatch(args);
+}
+const romAsk = () => onTv() ? 'Your ROM, sent from your phone or your computer' : onPhone() ? 'Your ROM, a file on this phone' : 'Drop your ROM here';
 function romDialog(p) {
   return new Promise(resolve => {
     const bg = document.createElement('div');
@@ -467,10 +506,12 @@ function romDialog(p) {
       dlg.querySelector('.romerr').classList.remove('on');
       setBusy(true);
       try {
-        const r = await Bridge.call(what, Object.assign({ profile: p ? p.id : '' }, args));
+        args = Object.assign({ profile: p ? p.id : '' }, args);
+        if (what !== 'rom.use' && !await whichPatch(args)) { setBusy(false); return; }
+        const r = await Bridge.call(what, args);
         setBusy(true, 1);
         setState(r.state || r);
-        if (r.sha1) toast(r.existed ? `Already there: ${r.name}` : `✓ Added: ${r.name}`);
+        if (r.sha1 || r.patched) toast(r.existed ? `Already there: ${r.name}` : `✓ Added: ${r.name}`);
         if (last) done(true);
         return true;
       } catch (e) { fail(e.message); }
@@ -482,7 +523,7 @@ function romDialog(p) {
         const given = romFiles(files);
         if (!given.length) { fail('This file is not a ROM of a game Triforge plays.'); return; }
         for (const f of given)
-          if (!await apply('rom.drop', { data: b64(new Uint8Array(await f.arrayBuffer())) }, f === given[given.length - 1])) return;
+          if (!await apply('rom.drop', { name: f.name, data: b64(new Uint8Array(await f.arrayBuffer())) }, f === given[given.length - 1])) return;
       },
     };
     bg.addEventListener('click', async e => {
@@ -703,6 +744,12 @@ const ONB_STEPS = [['rom', 'Reading the ROM'], ['world', 'The world, the dungeon
 function onbCard() {
   const o = S.onb || { phase: 'pick' };
   const logo = `<img class="onb-logo" src="${LOGO}" alt="Triforge">`;
+  if (o.phase === 'pick' && o.patch)
+    return `<div class="onb-card">${logo}<h1>Add a patch</h1><p class="muted">A patch is a file that changes the game: a translation, other pictures, other maps. Only “${esc(profileById(o.patch)?.name)}” will play it.</p>
+      <div class="onb-drop"><div class="big">${onTv() ? 'The patch, sent from your phone or your computer' : onPhone() ? 'The patch, a file on this phone' : 'Drop the patch here'}</div><div class="muted" style="font-size:12.5px">.ips, .ups, .bps, .zip, .rar, .7z · ${txt('made for the version of the game you have: its page says which')}</div>
+        <button class="btn gold" data-act="onbPick">Choose the file…</button></div>
+      <div class="romerr ${o.error ? 'on' : ''}" role="alert">${esc(o.error || '')}</div>
+      <div class="btns"><button class="btn" data-act="onbCancel">Cancel</button></div></div>`;
   if (o.phase === 'pick')
     return `<div class="onb-card">${logo}<h1>${firstRun() ? 'Welcome' : 'Add game data'}</h1><p class="muted">${firstRun() ? `To play, choose your copy of ${GAMES}.` : `Choose another copy of ${GAMES}.`}</p>
       <div class="onb-drop"><div class="big">${romAsk()}</div><div class="muted" style="font-size:12.5px">.sfc, .smc or .nes · ${esc(versionsText())}${hacksText()}</div>
@@ -736,21 +783,39 @@ function onbProgress(f, step) {
 }
 
 const bareProfile = () => { const p = (S.page === 'profile' && profileById(S.profile)) || selected(); return p && !p.rom ? p.id : ''; };   // the one shown, else the selected one, while it has no game yet
+// What a patch changes, told after it is put on: what is played, what is not.
+const PARTS = { World: 'The world', Dungeons: 'The dungeons', Texts: 'The texts', Music: 'The music', Pictures: 'The pictures', Colors: 'The colors', Rules: 'The strength of weapons and enemies', Link: 'Link’s look', Maps: 'The maps and the title', Screens: 'The menus', Ending: 'The words of the ending' };
+// `was`: the version the profile played before.
+function patchText(p, was) {
+  if (!p) return '';
+  const line = (sign, title, text) => `<div class="onb-hint"><span class="n">${sign}</span><div><b>${txt(title)}</b><br>${txt(text)}</div></div>`;
+  const parts = list => list.map(x => PARTS[x]).filter(x => x).join(' · ');
+  return (p.on && was && p.on !== was ? `<div class="onb-hint"><span class="n">!</span><div><b>${txt('This patch is made for another version of the game than the one this profile played')}</b><br>${esc(was)} → ${esc(p.on)}</div></div>` : '')
+    + line('✓', 'This patch changes', parts(p.changed))
+    + (p.notRead.length ? line('!', 'Triforge could not read these parts: they stay as in the original game', parts(p.notRead)) : '')
+    + (p.program > 4096 ? line('!', 'It also changes a lot of how the game works', 'Triforge does not play that part: you may get stuck somewhere.')
+      : p.program ? line('!', 'It also changes how the game works a little', 'Triforge does not play that part.') : '');
+}
 // `profile`: the one that will play it (none: added only, each profile chooses beside its Play button)
 async function onbStart(args, profile = bareProfile()) {
   if (S.onb && S.onb.phase === 'busy') return;
-  S.onb = { phase: 'busy', f: 0, step: 'rom' };
+  const patch = S.onb && S.onb.patch;   // (put on that profile's game)
+  const was = (patch || profile) && (profileById(patch || profile)?.rom || {}).label;   // (the version it plays now)
+  if (patch) Object.assign(args, { patch: true, profile: profile = patch });
+  S.onb = { phase: 'busy', patch, f: 0, step: 'rom' };
   render();
   try {
-    const r = await Bridge.call('rom.recognise', args);
+    const r = await whichPatch(args);
+    if (!r) { S.onb = { phase: 'pick', patch }; render(); return; }
     Object.assign(S.onb, { label: r.label, language: r.language, name: r.name, game: r.game });
     render();
-  } catch (e) { S.onb = { phase: 'pick', error: e.message }; render(); return; }
+  } catch (e) { S.onb = { phase: 'pick', patch, error: e.message }; render(); return; }
   let r;   // (the name stays the one typed while the data is made)
   try {
     r = await Bridge.call(args.file ? 'rom.add' : 'rom.drop', Object.assign({ profile }, args));
-  } catch (e) { S.onb = { phase: 'pick', error: e.message }; render(); return; }
+  } catch (e) { S.onb = { phase: 'pick', patch, error: e.message }; render(); return; }
   const name = (document.getElementById('onbname')?.value || '').trim();
+  if (r.patched) return patchAdded(r, profile, name, was);
   let state = r.state;
   if (name && name !== r.name) {
     try { state = await Bridge.call('data.rename', { sha1: r.sha1, name }); } catch (e) { }
@@ -761,13 +826,33 @@ async function onbStart(args, profile = bareProfile()) {
   if (first) S.page = 'home';
   setState(state);
   const shown = name || r.name;
+  const put = (S.data.roms.find(x => x.sha1 === r.sha1) || {}).patch;
   await ask({ title: 'Ready to play', wide: true, buttons: ["Let's go"], main: 0,
-    html: `<div class="onb-ok">✓</div><p class="muted" style="text-align:center">“${esc(shown)}” has been added.</p>
+    html: `<div class="onb-ok">✓</div><p class="muted" style="text-align:center">“${esc(shown)}” has been added.</p>${patchText(put)}
       <div class="onb-hint"><span class="n">1</span><div>Other versions of the game can be added at any time from <b>Game data</b> in the menu.</div></div>
       <div class="onb-hint"><span class="n">2</span><div>Each profile chooses which game data it plays, next to its <b>Play</b> button.</div></div>` });
   document.body.classList.add('showdata');
   setTimeout(() => document.body.classList.remove('showdata'), 4000);
   takeFiles();   // (one opened with Triforge before there was any game data)
+  return true;
+}
+// A patch given to a profile: in its list, under the name typed; what it changes is told, or which ones it cannot be on with.
+async function patchAdded(r, profile, name, was) {
+  const first = firstRun();
+  let state = r.state;
+  if (r.id && name && name !== r.name) {
+    try { state = (await Bridge.call('patch.rename', { profile, id: r.id, name })).state; r.name = name; } catch (e) { }
+  }
+  S.onb = null;
+  S.onbOpen = false;
+  if (first) S.page = 'home';
+  if (S.page === 'profile' && S.profile === profile && !r.hack && !onPhone()) { S.ptab = 'patches'; place(`profile/${profile}/patches`); }
+  setState(state);
+  if (r.clash) return patchClash(profile, Object.assign(r.clash, { name: r.name }));
+  const p = profileById(profile), its = p && p.patches.find(i => i.id === r.id);
+  if (r.existed) { toast(T(`✓ “${r.name}” is on.`)); return true; }
+  await ask({ title: 'Ready to play', wide: true, buttons: ["Let's go"], main: 0,
+    html: `<div class="onb-ok">✓</div><p class="muted" style="text-align:center">“${esc(p?.name)}” now plays “${esc(r.name)}”.</p>${its ? patchText({ ...its, on: its.label }, was) + its.hidden.map(h => `<div class="onb-hint"><span class="n">!</span><div>${esc(coveredBy(h.by, [h]))}</div></div>`).join('') : ''}` });
   return true;
 }
 Bridge.on((evt, data) => { if (evt === 'rom.progress') onbProgress(data.f, data.step); });
@@ -782,6 +867,7 @@ const S = { data: null, lang: { code: 'en', own: false, choices: [], words: [] }
 // the system the launcher runs on (windows, macos, linux, flatpak, android): a phone has no window nor GD Editor
 const trialMark = () => S.data.launcher.trial ? ', trial ' + esc(S.data.launcher.trial) : '';
 const onPhone = () => !!S.data && S.data.launcher.system === 'android';
+const onTv = () => onPhone() && !!S.data.launcher.tv;   // (used with a remote)
 const versionsText = () => { const v = S.data?.playable || []; return v.length < 2 ? (v[0] || '') : v.slice(0, -1).join(', ') + ' or ' + v[v.length - 1]; };
 const profileById = id => S.data?.profiles.find(p => p.id === id);
 const selected = () => profileById(S.data?.selected) || S.data?.profiles[0];
@@ -1093,6 +1179,15 @@ const FLAGS = {
   de: '<rect width="30" height="20" fill="#ffce00"/><rect width="30" height="13.3" fill="#dd0000"/><rect width="30" height="6.7" fill="#000"/>',
   'fr-c': '<rect width="30" height="20" fill="#fff"/><rect width="7.5" height="20" fill="#d52b1e"/><rect x="22.5" width="7.5" height="20" fill="#d52b1e"/><path d="M15 4.5 16.4 8l2.6-1-1 4h-6l-1-4 2.6 1z" fill="#d52b1e"/>',
 };
+const bands = (up, ...c) => c.map((f, i) => up ? `<rect x="${i * 30 / c.length}" width="${30 / c.length}" height="20" fill="${f}"/>` : `<rect y="${i * 20 / c.length}" width="30" height="${20 / c.length}" fill="${f}"/>`).join('');
+const cross = (ground, c) => `<rect width="30" height="20" fill="${ground}"/><path d="M0 10h30M11 0v20" stroke="${c}" stroke-width="4"/>`;
+Object.assign(FLAGS, {
+  es: '<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
+  pt: '<rect width="30" height="20" fill="#d4213d"/><rect width="12" height="20" fill="#12694a"/><circle cx="12" cy="10" r="4" fill="#ffd83a"/><circle cx="12" cy="10" r="2" fill="#fff"/>',
+  it: bands(true, '#1f8f4c', '#fff', '#cf3340'), nl: bands(false, '#b3202f', '#fff', '#26478f'), pl: bands(false, '#fff', '#dc2340'), id: bands(false, '#d8202f', '#fff'),
+  ru: bands(false, '#fff', '#2350a5', '#d32f2a'), sv: cross('#1b62a5', '#ffcd1f'), fi: cross('#fff', '#1f4f93'),
+  zh: '<rect width="30" height="20" fill="#de2a1f"/><path d="M8 3.6 9.4 7.8h4.4l-3.5 2.6 1.3 4.2L8 12l-3.6 2.6 1.3-4.2L2.2 7.8h4.4z" fill="#ffde2a"/>',
+});
 // a hack's: the two worlds, one over the other
 FLAGS.pw = '<rect width="30" height="20" fill="#2b4ea8"/><path d="M30 0v20H0z" fill="#dfeaf7"/><path d="M15 3.5 22 15.5H8z" fill="#8f7ad6"/>';
 FLAGS.pr = '<rect width="30" height="20" fill="#2f7a55"/><path d="M30 0v20H0z" fill="#dff5e8"/><path d="M15 3.5 22 15.5H8z" fill="#8f7ad6"/>';   // (Parallel Remodel: the easier form of it)
@@ -1100,11 +1195,11 @@ const flag = lang => `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">$
 
 // the game data a profile plays: its own, the last one chosen; a list to change it
 function dataSelect(p) {
-  const roms = S.data.roms, cur = p.rom ? roms.find(r => r.sha1 === p.rom.sha1) : null;
-  const list = S.dataMenu ? `<div class="menu pf-menu">${roms.map(r => `<button data-act="dataChoose" data-r="${esc(r.sha1)}" class="${cur && cur.sha1 === r.sha1 ? 'on' : ''}">${flag(r.language)}<span style="flex:1">${esc(r.name)}</span><span class="muted" style="font-size:12px">${esc(r.label)}</span></button>`).join('')}
-      <hr><button data-act="dataAdd">+ Add game data…</button><button data-act="dataShared">Add a shared game…</button></div>` : '';
-  return `<div class="pf-selwrap"><button class="pf-select" data-act="dataMenu" aria-haspopup="true" aria-expanded="${!!S.dataMenu}" title="The game this profile plays, made from your ROM" ${S.data.playing ? 'disabled' : ''}>${cur ? flag(cur.language) : `<span class="flag nof"></span>`}
-      <span class="t"><span class="k">Game data</span><span class="v">${cur ? gameOf(p) : 'Choose…'}</span></span>${I.down}</button>${list}</div>${p.canRemake ? `
+  const roms = S.data.roms, cur = p.rom ? roms.find(r => r.sha1 === p.rom.sha1) || p.rom : null, on = p.patches.filter(i => i.on);
+  const list = S.dataMenu ? `<div class="menu pf-menu"><div class="games">${roms.map(r => `<button data-act="dataChoose" data-r="${esc(r.sha1)}" class="${cur && cur.sha1 === r.sha1 ? 'on' : ''}">${flag(r.language)}<span style="flex:1">${esc(r.name)}</span><span class="muted" style="font-size:12px">${esc(r.label)}</span></button>`).join('')}
+      </div><hr>${cur && !cur.edited && !cur.nes ? '<button data-act="ptab" data-t="patches">Patches…</button>' : ''}<button data-act="dataAdd">+ Add game data…</button><button data-act="dataShared">Add a shared game…</button></div>` : '';
+  return `<div class="pf-selwrap"><button class="pf-select" data-act="dataMenu" aria-haspopup="true" aria-expanded="${!!S.dataMenu}" title="The game this profile plays, made from your ROM" ${S.data.playing ? 'disabled' : ''}>${cur ? flag(p.rom.language) : `<span class="flag nof"></span>`}
+      <span class="t"><span class="k"><span>Game data</span>${on.length ? ` · <span>${plural(on.length, 'patch', 'patches')}</span>` : ''}</span><span class="v">${cur ? gameOf(p) : 'Choose…'}</span></span>${I.down}</button>${list}</div>${p.canRemake ? `
       <button class="btn" data-act="remake" title="The game itself with both quests, or its first quest remade on A Link to the Past's engine: each has its own game files" ${S.data.playing ? 'disabled' : ''}><span class="muted">How it plays</span> <b>${p.remake ? 'Remake' : 'Original'}</b></button>` : ''}`;
 }
 
@@ -1173,6 +1268,69 @@ function modsTab(p) {
     ${warn}<div class="pf-mlist">${rows || empty}</div>`;
 }
 
+// ---- a profile's patches: each with its switch, the first one above the others
+const PATCH_GUIDE = 'https://github.com/Lejiww/Triforge/wiki/Patches';
+const partsOf = list => list.map(x => PARTS[x]).filter(Boolean).map(T).join(' · ');
+const coveredBy = (by, hidden) => T(`Not played, “${by}” is above it: ${partsOf(hidden.map(h => h.what))}`);
+// what of a patch is not played, a line for each reason
+function patchNotes(i) {
+  const by = [...new Set(i.hidden.map(h => h.by))].map(b => coveredBy(b, i.hidden.filter(h => h.by === b)));
+  return [...by, i.program > 4096 ? T('It also changes a lot of how the game works: Triforge does not play that part.') : null,
+    i.notRead.length ? T(`As in the original game: ${partsOf(i.notRead)}`) : null].filter(Boolean);
+}
+const noPatchHere = p => {
+  const r = S.data.roms.find(r => p.rom && r.sha1 === p.rom.sha1) || {};
+  return r.edited ? 'This game was changed with the GD Editor: a patch cannot be put on it.' : r.nes ? 'Patches are for A Link to the Past: this profile plays another game.' : '';
+};
+const patchIcon = i => i.language ? flag(i.language) : I.patch;
+const PATCH_ORDER = 'Where two patches change the same thing, the higher one is played.';
+function patchesTab(p) {
+  const list = p.patches, no = noPatchHere(p);
+  if (!list.length) return `<div class="panel estate"><b>No patch in this profile.</b><p class="muted">A patch is a file made by fans that changes the game: a translation, another look for Link, other maps. Add several if you like, and turn each one on or off. Your ROM is never changed.</p>${no ? `<p class="muted">${no}</p>` : ''}
+      <div class="es-b">${no ? '' : '<button class="btn gold" data-act="dataPatch">+ Add a patch…</button>'}<button class="btn" data-act="url" data-u="${PATCH_GUIDE}">What works, and what does not</button></div></div>`;
+  const rows = list.map((i, n) => {
+    const k = `data-k="${esc(i.id)}"`, notes = i.on ? patchNotes(i) : [];
+    return `<div class="pf-mrow ${i.on ? '' : 'off'}"><div class="ic noic pic">${patchIcon(i)}</div>
+      <div style="min-width:0"><div class="nm">${esc(i.name)}</div><div class="ds">${esc(partsOf(i.changed))}</div>${notes.map(t => `<div class="pn">${esc(t)}</div>`).join('')}</div>
+      <div class="ver" data-tip="The version of the game it is made for">${esc(i.label)}</div>
+      <button class="tgl ${i.on ? 'on' : ''}" role="switch" aria-checked="${i.on}" aria-label="${esc(i.name)}" data-act="patch.toggle" ${k} data-tip="${i.on ? 'Turn off (it stays in the profile)' : 'Turn on'}"></button>
+      <div class="acts2">${list.length > 1 ? `<button class="ib" data-act="patch.up" ${k} data-tip="Higher" aria-label="Higher" ${n ? '' : 'disabled'}>${I.up}</button><button class="ib turn" data-act="patch.down" ${k} data-tip="Lower" aria-label="Lower" ${n < list.length - 1 ? '' : 'disabled'}>${I.up}</button>` : ''}
+        <button class="ib" data-act="patch.name" ${k} data-tip="Rename" aria-label="Rename">${I.pen}</button><button class="ib red" data-act="patch.remove" ${k} data-tip="Remove from this profile" aria-label="Remove from this profile">${I.trash}</button></div></div>`;
+  }).join('');
+  return `<div class="pf-mtools"><span class="muted" style="font-size:13px">${list.length > 1 ? PATCH_ORDER : ''}</span><span style="flex:1"></span>
+      <button class="btn" data-act="url" data-u="${PATCH_GUIDE}">What works, and what does not</button>${no ? '' : '<button class="btn gold" data-act="dataPatch">+ Add a patch…</button>'}</div>
+    ${no ? `<div class="notice warn" role="status">${txt(no)}</div>` : ''}<div class="pf-mlist">${rows}</div>`;
+}
+// A change to the list, one at a time; those it cannot be on with are turned off if the player says so.
+function patchDo(what, args, profile = S.profile) {
+  if (S.patching) return S.patching;
+  return S.patching = (async () => {
+    const r = await run(what, Object.assign({ profile }, args));
+    S.keepScroll = true;
+    if (r) setState(r.state); else await refresh();
+    return r;
+  })().finally(() => { S.patching = null; });
+}
+async function patchClash(profile, c) {
+  const list = c.with.map(w => `“${w.name}”`).join(', '), other = c.with[0] || {};
+  const n = await ask({ title: 'They cannot be on together', main: 1, wide: true, buttons: ['Cancel', c.with.length > 1 ? 'Turn the others off' : `Turn off “${other.name}”`],
+    text: c.places ? `“${c.name}” and ${list} change the same places of the game.` : `“${c.name}” is made for this version of the game: ${c.label}. For ${list}, it is: ${other.label}.` });
+  if (n !== 1) return false;
+  const r = await patchDo('patch.set', { id: c.id, on: true, alone: true }, profile);
+  if (r && r.clash) return false;
+  if (r) toast(T(`✓ “${c.name}” is on.`));
+  return !!r;
+}
+// The game data a profile plays, changed: the patches that do not go on it are off then, and it is told.
+async function useRom(p, sha1) {
+  const st = await run('rom.use', { profile: p.id, sha1 });
+  if (!st) return false;
+  setState(st);
+  const off = p.patches.filter(i => i.on && !(profileById(p.id)?.patches.find(x => x.id === i.id) || {}).on);
+  if (off.length) toast(T(`Turned off, not made for this version of the game: ${off.map(i => i.name).join(', ')}`));
+  return true;
+}
+
 // (a phone shows the app's files in its Files app)
 const folderWords = () => ({ windows: 'Open the folder', macos: 'Show in Finder', android: 'Show in Files' }[S.data.launcher.system] || 'Open the folder');
 function profile(p) {
@@ -1180,20 +1338,20 @@ function profile(p) {
   const A = p.achievements;
   const chips = [p.frames > 0 ? T(`⏱ ${time(p.frames)} played`) : null, playedAt(p) ? T(`Last played ${when(playedAt(p))}`) : 'Never played',
     A.total ? T(`${A.done} / ${A.total} achievements`) : null].filter(Boolean);
-  const tab = ['mods', 'achievements', 'options'].includes(S.ptab) ? S.ptab : 'overview';
+  const tab = ['mods', 'patches', 'achievements', 'options'].includes(S.ptab) ? S.ptab : 'overview';
   const tabBtn = (t, label, count, gold) => `<button role="tab" aria-selected="${tab === t}" data-act="ptab" data-t="${t}" class="${tab === t ? 'on' : ''}">${label}${count != null ? ` <span class="count ${gold ? 'up' : ''}">${count}</span>` : ''}</button>`;
   const more = S.moreOpen ? `<div class="menu pf-menu right">
       <button data-act="duplicate">Duplicate</button><button data-act="share">Share…</button>
       <button data-act="saves.export">Export the game files…</button><button data-act="saves.import">Import game files…</button>
       <button data-act="folder">${folderWords()}</button><button data-act="steam">Play it from Steam…</button><hr><button class="red" data-act="delete">Delete this profile…</button></div>` : '';
   const body = tab === 'options' ? `<div class="popts">${optionsOf(p)}</div>` : tab === 'achievements' ? `<div class="popts">${achievementsOf(p)}</div>`
-    : tab === 'mods' ? `<div class="popts">${modsTab(p)}</div>` : overview(p);
+    : tab === 'mods' ? `<div class="popts">${modsTab(p)}</div>` : tab === 'patches' ? `<div class="popts">${patchesTab(p)}</div>` : overview(p);
   return `<section class="screen prof">${backButton()}<div class="phero">${p.cover ? clipCanvas(p, 'herobg') : `<div class="bgband" style="${band(p)}"></div>`}<div class="shade"></div>
       <div class="pin"><h1><span>${esc(p.name)}</span><button class="ib" data-act="rename" data-tip="Rename">${I.pen}</button></h1>
         <div class="stats">${chips.map(s => `<span class="chip dark">${esc(s)}</span>`).join('')}</div></div></div>
     <div class="pf-bar">${dataSelect(p)}${playButton(p)}<div class="cont">${continueLine(p, false)}</div><span style="flex:1"></span>
       <button class="btn" data-act="backup.make">Back up</button><div class="pf-more"><button class="btn" data-act="moreMenu" aria-haspopup="true" aria-expanded="${!!S.moreOpen}">More ${I.down}</button>${more}</div></div>
-    <div class="ptabbar" role="tablist" aria-label="This profile">${tabBtn('overview', 'Overview')}${tabBtn('mods', 'Mods', mods.length ? `${on}${updates ? ` · ${plural(updates, 'update')}` : ''}` : null, updates > 0)}${tabBtn('achievements', 'Achievements', A.total ? `${A.done} / ${A.total}` : null)}${tabBtn('options', 'Game options')}
+    <div class="ptabbar" role="tablist" aria-label="This profile">${tabBtn('overview', 'Overview')}${tabBtn('mods', 'Mods', mods.length ? `${on}${updates ? ` · ${plural(updates, 'update')}` : ''}` : null, updates > 0)}${tabBtn('patches', 'Patches', p.patches.filter(i => i.on).length || null)}${tabBtn('achievements', 'Achievements', A.total ? `${A.done} / ${A.total}` : null)}${tabBtn('options', 'Game options')}
       <span class="saved ${S.optSaved ? 'on' : ''}" id="optsaved" style="margin-left:auto;font-size:12px">✓ Saved</span></div>
     <div role="tabpanel">${body}</div></section>`;
 }
@@ -1685,16 +1843,17 @@ const ACTS = {
   async rom() { const p = profileById(S.profile); if (p) await romDialog(p); },
   async onbPick() {
     let file;
-    try { file = await Bridge.call('rom.pick'); } catch (e) { S.onb = { phase: 'pick', error: e.message }; render(); return; }
+    const patch = S.onb && S.onb.patch;
+    try { file = await Bridge.call(patch ? 'patch.pick' : 'rom.pick'); } catch (e) { S.onb = { phase: 'pick', patch, error: e.message }; render(); return; }
     if (file) onbStart({ file });
   },
-  dataMenu(el) { if (el.hasAttribute('disabled')) return; S.dataMenu = !S.dataMenu; S.moreOpen = false; S.keepScroll = true; render(); },
+  dataMenu(el) { if (el.hasAttribute('disabled')) return; S.dataMenu = !S.dataMenu; S.moreOpen = false; S.keepScroll = true; render(); document.querySelector('.pf-menu .games .on')?.scrollIntoView({ block: 'nearest' }); },
   async dataChoose(el) {
     S.dataMenu = false;
     const p = profileById(S.profile);
     if (!p || (p.rom && p.rom.sha1 === el.dataset.r)) { S.keepScroll = true; render(); return; }
     S.keepScroll = true;
-    setState(await run('rom.use', { profile: p.id, sha1: el.dataset.r }));
+    await useRom(p, el.dataset.r);
   },
   moreMenu() { S.moreOpen = !S.moreOpen; S.dataMenu = false; S.keepScroll = true; render(); },
   async modsUpdateAll() {
@@ -1734,6 +1893,27 @@ const ACTS = {
     const tool = TOOLS.find(t => t[0] === el.dataset.tool);
     const id = await toolData(tool ? tool[1] : 'Tool');
     if (id) { const st = await run('editor.open', { sha1: id }, 'Opening the GD Editor…'); if (st) setState(st); }
+  },
+  dataPatch() { S.dataMenu = false; S.onb = { phase: 'pick', patch: S.profile }; S.onbOpen = true; render(); },
+  async ['patch.toggle'](el) {
+    const i = profileById(S.profile).patches.find(x => x.id === el.dataset.k);
+    if (!i || S.patching) return;
+    el.classList.toggle('on', !i.on);   // (at once: putting them together takes a moment on a phone)
+    el.setAttribute('aria-checked', !i.on);
+    const r = await patchDo('patch.set', { id: i.id, on: !i.on });
+    refocus(`[data-act="patch.toggle"][data-k="${i.id}"]`);
+    if (r && r.clash) await patchClash(S.profile, r.clash);
+  },
+  async ['patch.up'](el) { await patchDo('patch.move', { id: el.dataset.k, by: -1 }); refocus(`[data-act="patch.up"][data-k="${el.dataset.k}"]:not(:disabled), [data-act="patch.down"][data-k="${el.dataset.k}"]`); },
+  async ['patch.down'](el) { await patchDo('patch.move', { id: el.dataset.k, by: 1 }); refocus(`[data-act="patch.down"][data-k="${el.dataset.k}"]:not(:disabled), [data-act="patch.up"][data-k="${el.dataset.k}"]`); },
+  async ['patch.name'](el) {
+    const i = profileById(S.profile).patches.find(x => x.id === el.dataset.k);
+    const name = i && await askText('Rename this patch', i.name, 'Rename');
+    if (name && name !== i.name) await patchDo('patch.rename', { id: i.id, name });
+  },
+  async ['patch.remove'](el) {
+    const i = profileById(S.profile).patches.find(x => x.id === el.dataset.k);
+    if (i && await ask({ title: `Remove ${i.name}?`, danger: true, main: 1, buttons: ['Cancel', 'Remove'], text: 'It leaves this profile.' }) === 1) await patchDo('patch.remove', { id: i.id });
   },
   dataAdd() { S.dataMenu = false; S.onb = { phase: 'pick' }; S.onbOpen = true; render(); },
   async dataShared() {
@@ -1899,6 +2079,7 @@ const ACTS = {
     if (n === 1) for (const s of tab.settings) if (s.original >= 0 && s.current !== s.original) choose(tab.tab, s.key, s.original);
   },
   async play(el) {
+    if (S.patching) await S.patching;
     let p = profileById(el.dataset.p);
     if (!p || S.starting) return;   // (pressed twice)
     const roms = S.data.roms;
@@ -2185,17 +2366,30 @@ document.addEventListener('drop', async e => {
   document.body.classList.remove('dropping');
   if (romDlg) { romDlg.drop([...(e.dataTransfer?.files || [])]); return; }
   if (firstRun() || S.onbOpen) {
-    const given = romFiles([...(e.dataTransfer?.files || [])]);
+    const patch = S.onb && S.onb.patch;
+    const given = patch ? [...(e.dataTransfer?.files || [])].filter(f => isPatch(f) && f.size <= 8 * 1024 * 1024).slice(0, 1) : romFiles([...(e.dataTransfer?.files || [])]);
+    if (patch && !given.length) { S.onb = { phase: 'pick', patch, error: 'This file is not a patch (.ips, .ups, .bps, .zip, .rar or .7z).' }; render(); return; }
     if (!given.length) { S.onb = { phase: 'pick', error: 'This file is not a ROM of a game Triforge plays.' }; render(); return; }
     const profile = bareProfile();
     for (const f of given) {
       if (f !== given[0]) S.onbOpen = true;
-      if (!await onbStart({ data: b64(new Uint8Array(await f.arrayBuffer())) }, profile)) return;
+      if (!await onbStart({ name: f.name, data: b64(new Uint8Array(await f.arrayBuffer())) }, profile)) return;
     }
     return;
   }
   const isMod = f => f.name.toLowerCase().endsWith('.tfmod');
-  const files = [...(e.dataTransfer?.files || [])], mods = files.filter(isMod), others = files.filter(f => !isMod(f));
+  // patches dropped on a profile's page: in its list, one after the other
+  const dropped = [...(e.dataTransfer?.files || [])];
+  if (S.page === 'profile' && dropped.length && dropped.every(f => (/\.(ips|ups|bps)$/i.test(f.name) || S.ptab === 'patches' && isPatch(f)) && f.size <= 8 * 1024 * 1024)) {
+    const profile = S.profile;
+    for (const f of dropped) {
+      S.onb = { phase: 'pick', patch: profile };
+      S.onbOpen = true;
+      if (!await onbStart({ name: f.name, data: b64(new Uint8Array(await f.arrayBuffer())) }, profile)) return;
+    }
+    return;
+  }
+  const files = dropped, mods = files.filter(isMod), others = files.filter(f => !isMod(f));
   const all = { added: [], asked: [], problems: [] };
   for (const f of mods) {
     if (f.size > 200 * 1024 * 1024) { all.problems.push(`${f.name}: this file is too big to be a mod.`); continue; }
@@ -2447,7 +2641,7 @@ function ready(root) {
   else if (h === 'saves') S.page = 'profiles';
   else if (h.startsWith('profile/')) {
     const [id, tab] = h.slice(8).split('/');
-    S.page = 'profile'; S.profile = decodeURIComponent(id); S.ptab = ['options', 'achievements', 'mods'].includes(tab) ? tab : 'overview';
+    S.page = 'profile'; S.profile = decodeURIComponent(id); S.ptab = ['options', 'achievements', 'mods', 'patches'].includes(tab) ? tab : 'overview';
   }
   else if (h) S.page = h;
   if (S.ptab === 'options' && window.TF_MOCK_OPTIONS) { S.opt = JSON.parse(JSON.stringify(window.TF_MOCK_OPTIONS)); S.optFor = S.profile; }
@@ -2480,6 +2674,10 @@ function ready(root) {
   if (rest > 0) await new Promise(r => setTimeout(r, rest));
   const sp = document.getElementById('splash');
   sp.classList.add('gone');
+  if (onTv()) {   // OK plays at once: the remote has nothing to point with
+    document.documentElement.classList.add('keys');
+    (document.querySelector('.main .play:not([disabled])') || document.querySelector('.main [data-act="play"]:not([disabled])') || document.querySelector('.main button:not([disabled])'))?.focus();
+  }
   setTimeout(async () => { sp.remove(); await tellCrash(); await replayAsked(); await tellUpdate(); await goOn(); takeFiles(); }, 700);
   setTimeout(() => Bridge.call('rendered', { page: S.page, profiles: data ? data.profiles.length : -1, cards: document.querySelectorAll('.pcard').length,
     font: document.fonts.check('14px Nunito') && document.fonts.check('20px Fraunces'), logo: !!document.querySelector('.nlogo')?.naturalWidth,

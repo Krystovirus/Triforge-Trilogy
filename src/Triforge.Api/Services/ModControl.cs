@@ -29,7 +29,7 @@ public sealed class ModControl
         (Mod, Id, Name, Help) = (mod, id, name, help ?? "");
         Binding = new ExtraControl
         {
-            Owner = mod.Name, Name = name, Help = Help,
+            Key = $"{mod.Id}.{id}", Owner = mod.Name, Name = name, Help = Help,
             DefaultKeyboard = Raw(keyboard), DefaultController = Raw(controller),
             Keyboard = Read(settings, At(true)), Controller = Read(settings, At(false)),
             Save = () =>
@@ -68,6 +68,12 @@ public sealed class ModControl
 
     /// <summary>What does it on a controller, as the player reads it ("RT", "LB + RB"); empty: nothing.</summary>
     public string ControllerText => Text(Controller);
+
+    /// <summary>
+    /// The player put a button for it on the screen of their phone (the options' Touch tab): it does it as a key would. Without one,
+    /// nor a controller, a phone has nothing to press for it: what matters there needs another way (a line of a menu).
+    /// </summary>
+    public bool IsOnTouchScreen => TouchPad.Has(Binding.Key);
 
     private static string Text(IReadOnlyList<ControlInput> inputs) => string.Join(" + ", inputs.Select(i => i.Name));
 

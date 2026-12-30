@@ -36,6 +36,61 @@ public static class Ips
         return r;
     }
 
+    /// <summary>The patch that makes the second file of the first one.</summary>
+    public static byte[] Between(byte[] rom, byte[] patched)
+    {
+        var r = new MemoryStream();
+        r.Write("PATCH"u8);
+        void Number(int v, int n) { while (n-- > 0) r.WriteByte((byte)(v >> n * 8)); }
+        bool Changed(int at) => at >= rom.Length || rom[at] != patched[at];
+        for (int at = 0; at < patched.Length; at++)
+        {
+            if (!Changed(at))
+                continue;
+            int from = at == 0x454f46 ? at - 1 : at, last = at;   // (a record there would be read as the end)
+            for (int k = at; k < patched.Length && k - from < 0xffff && k - last < 8; k++)
+                if (Changed(k)) last = k;
+            Number(from, 3);
+            Number(last + 1 - from, 2);
+            r.Write(patched, from, last + 1 - from);
+            at = last;
+        }
+        r.Write("EOF"u8);
+        if (patched.Length < rom.Length)
+            Number(patched.Length, 3);
+        return r.ToArray();
+    }
+
+    /// <summary>How well a patch fits a file: the share of its pieces that begin and end with a byte they change (a piece is what
+    /// differs between the two files it was made from).</summary>
+    internal static double Fits(byte[] rom, byte[] patch) => Fits(rom, patch, out _);
+
+    /// <summary>The same; <paramref name="misfits"/>: how many do not.</summary>
+    internal static double Fits(byte[] rom, byte[] patch, out int misfits)
+    {
+        int pieces = 0, fit = 0;
+        Walk(patch, (at, count, from, fill) =>
+        {
+            pieces++;
+            bool Changes(int k) => at + k >= rom.Length || rom[at + k] != (from < 0 ? fill : patch[from + k]);
+            if (count > 0 && Changes(0) && Changes(count - 1))
+                fit++;
+        });
+        misfits = pieces - fit;
+        return pieces == 0 ? 0 : fit / (double)pieces;
+    }
+
+    /// <summary>The patch is made for the ROM with a copier's header of 512 bytes before it. A ROM made longer is whole banks of 32 KB: with
+    /// the header or without, its length says it. Else, the one the patch fits.</summary>
+    internal static bool IsForHeaded(byte[] rom, byte[] patch)
+    {
+        int length = 0;
+        Walk(patch, (at, count, _, _) => length = Math.Max(length, at + count));
+        if (length > rom.Length + 0x200 && (length % 0x8000) is 0 or 0x200)
+            return length % 0x8000 == 0x200;
+        return Fits([.. new byte[0x200], .. rom], patch) > Fits(rom, patch);
+    }
+
     /// <summary>The largest ROM a patch may make: 8 MB, the SNES's largest.</summary>
     internal const int LongestRom = 0x800000;
 

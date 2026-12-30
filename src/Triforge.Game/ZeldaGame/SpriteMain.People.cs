@@ -1528,7 +1528,7 @@ public static partial class SpriteMain
     };
     private static void GreenPotionItem_Draw(int k)  // 85f718
     {
-        Sprite.Sprite_DrawMultiplePlayerDeferred(k, kGreenPotionItem_Dmd, 0, 3);
+        Sprite.Sprite_DrawMultiplePlayerDeferred(k, Priced(kGreenPotionItem_Dmd), 0, 3);
     }
 
     private static void Sprite_BlueCauldron(int k)  // 85f72b
@@ -1571,7 +1571,7 @@ public static partial class SpriteMain
     };
     private static void BluePotionItem_Draw(int k)  // 85f7bd
     {
-        Sprite.Sprite_DrawMultiplePlayerDeferred(k, kBluePotionItem_Dmd, 0, 4);
+        Sprite.Sprite_DrawMultiplePlayerDeferred(k, Priced(kBluePotionItem_Dmd), 0, 4);
     }
 
     private static void Sprite_RedCauldron(int k)  // 85f7d0
@@ -1619,7 +1619,7 @@ public static partial class SpriteMain
     };
     private static void RedPotionItem_Draw(int k)  // 85f86d
     {
-        Sprite.Sprite_DrawMultiplePlayerDeferred(k, kRedPotionItem_Dmd, 0, 4);
+        Sprite.Sprite_DrawMultiplePlayerDeferred(k, Priced(kRedPotionItem_Dmd), 0, 4);
     }
 
     private static bool PotionCauldron_CheckBottles()  // 85f880
@@ -4320,12 +4320,16 @@ public static partial class SpriteMain
         }
     }
 
+    // port: their prices' digits (the small tiles under the ware) to be read in the mirrored world
+    private static DrawMultipleData[] Priced(DrawMultipleData[] wares) => !MirrorWorld.World ? wares
+        : System.Array.ConvertAll(wares, d => d.y < 16 || d.ext != 0 ? d : new((sbyte)(8 - d.x), d.y, (ushort)(d.char_flags ^ 0x4000), 0));
+
     static void SpriteDraw_ShopItem(int k)  // 9ef4ce
     {
         int ware = sprite_subtype2[k], price = WarePrice(ware);
         if (price == kWarePrices[ware - 7])
         {
-            Sprite_DrawMultiplePlayerDeferred(k, ShopWares, (ware - 7) * 5, 5);
+            Sprite_DrawMultiplePlayerDeferred(k, Priced(ShopWares), (ware - 7) * 5, 5);
             return;
         }
         // port: a price of the game data's own (the editor's database): the ware without its digits, the price drawn by the host

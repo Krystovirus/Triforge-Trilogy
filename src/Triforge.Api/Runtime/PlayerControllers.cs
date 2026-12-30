@@ -51,11 +51,22 @@ internal static class PlayerControllers
         {
             ulong word = OtherPads.Read(player), held = word & kPresses;
             s_waits[player] = s_screenWasOpen ? held : s_waits[player] & held;
-            return word & ~s_waits[player];
+            return InMirror(word & ~s_waits[player]);
         }
         var now = new OtherPlayers(Of(2), Of(3), Of(4));
         s_screenWasOpen = false;
         return s_last = now == s_last ? s_last : now;   // (the same one kept while nothing changes: a recording holds every frame's)
+    }
+
+    // Left is right where the world is mirrored: the direction pad, and what the two sticks say across.
+    private static ulong InMirror(ulong word)
+    {
+        const int kLeftStick = 16, kRightStick = 32;
+        if (!ZeldaGame.MirrorWorld.World)
+            return word;
+        ulong Turned(int at) => (ulong)(byte)-(sbyte)(byte)(word >> at) << at;
+        const ulong kSticks = 0xfful << kLeftStick | 0xfful << kRightStick;
+        return word & ~(kSticks | 0xfff) | (uint)ZeldaGame.MirrorWorld.Buttons((int)(word & 0xfff)) | Turned(kLeftStick) | Turned(kRightStick);
     }
 
     /// <summary>A frame of the game begins: each as it is for it, and its events.</summary>

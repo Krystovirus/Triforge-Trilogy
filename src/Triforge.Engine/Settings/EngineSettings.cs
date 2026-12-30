@@ -24,6 +24,10 @@ public sealed class EngineSettings
 
 public enum CounterPlace { Off, Title, Screen }
 
+/// <summary>The HUD's layout: the game's; the hearts at the left, the magic under them, the counters in the middle and the item at
+/// the right; the same with the counters at the picture's foot.</summary>
+public enum HudStyle { Original, HeartsLeft, CountersBelow }
+
 /// <summary>How a phone's screen is held: lying down, as the phone is turned, or upright.</summary>
 public enum ScreenTurn { Landscape, Auto, Portrait }
 
@@ -57,6 +61,10 @@ public sealed class DisplaySettings
     public int HudSize { get; set; } = 100;
     /// <summary>The HUD's counters with larger numbers, a dark line around them.</summary>
     public bool LargeNumbers { get; set; }
+    /// <summary>The inside of Link's hearts as #RRGGBB (the Super Nintendo's 5 bits per channel), "" the game's own red.</summary>
+    public string HeartColor { get; set; } = "";
+    /// <summary>How the parts of the HUD are laid out.</summary>
+    public HudStyle HudStyle { get; set; }
     /// <summary>The game's HUD at the sides of a wide picture, not where the 4:3 one ends.</summary>
     public bool HudAtEdges { get; set; }
     /// <summary>The HUD's pieces the player moved ("Life:R16,T15;Rupees:C-20,T15": from the left, the right or the centre, from
@@ -122,6 +130,10 @@ public sealed class EffectSettings
     public bool DarkMiasma { get; set; }
     public bool Atmosphere { get; set; }
     public bool SoftShadows { get; set; }
+    /// <summary>The ice of the rooms mirrors what stands on it, and shines.</summary>
+    public bool Ice { get; set; }
+    /// <summary>What is bright spreads a soft light around it.</summary>
+    public SoftGlow Glow { get; set; }
     public WorldMapStyle WorldMap { get; set; } = WorldMapStyle.RealWorld;
     /// <summary>The places' names on the Real world and Parchment maps.</summary>
     public MapNamesMode MapNames { get; set; } = MapNamesMode.Parchment;
@@ -133,6 +145,9 @@ public sealed class EffectSettings
     public bool NoSpriteLimit { set { if (value) UnlimitedSprites ??= true; } }
     public bool WideCamera { get; set; } = true;
 }
+
+/// <summary>The soft light around what is bright.</summary>
+public enum SoftGlow { Off, Soft, Strong }
 
 /// <summary>How far the sound effects go to the left and right speaker: as the game does, less, not at all.</summary>
 public enum EffectSidesMode { Original, Softer, Off }
@@ -230,6 +245,10 @@ public sealed class TouchSettings
     public string Layout { get; set; } = "";
     /// <summary>The same with the screen held upright (hundredths of the buttons' own height there).</summary>
     public string LayoutUpright { get; set; } = "";
+    /// <summary>What the player changed on the buttons ("B:Y;Y:B;L:SaveState": the button, what it does; "None": it is not there); "" as they come.</summary>
+    public string Changed { get; set; } = "";
+    /// <summary>The buttons the player added, what each does ("Turbo;SaveState"), in the order of their places (<see cref="Layout"/>'s Own1, Own2...).</summary>
+    public string Added { get; set; } = "";
 }
 
 public sealed class SystemSettings
@@ -273,10 +292,28 @@ public sealed class GameFileOptions
     public bool ItemLine { get; set; }
     public bool TurnWhileDashing { get; set; }
     public bool MirrorToDarkWorld { get; set; }
+    /// <summary>With <see cref="MirrorToDarkWorld"/>, only once Agahnim is beaten in the castle's tower.</summary>
+    public bool MirrorOnceAgahnimBeaten { get; set; }
     public bool SwordCollectsItems { get; set; }
     public bool SwordBreaksPots { get; set; }
     /// <summary>With <see cref="SwordBreaksPots"/>, the first sword too.</summary>
     public bool FirstSwordBreaksPots { get; set; }
+    /// <summary>A swing also cuts the tile on each side of the one in front of Link.</summary>
+    public bool SwordCutsWide { get; set; }
+    /// <summary>An item given to Link never replaces a better one of its kind.</summary>
+    public bool KeepBetterItems { get; set; }
+    /// <summary>The first mail found is the Blue Mail, the second one the Red Mail.</summary>
+    public bool MailsInOrder { get; set; }
+    /// <summary>The English texts with the names of the later games (the ocarina, the sages...).</summary>
+    public bool SeriesNames { get; set; }
+    /// <summary>The Light World (its houses and caves too) seen as in a mirror, left and right swapped.</summary>
+    public bool MirroredLightWorld { get; set; }
+    /// <summary>The Dark World so.</summary>
+    public bool MirroredDarkWorld { get; set; }
+    /// <summary>The dungeons so, those of both worlds.</summary>
+    public bool MirroredDungeons { get; set; }
+    /// <summary>The flute's place 1 is the top of Spectacle Rock.</summary>
+    public bool BirdOnSpectacleRock { get; set; }
     public bool NoLowHealthBeep { get; set; }
     public bool MaxInYellow { get; set; }
     public bool MoreBombs { get; set; }
@@ -304,6 +341,10 @@ public sealed class GameFileOptions
     /// <summary>The items' order in the item menu (<see cref="ItemChoice"/>); null: the game's own.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int[] ItemOrder { get; set; }
+
+    /// <summary>The game file was made and never played yet: it is a new one for the mods, even after the game was closed meanwhile.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NotPlayed { get; set; }
 
     public GameFileOptions Copy() => (GameFileOptions)MemberwiseClone();
 }

@@ -25,6 +25,9 @@ How a player makes one is in [Troubleshooting](Troubleshooting#the-bug-log).
 You need both, and your own copy of the game: a report holds no ROM and nothing drawn from one. The states inside the
 `.tfreplay` are encrypted with a key made from the game's own data, so they open only for someone who has the game.
 
+If the game could not be kept as a replay (no game was being played yet, or something went wrong while it was kept), there is only
+the `.txt`. Its errors say why.
+
 The player's whole session can be asked for too: `bug-log.jsonl` and `bug-log.tfreplay` in the profile's folder. It opens the same
 way. The next session is written over it, so ask soon.
 

@@ -18,7 +18,7 @@ SECTIONS = [
         "id": "play", "title": "Play", "home": "Player-Guide",
         "lead": "Install Triforge, give it your ROM, play: profiles, mods, options, saves, network play.",
         "groups": [
-            ("Getting started", ["Installing", "First-Start-and-Your-ROM", "Supported-Game-Versions", "Parallel-Worlds"]),
+            ("Getting started", ["Installing", "First-Start-and-Your-ROM", "Supported-Game-Versions", "Parallel-Worlds", "Patches"]),
             ("The launcher", ["Profiles", "Game-Data", "Installing-Mods", "Saves-and-Backups", "Achievements"]),
             ("The game", ["Game-Options", "Controls", "Running-a-Benchmark"]),
             ("Playing together", ["Playing-Online", "Dedicated-Server"]),

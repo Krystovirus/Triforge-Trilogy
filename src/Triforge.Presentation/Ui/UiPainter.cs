@@ -224,7 +224,8 @@ public sealed class UiPainter
         var at = new Vector2(MathF.Round(x), MathF.Round(y));
         var size = f.MeasureString(text) * scale;
         See(new Rectangle((int)at.X, (int)at.Y, (int)MathF.Ceiling(size.X), (int)MathF.Ceiling(size.Y)), c);
-        _sb.DrawString(f, text, at, c, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+        // (what lies in the world is mirrored with it: its words are to be read as ever)
+        _sb.DrawString(f, text, at, c, 0, Vector2.Zero, scale, Under && Hd.Lens.IsMirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
         return size.X;
     }
 
@@ -692,11 +693,13 @@ public sealed class UiPainter
         return null;
     }
 
-    // The keys that always do it in the menus, whatever the bindings.
+    // The keys that always do it in the menus, whatever the bindings. (A TV's remote: its own, OK, Back, Rewind, Fast-forward.)
     private float KeyboardPart(string part, float x, float y, bool draw)
     {
         string cap = part switch
         {
+            "Confirm" when Input.TvRemote.InHand => "OK", "Back" when Input.TvRemote.InHand => EngineTexts.HintBack.Text,
+            "PrevTab" when Input.TvRemote.InHand => "<<", "NextTab" when Input.TvRemote.InHand => ">>",
             "Confirm" => "Enter", "Back" => "Esc", "UpDown" => "↑ ↓", "LeftRight" => "← →", "Cross" => "← → ↑ ↓",
             "PrevTab" => "Q", "NextTab" => "E", "PageUp" => "PgUp", "PageDown" => "PgDn", "Clear" => "Del", _ => part,
         };
@@ -1051,7 +1054,7 @@ public sealed class UiPainter
     /// <summary>A picture made while the game runs (a live preview), smoothed, cut to fill <paramref name="dest"/>: its middle
     /// kept, or the part around (<paramref name="x"/>, <paramref name="y"/>), 0 to 1 across and down it, that much <paramref name="closer"/>;
     /// <paramref name="over"/>: all of it, stretched over <paramref name="dest"/>; what is clear in it shows what is under.</summary>
-    internal void Picture(Texture2D tex, Rectangle dest, float x = 0.5f, float y = 0.5f, float closer = 1f, bool over = false)
+    internal void Picture(Texture2D tex, Rectangle dest, float x = 0.5f, float y = 0.5f, float closer = 1f, bool over = false, bool mirrored = false)
     {
         float k = Math.Max(dest.Width / (float)tex.Width, dest.Height / (float)tex.Height) * Math.Max(1f, closer);
         int sw = Math.Clamp((int)(dest.Width / k), 1, tex.Width), sh = Math.Clamp((int)(dest.Height / k), 1, tex.Height);
@@ -1059,7 +1062,7 @@ public sealed class UiPainter
         if (over) src = tex.Bounds;
         _sb.End();
         Begin(over ? BlendState.AlphaBlend : BlendState.Opaque, SamplerState.LinearClamp);
-        Put(tex, dest, src, Color.White * Alpha);
+        Put(tex, dest, src, Color.White * Alpha, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
         _sb.End();
         Begin();
     }

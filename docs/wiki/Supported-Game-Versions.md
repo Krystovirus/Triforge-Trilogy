@@ -6,15 +6,7 @@ The launcher identifies a ROM by its SHA-1, a fingerprint computed from the file
 at the start of the file is removed first, so a file with such a header has another SHA-1 than the one listed here
 when you compute it yourself.
 
-A version is in one of two states:
-
-- **Playable**: Triforge knows where everything is in that ROM, makes the game data from it, and plays it as that ROM
-  does.
-- **Recognised**: Triforge knows which version the ROM is and names it, but cannot make game data from it. The
-  launcher refuses it and asks for a playable version.
-
-Any other ROM, including a playable version that was patched or changed, is not recognised at all, but for
-[Parallel Worlds](#parallel-worlds).
+Any other ROM is not recognised. A ROM changed by a [patch](Patches) is played from the unmodified ROM it was made from.
 
 ## Playable versions
 
@@ -67,22 +59,11 @@ Another version of one of them (a later revision, Europe's, another translation)
 and refused otherwise. Its name is then "another version"; you can give it your own on the [Game data](Game-Data) page. The Japanese disks (`.fds`) are
 not supported.
 
-## Recognised, not playable
+## Translations and other patches
 
-Seven ROMs of fan translations, named as the launcher names them:
-
-| Version | Number of ROMs known |
-|---|---|
-| Spanish translation | 1 |
-| Polish translation | 1 |
-| Portuguese translation | 1 |
-| English Redux | 2 |
-| Dutch translation | 1 |
-| Swedish translation | 1 |
-
-Given one of them, the launcher answers, for example: "This is A Link to the Past (Dutch translation). Triforge
-cannot play this version yet: choose USA, Germany, France, Canada (French), Europe, Japan 1.0, Japan 1.1 or Japan
-1.2."
+A translation made by fans is played too: Spanish, Brazilian Portuguese, Catalan or Polish, for example. Give the launcher the unmodified ROM
+the patch is made for first, most often the USA one, then the patch, or the ROM already patched. How to do it, and what of a patch is
+played: [Patches](Patches).
 
 ## What differs between versions
 

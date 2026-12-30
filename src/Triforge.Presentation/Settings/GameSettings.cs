@@ -95,6 +95,9 @@ internal static class GameSettings
     /// <summary>The settings the game played has (their keys), where it is not A Link to the Past; null: all of them.</summary>
     public static IReadOnlySet<string> Only { get; set; }
 
+    /// <summary>Those that make no sense in it, where it is another adventure on A Link to the Past's engine; null: none.</summary>
+    public static IReadOnlySet<string> Without { get; set; }
+
     private static readonly string[] kTabs = Input.TouchPad.Exists
         ? new[] { GameFileTab, "TOUCH", "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" }
         : new[] { GameFileTab, "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" };
@@ -122,7 +125,7 @@ internal static class GameSettings
         string name = Tabs[tab];
         if (name == "MODS")
             return new List<Setting>(s_modLines);
-        var l = All.Concat(s_modOptions).Where(s => s.Tab == name && (Only == null || Only.Contains(s.Key)) && (OriginalGame || !s.OriginalGameOnly) && (hidden || DebugMenu || !s.InDebugMenu)).ToList();
+        var l = All.Concat(s_modOptions).Where(s => s.Tab == name && (Only == null || Only.Contains(s.Key)) && Without?.Contains(s.Key) != true && (OriginalGame || !s.OriginalGameOnly) && (hidden || DebugMenu || !s.InDebugMenu)).ToList();
         if (name != "TOUCH")   // (the original game had none of it)
             l.Add(ResetLine(tab));
         return l;
@@ -133,11 +136,12 @@ internal static class GameSettings
     // under its tab's last group, the reset line under none
     private static readonly (string Tab, string Group, string[] Keys)[] kGroups =
     {
-        (GameFileTab, "This game file", new[] { "PlayTime", "Achievements" }),
+        (GameFileTab, "This game file", new[] { "PlayTime", "Achievements", "WonGame" }),
         (GameFileTab, "Items and buttons", new[] { "ItemSwitchLR", "ItemLine", "ItemSwitchLRLimit", "ShowLRItems", "TurnWhileDashing", "CollectItemsWithSword",
-            "BreakPotsWithSword", "BreakPotsWithFirstSword", "LeftHanded", "MoreActiveBombs", "CarryMoreRupees", "CancelBirdTravel", "AutomaticTranslation" }),
-        (GameFileTab, "The world", new[] { "OpenWorld", "MapFog", "MirrorToDarkworld", "MushroomOnce", "PondBigGifts" }),
-        (GameFileTab, "On the screen", new[] { "ShowMaxItemsInYellow", "CarriedObjectsOnTop", "DisableLowHealthBeep" }),
+            "BreakPotsWithSword", "BreakPotsWithFirstSword", "SwordCutsWide", "KeepBetterItems", "MailsInOrder", "LeftHanded", "MoreActiveBombs", "CarryMoreRupees", "CancelBirdTravel", "AutomaticTranslation" }),
+        (GameFileTab, "The world", new[] { "OpenWorld", "MapFog", "MirrorToDarkworld", "MushroomOnce", "PondBigGifts", "BirdOnSpectacleRock" }),
+        (GameFileTab, "A mirrored world", new[] { "MirroredLightWorld", "MirroredDarkWorld", "MirroredDungeons" }),
+        (GameFileTab, "On the screen", new[] { "SeriesNames", "ShowMaxItemsInYellow", "CarriedObjectsOnTop", "DisableLowHealthBeep" }),
         (GameFileTab, "Bug fixes", new[] { "MiscBugFixes", "GameChangingBugFixes" }),
         ("TOUCH", "On the screen", new[] { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout" }),
         ("TOUCH", "Playing", new[] { "TouchMoves", "TouchFollow", "TouchVibration", "TouchFast" }),
@@ -145,13 +149,13 @@ internal static class GameSettings
         ("VIDEO", "The screen", new[] { "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "HudOnPanel", "FillScreen", "FpsLimit", "MotionSmoothing", "VSync" }),
         ("VIDEO", "How much you see", new[] { "ExtendedAspectRatio", "ExtendY", "WideCamera", "ConsoleEnemies" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "LinkHairColor", "LinkClothes" }),
-        ("VIDEO", "The HUD and the menus", new[] { "HudSize", "LargeNumbers", "HudAtEdges", "HudLayout", "MenuTextSize" }),
+        ("VIDEO", "The HUD and the menus", new[] { "HudStyle", "HudSize", "LargeNumbers", "HeartColor", "HudAtEdges", "HudLayout", "MenuTextSize" }),
         ("VIDEO", "Counters", new[] { "ShowPlayTime", "ShowFps", "ShowUps" }),
         ("HD EFFECTS", "The picture", new[] { "OriginalPictures", "UhdRelief", "DioramaFocus" }),
         ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7", "FogOfWar" }),
         ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterStyle", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
             "EnhSkyReflection", "EnhWaterGlints", "EnhCaustics" }),
-        ("HD EFFECTS", "Light and sky", new[] { "EnhLights", "LightStrength", "EnhAmbience", "EnhCloudShadows", "EnhAtmosphere", "EnhShadows", "EnhDarkMiasma" }),
+        ("HD EFFECTS", "Light and sky", new[] { "EnhLights", "LightStrength", "EnhAmbience", "EnhGlow", "EnhIce", "EnhCloudShadows", "EnhAtmosphere", "EnhShadows", "EnhDarkMiasma" }),
         ("HD EFFECTS", "Sprites", new[] { "NoSpriteLimits" }),
         ("AUDIO", "Sound", new[] { "Volume", "MusicPackVolume", "Music", "SoundEffects", "EffectSides" }),
         ("AUDIO", "Quality", new[] { "AudioFrequency" }),
@@ -323,6 +327,26 @@ internal static class GameSettings
         return s;
     }
 
+    private static Setting SeriesNamesOption()
+    {
+        var s = FileOption("SeriesNames", "Names of the later games", Features.kFeatures0_SeriesNames, o => o.SeriesNames, (o, v) => o.SeriesNames = v,
+            "The English game's texts and item names as the later Zelda games have them: the ocarina, the fairies, the golden bee, the Pegasus Boots, the sages, the potions, the blue Pendant of Wisdom and the red Pendant of Power.");
+        s.Applies = () => SeriesNames.Exist;
+        s.Needs = () => EngineTexts.SeriesNamesNeeds.Text;
+        return s;
+    }
+
+    private static Setting MirrorToDarkWorld()
+    {
+        var s = FileOption("MirrorToDarkworld", "Mirror to the Dark World", Features.kFeatures0_MirrorToDarkworld, null, null,
+            "The Magic Mirror can also warp Link from the Light World to the Dark World: always, or only once Agahnim is beaten in the castle's tower. In the original game, it only works from the Dark World back to the Light World.");
+        s.FeatureBit |= Features.kFeatures0_MirrorAfterAgahnim;
+        s.Choices = new[] { "Off", "On", "After Agahnim" };
+        s.Get = () => !F.MirrorToDarkWorld ? 0 : F.MirrorOnceAgahnimBeaten ? 2 : 1;
+        s.Set = v => (F.MirrorToDarkWorld, F.MirrorOnceAgahnimBeaten) = (v != 0, v == 2);
+        return s;
+    }
+
     private static Setting Pick<T>(string tab, string key, string label, string[] choices, T[] values, Func<T> get,
                                    Action<T> set, string help, int original = -1) => new Setting
     {
@@ -363,14 +387,28 @@ internal static class GameSettings
             "With Items on L and R turned on, the items you put on L, R and X are shown at the top of the screen, under the one on Y."),
         FileOption("TurnWhileDashing", "Turn while dashing", Features.kFeatures0_TurnWhileDashing, o => o.TurnWhileDashing, (o, v) => o.TurnWhileDashing = v,
             "Lets Link change direction while dashing with the Pegasus Boots. In the original game, a dash always goes straight until it hits something or is stopped."),
-        FileOption("MirrorToDarkworld", "Mirror to the Dark World", Features.kFeatures0_MirrorToDarkworld, o => o.MirrorToDarkWorld, (o, v) => o.MirrorToDarkWorld = v,
-            "The Magic Mirror can also warp Link from the Light World to the Dark World. In the original game, it only works from the Dark World back to the Light World."),
+        MirrorToDarkWorld(),
         FileOption("CollectItemsWithSword", "Sword picks up items", Features.kFeatures0_CollectItemsWithSword, o => o.SwordCollectsItems, (o, v) => o.SwordCollectsItems = v,
             "A sword swing picks up hearts, rupees and other items lying on the ground, so you no longer have to walk over them."),
         FileOption("BreakPotsWithSword", "Sword breaks pots", Features.kFeatures0_BreakPotsWithSword, o => o.SwordBreaksPots, (o, v) => o.SwordBreaksPots = v,
             "With the Master Sword or a better sword, a swing breaks pots instead of only lifting them. The weakest sword keeps the original behavior."),
         FileOption("BreakPotsWithFirstSword", "The first sword too", Features.kFeatures0_PotsWithFirstSword, o => o.FirstSwordBreaksPots, (o, v) => o.FirstSwordBreaksPots = v,
             "With Sword breaks pots turned on, the first sword of the game breaks the pots too."),
+        FileOption("SwordCutsWide", "Wide sword cut", Features.kFeatures0_SwordCutsWide, o => o.SwordCutsWide, (o, v) => o.SwordCutsWide = v,
+            "A sword swing cuts three tiles of grass and bushes at once: the one in front of Link and the one on each side of it. The pots too, with Sword breaks pots turned on."),
+        FileOption("KeepBetterItems", "Keep the better item", Features.kFeatures0_KeepBetterItems, o => o.KeepBetterItems, (o, v) => o.KeepBetterItems = v,
+            "A chest or a gift never takes a better item away from Link: no wooden bow in place of the silver arrows, no shovel in place of the flute. In the original game, the last one found always replaces the other."),
+        FileOption("MailsInOrder", "Blue Mail first", Features.kFeatures0_MailsInOrder, o => o.MailsInOrder, (o, v) => o.MailsInOrder = v,
+            "Whichever mail Link finds first is the Blue Mail, and the second one the Red Mail. In the original game, the Red Mail can be found first: the Blue Mail then gives nothing more."),
+        FileOption("BirdOnSpectacleRock", "Flute to Spectacle Rock", Features.kFeatures0_BirdOnSpectacleRock, o => o.BirdOnSpectacleRock, (o, v) => o.BirdOnSpectacleRock = v,
+            "Place 1 of the flute's map is the top of Spectacle Rock, below the Tower of Hera. In the original game, it is the foot of the mountain."),
+        SeriesNamesOption(),
+        FileOption("MirroredLightWorld", "Mirrored Light World", 0, o => o.MirroredLightWorld, (o, v) => o.MirroredLightWorld = v,
+            "The Light World, its houses, its caves and its map as in a mirror: what was on the left is on the right. The texts are read as ever."),
+        FileOption("MirroredDarkWorld", "Mirrored Dark World", 0, o => o.MirroredDarkWorld, (o, v) => o.MirroredDarkWorld = v,
+            "The Dark World, its houses, its caves and its map as in a mirror: what was on the left is on the right. The texts are read as ever."),
+        FileOption("MirroredDungeons", "Mirrored dungeons", 0, o => o.MirroredDungeons, (o, v) => o.MirroredDungeons = v,
+            "The dungeons of both worlds and their maps as in a mirror: what was on the left is on the right. The texts are read as ever."),
         FileOption("DisableLowHealthBeep", "No low health beep", Features.kFeatures0_DisableLowHealthBeep, o => o.NoLowHealthBeep, (o, v) => o.NoLowHealthBeep = v,
             "Turns off the repeated warning beep that plays while Link has very little health left."),
         FileOption("ShowMaxItemsInYellow", "Full counters in yellow", Features.kFeatures0_ShowMaxItemsInYellow, o => o.MaxInYellow, (o, v) => o.MaxInYellow = v,
@@ -397,6 +435,14 @@ internal static class GameSettings
             "Link always holds his sword and items in his left hand, and his shield on his right arm. In the original game, he swaps hands when he faces right. With the sword held out to the right, his shield now blocks from below instead of from above."),
         Kept(FileOption("Achievements", "Achievements", 0, o => o.Achievements, (o, v) => o.Achievements = v,
             "Achievements are unlocked as this game file is played: the game's own and those of the mods. Each game file has its own. Off, nothing is unlocked and nothing pops up. They are listed in the pause menu.")),
+        new Setting
+        {
+            Tab = GameFileTab, Key = "WonGame", Label = "New game with what you won", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
+            Run = () => UiScreens.Open(new WonGameScreen()),
+            Applies = () => Engine.Play.WonGame.CanMake,
+            Needs = () => EngineTexts.WonNeeds.Text,
+            Help = "Makes another game file with your items, your hearts and your achievements. The story goes on from the same point, for a mod that asks for a new game file, or begins again from Link's house.",
+        },
         FileOption("MiscBugFixes", "Bug fixes", Features.kFeatures0_MiscBugFixes, o => o.BugFixes, (o, v) => o.BugFixes = v,
             "Fixes various bugs and glitches of the original game. These fixes do not change how the game plays."),
         FileOption("GameChangingBugFixes", "Bug fixes that change play", Features.kFeatures0_GameChangingBugFixes, o => o.GameChangingBugFixes, (o, v) => o.GameChangingBugFixes = v,
@@ -453,6 +499,9 @@ internal static class GameSettings
             "With a wide or taller screen, the view stays inside the current area at its edges, so no black band shows. Link is then off center near the edges."),
         Toggle("VIDEO", "ConsoleEnemies", "Enemies as on the console", () => G.Display.ConsoleEnemies, v => G.Display.ConsoleEnemies = v,
             "With a wide or taller screen, the enemies wake up and move only once they are where the original 4:3 picture would show them, for those who know the game's timing by heart. Some then appear inside the picture instead of walking in from its edge."),
+        Pick("VIDEO", "HudStyle", "HUD layout", new[] { "Original", "Hearts on the left", "Counters at the bottom" }, new[] { HudStyle.Original, HudStyle.HeartsLeft, HudStyle.CountersBelow },
+            () => G.Display.HudStyle, v => { G.Display.HudStyle = v; HudPlaces.Redraw(); },
+            "\"Hearts on the left\" puts the hearts at the top left with the magic lying under them, the counters in the middle and the item at the right, as in A Link to the Past Redux. \"Counters at the bottom\" is the same with the counters at the bottom left, as in Parallel Worlds and in later Zelda games. What you moved yourself with Move the HUD stays where you put it."),
         Percent("VIDEO", "HudSize", "HUD size", kHudSizes, () => Nearest(kHudSizes, G.Display.HudSize), v => { G.Display.HudSize = v; HudPlaces.Redraw(); },
             "How big the hearts, the magic, the item, the counters and what your mods add to them are. Above 100% they grow as far as they fit side by side in the picture: a little in the original 4:3 picture, much more in a wide one.", original: Array.IndexOf(kHudSizes, 100)),
         Toggle("VIDEO", "LargeNumbers", "Large counter numbers", () => G.Display.LargeNumbers, v => { G.Display.LargeNumbers = v; HudPlaces.Redraw(); },
@@ -465,6 +514,7 @@ internal static class GameSettings
             Run = () => UiScreens.Open(new HudLayoutScreen()),
             Help = "Put each part of the game's display where you want it: the hearts, the magic, the item, the counters, the keys, and what your mods add. With the controller, the keyboard, the mouse or a finger.",
         },
+        HeartColor(),
         HairColor(),
         LinkClothes(),
         Counter("ShowFps", "Show FPS",
@@ -491,9 +541,9 @@ internal static class GameSettings
             "How big the buttons are."),
         new Setting
         {
-            Tab = "TOUCH", Key = "TouchLayout", Label = "Move the buttons", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
+            Tab = "TOUCH", Key = "TouchLayout", Label = "Move, change, add buttons", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
             Run = () => UiScreens.Open(new TouchLayoutScreen()),
-            Help = "Drag the cross and each group of buttons where your thumbs want them.",
+            Help = "Drag the cross and each group of buttons where your thumbs want them. Tap a button to choose what it does: another button of the game, a state saved or loaded, a picture, or a control of one of your mods. You can add up to six buttons more.",
         },
         Pick("TOUCH", "TouchMoves", "Move Link with", new[] { "Cross", "Round stick" },
             new[] { TouchMoves.Cross, TouchMoves.Stick }, () => G.Touch.Moves, v => G.Touch.Moves = v,
@@ -549,6 +599,11 @@ internal static class GameSettings
             "With HD lights, how strong the glow of the flames is and how much they color what is around them. Less keeps the room closer to its own colors."),
         Toggle("HD EFFECTS", "EnhAmbience", "Room ambience", () => G.Effects.Ambience, v => G.Effects.Ambience = v,
             "Enhancement. With HD lights, the lit rooms are in a dim light: their torches glow, Link's lamp lights around him, and the more torches burn, the brighter the room. The dark rooms stay as the game has them."),
+        Pick("HD EFFECTS", "EnhGlow", "Soft glow", new[] { "Off", "Soft", "Strong" }, new[] { SoftGlow.Off, SoftGlow.Soft, SoftGlow.Strong },
+            () => G.Effects.Glow, v => G.Effects.Glow = v,
+            "Enhancement. What is bright spreads a soft light around it: flames, magic, the sun on the water, a pale wall in full day. The pixels stay sharp.", original: 0),
+        Toggle("HD EFFECTS", "EnhIce", "Shining ice", () => G.Effects.Ice, v => G.Effects.Ice = v,
+            "Enhancement. The ice of the Ice Palace shines: the floor mirrors the walls, Link and the enemies, and its light slides as he walks. The slippery floors of the other places too."),
         Toggle("HD EFFECTS", "EnhCloudShadows", "Cloud shadows", () => G.Effects.CloudShadows, v => G.Effects.CloudShadows = v,
             "Enhancement. The shadows of big soft clouds drift with the wind over the overworld, but not under the trees of the Lost Woods. More clouds in the rain and in the Dark World."),
         Toggle("HD EFFECTS", "EnhDarkMiasma", "Dark World miasma", () => G.Effects.DarkMiasma, v => G.Effects.DarkMiasma = v,
@@ -664,7 +719,8 @@ internal static class GameSettings
                 Parent("EnhWater"); break;
             case "EnhWaterFoam" or "EnhWaterStyle": Parent("EnhWater", "EnhWaterSurface"); break;
             case "EnhAmbience" or "LightStrength": Parent("EnhLights"); break;
-            case "TurboSpeed": Parent(Input.TouchPad.Exists ? "TouchFast" : "TurboKey"); break;
+            case "TurboSpeed" when !Input.TouchPad.Exists: Parent("TurboKey"); break;
+            case "TurboSpeed" when !Input.TouchPad.Has(nameof(Input.Shortcut.Turbo)): Parent("TouchFast"); break;
             case "MotionSmoothing":
                 s.Applies = () => G.Display.FpsLimit == 0 || G.Display.FpsLimit > 60;
                 s.Needs = () => EngineTexts.OptionsNeedsFps.Text;
@@ -672,6 +728,10 @@ internal static class GameSettings
             case "MapNames":
                 s.Applies = () => G.Effects.WorldMap is WorldMapStyle.RealWorld or WorldMapStyle.Parchment;
                 s.Needs = () => EngineTexts.OptionsNeedsMap.Text;
+                break;
+            case "HudStyle":
+                s.Applies = () => !Hud.StatusIsHigh;
+                s.Needs = () => EngineTexts.OptionsNeedsOriginalHud.Text;
                 break;
             case "HudAtEdges":
                 s.Applies = () => !(G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim().Equals("4:3", StringComparison.Ordinal);
@@ -779,6 +839,44 @@ internal static class GameSettings
                 }, (p, box, c) => DrawHeads(p, box, mail, c)));
         };
         return s;
+    }
+
+    // Link's hearts: the game's red, or a color picked (its preview hearts, whole, half and empty).
+    private static Setting HeartColor() => new()
+    {
+        Tab = "VIDEO", Key = "HeartColor", Label = "Heart color", Choices = new[] { "Original", "Custom" },
+        Help = "The color inside Link's hearts, at the top of the screen, on the file select and on the second screen. Picked among the colors the Super Nintendo can show. Original is the game's own red.",
+        Get = () => HudPlaces.HeartColor < 0 ? 0 : 1,
+        Set = v =>
+        {
+            G.Display.HeartColor = v == 0 ? "" : HudPlaces.HeartColor < 0 ? LinkColors.Hex(kHeartColors[5]) : G.Display.HeartColor;
+            HudPlaces.Redraw();
+        },
+        Original = 0,
+        Swatch = () => HudPlaces.HeartColor is >= 0 and var c ? c : HeartColors.Original,
+        Run = () => UiScreens.Open(new ColorPickerScreen(EngineTexts.HeartsTitle, EngineTexts.HairHelp, HudPlaces.HeartColor, HeartColors.Original, kHeartColors, c =>
+        {
+            G.Display.HeartColor = c < 0 ? "" : LinkColors.Hex(c);
+            HudPlaces.Redraw();
+            ApplyChanged();
+        }, DrawHearts)),
+    };
+
+    // Ready colors for the hearts (BGR555): pink, orange, yellow, green, turquoise, blue, purple, magenta, brown, grey, black.
+    private static readonly int[] kHeartColors =
+    {
+        Bgr(31, 15, 20), Bgr(31, 15, 2), Bgr(30, 26, 4), Bgr(6, 24, 6), Bgr(4, 24, 22), Bgr(6, 14, 30),
+        Bgr(18, 8, 28), Bgr(28, 6, 24), Bgr(15, 8, 4), Bgr(17, 17, 18), Bgr(4, 4, 5),
+    };
+
+    // The preview: hearts as at the top of the screen, whole, half and empty, as big as the box allows in whole pixels.
+    private static void DrawHearts(UiPainter p, Microsoft.Xna.Framework.Rectangle box, int color)
+    {
+        int[] shown = { 0, 0, 0, 1, 2 };
+        int scale = Math.Max(1, Math.Min((box.Width - 16) / (shown.Length * 8), (box.Height - 16) / 8));
+        int x = box.X + (box.Width - shown.Length * 8 * scale) / 2, y = box.Y + (box.Height - 8 * scale) / 2;
+        for (int i = 0; i < shown.Length; i++)
+            p.Pixels(8, 8, HeartColors.Picture(shown[i], color), new Microsoft.Xna.Framework.Rectangle(x + i * 8 * scale, y, 8 * scale, 8 * scale));
     }
 
     // Link's clothes: the game's own colors, or some picked (their screen, then the color picker).

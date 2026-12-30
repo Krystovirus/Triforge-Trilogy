@@ -22,6 +22,7 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 | `List<EventCommand> Commands { get; set; }` | Its commands, run first to last. |
 | `bool FixedFacing { get; set; }` | It keeps facing the same way as it moves (RPG Maker's "Direction fix"). |
 | `bool GameBehavior { get; set; }` | Its look plays the game's own behavior (the sprite's AI: it moves, animates, fights as in the game), or is the event's own figure moved by [EventPage.Move](EventPage) (false, the default: a person, as in RPG Maker - a soldier chosen does not attack). Drawn with its own pictures where it is not loaded. |
+| `BlowKind? HitBy { get; set; }` | What must hit it ([EventTrigger.Hit](EventTrigger)); null: anything. |
 | `int Item { get; set; }` | Link has this item (an ItemId; -1: no condition). |
 | `EventMove Move { get; set; }` | How its look moves without the game's behavior (RPG Maker's movement type): it stays, walks about at random, or comes toward Link. |
 | `EventPriority Priority { get; set; }` | Under Link, like him (in his way: the default), or over him. |
@@ -38,4 +39,4 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 | `int Variable { get; set; }` | Variable at least [EventPage.VariableAtLeast](EventPage) (0: no condition). |
 | `int VariableAtLeast { get; set; }` | The least value [EventPage.Variable](EventPage) must have for the page to be at work. |
 
-**Types used here:** [EventCommand](EventCommand), [EventMove](EventMove), [EventPriority](EventPriority), [EventTrigger](EventTrigger)
+**Types used here:** [BlowKind](BlowKind), [EventCommand](EventCommand), [EventMove](EventMove), [EventPriority](EventPriority), [EventTrigger](EventTrigger)

@@ -78,6 +78,7 @@ float CloudTime;      // the clouds' clock (seconds, scaled by the wind)
 float DarkWorld;      // 1: the Dark World's map
 float2 AreaWeather;   // the shown world's own weather, 0 or 1: the fog over its woods (x), the rain over its swamp (y)
 float WorldMargin;    // the land past the world's edges, a part of the texture's width on each side
+float WorldTexels;    // the world's texture, its side in pixels (5120, half of it with little memory)
 float2 Units;         // 1 / 5120 (the world's texture: a pixel of its uv), 1 / 256 (the plane: a pixel of the world's uv). Given:
                       // of a constant written here the compiled shader keeps six decimals (the land was drawn 0.16 % too large)
 float4x4 MatrixTransform;
@@ -534,11 +535,11 @@ float3 Night(float3 c)
 // between two of them blended, over a screen pixel), smooth with its mipmaps when far.
 float4 WorldAt(float2 t)
 {
-    float2 tex = t * 5120.0;   // (WorldMapArt.TextureSize)
+    float2 tex = t * WorldTexels;
     float2 perPixel = max(fwidth(tex), 1e-4);   // the world's pixels a screen pixel
     float2 base = floor(tex - 0.5) + 0.5;
     float2 f = saturate((tex - base - 0.5) / perPixel + 0.5);
-    return tex2Dgrad(WorldSampler, (base + f) * Units.x, ddx(t), ddy(t));
+    return tex2Dgrad(WorldSampler, (base + f) / WorldTexels, ddx(t), ddy(t));
 }
 
 float4 WorldMapPS(VertexShaderOutput input) : COLOR

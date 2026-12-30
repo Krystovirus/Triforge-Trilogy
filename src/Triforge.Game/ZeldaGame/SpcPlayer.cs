@@ -1195,6 +1195,7 @@ namespace Triforge.ZeldaGame
         {
             Port1Counter = 0;
             Channel c = Channels[7];
+            Dsp.EffectLevel[7] = Dsp.EffectLevel[6] = AudioMix.FullLevel;   // port
             c.SfxWhichSound = NewValueFromSnes[1];
             c.SfxArrCountdown = 3;
             c.PitchEnvelopeNumTicks = 0;
@@ -1371,6 +1372,7 @@ namespace Triforge.ZeldaGame
                 Port2Active |= CurrentBit;
                 Dsp_Write(KOF, CurrentBit);
                 NewValueFromSnes[2] = EffectTables.Next(Ram, 2, c.SfxWhichSound);
+                Dsp.EffectLevel[c.Index] = AudioMix.EffectLevel(2, c.SfxWhichSound, NewValueFromSnes[2]);   // port
             }
         }
 
@@ -1448,6 +1450,7 @@ namespace Triforge.ZeldaGame
                 Port3Active |= CurrentBit;
                 Dsp_Write(KOF, CurrentBit);
                 NewValueFromSnes[3] = EffectTables.Next(Ram, 3, c.SfxWhichSound);
+                Dsp.EffectLevel[c.Index] = AudioMix.EffectLevel(3, c.SfxWhichSound, NewValueFromSnes[3]);   // port
             }
         }
 

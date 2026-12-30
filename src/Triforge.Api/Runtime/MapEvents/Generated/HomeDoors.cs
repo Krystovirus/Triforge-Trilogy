@@ -79,7 +79,7 @@ internal sealed partial class MapEventRunner
     {
         if(_map==null || _homeRoom!=dungeon_room_index)return;
         var (ox,oy)=Origin(_map);
-        void Paint(ModImage art,int u,int v)=>Game.Graphics.DrawWorldStanding(art,0,ox+u,oy+v,oy+v+20);
+        void Paint(ModImage art,int u,int v)=>Game.Graphics.DrawWorldStanding(art,0,ox+u,oy+v,oy+v+28);
         _street?.Draw(Paint,_streetSwing);
         _home?.Draw(frame_counter,Paint,_homeOpened,_homeKey,_homeSwing);
     }

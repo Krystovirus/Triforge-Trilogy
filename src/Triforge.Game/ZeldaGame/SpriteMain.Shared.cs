@@ -1557,8 +1557,10 @@ public static partial class SpriteMain
         for (int i = 4; i >= 0; i--, oam += 4) {
             byte charnum = (i == 4) ? kGoodArcheryTarget_Draw_Char4[b - 1] :
                             (i == 3) ? kGoodArcheryTarget_Draw_Char3[b - 1] : kGoodArcheryTarget_Draw_Char[i];
-            Oam.SetOamPlain(oam, (byte)(info.x + kGoodArcheryTarget_X[i]), (byte)(info.y + kGoodArcheryTarget_Y[i]), charnum,
-                         (byte)(kGoodArcheryTarget_Draw_Flags[i] & (charnum < 0x7c ? 0xff : 0xfe)), 0);
+            bool mirrored = MirrorWorld.World;   // port: the number to be read in the mirrored world
+            int x = mirrored ? 8 - kGoodArcheryTarget_X[i] : kGoodArcheryTarget_X[i], turn = mirrored ? 0x40 : 0;
+            Oam.SetOamPlain(oam, (byte)(info.x + x), (byte)(info.y + kGoodArcheryTarget_Y[i]), charnum,
+                         (byte)(kGoodArcheryTarget_Draw_Flags[i] & (charnum < 0x7c ? 0xff : 0xfe) ^ turn), 0);
         }
         Sprite_DrawDistress_custom(info.x, info.y, frame_counter);
     }

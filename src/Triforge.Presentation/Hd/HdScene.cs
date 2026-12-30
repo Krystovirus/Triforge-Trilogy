@@ -111,10 +111,13 @@ internal static class HdScene
         }
         if (!s_hold && !s_released)
             s_hold = true;   // a transition's first frame
-        // black: the brightness down (stairs, falls), or a door's palette fade done (Module07_02_FadedFilter, rooms
-        // asking for darkness); a transition with neither keeps the light until it ends
+        // black: the brightness down, the room's colors faded out (stairs, falls, warp tiles), or a door's palette fade done
+        // (Module07_02_FadedFilter, rooms asking for darkness); a transition with none keeps the light until it ends
         var ppu = ZeldaRtl.Env.ppu;
-        bool black = ppu != null && ppu.enhFade <= 0f ||
+        bool faded = ColorsFadedOut();
+        if (faded)
+            s_wasDark = false;   // the next room is dark if the game lights its lantern in it (Hud_RestoreTorchBackground), not as the last one was
+        bool black = ppu != null && ppu.enhFade <= 0f || faded ||
                      submodule_index == 2 && subsubmodule_index >= 3 && (dung_want_lights_out | dung_want_lights_out_copy) != 0;
         if (s_hold && black)
         {
@@ -128,6 +131,18 @@ internal static class HdScene
             s_hold = false;
             s_released = true;
         }
+    }
+
+    // Stairs between rooms (spiral: 0x0E, straight: 0x11 to 0x13), falls (0x07) and warp tiles (0x15) fade the room's colors
+    // (ApplyPaletteFilter), not the brightness, and load the next room once they are black: the backgrounds' colors, all 0.
+    private static bool ColorsFadedOut()
+    {
+        if (submodule_index is not (0x07 or 0x0e or (>= 0x11 and <= 0x13) or 0x15) || subsubmodule_index < 2)
+            return false;
+        for (int i = 32; i < 128; i++)
+            if (Get_main_palette_buffer(i) != 0)
+                return false;
+        return true;
     }
 
     private static bool InDarkRoomLive()
@@ -240,6 +255,14 @@ internal static class HdScene
     public static float Lightning;
     /// <summary>What the house's windows let in (HdPrep's SunLight): the sun by day; the moon and the lightning in the storm.</summary>
     public static float WindowLight = 1;
+    // What a mod makes of it by day (Api's HouseWindows): its color (null: the game's), the way it leans in degrees, how strong it is (null: the
+    // sun's), and each window's share of it by its place and its way.
+    public static (float R, float G, float B)? WindowColor;
+    public static float WindowLean;
+    public static float? WindowStrength;
+    public static System.Func<int, int, float, float, float> WindowShare;
+    /// <summary>Each of <see cref="Windows"/>'s share of the light, and the way straight into the room from it (0, 0 unless the light leans).</summary>
+    public static readonly List<(float Share, float Dx, float Dy)> WindowShares = new();
 
     /// <summary>
     /// The windows of the house Link is in (its wall decor: [N] 0x3A/0x3B on the walls above and below, [W] 0x76/0x77 on
@@ -268,6 +291,25 @@ internal static class HdScene
     /// <summary>Such a game says itself what burns (the layer of the fires): nothing of its scenery is taken for a flame by its color.</summary>
     public static bool OwnFires;
 
+    // ---- ice
+
+    private const int kIcePalace = 11;   // its tiles (main_tile_theme_index), no other place has them
+
+    /// <summary>The room has ice: the Ice Palace's floor and walls, any other room's slippery floor.</summary>
+    public static bool HasIce { get; private set; }
+
+    /// <summary>Whether to look for some: in a room.</summary>
+    public static bool MayHaveIce() => IsRoom(ShownModule());
+
+    // What a room's tile is on a layer: 0 no ice, 1 the palace's floor, 2 a slippery one, 3 its walls.
+    private static uint IceOf(int wx, int wy, int table) => RoomTiles.Attr(wx, wy, table) switch
+    {
+        0x0e => 2,
+        0x00 or 0x0c or 0x1c when main_tile_theme_index == kIcePalace => 1,   // (0x0c, 0x1c: a floor over or under the other background)
+        0x01 or 0x02 or 0x03 or 0x04 or (>= 0x10 and <= 0x13) when main_tile_theme_index == kIcePalace => 3,
+        _ => 0,
+    };
+
     // ---- water
 
     /// <summary>The picture shows water tiles: <see cref="WaterPixels"/> of its pixels (the shore tiles' aside).</summary>
@@ -294,7 +336,7 @@ internal static class HdScene
     /// times the Super Nintendo size), read only on the water tiles.
     /// </summary>
     public static void Update(Ppu ppu, int height, int frame, byte[] pixels, int pitch, int scale,
-                              bool water, bool lights, bool shadows, bool reflections)
+                              bool water, bool lights, bool shadows, bool reflections, bool ice)
     {
         int e = ppu.extraLeftRight;
         Width = 256 + 2 * e;
@@ -328,7 +370,8 @@ internal static class HdScene
 
         // the water is read on the overworld's map and in rooms only
         bool waterHere = water && (Indoors || Outdoors && OwExtTilemap.Active);
-        UpdateRows(ppu, waterHere);
+        bool iceHere = ice && Indoors;
+        UpdateRows(ppu, waterHere || iceHere);
         if (waterHere && Indoors)
             WaterLevel.Update(ppu);
         if (Indoors && RoomTiles.Update())
@@ -336,7 +379,7 @@ internal static class HdScene
             s_chestsLeft.Clear();
             s_chestsLeft.UnionWith(s_chestTiles);
         }
-        UpdateTiles(ppu, waterHere, Chests);
+        UpdateTiles(ppu, waterHere, Chests, iceHere);
         HasWater = false;
         WaterPixels = 0;
         WaterColors.Clear();
@@ -346,11 +389,11 @@ internal static class HdScene
             FindWaterColors(ppu, pixels, pitch, scale);
             if (HasWater)
                 FindShoresBeyond(ppu);
-            if (HasWater && reflections)
-                FindMirrors(ppu);
             if (HasWater)
                 FindRipples(ppu);
         }
+        if (HasWater && reflections || HasIce)
+            FindMirrors(ppu);
         Shadows.Clear();
         if (lights)
         {
@@ -378,8 +421,9 @@ internal static class HdScene
     }
 
     // The tiles under the picture: those the rows show (water) and the picture's own place (chests).
-    private static void UpdateTiles(Ppu ppu, bool water, bool chests)
+    private static void UpdateTiles(Ppu ppu, bool water, bool chests, bool ice)
     {
+        HasIce = false;
         int left = int.MaxValue, top = int.MaxValue, right = int.MinValue, bottom = int.MinValue;
         void Cover(float x0, float x1, float y0, float y1)
         {
@@ -388,7 +432,7 @@ internal static class HdScene
             top = System.Math.Min(top, (int)System.Math.Floor(y0 / 8));
             bottom = System.Math.Max(bottom, (int)System.Math.Floor(y1 / 8));
         }
-        if (water)
+        if (water || ice)
             for (int row = 0; row < Height; row++)
                 Cover(Rows[row * 2] + DrawnFrom, Rows[row * 2] + DrawnTo - 1, Rows[row * 2 + 1], Rows[row * 2 + 1]);
         if (chests)
@@ -419,6 +463,11 @@ internal static class HdScene
                 }
                 if (chests && IsChest(wx, wy))
                     t |= 0xff00;
+                if (ice && (IceOf(wx, wy, 0) | IceOf(wx, wy, 0x1000) << 2) is not 0 and var i)
+                {
+                    t |= i << 16;
+                    HasIce = true;
+                }
                 Tiles[ty * TileColumns + tx] = t;
             }
     }
@@ -438,6 +487,7 @@ internal static class HdScene
     {
         int tx = (int)System.Math.Floor(wx / 8) - TileLeft, ty = (int)System.Math.Floor(wy / 8) - TileTop;
         int t = (uint)tx < (uint)TileColumns && (uint)ty < (uint)TileRows ? (int)Tiles[ty * TileColumns + tx] : 0;
+        t &= 0xffff;   // (the ice aside)
         return (t & 0xff) == OwExtTilemap.kNotWater ? t & ~0xff : t;   // (only the shaders tell a fall from the ground)
     }
 
@@ -1017,7 +1067,8 @@ internal static class HdScene
         LightStrength = lamp ? 1f : 0f;
         Windows.Clear();
         Glass.Clear();
-        WindowLight = SunLight;
+        WindowShares.Clear();
+        WindowLight = WindowStrength ?? SunLight;
         if (Ambience && StormNight)
         {
             // the stormy night: dim and cold, the moonlight at the windows; a strike lights the whole room for a
@@ -1042,15 +1093,30 @@ internal static class HdScene
             LightStrength = 0;
             LightR2 = 0;
             // a house by day: the sun comes in by its windows, and the room is brighter for it
-            if (SunLight > 0.01f && cur_palace_index_x2 == 0xff)
+            if (WindowLight > 0.01f && cur_palace_index_x2 == 0xff)
             {
                 ReadRoom();
+                var (lean, straight) = System.MathF.SinCos(WindowLean * System.MathF.PI / 180);
                 foreach (var w in s_roomWindows)
                     if (Windows.Count < kMaxWindows)
-                        Windows.Add((w.X - WorldLeft, w.Y - WorldTop, w.Dx, w.Dy));
+                    {
+                        Windows.Add((w.X - WorldLeft, w.Y - WorldTop, w.Dx * straight + (w.Dx == 0 ? lean : 0), w.Dy * straight + (w.Dx == 0 ? 0 : lean)));
+                        WindowShares.Add((ShareOf(w), WindowLean == 0 ? 0 : w.Dx, WindowLean == 0 ? 0 : w.Dy));
+                    }
                 if (Windows.Count > 0)
-                    Ambient = System.Math.Min(Ambient + 0.08f * SunLight, 0.9f);
+                    Ambient = System.Math.Min(Ambient + 0.08f * System.Math.Min(WindowLight, 1), 0.9f);
             }
+        }
+    }
+
+    private static float ShareOf((int X, int Y, int Dx, int Dy) w)
+    {
+        try { return WindowShare?.Invoke(w.X, w.Y, w.Dx, w.Dy) ?? 1; }
+        catch (System.Exception ex)
+        {
+            Diagnostics.GameLog.LogError($"HouseWindows.Share: {ex.Message}");
+            WindowShare = null;
+            return 1;
         }
     }
 

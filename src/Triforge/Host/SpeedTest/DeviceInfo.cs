@@ -73,4 +73,19 @@ internal sealed record DeviceInfo(string Triforge, string System, string Archite
             gb = kB / (1 << 20);
         return Math.Round(gb * 2) / 2;
     }
+
+    /// <summary>A device with little memory, 3 GB or less (a TV box, an old phone): what is large is made smaller there, or not at all
+    /// (--TF_SMALLMEMORY: this one is taken for such a device).</summary>
+    internal static bool HasLittleMemory { get; } = ReadMemory() <= 3 || LaunchArgs.Has("TF_SMALLMEMORY");
+
+    /// <summary>What the game takes of the memory now, for its log: "412 MB, 96 of them its objects".</summary>
+    internal static string Taken()
+    {
+        double whole = Environment.WorkingSet / (double)(1 << 20);
+        // "VmRSS:   412345 kB" (Android's own count of a program)
+        if ((OperatingSystem.IsLinux() || OperatingSystem.IsAndroid())
+            && double.TryParse(Try(() => File.ReadLines("/proc/self/status").First(l => l.StartsWith("VmRSS", StringComparison.Ordinal)).Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]), CultureInfo.InvariantCulture, out double kB))
+            whole = kB / 1024;
+        return string.Create(CultureInfo.InvariantCulture, $"{whole:0} MB, {GC.GetTotalMemory(false) / (double)(1 << 20):0} of them its objects");
+    }
 }

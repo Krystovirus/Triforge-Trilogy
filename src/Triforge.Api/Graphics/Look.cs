@@ -236,7 +236,7 @@ internal static class LookRunner
             return;   // dying: it blinks (the game's own picture blinks by itself)
         int mark = GraphicsRegistry.Instance.QueueMark;
         (Bank, Colors) = (Triforge.ZeldaGame.Sprite.BankOf(k), ModHost.Enemies.ColorsOf(k));
-        Draw(a, look, priority);
+        Draw(a, look, priority, AreBlended());
         (Bank, Colors) = (null, null);
         if (painted)
             TraitRunner.Paint(k, mark);
@@ -254,7 +254,7 @@ internal static class LookRunner
             return a.ActiveLook != null;
         int mark = GraphicsRegistry.Instance.QueueMark;
         if (a.ActiveLook is { } look)
-            Draw(a, look, 2);
+            Draw(a, look, 2, (sprite_oam_flags[k] & 8) != 0);
         else if (a is Sprite s && s.ModType is { } type)
         {
             try { type.Draw(s); }
@@ -289,7 +289,7 @@ internal static class LookRunner
             return;
         int priority = Hide(s_oam);
         int mark = GraphicsRegistry.Instance.QueueMark;
-        Draw(a, a.ActiveLook, priority);
+        Draw(a, a.ActiveLook, priority, AreBlended());
         if (a.IsScaled)
             ScaleDrawn(a, mark);
     }
@@ -299,6 +299,22 @@ internal static class LookRunner
 
     /// <summary>The pieces the game drew of the actor whose look is drawn now (for <see cref="Recolor"/>).</summary>
     internal static readonly System.Collections.Generic.List<Piece> Pieces = new();
+
+    /// <summary>
+    /// The look drawn now stands for a picture of the game's that the rain, the mist and the darkness are blended with: the console's color math
+    /// takes the sprites of palettes 4-7 alone. The pictures of the look are blended alike.
+    /// </summary>
+    internal static bool Blended { get; private set; }
+
+    // Most of the actor's pieces are of those palettes (its shadow left out).
+    private static bool AreBlended()
+    {
+        int with = 0, without = 0;
+        foreach (var p in Pieces)
+            if (p.Char is not (0x6c or 0x38) || (p.Attr & 0x0e) != 0x08)
+                _ = (p.Attr & 8) != 0 ? with++ : without++;
+        return with > without;
+    }
 
     /// <summary>These pieces after a mod's change (null: left out).</summary>
     internal static System.Collections.Generic.List<Piece> Changed(Func<GamePiece, GamePiece?> change)
@@ -333,13 +349,14 @@ internal static class LookRunner
     }
 
     // its look, or the game's own picture of it (none: drawn again at another size)
-    private static void Draw(Actor a, ILook look, int priority)
+    private static void Draw(Actor a, ILook look, int priority, bool blended)
     {
         if (look == null)
         {
             GraphicsRegistry.Instance.DrawGamePicture();
             return;
         }
+        Blended = blended;
         try { look.Draw(a, priority); }
         catch (Exception ex)
         {
@@ -349,5 +366,6 @@ internal static class LookRunner
             else if (a.Type?.Look == look)
                 a.Type.Look = null;
         }
+        Blended = false;
     }
 }

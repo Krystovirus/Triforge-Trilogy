@@ -47,6 +47,8 @@ internal static class SelfTest
                 Check("the ROM listed", GameData.Find(e.Sha1) != null);
                 Check("the USA data: its tables beside it (its name screen's bank)", File.Exists(Path.Combine(e.Folder, Triforge.RomData.GameDataBuilder.TablesFileName)));
             }
+            if (GameData.Find(Triforge.RomData.RomVersions.UsaSha1) is { Edited: false } u && File.Exists(u.RomPath))
+                Patches(Check);
             if (!string.IsNullOrEmpty(patchFile))
                 Hack(Check, File.ReadAllBytes(patchFile));
             // another version's ROM (--TF_ROM2, the France one): added beside the first, its tables beside its data
@@ -264,6 +266,7 @@ internal static class SelfTest
             ProfileStore.Reload();
             Check("profiles deleted (put away)", ProfileStore.Find(p.Id) == null && ProfileStore.Find(dup.Id) == null && ProfileStore.Find(imported.Id) == null);
             Check("the deleted things kept", Directory.GetDirectories(Path.Combine(ProfileStore.LauncherFolder, "deleted")).Length >= 4);
+            SelfTestSend.Run(Check, Path.Combine(ProfileStore.LauncherFolder, "sent"));
             SelfTestFolder.Run(Check);
             SelfTestLanguage.Run(Check);
         }
@@ -284,6 +287,172 @@ internal static class SelfTest
         catch (InvalidDataException ex) { return ex.Message; }
     }
 
+    private const string kPatchRar = "UmFyIRoHAM+QcwAADQAAAAAAAABcG3QAgDMAKwAAACsAAAACKJa/tCEAAFodMBMAIAAAAGZyXEJsdWVfY2xvdGhlcy5pcHNQQVRDSA3TCAAeQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBARU9GxD17AEAHAA==",
+        kPatch7z = "N3q8ryccAARTYWofhQAAAAAAAAAhAAAAAAAAAG2OHQjgACoAFV0AKBBGzYyBD6a2Tk+GJVqcb3GHMzEAAAAAgTMHrg/P2W+8D+vqnL82Pf6M+wX0lKgCkrnuMANg+DfZy8xNAtPSaL8HzLFNMKpbr2bCnhEa1kyguHHPxbH6S7Xx4BSG+tF7MKX+8mBVWI3G5q7EXE4zmhPIT79bDE1f8KM/iAAAFwYdAQloAAcLAQABIwMBAQVdABAAAAyAhgoBDOnx8QAA";
+
+    // Patches Triforge does not know, put on the USA's ROM: each a game data of its own (GameData.Patches).
+    private static void Patches(Action<string, bool> check)
+    {
+        static byte[] Ips(int at, int n, byte v) => [.. "PATCH"u8, (byte)(at >> 16), (byte)(at >> 8), (byte)at, 0, (byte)n, .. Enumerable.Repeat(v, n), .. "EOF"u8];
+        static byte[] Zip(params (string Name, byte[] Data)[] files)
+        {
+            var m = new MemoryStream();
+            using (var z = new System.IO.Compression.ZipArchive(m, System.IO.Compression.ZipArchiveMode.Create, true))
+                foreach (var (name, data) in files)
+                    using (var s = z.CreateEntry(name).Open())
+                        s.Write(data);
+            return m.ToArray();
+        }
+        static string Refused(Action what) { try { what(); return null; } catch (InvalidDataException ex) { return ex.Message; } }
+        var usa = GameData.Find(Triforge.RomData.RomVersions.UsaSha1);
+        byte[] before = File.ReadAllBytes(usa.DataPath), clothes = Ips(0xdd308, 30, 0x40), more = Ips(0xdd326, 30, 0x20);   // (Link's colors)
+        var e = GameData.Add(clothes, null, out _, @"C:\Somewhere\Blue_clothes.ips");
+        check($"a patch: {e.Shown}, {e.Label}: {string.Join(", ", e.Patch.Changed)}", e.Shown == "A Link to the Past + Blue clothes" && e.Label == "USA + Blue clothes" && e.Patch.Changed.SequenceEqual(["Colors"])
+            && e.Patch.NotRead.Length == 0 && e.Patch.Program == 0 && e.Hack == null && e.OwnSaves == null);
+        check("its data is not the USA's, which stays as it was", !File.ReadAllBytes(e.DataPath).AsSpan().SequenceEqual(before) && File.ReadAllBytes(usa.DataPath).AsSpan().SequenceEqual(before));
+        var same = GameData.Add(File.ReadAllBytes(e.RomPath), null, out bool existed, "Already patched.sfc");
+        check("the ROM already patched: the same game", existed && same.Sha1 == e.Sha1);
+        byte[] zip = Zip(("a/First.ips", clothes), ("b/Second.ips", more), ("readme.txt", more));
+        string[] asked = null;
+        try { GameData.Recognise(zip, "both.zip"); } catch (GameData.SeveralPatchesException ex) { asked = ex.Names; }
+        check("a .zip with two: which one is asked", asked != null && asked.SequenceEqual(["First", "Second"]) && GameData.Recognise(zip, "both.zip", "First").Name == e.Shown);
+        check("a .zip with one: named after it", GameData.Recognise(Zip(("Red clothes.ips", Ips(0xdd308, 30, 0x11))), "x.zip").Name == "A Link to the Past + Red clothes");
+        // (the same patch, "fr/Blue_clothes.ips", as other programs pack it)
+        foreach (var (kind, text) in new[] { ("rar", kPatchRar), ("7z", kPatch7z) })
+        {
+            byte[] packed = Convert.FromBase64String(text);
+            check($"a .{kind}: the same game", GameData.Recognise(packed, "x." + kind).Name == e.Shown);
+            check($"a .{kind} cut short: " + Refused(() => GameData.Recognise(packed[..70])), Refused(() => GameData.Recognise(packed[..70]))?.Contains("damaged") == true);
+        }
+        check("a music pack: " + Refused(() => GameData.Recognise(Zip(("x.ips", clothes), ("x-1.pcm", more)))), Refused(() => GameData.Recognise(Zip(("x.ips", clothes), ("x-1.pcm", more))))?.Contains("music pack") == true);
+        // (the overworld's maps somewhere else, as another version's patch leaves them)
+        string broken = Refused(() => GameData.Add(Ips(0x1794d, 240, 0x55), null, out _, "Other version.ips"));
+        check("a patch most of which cannot be read: " + broken, broken?.Contains("another version") == true);
+        // (a .bps that copies the whole ROM, and says it is Europe's: the versions are all as long)
+        static byte[] Number(long n) { var b = new System.Collections.Generic.List<byte>(); for (; ; n = (n >> 7) - 1) { b.Add((byte)(n & 0x7f | (n >> 7 == 0 ? 0x80 : 0))); if (n >> 7 == 0) return [.. b]; } }
+        byte[] europe = [.. "BPS1"u8, .. Number(0x100000), .. Number(0x100000), .. Number(0), .. Number(0xfffffL << 2), 0x12, 0x5e, 0xd5, 0x04, .. new byte[8]];
+        if (!GameData.All().Any(x => x.Label.StartsWith("Europe")))
+            check("a .bps for the Europe version, which the player does not have: " + Refused(() => GameData.Recognise(europe, "pal.bps")), Refused(() => GameData.Recognise(europe, "pal.bps"))?.Contains("made for the Europe version") == true);
+        // made again when Triforge makes it another way, with its name
+        GameData.Rename(e.Sha1, "Mine");
+        e = GameData.Find(e.Sha1);
+        byte[] data = File.ReadAllBytes(e.DataPath);
+        e.Builder = 0;
+        e.Save();
+        File.WriteAllBytes(e.DataPath, [1]);
+        check("made again from the two ROMs kept, its name too", File.ReadAllBytes(GameData.DataOf(e)).AsSpan().SequenceEqual(data) && GameData.Find(e.Sha1) is { Shown: "Mine", Patch.Names: ["Blue clothes"] });
+        check("the game without its patch: the USA's", GameData.WithoutPatch(e).Sha1 == usa.Sha1);
+        PatchList(check, usa, e, clothes, more, Ips, before);
+    }
+
+    // A profile's list of patches: several together, each one on or off, the higher one's kept; what cannot be together; the list copied with
+    // the profile, its game made again.
+    private static void PatchList(Action<string, bool> check, GameData.Entry usa, GameData.Entry single, byte[] clothes, byte[] more, Func<int, int, byte, byte[]> ips, byte[] original)
+    {
+        static string Refused(Action what) { try { what(); return null; } catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException) { return ex.Message; } }
+        var p = ProfileStore.Create(ProfileStore.FreeName("Self test patches"));
+        GameData.Choose(p, usa);
+        int games = GameData.All().Count;
+        byte[] Data() => File.ReadAllBytes(GameData.DataFor(p));
+        string List() => string.Join(", ", (p.Patches ?? new()).Select(i => (i.On ? "" : "off ") + i.Name));
+        GameData.PatchItem Add(byte[] patch, string name) => GameData.AddPatch(p, patch, name, null, out _, out _);
+
+        var blue = Add(clothes, "Blue_clothes.ips");
+        check($"a profile's patch: {List()}", p.Patches is [{ On: true, Name: "Blue clothes", Label: "USA" }] && GameData.Of(p) is { Own: true } && p.RomBefore == usa.Sha1 && Data().AsSpan().SequenceEqual(File.ReadAllBytes(single.DataPath)));
+        check("its game is not among the player's own", GameData.All().Count == games && File.ReadAllBytes(usa.DataPath).AsSpan().SequenceEqual(original));
+        byte[] first = Data();
+        var second = Add(more, "more.ips");
+        byte[] both = Data();
+        int Differ(byte[] a, byte[] b) => a.Length != b.Length ? -1 : a.Zip(b).Count(x => x.First != x.Second);
+        check($"two of them together: {List()}", List() == "more, Blue clothes" && Differ(both, original) == Differ(first, original) + Differ(both, first) && Differ(both, first) > 0);
+        GameData.AddPatch(p, more, "again.ips", null, out _, out bool there);
+        check("the same one given again: nothing more", there && List() == "more, Blue clothes");
+        GameData.Turn(p, blue.Id, false);
+        check($"one turned off: {List()}", List() == "more, off Blue clothes" && Differ(Data(), original) == Differ(both, first));
+        GameData.Turn(p, second.Id, false);
+        check("both off: the game as it was", p.Rom == usa.Sha1 && p.RomBefore == null && p.Patches.Count == 2);
+        GameData.Turn(p, blue.Id, true);
+        GameData.Turn(p, second.Id, true);
+        check("both on again: the same game", Data().AsSpan().SequenceEqual(both));
+
+        var red = Add(ips(0xdd308, 30, 0x11), "Red clothes.ips");
+        byte[] redFirst = Data();
+        check("the same colors twice: the higher one's, and it is told", GameData.Of(p).Patch.Hidden.Any(h => h.Of == blue.Id && h.By == red.Id && h.What == "Colors") && Differ(redFirst, both) > 0);
+        GameData.MovePatch(p, red.Id, 1);
+        GameData.MovePatch(p, red.Id, 1);
+        check($"moved under the other: {List()}", List() == "more, Blue clothes, Red clothes" && Data().AsSpan().SequenceEqual(both) && GameData.Of(p).Patch.Hidden.Any(h => h.Of == red.Id));
+
+        // two that change where the same doors of the world lead
+        var one = Add(ips(kDoors, 2, 0x10), "One world.ips");
+        GameData.PatchClashException clash = null;
+        try { Add(ips(kDoors, 2, 0x20), "Another world.ips"); } catch (GameData.PatchClashException ex) { clash = ex; }
+        var other = p.Patches.Find(i => i.Name == "Another world");
+        check($"two that change the same places: not together ({List()})", clash is { Places: true, With: [{ Name: "One world" }] } && other is { On: false } && one.On);
+        GameData.Turn(p, other.Id, true, alone: true);
+        check($"the other one turned off in its place: {List()}", p.Patches.Find(i => i.Id == one.Id) is { On: false } && p.Patches.Find(i => i.Id == other.Id) is { On: true } && blue != null && p.Patches.Find(i => i.Id == blue.Id).On);
+
+        clash = null;
+        try { GameData.Turn(p, one.Id, true); } catch (GameData.PatchClashException ex) { clash = ex; }
+        GameData.Turn(p, one.Id, true, alone: true);
+        check($"the same for the one under it: {List()}", clash is { Patch.Name: "One world", With: [{ Name: "Another world" }] } && p.Patches.Find(i => i.Id == one.Id).On && !p.Patches.Find(i => i.Id == other.Id).On);
+        GameData.Turn(p, other.Id, true, alone: true);
+        var third = Add(ips(kDoors + 40, 2, 0x20), "Third world.ips");   // (above them, on other places)
+        clash = null;
+        try { GameData.Turn(p, one.Id, true); } catch (GameData.PatchClashException ex) { clash = ex; }
+        check("with three: the one it really clashes with", clash is { With: [{ Name: "Another world" }] });
+        GameData.RemovePatch(p, third.Id);
+
+        string made = GameData.Of(p).Folder;
+        byte[] now = Data();
+        Directory.Delete(made, true);
+        check("its game taken away: made again", GameData.Of(p) != null && Data().AsSpan().SequenceEqual(now));
+        var copy = ProfileStore.Duplicate(p);
+        foreach (var i in copy.Patches.Where(i => i.Id != blue.Id && i.On).ToArray())
+            GameData.Turn(copy, i.Id, false);
+        check("a copy of the profile has its own list", File.ReadAllBytes(GameData.DataFor(copy)).AsSpan().SequenceEqual(first) && Data().AsSpan().SequenceEqual(now));
+        ProfileStore.Delete(copy);
+        var file = new MemoryStream();
+        ProfileStore.Export(p, file);
+        file.Position = 0;
+        Directory.Delete(GameData.Of(p).Folder, true);   // (as on the computer it is given to)
+        var given = ProfileStore.Import(file);
+        ProfileStore.Reload();
+        given = ProfileStore.Find(given.Id);
+        check($"the profile shared: its patches with it ({string.Join(", ", given.Patches.Select(i => i.Name))})", given.Patches.Count == p.Patches.Count && File.ReadAllBytes(GameData.DataFor(given)).AsSpan().SequenceEqual(now));
+        ProfileStore.Delete(given);
+        ProfileStore.Reload();
+        p = ProfileStore.Find(p.Id);
+        GameData.TakeUnusedAway();
+        check("the games of the profiles deleted are gone, its own stays", Data().AsSpan().SequenceEqual(now) && GameData.OwnCount == 1);
+
+        GameData.RenamePatch(p, blue.Id, " My blue ");
+        GameData.RemovePatch(p, other.Id);
+        check($"renamed, removed: {List()}", List().Contains("My blue") && !List().Contains("Another"));
+        foreach (var i in p.Patches.ToArray())
+            GameData.RemovePatch(p, i.Id);
+        check("all removed: the original game", p.Patches == null && p.Rom == usa.Sha1 && !Directory.EnumerateFiles(Path.Combine(p.Folder, "patches")).Any());
+
+        GameData.Choose(p, single);
+        check($"a patched game data chosen: its patch in the list ({List()})", p.Patches is [{ On: true, Name: "Blue clothes" }] && p.RomBefore == usa.Sha1 && Data().AsSpan().SequenceEqual(first));
+        // an .ips goes on the version the profile plays, when it can be read there
+        if (GameData.All().FirstOrDefault(x => x is { Edited: false, Patch: null, Hack: null } && x.Sha1 != usa.Sha1) is { } version)
+        {
+            GameData.Choose(p, version);
+            check($"another version chosen, {version.Label}: {List()}, {GameData.Of(p).Label}", GameData.Of(p).Patch?.On == version.Label && p.RomBefore == version.Sha1 && GameData.Of(p).Language == version.Language);
+            GameData.Turn(p, p.Patches[0].Id, false);
+            check("off: that version", p.Rom == version.Sha1);
+        }
+        var project = GameData.CreateFrom(single.Sha1, "Self test patched project");
+        GameData.Choose(p, project);
+        string why = Refused(() => Add(more, "more.ips"));
+        check($"changed with the editor: no patch on it: {why}", why?.Contains("GD Editor") == true && p.Rom == project.Sha1);
+        ProfileStore.Delete(p);
+        foreach (var x in new[] { project, single }) GameData.Remove(x.Sha1);
+    }
+
+    // The USA ROM's file: where the first door of the world leads (kOverworld_Entrance_Id).
+    private const int kDoors = 0xdbb73;
+
     // A hack given as its patch (alone or in its .zip): made from the USA ROM added, its saves apart from the game's.
     private static void Hack(Action<string, bool> check, byte[] patch)
     {
@@ -298,11 +467,12 @@ internal static class SelfTest
         check("the ROM already patched: the same game", existed && same.Sha1 == e.Sha1 && File.ReadAllBytes(same.DataPath).AsSpan().SequenceEqual(data));
         check("not among the versions of the game", !GameData.Playable.Contains(label) && GameData.Hacks.Contains(label));
         byte[] otherPatch = [.. "PATCH"u8, 0, 0x80, 0, 0, 1, 33, .. "EOF"u8];
-        check("another patch: " + Refused(otherPatch), Refused(otherPatch)?.Contains(label) == true);
+        string Why(byte[] file) { try { GameData.Add(file, null); return null; } catch (InvalidDataException ex) { return ex.Message; } }
+        check("a patch of the program alone: " + Why(otherPatch), Why(otherPatch)?.Contains("only changes the game's program") == true);
         check("a patch cut short: " + Refused(otherPatch[..9]), Refused(otherPatch[..9])?.Contains("damaged") == true);
         byte[] broken = (byte[])made.Clone();
         broken[0x1234] ^= 1;
-        check("a changed ROM: " + Refused(broken), Refused(broken)?.Contains("not one Triforge knows") == true);
+        check("a changed ROM of that hack: " + Refused(broken[..0x90000]), Refused(broken[..0x90000])?.Contains("not one Triforge knows") == true);
         byte[] Zip(string entry)
         {
             var m = new MemoryStream();
@@ -312,9 +482,9 @@ internal static class SelfTest
             return m.ToArray();
         }
         check("a .zip with no patch: " + Refused(Zip("readme.txt")), Refused(Zip("readme.txt"))?.Contains("no patch") == true);
-        check("a .zip with another patch", Refused(Zip("x.IPS"))?.Contains(label) == true);
+        check("a .zip with another patch", Refused(Zip("x.IPS")) == null);
         byte[] otherUps = [.. "UPS1"u8, 1, 0x80, 1, 0x80, 0, 5, 0, .. new byte[12]];
-        check("a UPS patch for another file: " + Refused(otherUps), Refused(otherUps)?.Contains(label) == true);
+        check("a UPS patch for another file: " + Refused(otherUps), Refused(otherUps)?.Contains("another version") == true);
         check("a .zip cut short: " + Refused(Zip("x.ips")[..40]), Refused(Zip("x.ips")[..40])?.Contains("damaged") == true);
 
         // one profile playing both: each its own game files

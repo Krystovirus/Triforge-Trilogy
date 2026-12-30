@@ -93,9 +93,12 @@ public sealed partial class GameMap
     {
         System.ArgumentNullException.ThrowIfNull(painter);
         if (WorldMapView.Drawn)
-            return WorldMapView.At(x, y) is { } part ? painter.PicturePoint(part) : null;
-        return InOriginal && WorldMapView.Flat(ZeldaRtl.Env.ppu.m7Plane, 0, x, y) is { } at ? painter.GamePoint(at.X, at.Y) : null;
+            return WorldMapView.At(x, y) is { } part ? painter.PicturePoint(AsSeen(part)) : null;
+        return InOriginal && WorldMapView.Flat(ZeldaRtl.Env.ppu.m7Plane, 0, x, y) is { } at ? painter.GamePoint(MirrorWorld.Map ? 256 - at.X : at.X, at.Y) : null;
     }
+
+    // A point of the map's picture on the screen, and the other way round: the mirrored world's map is mirrored too.
+    private static Vector2 AsSeen(Vector2 part) => MirrorWorld.Here ? new Vector2(1 - part.X, part.Y) : part;
 
     /// <summary>
     /// The world point (overworld pixels, the same in both worlds) under a point of the window, on the map <paramref name="painter"/>
@@ -105,8 +108,10 @@ public sealed partial class GameMap
     public Vector2? PlaceAt(UiPainter painter, Vector2 at)
     {
         System.ArgumentNullException.ThrowIfNull(painter);
-        return WorldMapView.Drawn ? WorldMapView.PlaceAt(painter.PictureOf(at))
-            : InOriginal ? WorldMapView.Unflat(ZeldaRtl.Env.ppu.m7Plane, 0, painter.GameOf(at)) : null;
+        if (WorldMapView.Drawn)
+            return WorldMapView.PlaceAt(AsSeen(painter.PictureOf(at)));
+        var flat = painter.GameOf(at);
+        return InOriginal ? WorldMapView.Unflat(ZeldaRtl.Env.ppu.m7Plane, 0, MirrorWorld.Map ? new Vector2(256 - flat.X, flat.Y) : flat) : null;
     }
 
     /// <summary>The map the player chose in the options (World map): the one drawn when it is opened.</summary>

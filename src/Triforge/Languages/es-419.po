@@ -32,6 +32,14 @@ msgid "{0} game files"
 msgstr "{0} partidas"
 
 #. the launcher
+msgid "{0} patch"
+msgstr ""
+
+#. the launcher
+msgid "{0} patches"
+msgstr ""
+
+#. the launcher
 msgid "{0} copy"
 msgstr "{0} copia"
 
@@ -153,39 +161,39 @@ msgstr "Archivo {0}"
 
 #. the launcher
 msgid "Needs an update from its author"
-msgstr ""
+msgstr "Necesita una actualización de su autor"
 
 #. the launcher
 msgid "Needs a newer Triforge"
-msgstr ""
+msgstr "Necesita una versión más nueva de Triforge"
 
 #. the launcher
 msgid "{0} will not load: it needs an update from its author."
-msgstr ""
+msgstr "{0} no se cargará: necesita una actualización de su autor."
 
 #. the launcher
 msgid "{0} will not load: it needs a newer Triforge."
-msgstr ""
+msgstr "{0} no se cargará: necesita una versión más nueva de Triforge."
 
 #. the launcher
 msgid "{0} mods will not load with this version of Triforge."
-msgstr ""
+msgstr "{0} mods no se cargarán con esta versión de Triforge."
 
 #. the launcher
 msgid "Press Play to choose what to do, or turn it off."
-msgstr ""
+msgstr "Presiona Jugar para elegir qué hacer, o desactívalo."
 
 #. the launcher
 msgid "Press Play to choose what to do, or turn them off."
-msgstr ""
+msgstr "Presiona Jugar para elegir qué hacer, o desactívalos."
 
 #. the launcher
 msgid "{0} {1} will not load with this version of Triforge."
-msgstr ""
+msgstr "{0} {1} no se cargará con esta versión de Triforge."
 
 #. the launcher
 msgid "Off with {0}: this mod is made for the original game."
-msgstr ""
+msgstr "Desactivado con {0}: este mod está hecho para el juego original."
 
 #. the launcher
 msgid "From the catalogue"
@@ -227,7 +235,35 @@ msgstr "El mapa"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#. the launcher; the game; the pause menu
+#. the launcher
+msgid "A file on this TV…"
+msgstr ""
+
+#. the launcher
+msgid "On your phone or your computer, on the same Wi-Fi, open this address (or point the phone’s camera at the square):"
+msgstr ""
+
+#. the launcher
+msgid "On your phone or your computer, on the same Wi-Fi, open this address:"
+msgstr ""
+
+#. the launcher
+msgid "Write this code there:"
+msgstr ""
+
+#. the launcher
+msgid "Choose your file there: it comes to this TV."
+msgstr ""
+
+#. the launcher
+msgid "Waiting for your file…"
+msgstr ""
+
+#. the launcher
+msgid "Receiving “{0}”…"
+msgstr ""
+
+#. the launcher; the game; the pause menu; a button of the touch screen, very short: saves a state
 msgid "Save"
 msgstr "Guardar"
 
@@ -235,7 +271,7 @@ msgstr "Guardar"
 msgid "Choose this folder"
 msgstr ""
 
-#. the launcher; the game; the keys' help; a mod's page: a settings button; the options, tab VIDEO, "Move the HUD"; the options, tab CONTROLS, "Change buttons"
+#. the launcher; the game; the keys' help; a mod's page: a settings button; the options, tab GAME FILE, "New game with what you won"
 msgid "Open"
 msgstr "Abrir"
 
@@ -284,7 +320,27 @@ msgid "Zelda II: The Adventure of Link"
 msgstr ""
 
 #. the launcher
-msgid "Or a patch of the USA version, .ips, .ups or .zip"
+msgid ".ips, .ups, .bps, .zip, .rar, .7z"
+msgstr ""
+
+#. the launcher
+msgid "Or a patch for one of your games: a translation, other pictures, other maps"
+msgstr ""
+
+#. the launcher
+msgid "Which patch?"
+msgstr ""
+
+#. the launcher
+msgid "There are several patches in this file."
+msgstr ""
+
+#. the launcher
+msgid "Put it on"
+msgstr ""
+
+#. the launcher
+msgid "Your ROM, sent from your phone or your computer"
 msgstr ""
 
 #. the launcher
@@ -664,6 +720,26 @@ msgid "Loading data"
 msgstr "Cargando datos"
 
 #. the launcher
+msgid "Add a patch"
+msgstr ""
+
+#. the launcher
+msgid "A patch is a file that changes the game: a translation, other pictures, other maps. Only “{0}” will play it."
+msgstr ""
+
+#. the launcher
+msgid "The patch, sent from your phone or your computer"
+msgstr ""
+
+#. the launcher
+msgid "The patch, a file on this phone"
+msgstr ""
+
+#. the launcher
+msgid "Drop the patch here"
+msgstr ""
+
+#. the launcher
 msgid "Welcome"
 msgstr "Bienvenido"
 
@@ -682,6 +758,78 @@ msgstr "Creando los datos del juego"
 #. the launcher
 msgid "Recognised"
 msgstr "Reconocida"
+
+#. the launcher; the options: the header of a group
+msgid "The world"
+msgstr "El mundo"
+
+#. the launcher
+msgid "The dungeons"
+msgstr ""
+
+#. the launcher
+msgid "The texts"
+msgstr ""
+
+#. the launcher
+msgid "The music"
+msgstr ""
+
+#. the launcher
+msgid "The pictures"
+msgstr ""
+
+#. the launcher
+msgid "The colors"
+msgstr ""
+
+#. the launcher
+msgid "The strength of weapons and enemies"
+msgstr ""
+
+#. the launcher
+msgid "Link’s look"
+msgstr ""
+
+#. the launcher
+msgid "The maps and the title"
+msgstr ""
+
+#. the launcher
+msgid "The menus"
+msgstr ""
+
+#. the launcher
+msgid "The words of the ending"
+msgstr ""
+
+#. the launcher
+msgid "This patch is made for another version of the game than the one this profile played"
+msgstr ""
+
+#. the launcher
+msgid "This patch changes"
+msgstr ""
+
+#. the launcher
+msgid "Triforge could not read these parts: they stay as in the original game"
+msgstr ""
+
+#. the launcher
+msgid "It also changes a lot of how the game works"
+msgstr ""
+
+#. the launcher
+msgid "Triforge does not play that part: you may get stuck somewhere."
+msgstr ""
+
+#. the launcher
+msgid "It also changes how the game works a little"
+msgstr ""
+
+#. the launcher
+msgid "Triforge does not play that part."
+msgstr ""
 
 #. the launcher
 msgid "Ready to play"
@@ -710,6 +858,14 @@ msgstr "Cada perfil elige qué datos del juego usa, junto al botón"
 #. the launcher
 msgid "button."
 msgstr "correspondiente."
+
+#. the launcher
+msgid "✓ “{0}” is on."
+msgstr ""
+
+#. the launcher
+msgid "“{0}” now plays “{1}”."
+msgstr ""
 
 #. the launcher; the player's files: their own folder
 msgid "Home"
@@ -793,7 +949,7 @@ msgstr "Descargando…"
 
 #. the launcher
 msgid "{0} is installed next."
-msgstr ""
+msgstr "{0} se instalará a continuación."
 
 #. the launcher
 msgid "Close the game first"
@@ -817,7 +973,7 @@ msgstr "Abrir la página de descargas"
 
 #. the launcher
 msgid "No newer Triforge was found. Check your internet connection, or try again later."
-msgstr ""
+msgstr "No se encontró una versión más nueva de Triforge. Revisa tu conexión a internet o inténtalo más tarde."
 
 #. the launcher
 msgid "Your profiles, game files and mods stay as they are."
@@ -825,39 +981,39 @@ msgstr "Tus perfiles, partidas y mods quedan tal como están."
 
 #. the launcher
 msgid "Get it from its download page."
-msgstr ""
+msgstr "Descárgalo desde su página de descargas."
 
 #. the launcher
 msgid "Update Triforge"
-msgstr ""
+msgstr "Actualizar Triforge"
 
 #. the launcher
 msgid "This mod cannot be installed"
-msgstr ""
+msgstr "Este mod no se puede instalar"
 
 #. the launcher
 msgid "{0} {1} uses modding API {2}, which this Triforge no longer supports."
-msgstr ""
+msgstr "{0} {1} usa la API de mods {2}, que esta versión de Triforge ya no admite."
 
 #. the launcher
 msgid "It needs an update from its author."
-msgstr ""
+msgstr "Necesita una actualización de su autor."
 
 #. the launcher
 msgid "Update Triforge to install this mod"
-msgstr ""
+msgstr "Actualiza Triforge para instalar este mod"
 
 #. the launcher
 msgid "{0} {1} was made for a newer Triforge than yours ({2})."
-msgstr ""
+msgstr "{0} {1} fue hecho para una versión de Triforge más nueva que la tuya ({2})."
 
 #. the launcher
 msgid "Made for a newer Triforge than yours."
-msgstr ""
+msgstr "Hecho para una versión de Triforge más nueva que la tuya."
 
 #. the launcher
 msgid "{0} will not load"
-msgstr ""
+msgstr "{0} no se cargará"
 
 #. the launcher
 msgid "Some mods will not load"
@@ -865,31 +1021,31 @@ msgstr "Algunos mods no se cargarán"
 
 #. the launcher
 msgid "Play with it off"
-msgstr ""
+msgstr "Jugar con él desactivado"
 
 #. the launcher
 msgid "Play with them off"
-msgstr ""
+msgstr "Jugar con ellos desactivados"
 
 #. the launcher
 msgid "One of your mods has an update"
-msgstr ""
+msgstr "Uno de tus mods tiene una actualización"
 
 #. the launcher
 msgid "{0} of your mods have updates"
-msgstr ""
+msgstr "{0} de tus mods tienen actualizaciones"
 
 #. the launcher
 msgid "Skip these versions"
-msgstr ""
+msgstr "Omitir estas versiones"
 
 #. the launcher
 msgid "Play without updating"
-msgstr ""
+msgstr "Jugar sin actualizar"
 
 #. the launcher
 msgid "Update and play"
-msgstr ""
+msgstr "Actualizar y jugar"
 
 #. the launcher
 msgid "What is new"
@@ -897,11 +1053,11 @@ msgstr "Novedades"
 
 #. the launcher
 msgid "Playing online? Everyone needs the same versions of each mod."
-msgstr ""
+msgstr "¿Juegas en línea? Todos necesitan las mismas versiones de cada mod."
 
 #. the launcher
 msgid "Will not load until it is updated."
-msgstr ""
+msgstr "No se cargará hasta que se actualice."
 
 #. the launcher
 msgid "Updating the mods"
@@ -1088,6 +1244,10 @@ msgid "+ Add game data…"
 msgstr "+ Agregar datos del juego…"
 
 #. the launcher
+msgid "Patches…"
+msgstr ""
+
+#. the launcher
 msgid "The game this profile plays, made from your ROM"
 msgstr "El juego que usa este perfil, creado a partir de tu ROM"
 
@@ -1103,7 +1263,7 @@ msgstr ""
 msgid "How it plays"
 msgstr ""
 
-#. the launcher; the color picker's buttons; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's clothes"
+#. the launcher; the color picker's buttons; the options, tab VIDEO, "HUD layout"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"
 msgid "Original"
 msgstr "Original"
 
@@ -1252,6 +1412,82 @@ msgid "Update all ({0})"
 msgstr "Actualizar todos ({0})"
 
 #. the launcher
+msgid "Not played, “{0}” is above it: {1}"
+msgstr ""
+
+#. the launcher
+msgid "It also changes a lot of how the game works: Triforge does not play that part."
+msgstr ""
+
+#. the launcher
+msgid "As in the original game: {0}"
+msgstr ""
+
+#. the launcher
+msgid "This game was changed with the GD Editor: a patch cannot be put on it."
+msgstr ""
+
+#. the launcher
+msgid "Patches are for A Link to the Past: this profile plays another game."
+msgstr ""
+
+#. the launcher
+msgid "Where two patches change the same thing, the higher one is played."
+msgstr ""
+
+#. the launcher
+msgid "No patch in this profile."
+msgstr ""
+
+#. the launcher
+msgid "A patch is a file made by fans that changes the game: a translation, another look for Link, other maps. Add several if you like, and turn each one on or off. Your ROM is never changed."
+msgstr ""
+
+#. the launcher
+msgid "What works, and what does not"
+msgstr ""
+
+#. the launcher
+msgid "+ Add a patch…"
+msgstr ""
+
+#. the launcher
+msgid "The version of the game it is made for"
+msgstr ""
+
+#. the launcher
+msgid "Higher"
+msgstr ""
+
+#. the launcher
+msgid "Lower"
+msgstr ""
+
+#. the launcher
+msgid "They cannot be on together"
+msgstr ""
+
+#. the launcher
+msgid "Turn the others off"
+msgstr ""
+
+#. the launcher
+msgid "Turn off “{0}”"
+msgstr ""
+
+#. the launcher
+msgid "“{0}” and {1} change the same places of the game."
+msgstr ""
+
+#. the launcher
+msgid "“{0}” is made for this version of the game: {1}. For {2}, it is: {3}."
+msgstr ""
+
+#. the launcher
+msgid "Turned off, not made for this version of the game: {0}"
+msgstr ""
+
+#. the launcher
 msgid "Open the folder"
 msgstr "Abrir la carpeta"
 
@@ -1318,6 +1554,10 @@ msgstr "Más"
 #. the launcher
 msgid "Overview"
 msgstr "Resumen"
+
+#. the launcher
+msgid "Patches"
+msgstr ""
 
 #. the launcher
 msgid "Game options"
@@ -1907,7 +2147,7 @@ msgstr "✓ Actualizado: {0}"
 msgid "Opening the GD Editor…"
 msgstr "Abriendo el GD Editor…"
 
-#. the launcher
+#. the launcher; the touch screen's buttons (options, Touch)
 msgid "Not shown"
 msgstr "No se muestra"
 
@@ -1930,6 +2170,18 @@ msgstr "Primero agrega tu ROM de A Link to the Past (Datos del juego)."
 #. the launcher
 msgid "Tool"
 msgstr "Herramienta"
+
+#. the launcher
+msgid "Rename this patch"
+msgstr ""
+
+#. the launcher
+msgid "Remove {0}?"
+msgstr "¿Quitar {0}?"
+
+#. the launcher
+msgid "It leaves this profile."
+msgstr "Se quitará de este perfil."
 
 #. the launcher
 msgid "Add your ROM first"
@@ -1977,19 +2229,19 @@ msgstr "Se puede volver a agregar desde su ROM.{0}"
 
 #. the launcher
 msgid "{0} {1} needs a newer Triforge"
-msgstr ""
+msgstr "{0} {1} necesita una versión más nueva de Triforge"
 
 #. the launcher
 msgid "Install {0} instead"
-msgstr ""
+msgstr "Instalar {0} en su lugar"
 
 #. the launcher
 msgid "You have Triforge {0}. {1} {2} is the last one made for it."
-msgstr ""
+msgstr "Tienes Triforge {0}. {1} {2} es la última versión hecha para esta."
 
 #. the launcher
 msgid "{0} needs {1}, made for a newer Triforge than yours ({2})."
-msgstr ""
+msgstr "{0} necesita {1}, hecho para una versión de Triforge más nueva que la tuya ({2})."
 
 #. the launcher; the game; the pause menu
 msgid "Continue"
@@ -2248,14 +2500,6 @@ msgid "Deleted"
 msgstr "Eliminado"
 
 #. the launcher
-msgid "Remove {0}?"
-msgstr "¿Quitar {0}?"
-
-#. the launcher
-msgid "It leaves this profile."
-msgstr "Se quitará de este perfil."
-
-#. the launcher
 msgid "Copy made"
 msgstr "Copia creada"
 
@@ -2318,6 +2562,10 @@ msgstr "No se pudieron agregar algunos archivos"
 #. the launcher
 msgid "Files"
 msgstr "Archivos"
+
+#. the launcher
+msgid "This file is not a patch (.ips, .ups, .bps, .zip, .rar or .7z)."
+msgstr ""
 
 #. the launcher
 msgid "{0}: this file is too big to be a mod."
@@ -2540,6 +2788,14 @@ msgid "One will not load"
 msgstr "Uno no se cargará"
 
 #. the launcher
+msgid "None is on"
+msgstr ""
+
+#. the launcher
+msgid "A translation, another look for Link…"
+msgstr ""
+
+#. the launcher
 msgid "Touch screen, picture, sound, controls"
 msgstr "Pantalla táctil, imagen, sonido, controles"
 
@@ -2614,6 +2870,14 @@ msgstr "No hay mods en este perfil"
 #. the launcher
 msgid "It plays the original game, as it was."
 msgstr "Usa el juego original, tal como era."
+
+#. the launcher
+msgid "Add a patch…"
+msgstr ""
+
+#. the launcher
+msgid "No patch in this profile"
+msgstr ""
 
 #. the launcher
 msgid "No achievement yet"
@@ -2784,6 +3048,18 @@ msgid "No newer version announced"
 msgstr "No hay ninguna versión más nueva anunciada"
 
 #. the launcher
+msgid "Save the game's log…"
+msgstr ""
+
+#. the launcher
+msgid "What the game wrote of its last run, to send with a report"
+msgstr ""
+
+#. the launcher
+msgid "Saved as {0}"
+msgstr ""
+
+#. the launcher
 msgid "Browse the catalogue"
 msgstr "Explorar el catálogo"
 
@@ -2905,6 +3181,66 @@ msgstr "Tu última partida en otra computadora todavía no ha llegado aquí. Esp
 
 #. the launcher
 msgid "{0} will not load with this version of Triforge. Press Play to choose what to do."
+msgstr "{0} no se cargará con esta versión de Triforge. Presiona Jugar para elegir qué hacer."
+
+#. the launcher
+msgid "These patches cannot be on together."
+msgstr ""
+
+#. the launcher
+msgid "This patch is not in the profile."
+msgstr ""
+
+#. the launcher
+msgid "“{0}” is no longer in this profile: add it again."
+msgstr ""
+
+#. the launcher
+msgid "This file is a ROM, not a patch: add it with “Add game data”."
+msgstr ""
+
+#. the launcher
+msgid "This patch is no longer there."
+msgstr ""
+
+#. the launcher
+msgid "“{0}” is made for the {1} version of A Link to the Past: add that ROM first."
+msgstr ""
+
+#. the launcher
+msgid "The game without its patch is no longer there: add your ROM again."
+msgstr ""
+
+#. the launcher
+msgid "There are several patches in this file: choose one."
+msgstr ""
+
+#. the launcher
+msgid "This is a patch: it changes A Link to the Past. Add your own ROM first, the version the patch is made for, then this file."
+msgstr ""
+
+#. the launcher
+msgid "This patch is for another game, or it is damaged."
+msgstr ""
+
+#. the launcher
+msgid "This patch changes nothing in this version of A Link to the Past."
+msgstr ""
+
+#. the launcher
+msgid "This is a music pack, not a patch of the game."
+msgstr ""
+
+#. the launcher
+msgid "This is a file with a password: unpack it yourself, then give the patch that is in it."
+msgstr ""
+
+#. the launcher
+msgid "This file could not be read: it may be damaged. Download it again."
+msgstr ""
+
+#. the launcher
+msgid "There is no patch (.ips, .ups or .bps) in this file. If your ROM is in it, take it out first."
 msgstr ""
 
 #. the launcher
@@ -2924,24 +3260,12 @@ msgid "The game data of your ROM could not be made."
 msgstr "No se pudieron crear los datos del juego a partir de tu ROM."
 
 #. the launcher
-msgid "This is a patch: it changes the USA version of A Link to the Past. Add your USA ROM first, then this file."
-msgstr ""
-
-#. the launcher
-msgid "This patch is not one Triforge knows, or it is damaged. Triforge plays: {0}."
-msgstr ""
-
-#. the launcher
-msgid "This .zip could not be read: it may be damaged. Download it again."
-msgstr ""
-
-#. the launcher
-msgid "There is no patch (.ips or .ups) in this .zip. If your ROM is in it, take it out first."
-msgstr ""
-
-#. the launcher
 msgid "This file is empty: it holds no game."
 msgstr "Este archivo está vacío: no contiene ningún juego."
+
+#. the launcher
+msgid "This ROM is not one Triforge knows: an unmodified A Link to the Past is needed first ({0}). A changed one can be added after the version it was made from."
+msgstr ""
 
 #. the launcher
 msgid "This ROM is not one Triforge knows. It needs an unmodified A Link to the Past: {0}."
@@ -3156,6 +3480,14 @@ msgid "SNES or NES ROM, or a patch"
 msgstr ""
 
 #. the launcher
+msgid "A patch of A Link to the Past"
+msgstr ""
+
+#. the launcher
+msgid "Patch"
+msgstr ""
+
+#. the launcher
 msgid "A game shared with the GD Editor"
 msgstr "Un juego compartido con el GD Editor"
 
@@ -3182,6 +3514,14 @@ msgstr "Agregar mods a la biblioteca"
 #. the launcher
 msgid "Triforge mod"
 msgstr "Mod de Triforge"
+
+#. the launcher
+msgid "Save the game's log"
+msgstr ""
+
+#. the launcher
+msgid "Text"
+msgstr ""
 
 #. the launcher
 msgid "Export the game files"
@@ -3272,6 +3612,10 @@ msgid "This copy is no longer there."
 msgstr "Esta copia ya no se encuentra."
 
 #. the launcher
+msgid "The game has not written a log yet."
+msgstr ""
+
+#. the launcher
 msgid "Unknown request: {0}"
 msgstr "Solicitud desconocida: {0}"
 
@@ -3297,11 +3641,11 @@ msgstr "El catálogo no incluye esta versión."
 
 #. the launcher
 msgid "{0} {1} needs a newer Triforge."
-msgstr ""
+msgstr "{0} {1} necesita una versión más nueva de Triforge."
 
 #. the launcher
 msgid "{0} {1} needs an update from its author."
-msgstr ""
+msgstr "{0} {1} necesita una actualización de su autor."
 
 #. the launcher
 msgid "this file is too big to be a mod"
@@ -3356,6 +3700,38 @@ msgid "A file put in this folder would be lost: choose the Downloads folder."
 msgstr "Un archivo guardado en esta carpeta se perdería: elige la carpeta Descargas."
 
 #. the launcher
+msgid "This is not the code your TV shows."
+msgstr ""
+
+#. the launcher
+msgid "“{0}” is not the kind of file asked for."
+msgstr ""
+
+#. the launcher
+msgid "The TV could not keep this file: it may have no room left."
+msgstr ""
+
+#. the launcher
+msgid "The code your TV shows"
+msgstr ""
+
+#. the launcher
+msgid "Your TV is not waiting for a file any more. Choose the file there once more, then try again."
+msgstr ""
+
+#. the launcher
+msgid "Sending “{0}”…"
+msgstr ""
+
+#. the launcher
+msgid "Done! Look at your TV."
+msgstr ""
+
+#. the launcher
+msgid "Send another file"
+msgstr ""
+
+#. the launcher
 msgid "Open the Files app: Triforge is in its menu."
 msgstr "Abre la app Archivos: Triforge está en su menú."
 
@@ -3397,75 +3773,75 @@ msgstr "Otra versión del juego"
 
 #. the game
 msgid "Quests"
-msgstr ""
+msgstr "Misiones"
 
 #. the game
 msgid "No quests yet."
-msgstr ""
+msgstr "Sin misiones todavía."
 
 #. the game
 msgid "To take on"
-msgstr ""
+msgstr "Por aceptar"
 
 #. the game
 msgid "Over"
-msgstr ""
+msgstr "Terminadas"
 
 #. the game
 msgid "Hide on the HUD"
-msgstr ""
+msgstr "Ocultar en el HUD"
 
 #. the game
 msgid "Show on the HUD"
-msgstr ""
+msgstr "Mostrar en el HUD"
 
 #. the game
 msgid "Give up"
-msgstr ""
+msgstr "Abandonar"
 
 #. the game
 msgid "Give this quest up? What was done of it is lost."
-msgstr ""
+msgstr "¿Abandonar esta misión? Se perderá todo el progreso."
 
 #. the game
 msgid "Take it on"
-msgstr ""
+msgstr "Aceptar"
 
 #. the game
 msgid "(if you like)"
-msgstr ""
+msgstr "(si quieres)"
 
 #. the game
 msgid "Reward"
-msgstr ""
+msgstr "Recompensa"
 
 #. the game
 msgid "Link has to be standing or walking somewhere: in a room or outdoors, with no message open."
-msgstr ""
+msgstr "Link debe estar de pie o caminando en algún lugar: en una sala o al aire libre, sin ningún mensaje abierto."
 
 #. the game
 msgid "The game cannot start in this place by itself (the Master Sword's glade, Zora's Domain). Go outside it and start there."
-msgstr ""
+msgstr "El juego no puede empezar en este lugar por sí solo (el claro de la Espada Maestra, el Dominio Zora). Sal de ahí y empieza afuera."
 
 #. the game
 msgid "Quest done"
-msgstr ""
+msgstr "Misión completada"
 
 #. the game
 msgid "Quest failed"
-msgstr ""
+msgstr "Misión fallida"
 
 #. the game
 msgid "New best!"
-msgstr ""
+msgstr "¡Nuevo récord!"
 
 #. the game
 msgid "Best so far"
-msgstr ""
+msgstr "Mejor hasta ahora"
 
 #. the game
 msgid "Total"
-msgstr ""
+msgstr "Total"
 
 #. the game
 msgid "Where to?"
@@ -3497,7 +3873,7 @@ msgstr "El héroe tal como en el juego original."
 
 #. the game
 msgid "Hold {0} to skip"
-msgstr ""
+msgstr "Mantén {0} para omitir"
 
 #. the game
 msgid "Press Start"
@@ -3505,11 +3881,11 @@ msgstr "Presiona Start"
 
 #. the game
 msgid "A section cannot start here"
-msgstr ""
+msgstr "Una sección no puede empezar aquí"
 
 #. the game
 msgid "The game makes a new game file with the items you have now and puts Link where he stands. Play the section, then press L3 or Tab: you can cut it and save it. The file holds the place, the items and the buttons you press, nothing of the game itself, so it can be part of a mod."
-msgstr ""
+msgstr "El juego crea una partida nueva con los objetos que tienes ahora y coloca a Link donde está parado. Juega la sección y luego presiona L3 o Tab: podrás recortarla y guardarla. El archivo solo guarda el lugar, los objetos y los botones que presionas, nada del juego en sí, así que puede formar parte de un mod."
 
 #. the game
 msgid "Your own game ends here: go back and save it first if you want to keep it."
@@ -3517,15 +3893,15 @@ msgstr "Tu propia partida termina aquí: vuelve y guárdala primero si quieres c
 
 #. the game
 msgid "Record a benchmark from here"
-msgstr ""
+msgstr "Grabar un benchmark desde aquí"
 
 #. the game
 msgid "Begin"
-msgstr ""
+msgstr "Empezar"
 
 #. the game
 msgid "A new benchmark"
-msgstr ""
+msgstr "Un nuevo benchmark"
 
 #. the game
 msgid "Choose a replay or a benchmark"
@@ -3601,7 +3977,7 @@ msgstr "Creando el benchmark:"
 
 #. the game
 msgid "These sections cannot be given to others"
-msgstr ""
+msgstr "Estas secciones no se pueden compartir con otros"
 
 #. the game
 msgid "Save the benchmark"
@@ -3617,7 +3993,7 @@ msgstr "Para qué sirve, si quieres indicarlo"
 
 #. the game
 msgid "A section of a mod's benchmark has to begin with a new game, so that the file holds nothing of the original one. In the benchmark editor, go to the place, press New game here, and play the section from there."
-msgstr ""
+msgstr "Una sección del benchmark de un mod debe empezar con una partida nueva, para que el archivo no contenga nada del juego original. En el editor de benchmarks, ve al lugar, presiona Nueva partida aquí y juega la sección desde ahí."
 
 #. the game
 msgid "Saved in {0}:"
@@ -3633,15 +4009,15 @@ msgstr "Ninguna sección es lo bastante larga: debe durar al menos un segundo."
 
 #. the game
 msgid "The benchmark was not made"
-msgstr ""
+msgstr "No se creó el benchmark"
 
 #. the game
 msgid "Look at it before you give it"
-msgstr ""
+msgstr "Revísalo antes de compartirlo"
 
 #. the game
 msgid "The game did not play these sections as you did: a mod may use chances of its own. Try it, and see whether Link goes the way you want."
-msgstr ""
+msgstr "El juego no reprodujo estas secciones como tú lo hiciste: un mod puede usar su propia aleatoriedad. Pruébalo y verifica si Link va por donde quieres."
 
 #. the game
 msgid "Not made."
@@ -3789,7 +4165,7 @@ msgstr "Nueva sección"
 
 #. the game
 msgid "New game here"
-msgstr ""
+msgstr "Nueva partida aquí"
 
 #. the game
 msgid "Try it"
@@ -3845,7 +4221,7 @@ msgstr "Yendo a ese momento..."
 
 #. the game
 msgid "Play the section. L3 or Tab: done, back to the editor"
-msgstr ""
+msgstr "Juega la sección. L3 o Tab: listo, volver al editor"
 
 #. the game
 msgid "The game is yours. L3 or Tab: back to the replay"
@@ -4831,6 +5207,10 @@ msgstr "Colores predefinidos"
 msgid "OK"
 msgstr "Aceptar"
 
+#. the color picker's buttons: the game's own color put back
+msgid "Restore default"
+msgstr ""
+
 #. the hair color picker's title
 msgid "Link's hair"
 msgstr "Cabello de Link"
@@ -4842,6 +5222,10 @@ msgstr "Solo los colores que el Super Nintendo puede mostrar."
 #. the hair color picker
 msgid "Link's graphics in use have their own colors: his hair keeps them."
 msgstr "Los gráficos de Link en uso tienen sus propios colores: su cabello los conserva."
+
+#. the heart color picker's title; the options, tab VIDEO, "Heart color"
+msgid "Heart color"
+msgstr ""
 
 #. the colors of his clothes: the title; the options, tab VIDEO, "Link's clothes"
 msgid "Link's clothes"
@@ -4896,8 +5280,8 @@ msgid "Return to title screen"
 msgstr "Volver a la pantalla de título"
 
 #. the pause menu
-msgid "Quit the game"
-msgstr "Salir del juego"
+msgid "Quit to desktop"
+msgstr "Salir al escritorio"
 
 #. the pause menu, once saved
 msgid "Saved"
@@ -4936,14 +5320,14 @@ msgid "Return to the title screen?"
 msgstr "¿Volver a la pantalla de título?"
 
 #. the pause menu's question
-msgid "Quit the game?"
-msgstr "¿Salir del juego?"
+msgid "Quit to desktop?"
+msgstr "¿Salir al escritorio?"
 
 #. the pause menu: its title
 msgid "Paused"
 msgstr "En pausa"
 
-#. the pause menu: the game file played ({0}: 1, 2 or 3)
+#. the pause menu: the game file played ({0}: 1, 2 or 3); a new game file made from the one played: {0} its number
 msgid "Game file {0}"
 msgstr "Partida {0}"
 
@@ -5189,7 +5573,7 @@ msgstr "{0}: {1} de 60 imágenes por segundo en el peor momento, {2} pausas larg
 
 #. the speed test: a result, a picture quality that was not tried ({0}: the lighter one that was too slow)
 msgid "Too slow, as {0} is already"
-msgstr ""
+msgstr "Demasiado lento, como ya lo es {0}"
 
 #. the speed test's results: a button
 msgid "Copy the details"
@@ -5221,11 +5605,11 @@ msgstr "Crear uno"
 
 #. the benchmarks: a button
 msgid "Record one from here"
-msgstr ""
+msgstr "Grabar uno desde aquí"
 
 #. the benchmarks: a button's help
 msgid "Go where a section should begin, then come here: the game makes a new game with your items in that place, and you play it. The file holds only the place, the items and the buttons, so this is the kind a mod can bring."
-msgstr ""
+msgstr "Ve adonde deba empezar una sección y luego vuelve aquí: el juego crea una partida nueva con tus objetos en ese lugar y tú la juegas. El archivo solo guarda el lugar, los objetos y los botones, así que este es el tipo que un mod puede incluir."
 
 #. the benchmarks: a button
 msgid "From what you just played"
@@ -5233,7 +5617,7 @@ msgstr "De lo que acabas de jugar"
 
 #. the benchmarks: a button's help
 msgid "All that you played since you opened the game is there: play the places to measure, then come here. The benchmark editor opens: mark the sections to play, cut out what is not needed, save. It is for yourself: moments of the game are in the file."
-msgstr ""
+msgstr "Todo lo que jugaste desde que abriste el juego está ahí: juega los lugares que quieres medir y luego vuelve aquí. Se abrirá el editor de benchmarks: marca las secciones para reproducir, recorta lo que no necesites y guarda. Es para ti: el archivo contiene momentos del juego."
 
 #. the benchmarks: a button
 msgid "From a replay file…"
@@ -5575,6 +5959,14 @@ msgstr "Agua HD"
 msgid "Torches and lamps light"
 msgstr "Luz de antorchas y lámparas"
 
+#. a benchmark's results, the render weight: a step of a frame or of its picture; the options, tab HD EFFECTS, "Shining ice"
+msgid "Shining ice"
+msgstr ""
+
+#. a benchmark's results, the render weight: a step of a frame or of its picture; the options, tab HD EFFECTS, "Soft glow"
+msgid "Soft glow"
+msgstr ""
+
 #. a benchmark's results, the render weight: a step of a frame or of its picture
 msgid "Atmosphere and shadows"
 msgstr "Atmósfera y sombras"
@@ -5689,6 +6081,10 @@ msgstr "Solo funciona con el mapa Mundo real o Pergamino."
 
 #. the options' help: a line for what Parallel Worlds does by itself
 msgid "Parallel Worlds always does this."
+msgstr "Parallel Worlds siempre hace esto."
+
+#. the options' help: HUD layout, that Parallel Worlds does not take from there
+msgid "Parallel Worlds has its own."
 msgstr ""
 
 #. the options' help: Wide camera
@@ -5739,13 +6135,37 @@ msgstr "Para agregar, actualizar, desactivar o quitar mods: usa el launcher (Mis
 msgid "No game file is played: these are the options a new game file starts with."
 msgstr "No hay ninguna partida abierta: estas son las opciones con las que empieza una partida nueva."
 
-#. the touch screen's buttons moved (options, Touch); the options, tab TOUCH, "Move the buttons"
-msgid "Move the buttons"
-msgstr "Mover los botones"
+#. the touch screen's buttons moved (options, Touch)
+msgid "Your buttons"
+msgstr ""
 
 #. the touch screen's buttons moved (options, Touch)
-msgid "Drag each group where your thumbs want it."
-msgstr "Arrastra cada grupo donde tus pulgares lo prefieran."
+msgid "Drag each group where your thumbs want it. Tap a button to choose what it does."
+msgstr ""
+
+#. the touch screen's buttons (options, Touch)
+msgid "Add a button"
+msgstr ""
+
+#. the touch screen's buttons (options, Touch)
+msgid "Take this button away"
+msgstr ""
+
+#. a button of the touch screen, very short: loads the state saved
+msgid "Load"
+msgstr ""
+
+#. a button of the touch screen, very short: a picture of the screen
+msgid "Photo"
+msgstr ""
+
+#. a button of the touch screen, very short: saves the game and quits
+msgid "Quit"
+msgstr ""
+
+#. a button of the touch screen, very short: marks a moment for a bug report
+msgid "Bug"
+msgstr ""
 
 #. the options, Video: the picture's presets
 msgid "As on the console"
@@ -5875,9 +6295,9 @@ msgstr ""
 msgid "Pull"
 msgstr ""
 
-#. the lower screen: the game's item menu there: what Link can do; the inspector
-msgid "Run"
-msgstr "Ejecutar"
+#. the lower screen: the game's item menu there: what Link can do
+msgid "Dash"
+msgstr ""
 
 #. the lower screen: the game's item menu there: what Link can do
 msgid "Swim"
@@ -5933,7 +6353,7 @@ msgstr "Piso, bomba grande"
 
 #. a piece of the HUD, its name: Parallel Worlds writes there where Link is (options, Video, Move the HUD)
 msgid "Name of the place"
-msgstr ""
+msgstr "Nombre del lugar"
 
 #. a piece of the HUD, its name: the mods' cards at the right (options, Video, Move the HUD)
 msgid "Messages of what is found"
@@ -6019,33 +6439,105 @@ msgstr "{0} está reservado para {1}: elige otra entrada."
 msgid "{0}: {1}. {2} gets {3} instead."
 msgstr "{0}: {1}. {2} pasa a usar {3}."
 
+#. a new game file made from the one played: its window's title; the options, tab GAME FILE, "New game with what you won"
+msgid "New game with what you won"
+msgstr ""
+
+#. the option Names of the later games: why it cannot be used with this game
+msgid "Only for the game in English."
+msgstr ""
+
+#. the option New game with what you won: why it cannot be used now
+msgid "Open the options while you play a game file."
+msgstr ""
+
+#. a new game file made from the one played: a line
+msgid "The story"
+msgstr ""
+
+#. a new game file made from the one played: the story goes on from the same point (one of two choices)
+msgid "Goes on"
+msgstr ""
+
+#. a new game file made from the one played: the story begins again (one of two choices)
+msgid "Begins again"
+msgstr ""
+
+#. a new game file made from the one played: what Goes on does
+msgid "The same adventure at the same point: your items, your hearts, the story, and every place as it is now. Only the mods begin as in a new game file: for a mod that asks for one."
+msgstr ""
+
+#. a new game file made from the one played: what Begins again does
+msgid "Link wakes up in his house with your items, your hearts, your upgrades and your rupees. The story, the dungeons, the world and the mods begin again. The option Keep the better item is turned on."
+msgstr ""
+
+#. a new game file made from the one played: the line of the game file it is written in
+msgid "Written in"
+msgstr ""
+
+#. a new game file made from the one played: {0} its number
+msgid "Game file {0} (empty)"
+msgstr ""
+
+#. a new game file made from the one played: {0} its number, {1} the time played on it
+msgid "Game file {0}: {1} played"
+msgstr ""
+
+#. a new game file made from the one played
+msgid "The game file you are playing stays as it is. Your achievements and your options come along."
+msgstr ""
+
+#. a new game file made from the one played: its button
+msgid "Make this new game"
+msgstr ""
+
+#. a new game file made from the one played: {0} the number of a game file that has a game
+msgid "Replace game file {0}?"
+msgstr ""
+
+#. a new game file made from the one played: the file chosen has a game
+msgid "There is a game in this file: it will be erased for good, with its achievements."
+msgstr ""
+
+#. a new game file made from the one played: the answer that erases the game there
+msgid "Replace it"
+msgstr ""
+
+#. a new game file made from the one played: done, {0} its number
+msgid "Game file {0} is ready"
+msgstr ""
+
+#. a new game file made from the one played: done, {0} its number
+msgid "To play it: save, return to the title screen, then choose file {0}."
+msgstr ""
+
 #. the question where the controller's buttons are
 msgid "Your controller's buttons"
-msgstr ""
+msgstr "Botones de tu control"
 
 #. the question where the controller's buttons are
 msgid "A, B, X and Y are not at the same places on every controller. Two presses, and the game knows where yours are."
-msgstr ""
+msgstr "A, B, X y Y no están en el mismo lugar en todos los controles. Con dos botones que presiones, el juego sabrá dónde están los tuyos."
 
 #. the question where the controller's buttons are
 msgid "Press the button on the right"
-msgstr ""
+msgstr "Presiona el botón de la derecha"
 
 #. the question where the controller's buttons are
 msgid "Now the one at the bottom"
-msgstr ""
+msgstr "Ahora el de abajo"
 
 #. the question where the controller's buttons are
 msgid "That was another one. Press the button on the right"
-msgstr ""
+msgstr "Ese fue otro botón. Presiona el botón de la derecha"
 
 #. the question where the controller's buttons are
 msgid "Done! This is where the game's buttons are"
-msgstr ""
+msgstr "¡Listo! Aquí es donde están los botones del juego"
 
 #. the question where the controller's buttons are
 msgid "It can be done later in the options, Controls: Find the button layout."
-msgstr ""
+msgstr "Puedes hacerlo más tarde en las opciones, en Controles: Detectar distribución de botones."
 
 #. the buttons (options, Controls, Change buttons)
 msgid "Down"
@@ -6314,6 +6806,10 @@ msgstr "Datos"
 #. the inspector
 msgid "Network"
 msgstr "Red"
+
+#. the inspector
+msgid "Run"
+msgstr "Ejecutar"
 
 #. the inspector
 msgid "Step"
@@ -6884,8 +7380,12 @@ msgid "Mirror to the Dark World"
 msgstr "Espejo al Mundo Oscuro"
 
 #. the options, tab GAME FILE, "Mirror to the Dark World"
-msgid "The Magic Mirror can also warp Link from the Light World to the Dark World. In the original game, it only works from the Dark World back to the Light World."
-msgstr "El Espejo Mágico también puede teletransportar a Link del Mundo de la Luz al Mundo Oscuro. En el juego original, solo funciona para volver del Mundo Oscuro al Mundo de la Luz."
+msgid "The Magic Mirror can also warp Link from the Light World to the Dark World: always, or only once Agahnim is beaten in the castle's tower. In the original game, it only works from the Dark World back to the Light World."
+msgstr ""
+
+#. the options, tab GAME FILE, "Mirror to the Dark World"
+msgid "After Agahnim"
+msgstr ""
 
 #. the options, tab GAME FILE, "Sword picks up items"
 msgid "Sword picks up items"
@@ -6910,6 +7410,70 @@ msgstr "La primera espada también"
 #. the options, tab GAME FILE, "The first sword too"
 msgid "With Sword breaks pots turned on, the first sword of the game breaks the pots too."
 msgstr "Con La espada rompe vasijas activado, la primera espada del juego también rompe las vasijas."
+
+#. the options, tab GAME FILE, "Wide sword cut"
+msgid "Wide sword cut"
+msgstr ""
+
+#. the options, tab GAME FILE, "Wide sword cut"
+msgid "A sword swing cuts three tiles of grass and bushes at once: the one in front of Link and the one on each side of it. The pots too, with Sword breaks pots turned on."
+msgstr ""
+
+#. the options, tab GAME FILE, "Keep the better item"
+msgid "Keep the better item"
+msgstr ""
+
+#. the options, tab GAME FILE, "Keep the better item"
+msgid "A chest or a gift never takes a better item away from Link: no wooden bow in place of the silver arrows, no shovel in place of the flute. In the original game, the last one found always replaces the other."
+msgstr ""
+
+#. the options, tab GAME FILE, "Blue Mail first"
+msgid "Blue Mail first"
+msgstr ""
+
+#. the options, tab GAME FILE, "Blue Mail first"
+msgid "Whichever mail Link finds first is the Blue Mail, and the second one the Red Mail. In the original game, the Red Mail can be found first: the Blue Mail then gives nothing more."
+msgstr ""
+
+#. the options, tab GAME FILE, "Flute to Spectacle Rock"
+msgid "Flute to Spectacle Rock"
+msgstr ""
+
+#. the options, tab GAME FILE, "Flute to Spectacle Rock"
+msgid "Place 1 of the flute's map is the top of Spectacle Rock, below the Tower of Hera. In the original game, it is the foot of the mountain."
+msgstr ""
+
+#. the options, tab GAME FILE, "Names of the later games"
+msgid "Names of the later games"
+msgstr ""
+
+#. the options, tab GAME FILE, "Names of the later games"
+msgid "The English game's texts and item names as the later Zelda games have them: the ocarina, the fairies, the golden bee, the Pegasus Boots, the sages, the potions, the blue Pendant of Wisdom and the red Pendant of Power."
+msgstr ""
+
+#. the options, tab GAME FILE, "Mirrored Light World"
+msgid "Mirrored Light World"
+msgstr ""
+
+#. the options, tab GAME FILE, "Mirrored Light World"
+msgid "The Light World, its houses, its caves and its map as in a mirror: what was on the left is on the right. The texts are read as ever."
+msgstr ""
+
+#. the options, tab GAME FILE, "Mirrored Dark World"
+msgid "Mirrored Dark World"
+msgstr ""
+
+#. the options, tab GAME FILE, "Mirrored Dark World"
+msgid "The Dark World, its houses, its caves and its map as in a mirror: what was on the left is on the right. The texts are read as ever."
+msgstr ""
+
+#. the options, tab GAME FILE, "Mirrored dungeons"
+msgid "Mirrored dungeons"
+msgstr ""
+
+#. the options, tab GAME FILE, "Mirrored dungeons"
+msgid "The dungeons of both worlds and their maps as in a mirror: what was on the left is on the right. The texts are read as ever."
+msgstr ""
 
 #. the options, tab GAME FILE, "No low health beep"
 msgid "No low health beep"
@@ -7001,15 +7565,19 @@ msgstr "Una vez que Link tiene el Libro de Mudora, presiona A para leer los anti
 
 #. the options, tab GAME FILE, "Left-handed Link"
 msgid "Left-handed Link"
-msgstr ""
+msgstr "Link zurdo"
 
 #. the options, tab GAME FILE, "Left-handed Link"
 msgid "Link always holds his sword and items in his left hand, and his shield on his right arm. In the original game, he swaps hands when he faces right. With the sword held out to the right, his shield now blocks from below instead of from above."
-msgstr ""
+msgstr "Link siempre sostiene su espada y objetos con la mano izquierda, y su escudo en el brazo derecho. En el juego original, cambia de mano cuando mira hacia la derecha. Con la espada apuntando hacia la derecha, su escudo ahora bloquea desde abajo en lugar de desde arriba."
 
 #. the options, tab GAME FILE, "Achievements"
 msgid "Achievements are unlocked as this game file is played: the game's own and those of the mods. Each game file has its own. Off, nothing is unlocked and nothing pops up. They are listed in the pause menu."
 msgstr "Los logros se desbloquean a medida que juegas esta partida: tanto los del juego como los de los mods. Cada partida tiene los suyos. Si se desactiva, no se desbloquea nada ni aparecen avisos. Puedes ver la lista en el menú de pausa."
+
+#. the options, tab GAME FILE, "New game with what you won"
+msgid "Makes another game file with your items, your hearts and your achievements. The story goes on from the same point, for a mod that asks for a new game file, or begins again from Link's house."
+msgstr ""
 
 #. the options, tab GAME FILE, "Bug fixes"; the options: the header of a group
 msgid "Bug fixes"
@@ -7031,7 +7599,7 @@ msgstr "Corrige errores más profundos del juego original. Algunos trucos y glit
 msgid "UHD 3D"
 msgstr ""
 
-#. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's clothes"
+#. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's clothes"
 msgid "Custom"
 msgstr "Personalizado"
 
@@ -7483,6 +8051,22 @@ msgstr "Enemigos como en consola"
 msgid "With a wide or taller screen, the enemies wake up and move only once they are where the original 4:3 picture would show them, for those who know the game's timing by heart. Some then appear inside the picture instead of walking in from its edge."
 msgstr "Con una pantalla ancha o más alta, los enemigos despiertan y se mueven solo cuando están donde los mostraría la imagen 4:3 original, ideal para quienes se saben los tiempos del juego de memoria. Algunos aparecerán dentro de la imagen en lugar de entrar desde el borde."
 
+#. the options, tab VIDEO, "HUD layout"
+msgid "HUD layout"
+msgstr ""
+
+#. the options, tab VIDEO, "HUD layout"
+msgid "\"Hearts on the left\" puts the hearts at the top left with the magic lying under them, the counters in the middle and the item at the right, as in A Link to the Past Redux. \"Counters at the bottom\" is the same with the counters at the bottom left, as in Parallel Worlds and in later Zelda games. What you moved yourself with Move the HUD stays where you put it."
+msgstr ""
+
+#. the options, tab VIDEO, "HUD layout"
+msgid "Hearts on the left"
+msgstr ""
+
+#. the options, tab VIDEO, "HUD layout"
+msgid "Counters at the bottom"
+msgstr ""
+
 #. the options, tab VIDEO, "HUD size"
 msgid "HUD size"
 msgstr "Tamaño del HUD"
@@ -7510,6 +8094,10 @@ msgstr "Con una pantalla ancha, la magia y el objeto van a la izquierda de la im
 #. the options, tab VIDEO, "Move the HUD"
 msgid "Put each part of the game's display where you want it: the hearts, the magic, the item, the counters, the keys, and what your mods add. With the controller, the keyboard, the mouse or a finger."
 msgstr "Coloca cada parte del HUD donde quieras: los corazones, la magia, el objeto, los contadores, las llaves y lo que agreguen tus mods. Con el control, el teclado, el mouse o con el dedo."
+
+#. the options, tab VIDEO, "Heart color"
+msgid "The color inside Link's hearts, at the top of the screen, on the file select and on the second screen. Picked among the colors the Super Nintendo can show. Original is the game's own red."
+msgstr ""
 
 #. the options, tab VIDEO, "Hair color"
 msgid "Hair color"
@@ -7779,6 +8367,22 @@ msgstr "Ambiente de habitaciones"
 msgid "Enhancement. With HD lights, the lit rooms are in a dim light: their torches glow, Link's lamp lights around him, and the more torches burn, the brighter the room. The dark rooms stay as the game has them."
 msgstr "Mejora. Con las luces HD, las habitaciones iluminadas tienen una luz tenue: sus antorchas resplandecen, la lámpara de Link ilumina a su alrededor y cuantas más antorchas ardan, más luminosa es la habitación. Las habitaciones oscuras se mantienen como en el juego original."
 
+#. the options, tab HD EFFECTS, "Soft glow"
+msgid "Enhancement. What is bright spreads a soft light around it: flames, magic, the sun on the water, a pale wall in full day. The pixels stay sharp."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Soft glow"
+msgid "Soft"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Soft glow"
+msgid "Strong"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Shining ice"
+msgid "Enhancement. The ice of the Ice Palace shines: the floor mirrors the walls, Link and the enemies, and its light slides as he walks. The slippery floors of the other places too."
+msgstr ""
+
 #. the options, tab HD EFFECTS, "Cloud shadows"
 msgid "Cloud shadows"
 msgstr "Sombras de nubes"
@@ -7909,11 +8513,11 @@ msgstr "Cuánto más rápido corre el juego mientras mantienes presionada la tec
 
 #. the options, tab CONTROLS, "Find the button layout"
 msgid "Find the button layout"
-msgstr ""
+msgstr "Detectar distribución de botones"
 
 #. the options, tab CONTROLS, "Find the button layout"
 msgid "Asks for two buttons of your controller, by their place, and sets Swap A/B and X/Y for it. For when A and B, or X and Y, are not where the game says, or after a change of controller."
-msgstr ""
+msgstr "Te pide dos botones de tu control según su posición y ajusta Intercambiar A/B y X/Y automáticamente. Útil cuando A y B, o X y Y, no están donde dice el juego, o tras cambiar de control."
 
 #. the options, tab CONTROLS, "Swap A/B and X/Y"
 msgid "Swap A/B and X/Y"
@@ -8020,16 +8624,16 @@ msgid "Quit to the launcher"
 msgstr "Salir al launcher"
 
 #. the pause menu
-msgid "Quit to desktop"
-msgstr "Salir al escritorio"
+msgid "Quit the game"
+msgstr "Salir del juego"
 
 #. the pause menu's question
 msgid "Quit to the launcher?"
 msgstr "¿Salir al launcher?"
 
 #. the pause menu's question
-msgid "Quit to desktop?"
-msgstr "¿Salir al escritorio?"
+msgid "Quit the game?"
+msgstr "¿Salir del juego?"
 
 #. the options: the header of a group
 msgid "This game file"
@@ -8040,8 +8644,8 @@ msgid "Items and buttons"
 msgstr "Objetos y botones"
 
 #. the options: the header of a group
-msgid "The world"
-msgstr "El mundo"
+msgid "A mirrored world"
+msgstr ""
 
 #. the options: the header of a group
 msgid "On the screen"
@@ -9573,7 +10177,7 @@ msgstr "Canadá"
 
 #. a version of the game
 msgid "Parallel Worlds"
-msgstr ""
+msgstr "Parallel Worlds"
 
 #. a version of the game
 msgid "Parallel Remodel"
@@ -9611,9 +10215,13 @@ msgstr "Tamaño de botones"
 msgid "How big the buttons are."
 msgstr "Qué tan grandes son los botones."
 
-#. the options, tab TOUCH, "Move the buttons"
-msgid "Drag the cross and each group of buttons where your thumbs want them."
-msgstr "Arrastra la cruceta y cada grupo de botones a donde tus pulgares los prefieran."
+#. the options, tab TOUCH, "Move, change, add buttons"
+msgid "Move, change, add buttons"
+msgstr ""
+
+#. the options, tab TOUCH, "Move, change, add buttons"
+msgid "Drag the cross and each group of buttons where your thumbs want them. Tap a button to choose what it does: another button of the game, a state saved or loaded, a picture, or a control of one of your mods. You can add up to six buttons more."
+msgstr ""
 
 #. the options, tab TOUCH, "Move Link with"
 msgid "Move Link with"

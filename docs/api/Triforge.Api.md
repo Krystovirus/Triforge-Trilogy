@@ -1825,6 +1825,104 @@ perk.Parts.Add(new BlastPart { At = PerkMoment.Beaten, Delay = 7, Radius = n => 
 |---|---|
 | `protected override void OnHappened(HeldPerk held, PerkEvent what)` | The same for a class made from this one. |
 
+<a id="blockargs"></a>
+## BlockArgs
+
+```csharp
+public struct BlockArgs : IEquatable<BlockArgs>
+```
+
+A block that Link pushes ([WorldEvents.BlockPushed](#eventhub-worldevents), [WorldEvents.BlockRested](#eventhub-worldevents)). `X`: Where it is, x (world pixels, its top left). `Y`: Where it is, y. `FromX`: Where it stood before, x. `FromY`: Where it stood before, y. `Fell`: It fell into a hole there. `Block`: The block itself, told apart from the others ([RoomThing.Id](#roomthing)).
+
+**Constructors**
+
+| | |
+|---|---|
+| `BlockArgs(int X, int Y, int FromX, int FromY, bool Fell, RoomBlockNow Block = null)` | A block that Link pushes ([WorldEvents.BlockPushed](#eventhub-worldevents), [WorldEvents.BlockRested](#eventhub-worldevents)). `X`: Where it is, x (world pixels, its top left). `Y`: Where it is, y. `FromX`: Where it stood before, x. `FromY`: Where it stood before, y. `Fell`: It fell into a hole there. `Block`: The block itself, told apart from the others ([RoomThing.Id](#roomthing)). |
+
+**Properties**
+
+| | |
+|---|---|
+| `RoomBlockNow Block { get; init; }` | The block itself, told apart from the others ([RoomThing.Id](#roomthing)). |
+| `bool Fell { get; init; }` | It fell into a hole there. |
+| `int FromX { get; init; }` | Where it stood before, x. |
+| `int FromY { get; init; }` | Where it stood before, y. |
+| `int X { get; init; }` | Where it is, x (world pixels, its top left). |
+| `int Y { get; init; }` | Where it is, y. |
+
+<a id="blow"></a>
+## Blow
+
+```csharp
+public sealed class Blow
+```
+
+One blow, from its start to its end: a swing of the sword, an arrow in flight, a bomb going off, a mod's tool used once. The same object as long as it lasts, so what it struck is struck once. All there are now: `Game.World.Blows`; what each strikes: [WorldEvents.Struck](#eventhub-worldevents).
+
+**Properties**
+
+| | |
+|---|---|
+| `Box Area { get; }` | Where it strikes in this frame (world pixels). |
+| `IPlaced By { get; }` | Who strikes: Link, a companion, a sprite...; null: nobody known. |
+| `int Floor { get; }` | On which floor of the room. |
+| `int Frames { get; }` | How long it has lasted, frames. |
+| `BlowKind Kind { get; }` | What strikes. The kinds of a tool of the game's used by a mod count too: [BlowKind.Tool](#blowkind) with [BlowKind.Hammer](#blowkind). |
+| `Tool Tool { get; }` | The tool a mod used; null: none. |
+| `ModWeapon Weapon { get; }` | The mod's weapon in Link's hand; null: none. |
+
+**Methods**
+
+| | |
+|---|---|
+| `bool Is(BlowKind kinds)` | Is it of one of these kinds? |
+| `override string ToString()` | What strikes, in words, for a log. |
+| `bool Touches(Box box)` | Does it strike there in this frame? |
+
+<a id="blowkind"></a>
+## BlowKind
+
+```csharp
+public enum BlowKind
+```
+
+What strikes ([Blow.Kind](#blow)); several together say what something answers to ([SpotKind.HitBy](#spotkind)).
+
+| Value | | |
+|---|---|---|
+| `None` | 0 | Nothing. |
+| `Sword` | 1 | A cut of Link's sword, or the sword held out before him. |
+| `Spin` | 2 | The sword's spin. |
+| `Dash` | 4 | Link runs into it with the Pegasus Boots. |
+| `SwordBeam` | 8 | The sword's beam. |
+| `Hammer` | 16 | The hammer. |
+| `Arrow` | 32 | An arrow. |
+| `SilverArrow` | 64 | A silver arrow. |
+| `Boomerang` | 128 | The boomerang. |
+| `Hookshot` | 256 | The hookshot. |
+| `Bomb` | 512 | A bomb as it goes off. |
+| `FireRod` | 1024 | The Fire Rod's shot. |
+| `IceRod` | 2048 | The Ice Rod's shot. |
+| `Lamp` | 4096 | The lamp's flame. |
+| `Powder` | 8192 | The Magic Powder. |
+| `Bombos` | 16384 | The Bombos Medallion, as its spell is over. |
+| `Ether` | 32768 | The Ether Medallion. |
+| `Quake` | 65536 | The Quake Medallion. |
+| `Somaria` | 131072 | The shots a block of Somaria bursts into. |
+| `Byrna` | 262144 | The light round Link of the Cane of Byrna. |
+| `Thrown` | 524288 | A pot, a bush or a rock Link threw. |
+| `Shovel` | 1048576 | The shovel. |
+| `Tool` | 2097152 | A [Tool](#tool) a mod uses ([Blow.Tool](#blow)). |
+| `OwnWeapon` | 4194304 | A mod's own weapon in Link's hand ([Blow.Weapon](#blow)). |
+| `Companion` | 8388608 | A companion's attack ([Blow.By](#blow)). |
+| `AnySword` | 15 | Everything a sword does. |
+| `AnyArrow` | 96 | Both kinds of arrow. |
+| `AnyFire` | 21504 | What burns. |
+| `AnyIce` | 34816 | What freezes. |
+| `AnyShot` | 658920 | What flies there. |
+| `Any` | 16777215 | All of them. |
+
 <a id="bodypose"></a>
 ## BodyPose
 
@@ -4400,7 +4498,7 @@ The file select: its screens, the game files made, copied, erased.
 | | |
 |---|---|
 | `GameEvent<FileCopiedArgs> FileCopied { get; }` | A game file was copied over another one. |
-| `GameEvent<FileArgs> FileCreated { get; }` | A new game file was named (1-3): it starts when the player picks it. |
+| `GameEvent<FileArgs> FileCreated { get; }` | A new game file (1-3): named on the file select, or made with what was won in the one being played (the options, "New game with what you won"). It starts when the player picks it. |
 | `GameEvent<FileArgs> FileErased { get; }` | A game file was erased. |
 | `GameEvent<FrameArgs> Opened { get; }` | The file select shows (from the title, after the copy, erase or naming screens). |
 
@@ -4495,7 +4593,7 @@ The hero.
 | `GameEvent<HealthArgs> Healed { get; }` | Link got health back. |
 | `GameEvent<ItemGivingArgs> ItemGiving { get; }` | Raised at once (during the frame) when the game is about to give Link an item (a chest, a person, a heart piece, a boss's heart, a prize...): [ItemGivingArgs.Source](#itemgivingargs) tells where from, and [ItemGivingArgs.Item](#itemgivingargs) may be changed to give another one (shown over his head, with its text). |
 | `GameEvent<ItemArgs> ItemReceived { get; }` | Link received an item (chest, gift, pick-up shown over his head). |
-| `GameEvent<ItemUsingArgs> ItemUsing { get; }` | Raised before the frame when the player presses Y to use the item on Y, Link free to use it (playing, not already using one): set [ItemUsingArgs.Cancel](#itemusingargs) and the game does not see Y this frame. |
+| `GameEvent<ItemUsingArgs> ItemUsing { get; }` | Raised before the frame when the player presses Y to use the item on Y, or X, L, R for the ones put there in the item menu, Link free to use it (playing, not already using one): set [ItemUsingArgs.Cancel](#itemusingargs) and the game does not see that button this frame. |
 | `GameEvent<ValueChangedArgs> MagicChanged { get; }` | The magic meter changed. |
 | `GameEvent<PushBackArgs> PushedBack { get; }` | Raised at once when a sprite pushes Link back (its touch, a bumper...): change the push ([PushBackArgs.VelocityX](#pushbackargs), Y, Z; 0 none) before he flies. |
 | `GameEvent<RevivingArgs> Reviving { get; }` | Raised at once as the fairy of a bottle is about to bring Link, dead, back to life: with [RevivingArgs.Cancel](#revivingargs) she stays in it, and the next bottle's fairy is asked, if any. |
@@ -4657,6 +4755,8 @@ Where Link is.
 | | |
 |---|---|
 | `GameEvent<AreaArgs> AreaEntered { get; }` | Link entered an overworld area (also when coming out of a building or dungeon). |
+| `GameEvent<BlockArgs> BlockPushed { get; }` | Link starts to push a block. |
+| `GameEvent<BlockArgs> BlockRested { get; }` | A block Link pushed has come to rest, or falls into a hole. |
 | `GameEvent<AreaArgs> CameOutdoors { get; }` | Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into a bunny in the dark world without the Moon Pearl): the area he comes out in. |
 | `GameEvent<ChestArgs> ChestOpened { get; }` | A chest was opened (a room's, the chest game's): which one and the item it gave (the item's own way: [PlayerEvents.ItemGiving](#eventhub-playerevents), at once, may change it). |
 | `GameEvent<DoorArgs> DoorTaken { get; }` | Link entered an overworld door (its place in the game's door table). |
@@ -4665,8 +4765,11 @@ Where Link is.
 | `GameEvent<EntranceArgs> EntranceEntering { get; }` | Raised at once when Link is about to go in through an overworld door: set [EntranceArgs.Message](#entranceargs) (a game or mod text) to keep the door shut and show that text, once, as the game does when Link may not take someone in; or [EntranceArgs.WarpTo](#entranceargs) elsewhere. |
 | `GameEvent<ScoreArgs> FightScored { get; }` | A fight that was scored is over ([Scoring](#scoring)), any mod's: its results. |
 | `GameEvent<DigArgs> GroundDug { get; }` | Raised at once when Link's shovel turns the earth over (a stone or a floor: nothing): where. |
+| `GameEvent<GroupArgs> GroupChanged { get; }` | One of the spots that share a name went on or off ([SpotGroup](#spotgroup)). |
 | `GameEvent<MapOpeningArgs> MapOpening { get; }` | Raised at once when the player presses X for the map outdoors, before the game's map (or a mod world's own map screen) opens: set [MapOpeningArgs.Cancel](#mapopeningargs) to keep it from opening and show something else instead (a mod's screen, another map...). |
 | `GameEvent<PegArgs> PegPounded { get; }` | Raised at once when a peg is driven in, by Link's hammer or by a [Tool](#tool): where. |
+| `GameEvent<PuzzleArgs> PuzzleSolved { get; }` | A puzzle ([PuzzleRegistry](#puzzleregistry)) is solved. |
+| `GameEvent<PuzzleArgs> PuzzleUndone { get; }` | A puzzle that was solved no longer is. |
 | `GameEvent<RoomArgs> RoomChanged { get; }` | The room Link is in is another one: raised with [WorldEvents.RoomEntered](#eventhub-worldevents), and when he walks from a part to another of rooms joined into one ([RoomRegistry.SetBigRoom](#roomregistry)), which are one room to enter. |
 | `GameEvent<RoomArgs> RoomDrawn { get; }` | A room has just been drawn, before the game works out where Link can walk from its tiles ([Room.SetDrawnTile](#room)). |
 | `GameEvent<RoomArgs> RoomEntered { get; }` | Link entered a room of a building or dungeon. |
@@ -4676,10 +4779,14 @@ Where Link is.
 | `GameEvent<RoomPlayArgs> RoomWon { get; }` | A room with room types is won. |
 | `GameEvent<SignArgs> SignReading { get; }` | Raised at once when Link reads a sign outdoors, before its text shows: set [SignArgs.Message](#signargs) to have another read (an area has one message for all its signs; a large one tells which quarter Link is in). |
 | `GameEvent<StartingPointArgs> StartingPointLoading { get; }` | A starting point is loaded (a death, a save and quit, the spawn menu): which one. |
+| `GameEvent<SteppedArgs> Stepped { get; }` | Link stepped off a tile of the ground and onto another. |
+| `GameEvent<StruckArgs> Struck { get; }` | A blow struck something: Link's sword and items, a mod's tool or weapon, a companion. Raised once a blow for each 16 x 16 tile of the ground, each sprite and each [Spot](#spot) it touches, whether it did anything to it or not ([SpriteEvents.Damaged](#eventhub-spriteevents), [WorldEvents.TerrainBroken](#eventhub-worldevents) tell that). |
 | `GameEvent<TerrainArgs> TerrainBroken { get; }` | Raised at once when something of the ground is broken: Link cuts grass or a bush, lifts a bush or a rock, breaks or lifts a pot, or a mod's attack breaks them ([WorldRegistry.Break](#worldregistry)). To gather something there, for instance. |
 | `GameEvent<ToolDidArgs> ToolDid { get; }` | Raised at once for each thing a [Tool](#tool) did something to. |
 | `GameEvent<ToolUsingArgs> ToolUsing { get; }` | Raised before a [Tool](#tool) is used by a mod: change what it does, or cancel it. Not for the items in Link's hand. |
 | `GameEvent<TorchArgs> TorchChanged { get; }` | Raised at once when one of a room's torches is lit or goes out, whoever did it or by itself. |
+| `GameEvent<TraceEntry> Traced { get; }` | Something was asked to start: it did, or why not ([SpotRegistry.Trace](#spotregistry)). |
+| `GameEvent<UnlockingArgs> Unlocking { get; }` | Link pushes against a lock of a room: a mod may keep it shut. |
 | `GameEvent<WaveArgs> WaveCleared { get; }` | A wave of a fight is beaten. |
 | `GameEvent<WaveArgs> WavesCleared { get; }` | The last wave of a fight is beaten. |
 | `GameEvent<WaveArgs> WaveStarted { get; }` | A wave of a fight starts ([WaveSet](#waveset)), any mod's. |
@@ -4723,6 +4830,7 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 | `List<EventCommand> Commands { get; set; }` | Its commands, run first to last. |
 | `bool FixedFacing { get; set; }` | It keeps facing the same way as it moves (RPG Maker's "Direction fix"). |
 | `bool GameBehavior { get; set; }` | Its look plays the game's own behavior (the sprite's AI: it moves, animates, fights as in the game), or is the event's own figure moved by [EventPage.Move](#eventpage) (false, the default: a person, as in RPG Maker - a soldier chosen does not attack). Drawn with its own pictures where it is not loaded. |
+| `BlowKind? HitBy { get; set; }` | What must hit it ([EventTrigger.Hit](#eventtrigger)); null: anything. |
 | `int Item { get; set; }` | Link has this item (an ItemId; -1: no condition). |
 | `EventMove Move { get; set; }` | How its look moves without the game's behavior (RPG Maker's movement type): it stays, walks about at random, or comes toward Link. |
 | `EventPriority Priority { get; set; }` | Under Link, like him (in his way: the default), or over him. |
@@ -4772,6 +4880,10 @@ What starts a page's commands.
 | `Enter` | 4 | Once each time Link comes into the map. |
 | `Call` | 5 | A common event only a command calls. |
 | `Scene` | 6 | One of the game's story scenes happens ([EventPage.Scene](#eventpage): a StoryEvent's name): the page writes the story instead of the game. |
+| `Hit` | 7 | A weapon hits it ([EventPage.HitBy](#eventpage)): it runs beside the game, Link free; hit again meanwhile it is not started twice. |
+| `SteppedOff` | 8 | Link steps off it. It runs beside the game. |
+| `BlockOn` | 9 | A block, of the room or of the Cane of Somaria, comes to rest on it. It runs beside the game. |
+| `EnemiesBeaten` | 10 | The last enemy of the map is beaten while Link is in it. It runs beside the game. |
 
 <a id="exit"></a>
 ## Exit
@@ -5763,6 +5875,7 @@ The camera, led by a mod (in cutscenes or not): it travels with the game's own s
 | `double FarthestZoom { get; }` | How far away the camera can go here (0.5 to 1, for [GameCamera.ZoomTo](#gamecamera)). Outdoors it stops where the area fills the picture, with the player's Open world option the whole land; in a room, once all of it shows. |
 | `bool HasOwnFollow { get; }` | A mod's own way of following Link is set ([GameCamera.FollowWith](#gamecamera)). |
 | `bool IsLed { get; }` | A mod leads the camera (until it is back on Link after [GameCamera.Follow](#gamecamera)). |
+| `bool IsMirrored { get; }` | The world is shown as in a mirror, its left on the right: the player asked for it where Link is (their options "Mirrored Light World", "Mirrored Dark World", "Mirrored dungeons"). Nothing to do in most mods: the game and its places are as ever, the picture alone is turned around, with what is drawn in the world (its texts stay readable), and left and right are swapped on the controller. Of use to a map of the mod's own, to turn it around too. |
 | `bool IsZooming { get; }` | The camera is still coming nearer or going back ([GameCamera.ZoomTo](#gamecamera)), or turning to another place ([GameCamera.ZoomOn](#gamecamera)). |
 | `float ShownZoom { get; }` | The same in the picture being shown (1 on a screen that has no zoom: the map, the title...). For a drawing at the window's size ([HudDrawings](#huddrawings)): what is placed with [WorldRegistry.PointOn](#worldregistry) is as large as the world with `p.GameScale * Game.Camera.ShownZoom`. |
 | `int X { get; }` | World position of the top left of the game's view. |
@@ -9030,6 +9143,7 @@ Game.Scripts.Use(book);
 | `void SetSelfSwitch(ScriptEvent e, char letter, bool on)` | Turns an event's own switch (A, B, C or D) on or off. |
 | `void SetSwitch(int n, bool on)` | Turns a switch on or off. |
 | `void SetVariable(int n, int value)` | Sets a variable. |
+| `bool StartEvent(int id)` | Starts an event of the map Link is in, by its id: the page of it that is at work, whatever starts that page otherwise. False: there is no such event here, none of its pages is at work, or it runs already ([SpotRegistry.Trace](#spotregistry) tells which). |
 | `bool Switch(int n)` | A switch of the book running, by its number there (the game's own state past the book's: [EventBook.SwitchName](#eventbook)). |
 | `void Use(EventBook book)` | Runs a book from now on (its events on their maps, its common events, its story gates), in place of the one that ran: for a mod that is a whole game. |
 | `EventBook UseFile(string path)` | Reads a book written as JSON (a zelda3_events.json) and runs it; the book. |
@@ -9410,6 +9524,7 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `FontGraphics Font { get; }` | The text box's letters. |
 | `IReadOnlyList<GamePiece> GamePieces { get; }` | Inside a look's drawing: the squares the game made its picture of the actor with this frame, the first in front of the next ones. Empty anywhere else. |
 | `ScreenGrade Grade { get; }` | The color grade over the game's picture: tint, night, fog, seasons. |
+| `HouseWindows HouseWindows { get; }` | The light that comes into the houses by their windows: its color, its way, its strength. |
 | `int HudSide { get; }` | The pixels the picture has on each side of the HUD's 256 (0: the console's own picture). |
 | `int HudVScroll { get; }` | The HUD layer's (BG3's) vertical scroll the PPU draws with now (the item menu slides by it). |
 | `bool IsHudShown { get; }` | The game shows its HUD now (Link playing indoors or out, its menus and texts, the transitions, Link's death, the mirror's warp, a boss's prize; not behind the maps; the spotlight masks it as the game's own does): what a mod adds to the HUD with [GraphicsRegistry.DrawHud](#graphicsregistry) is drawn while this is true, to show and hide with it. |
@@ -9572,6 +9687,28 @@ The gravestones Link can move (Game.World.Graves): the game's fifteen, or a list
 | `void Remove(int x, int y)` | The stone whose top left is at (x, y) taken away. |
 | `void Reset()` | The game's stones back. |
 | `void Set(IEnumerable<Grave> graves)` | The stones Link can move, instead of the game's. |
+
+<a id="groupargs"></a>
+## GroupArgs
+
+```csharp
+public struct GroupArgs : IEquatable<GroupArgs>
+```
+
+A group's count changed ([WorldEvents.GroupChanged](#eventhub-worldevents)). `Group`: The group: how many are on now. `Spot`: The one that went on or off.
+
+**Constructors**
+
+| | |
+|---|---|
+| `GroupArgs(SpotGroup Group, Spot Spot)` | A group's count changed ([WorldEvents.GroupChanged](#eventhub-worldevents)). `Group`: The group: how many are on now. `Spot`: The one that went on or off. |
+
+**Properties**
+
+| | |
+|---|---|
+| `SpotGroup Group { get; init; }` | The group: how many are on now. |
+| `Spot Spot { get; init; }` | The one that went on or off. |
 
 <a id="handlerorder"></a>
 ## HandlerOrder
@@ -9841,6 +9978,53 @@ The body shapes the game has for its sprites ([Sprite.HitBoxShape](#sprite), [Mo
 | `Box80x48` | 29 | 80 x 48 pixels, from (-32, -16) of the sprite's position. |
 | `Box4x8B` | 30 | 4 x 8 pixels, from (-2, -8) of the sprite's position. |
 | `Box8x12` | 31 | 8 x 12 pixels, from (4, 10) of the sprite's position. |
+
+<a id="housewindow"></a>
+## HouseWindow
+
+```csharp
+public struct HouseWindow : IEquatable<HouseWindow>
+```
+
+A window of the house Link is in, as [HouseWindows.Share](#housewindows) is asked about it. `X`: Where its light comes in, in world pixels. `Y`: Where its light comes in, in world pixels. `Wall`: The wall it is in: [Facing.Up](#facing) the wall at the top of the picture, and so on.
+
+**Constructors**
+
+| | |
+|---|---|
+| `HouseWindow(int X, int Y, Facing Wall)` | A window of the house Link is in, as [HouseWindows.Share](#housewindows) is asked about it. `X`: Where its light comes in, in world pixels. `Y`: Where its light comes in, in world pixels. `Wall`: The wall it is in: [Facing.Up](#facing) the wall at the top of the picture, and so on. |
+
+**Properties**
+
+| | |
+|---|---|
+| `Facing Wall { get; init; }` | The wall it is in: [Facing.Up](#facing) the wall at the top of the picture, and so on. |
+| `int X { get; init; }` | Where its light comes in, in world pixels. |
+| `int Y { get; init; }` | Where its light comes in, in world pixels. |
+
+<a id="housewindows"></a>
+## HouseWindows
+
+```csharp
+public sealed class HouseWindows
+```
+
+The light that comes into the houses by their windows (`Game.Graphics.HouseWindows`), with the player's HD effects « Lights » and « Room ambience » on: its color, the way it leans, how strong it is, for the sun of a mod that makes the hours pass. As the game has it until a mod changes it; the story's stormy night keeps its own light.
+
+**Properties**
+
+| | |
+|---|---|
+| `LightColor Color { get; set; }` | The light's color: what it lights is multiplied by it. [LightColor.White](#lightcolor): the game's own. |
+| `float Lean { get; set; }` | How far the light leans from straight into the room, in degrees, -75 to 75. Above 0: to the right from the windows above and below, down from those on the left and right. |
+| `Func<HouseWindow, float> Share { get; set; }` | How much of that light comes in by each window, 0 none to 1 all of it: the windows on the sun's side only, for example. Null: all of them. Asked at every picture. |
+| `float? Strength { get; set; }` | How strong it is, 0 none to 1 full day and up to 2; null: as the hour says ([GameTime.SunDarkness](#gametime)). |
+
+**Methods**
+
+| | |
+|---|---|
+| `void Reset()` | The game's own light again. |
 
 <a id="hudarrows"></a>
 ## HudArrows
@@ -10158,6 +10342,7 @@ The inventory's pages: the game's own (its item menu) and the mods' ([InventoryP
 | `int? HeartBeep { get; set; }` | The frames between two beeps when Link has few hearts left (the game: 32, up to 255), 0: no beep; null: the game's, or none if the player's options say so. |
 | `int MenuSpeed { get; set; }` | How far the game's item menu moves each frame as it opens and closes, in pixels: 8 is the game's, 232 at once (with the cursor's sound). 0: the game's own. |
 | `IReadOnlyList<InventoryPage> Pages { get; }` | The mods' pages in the inventory now, in their order (a page whose IsShown throws is left out). |
+| `bool PrizesTogether { get; set; }` | The game's item menu shows the pendants and the crystals together, for a game where they come in any order: the game has the pendants until Agahnim is beaten, then the crystals. The two crystals the bomb shop asks for are red. |
 | `bool? SwapWithShoulders { get; set; }` | L and R take the item before and after the one held, while Link walks: true, whatever the player's options say; false, never, and no item can be put on L, R nor X; null, as the options say ("Items on L and R"). |
 
 **Methods**
@@ -10578,7 +10763,7 @@ Link's items and equipment ([Game.Items](#game)), by kind or by name.
 |---|---|
 | `ModImage DigitIcon(int digit)` | A digit of the HUD's counters (rupees, bombs, arrows, keys), 0-9. 8 x 8. |
 | `IEnumerator<Item> GetEnumerator()` | The Y items, then the equipment. |
-| `ModImage HeartIcon(HeartColor color = HeartColor.Red, bool full = true, bool fromGameData = false)` | One of Link's hearts as at the top of the screen, whole or empty, in the color asked. 8 x 8. `color`: Its color. `full`: Whole; else empty. `fromGameData`: In the colors of the game's own data, whatever the screen shows now. |
+| `ModImage HeartIcon(HeartColor color = HeartColor.Red, bool full = true, bool fromGameData = false)` | One of Link's hearts as at the top of the screen, whole or empty, in the color asked. 8 x 8. `color`: Its color; the red one is in the color the player chose in the options (Heart color), if any. `full`: Whole; else empty. `fromGameData`: In the colors of the game's own data, whatever the screen shows now. |
 | `string HeldPictureOf(ReceiptId item)` | The picture file of an item set with [ItemRegistry.SetHeldPicture](#itemregistry), or null. |
 | `ModImage MenuIcon(MenuPicture picture)` | One of the item menu's pictures that are no item's (16 x 16), drawn from the game's own data whatever the screen shows now (the file select, a mod's screen before play). |
 | `ModImage ReceiptIcon(ReceiptId receipt)` | A game item as Link holds it up when he gets it (as ItemGivingArgs.Item: a small key, a big key, a map, a compass...), 16 x 16 or 8 x 16, in the sprites' colors now. Decoded from the game's data (ItemReceipt's graphics), the game's own buffers untouched. Swords and shields, held up from graphics of their own, are not drawn. |
@@ -10662,13 +10847,13 @@ Where Link uses an item from.
 public sealed class ItemUsingArgs
 ```
 
-The player about to use the item on Y ([PlayerEvents.ItemUsing](#eventhub-playerevents)).
+The player about to use the item on Y, or the one put on X, L or R ([PlayerEvents.ItemUsing](#eventhub-playerevents)).
 
 **Properties**
 
 | | |
 |---|---|
-| `bool Cancel { get; set; }` | True: Y is not pressed for the game this frame (the item not used; the mod may do something else). |
+| `bool Cancel { get; set; }` | True: its button is not pressed for the game this frame (the item not used; the mod may do something else). |
 | `ItemId Item { get; }` | The item. |
 
 <a id="jsondefinitions"></a>
@@ -11278,6 +11463,30 @@ Game.Enemies[EnemyId.Octorok].Look = new Look(slime) { FrameTime = 10, MirrorWhe
 | | |
 |---|---|
 | `virtual void Draw(Actor actor, int priority)` | Draws the picture's frame for this game frame at the actor's place (moved by the offsets, raised by its height), with the small shadow and the mirroring when asked. Nothing when [Look.Image](#look) is null. |
+
+<a id="loosekind"></a>
+## LooseKind
+
+```csharp
+public enum LooseKind
+```
+
+What Link can do with a thing that lies in a [TilePatch](#tilepatch) ([TilePatch.SetLoose](#tilepatch)).
+
+| Value | | |
+|---|---|---|
+| `Grass` | 0 | Tall grass: the sword cuts it. |
+| `Bush` | 1 | A bush: the sword cuts it, Link lifts it and runs through it. |
+| `DarkBush` | 2 | A bush of the Dark World: as [LooseKind.Bush](#loosekind). |
+| `Rock` | 3 | A small rock: lifted with the Power Glove. |
+| `DarkRock` | 4 | A dark small rock: lifted with the Titan's Mitt. |
+| `Pot` | 5 | A pot or a skull: Link lifts it, the hammer breaks it. |
+| `Sign` | 6 | A sign: Link lifts it. |
+| `BigRock` | 7 | A big rock (4 x 4 tiles): lifted with the Power Glove. |
+| `DarkBigRock` | 8 | A dark big rock (4 x 4 tiles): lifted with the Titan's Mitt. |
+| `RockPile` | 9 | A pile of rocks (4 x 4 tiles): Link runs into it with the Pegasus Boots. |
+| `Peg` | 10 | A peg: the hammer drives it into the ground. |
+| `Soil` | 11 | Ground the shovel digs. |
 
 <a id="lootentry"></a>
 ## LootEntry
@@ -12589,6 +12798,7 @@ What the game gives a mod: its folder, a log, saved settings and data, and the w
 | `ModShader AddShader(string relativePath, ShaderStep step, ShaderPlace place = ShaderPlace.Instead)` | Adds a shader of the mod to the game's picture, in place of one of its steps, before it or after it. When several mods take the same step's place, the last one added that is on is drawn. See [ModShader](#modshader). `relativePath`: The compiled shader in the mod's folder ("Shaders/Water.mgfx"). |
 | `ShaderMap AddShaderMap(string relativePath, float scale = 1f, bool precise = false)` | Adds a picture that a shader of the mod draws before the game's picture goes through its steps, for its other shaders to read ([ShaderMap](#shadermap)), drawn in the order they are added. `scale`: Its size: 1 as many pixels as the game's picture, 0.5 half as many each way... `precise`: 16-bit numbers, below 0 and above 1 too, rather than 8 bits from 0 to 1. |
 | `ShaderMap AddShaderMap(string relativePath, int width, int height, bool precise = false)` | The same with a size of its own, in pixels, whatever the game's picture is. |
+| `SpotKind AddSpot(string id, string name = null)` | A kind of thing that answers to Link: a floor plate, a switch only fire works... ([SpotKind](#spotkind)). Say what starts it and what it does, then place it as often as wished. |
 | `void AddStartupScreen(Func<ModMenu> build)` | Same as [ModContext.AddStartupScreen](#modcontext) with a menu the mod describes (Back closes it). |
 | `void AddStartupScreen(Func<ModHdScreen> open)` | A screen in the game's startup: once every mod is loaded, before the title screen, the game waits until it closes (the mods' startup screens come one after the other, in load order). For what must be chosen before playing (a mode, a seed, a difficulty) and then holds for the whole run. |
 | `StatusEffect AddStatus(string id)` | An effect of the mod's own, to put on creatures and on Link ([StatusEffect](#statuseffect)): say how long it lasts and what it does. `var rooted = ctx.AddStatus("rooted"); (rooted.Name, rooted.Duration, rooted.Holds) = ("Rooted", 90, true);` `id`: Its name in save states and data files: letters, digits and '_', never changed once the mod is out. |
@@ -12646,6 +12856,7 @@ Read by the game's frames, it is kept in the replays and the bug reports as the 
 | `string Id { get; }` | Its name in the mod's settings, never shown. |
 | `bool IsHeld { get; }` | It is held, for the coming frame of the game. |
 | `bool IsHeldNow { get; }` | It is held at this very moment, whatever the game does (paused, a screen open): for the mod's own screens. What it changes in the game itself goes by [ModControl.IsHeld](#modcontrol) or [ModControl.Pressed](#modcontrol). |
+| `bool IsOnTouchScreen { get; }` | The player put a button for it on the screen of their phone (the options' Touch tab): it does it as a key would. Without one, nor a controller, a phone has nothing to press for it: what matters there needs another way (a line of a menu). |
 | `bool IsPressed { get; }` | It was not held at the frame before, and is now. |
 | `bool IsReleased { get; }` | It was held at the frame before, and is no longer. |
 | `IReadOnlyList<ControlInput> Keyboard { get; }` | What does it on the keyboard now: one key, or several held together; empty: nothing. The mod's own choice is left out while that key already does something else (a button of the game, a shortcut, another mod's control). |
@@ -12714,7 +12925,7 @@ A mod's data for the game file played (saves/mods/ModId/fileN.json), written whe
 | | |
 |---|---|
 | `int File { get; }` | Game file played (1-3), 0 before one is picked. |
-| `bool IsNewFile { get; }` | The game file played was just named (a new game), not loaded from its save. |
+| `bool IsNewFile { get; }` | The game file played is a new one, played for the first time (named on the file select, or made with what was won in another). |
 | `string SavedVersion { get; }` | The version of this mod the game file played was last saved with ("1.2.0"), null when unknown (a new file, a file saved before this was recorded, or by a game without the mod): to convert the data an older version kept. |
 
 **Methods**
@@ -15056,6 +15267,7 @@ How [GraphicsRegistry.DrawWorld](#graphicsregistry) draws a picture: see-through
 |---|---|
 | `bool Adds { get; set; }` | Its colors are added to what is under it, as light does (a flame, a spark, magic): black adds nothing, and what is bright under it gets brighter. |
 | `double Angle { get; set; }` | Turned by so many degrees, clockwise. |
+| `bool Blended { get; set; }` | The rain, the mist and a dark room's darkness cover it, as they do Link and most of the game's creatures. False (the default): it keeps its own colors under them, as a light does. A look ([ILook](#ilook)) follows the game's picture it stands for, without this. What is half transparent of a picture keeps its colors in any case. |
 | `bool Flash { get; set; }` | Drawn lighter, as a sprite that is hit. |
 | `bool FlipX { get; set; }` | Mirrored from left to right, before it is turned. |
 | `bool FlipY { get; set; }` | Mirrored from top to bottom, before it is turned. |
@@ -15659,6 +15871,146 @@ A block Link pushed, at rest ([BigRoomPart.PushedBlocks](#bigroompart)). `From`:
 | `BigRoomPart Part { get; init; }` | The room it is in now. |
 | `int X { get; init; }` | Its left tile there. |
 | `int Y { get; init; }` | Its top tile there. |
+
+<a id="puzzle"></a>
+## Puzzle
+
+```csharp
+public sealed class Puzzle
+```
+
+A puzzle of a room ([PuzzleRegistry.Add](#puzzleregistry)): what it asks for, how many of them are enough, and what happens then. It can open single doors, start an event of the Story Studio, and stay solved in the game file.
+
+```csharp
+var puzzle = Game.World.Puzzles.Add(new Puzzle("two-of-three", RoomId.Sanctuary) { Needs = 2, Remembers = true });
+puzzle.Inputs.Add(PuzzleInput.Torch(10, 12));
+puzzle.Inputs.Add(PuzzleInput.Torch(50, 12));
+puzzle.Inputs.Add(PuzzleInput.BlockMoved(30, 30));
+puzzle.OpensDoors.Add(0);
+puzzle.StartsCommonEvent = "The gate opens";
+```
+
+**Constructors**
+
+| | |
+|---|---|
+| `Puzzle(string id, RoomId room)` | A puzzle of a room. `id`: its own among all, for good (a GUID, a name). |
+
+**Properties**
+
+| | |
+|---|---|
+| `string Id { get; }` | Its id. |
+| `List<PuzzleInput> Inputs { get; }` | What it asks for. |
+| `bool IsHere { get; }` | Link is in its room: it works. |
+| `bool IsSolved { get; }` | It is solved. |
+| `string Name { get; set; }` | Its name, for the log; null: its id. |
+| `int? Needs { get; set; }` | How many of them are enough: 1 is any of them; null: all. |
+| `int On { get; }` | How many of its inputs count now. |
+| `List<int> OpensDoors { get; }` | The doors of the room it opens, each by itself ([RoomDoorNow.Index](#roomdoornow)): shutters, locks. Until then a shutter is kept shut and a lock takes no key. |
+| `Func<Puzzle, string> Refuses { get; set; }` | Why it can't be solved now, or null: it can. Asked when enough of its inputs count. |
+| `bool Remembers { get; set; }` | It stays solved for good, in the game file: in [GameScripts.SavedValues](#gamescripts), under [Puzzle.SavedAs](#puzzle). |
+| `int Required { get; }` | How many have to. |
+| `RoomId Room { get; }` | Its room. |
+| `string SavedAs { get; }` | The key it is saved under, true once solved ("Puzzle:" and its id). |
+| `Action<Puzzle> ShownSolved { get; set; }` | Link comes into the room and it was solved before: show what it changed, without its reward. |
+| `Action<Puzzle> Solved { get; set; }` | It is solved, just now: its reward. |
+| `SoundEffect? Sound { get; set; }` | The sound as it is solved; null: none. |
+| `string StartsCommonEvent { get; set; }` | A common event of the game data it starts, by name; null: none. |
+| `int? StartsEvent { get; set; }` | An event of the room's map it starts, by its id, whatever starts its page otherwise; null: none. |
+| `bool Stays { get; set; }` | Once solved it stays so until Link leaves (default). False: only while enough of them count. |
+| `Action<Puzzle> Undone { get; set; }` | It is no longer solved ([Puzzle.Stays](#puzzle) false). |
+
+**Methods**
+
+| | |
+|---|---|
+| `void Reset(bool quiet = false)` | Not solved any more, in the game file too: it can be solved again. |
+| `void Solve(bool quiet = false)` | Solved at once, nothing asked; `quiet`: no sound, no reward, no event. |
+| `override string ToString()` | Its name or id, and where it stands. |
+
+<a id="puzzleargs"></a>
+## PuzzleArgs
+
+```csharp
+public struct PuzzleArgs : IEquatable<PuzzleArgs>
+```
+
+A puzzle was solved, or is no longer ([WorldEvents.PuzzleSolved](#eventhub-worldevents), [WorldEvents.PuzzleUndone](#eventhub-worldevents)). `Puzzle`: The puzzle.
+
+**Constructors**
+
+| | |
+|---|---|
+| `PuzzleArgs(Puzzle Puzzle)` | A puzzle was solved, or is no longer ([WorldEvents.PuzzleSolved](#eventhub-worldevents), [WorldEvents.PuzzleUndone](#eventhub-worldevents)). `Puzzle`: The puzzle. |
+
+**Properties**
+
+| | |
+|---|---|
+| `Puzzle Puzzle { get; init; }` | The puzzle. |
+
+<a id="puzzleinput"></a>
+## PuzzleInput
+
+```csharp
+public sealed class PuzzleInput
+```
+
+One thing a [Puzzle](#puzzle) asks for: a torch lit, a plate held down, a block moved. Places are tiles of the puzzle's room (8 pixels a tile, 0-63).
+
+**Properties**
+
+| | |
+|---|---|
+| `bool IsOn { get; }` | It counts now. |
+| `bool Latches { get; set; }` | Once it was so, it counts until Link leaves the room (a torch that went out again, a plate stepped off). |
+| `object Tag { get; set; }` | Anything of the mod's own. |
+| `string What { get; }` | What it is, in words. |
+| `string Why { get; }` | Why it doesn't count now; null: it does. |
+
+**Methods**
+
+| | |
+|---|---|
+| `override string ToString()` | What it is, and whether it counts. |
+| `static PuzzleInput AnyBlockOn(int toX, int toY)` | Any of the room's blocks rests on the tile. |
+| `static PuzzleInput AnyBlockOn(int toX, int toY, int layer)` | The same in a room with two levels, one over the other: on `layer` alone (0 the upper one, 1 the lower one). |
+| `static PuzzleInput BlockMoved(int x, int y)` | The block that stands there as the room has it was moved, wherever to. |
+| `static PuzzleInput BlockMoved(int x, int y, int layer)` | The same in a room with two levels, one over the other: the block on `layer` (0 the upper one, 1 the lower one). |
+| `static PuzzleInput BlockOn(int x, int y, int toX, int toY)` | The block that stands there as the room has it rests on the tile (`toX`, `toY`). |
+| `static PuzzleInput BlockOn(int x, int y, int toX, int toY, int layer)` | The same in a room with two levels, one over the other: the block on `layer` (0 the upper one, 1 the lower one). It stays on its level. |
+| `static PuzzleInput EnemiesBeaten()` | The room's enemies are beaten. |
+| `static PuzzleInput IsSpotOn(Spot spot)` | A spot of a mod is on. |
+| `static PuzzleInput Plate(int x, int y)` | Something is on the game's floor plate there: Link, a block. With a plate on each of two levels at that place, either counts. |
+| `static PuzzleInput Plate(int x, int y, int layer)` | The same in a room with two levels, one over the other: the plate on `layer` alone (0 the upper one, 1 the lower one). |
+| `static PuzzleInput Torch(int x, int y, bool burns = true)` | The torch there burns, or with `burns` false is out. |
+| `static PuzzleInput Torch(int x, int y, bool burns, int layer)` | The same in a room with two levels, one over the other: the torch on `layer` (0 the upper one, 1 the lower one). |
+| `static PuzzleInput When(string what, Func<bool> isSo)` | Anything else: `isSo` answers, each frame while Link is in the room. |
+
+<a id="puzzleregistry"></a>
+## PuzzleRegistry
+
+```csharp
+public sealed class PuzzleRegistry : IEnumerable<Puzzle>, IEnumerable
+```
+
+The puzzles of all mods and of the game data (`Game.World.Puzzles`).
+
+**Properties**
+
+| | |
+|---|---|
+| `IEnumerable<Puzzle> Here { get; }` | Those of the room Link is in. |
+
+**Methods**
+
+| | |
+|---|---|
+| `Puzzle Add(Puzzle puzzle)` | The puzzle works from now on. Another one of the same id gives way to it. |
+| `Puzzle Find(string id)` | The puzzle of that id; null: there is none. |
+| `IEnumerator<Puzzle> GetEnumerator()` | Each of them. |
+| `bool Remove(Puzzle puzzle)` | The puzzle is gone; what the game file says of it stays. |
 
 <a id="quest"></a>
 ## Quest
@@ -16402,6 +16754,7 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `RoomDefinition Original { get; }` | The game's own room (a copy). |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](#propertykey-t)). |
 | `Scoring Scoring { get; set; }` | How the room is scored, one with [Room.Types](#room): counted from its start until it is won; null: it is not. |
+| `RoomId? ShowsWhatIsPutIn { get; set; }` | The room whose things put there by mods show in this mod's room too, for a room that is another one under a number of its own, such as a copy of it in a joined floor: the tiles, looks and pictures of [WorldRegistry.Tiles](#worldregistry), the Tiled maps, the spots and the puzzles, at the same places. What is there already comes along, and so does what is put there later. Only that: chests, keys, doors, flags and saves stay this room's own. [Room.StandsFor](#room) does this by itself, and shares those too. Null: only its own. `var mine = Game.World.Rooms[(RoomId)0x240]; mine.Set(Game.World.Rooms[RoomId.Sanctuary].Original); mine.ShowsWhatIsPutIn = RoomId.Sanctuary;` |
 | `IReadOnlyList<RoomSprite> Sprites { get; }` | The sprites the room starts with (a copy). |
 | `RoomId? StandsFor { get; set; }` | The game's room this mod's room is: the same one drawn another way, put elsewhere or joined with others. Null: a room of its own. Everything takes it for that one. What is done in it is done in that room, both ways: chests, keys, doors, pots, enemies beaten, the boss, what the map shows. What the game does by a room's number happens in it too: its people, its way out, its special places. And [WorldRegistry.Room](#worldregistry), the events, the items' sources, the shops and the sprites' colors name that room: a randomizer or a tracker works in it with nothing to change. The room itself is [WorldRegistry.LoadedRoom](#worldregistry). Its chests, its sprites and its first four doors go in the order the game's room has them. `// Kakariko's tavern a second time, its walls and floor to change as one likes: its chest is the same one var game = Game.World.Rooms[RoomId.KakarikoTavernAndInn]; var mine = Game.World.Rooms[(RoomId)0x240]; mine.Set(game.Original); mine.StandsFor = game.Id;` |
 | `RoomTypeList Types { get; }` | What kind of room it is, one type or several mixed (`Game.RoomTypes`, [ModContext.AddRoomType](#modcontext)); of rooms joined into one, the top left one's. |
@@ -16410,6 +16763,7 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 
 | | |
 |---|---|
+| `TilePatch Bring(RoomId from, int x, int y, int width, int height, int toX, int toY)` | A part of another room brought into this one, with what is in it: its chests with what they hold, its torches, its blocks and its pots are real here too, and all of it keeps the look of the room it is from. In tiles of 8 pixels (a room: 64 x 64). `Game.World.Rooms[RoomId.Sanctuary].Bring(RoomId.IcePalace1FEntrance, 20, 20, 16, 12, 24, 40);` `from`: The room it is cut from, as the game has it (a mod's: as it is defined now). `x`: Tiles from that room's left. `y`: Tiles from its top. `width`: In tiles. `height`: In tiles. `toX`: Where it goes in this room, tiles from the left. `toY`: Tiles from the top. Returns The ground of it, as it was laid. |
 | `void Change(Action<RoomDefinition> change)` | Changes it: its definition given to `change`, then the game loads that. |
 | `void ForgetState()` | Forgets what the game keeps of this new room (doors and chests opened, keys taken, pots lifted, enemies beaten, blocks pushed, torches lit, visited for the map): for rooms a mod builds again (a floor made anew each visit). |
 | `bool IsChestOpened(int chest)` | A chest of the room (0-5, in the room's order) was opened (the game file played). |
@@ -16494,27 +16848,54 @@ How a room's lower layer (BG2) is drawn: its header's ([RoomDefinition.Backgroun
 public struct RoomBlock : IEquatable<RoomBlock>
 ```
 
-A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 2 tiles), on the upper layer or not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there. `X`: Its place, x (8-pixel tiles, 0-63). `Y`: Its place, y. `IsUpper`: On the upper layer.
+A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 2 tiles), on the upper layer or not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there. `X`: Its place, x (8-pixel tiles, 0-63). `Y`: Its place, y; 64 more (64-127) on the lower one of a room's two levels. `IsUpper`: On the upper layer.
 
 **Constructors**
 
 | | |
 |---|---|
-| `RoomBlock(int X, int Y, bool IsUpper = false)` | A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 2 tiles), on the upper layer or not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there. `X`: Its place, x (8-pixel tiles, 0-63). `Y`: Its place, y. `IsUpper`: On the upper layer. |
+| `RoomBlock(int X, int Y, bool IsUpper = false)` | A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 2 tiles), on the upper layer or not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there. `X`: Its place, x (8-pixel tiles, 0-63). `Y`: Its place, y; 64 more (64-127) on the lower one of a room's two levels. `IsUpper`: On the upper layer. |
 
 **Properties**
 
 | | |
 |---|---|
 | `bool IsUpper { get; init; }` | On the upper layer. |
+| `TileLook Look { get; init; }` | The look it has, at rest, pushed and in its new place: any room's or area's graphics and colors (null: the room's). |
 | `int X { get; init; }` | Its place, x (8-pixel tiles, 0-63). |
-| `int Y { get; init; }` | Its place, y. |
+| `int Y { get; init; }` | Its place, y; 64 more (64-127) on the lower one of a room's two levels. |
 
 **Methods**
 
 | | |
 |---|---|
 | `static RoomBlock FromStored(ushort t)` | A block from the game's word for it (its tile, bit 14 the upper layer). |
+
+<a id="roomblocknow"></a>
+## RoomBlockNow
+
+```csharp
+public sealed class RoomBlockNow : RoomThing
+```
+
+A block of the room that can be pushed ([RoomRegistry.Blocks](#roomregistry)).
+
+**Properties**
+
+| | |
+|---|---|
+| `bool Fell { get; }` | It fell into a hole. |
+| `bool HasMoved { get; }` | It isn't where the room has it. |
+| `bool IsHere { get; }` | It is in the room Link is in now. |
+| `bool IsMoving { get; }` | It slides now. |
+| `override int X { get; }` | Where it is now, x (world pixels): also as it slides. |
+| `override int Y { get; }` | Where it is now, y. |
+
+**Methods**
+
+| | |
+|---|---|
+| `bool RestsOn(int x, int y)` | It rests over that place (world pixels). |
 
 <a id="roomchecks"></a>
 ## RoomChecks
@@ -16610,10 +16991,13 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | `List<RoomDoorway> Doorways { get; }` | Doorways of the game's look anywhere in the room's walls. |
 | `RoomEffect Effect { get; set; }` | The room's effect (a moving floor, red flashes...). |
 | `int Floor1 { get; set; }` | The floor's pattern of the main layer (0-15). |
+| `TileLook Floor1Look { get; set; }` | The look of the main layer's floor: any room's or area's graphics and colors (null: the room's). |
 | `int Floor2 { get; set; }` | The floor's pattern of the second layer (0-15). |
+| `TileLook Floor2Look { get; set; }` | The look of the second layer's floor (null: the room's). |
 | `byte[] Header { get; }` | Its 14 header bytes as the game stores them (lights, palette, tile set, sprite graphics, effects, tags, stairs). Each has its own named member here; only tools working on the game's own data need the bytes. |
 | `RoomId HoleDestination { get; set; }` | Room under the room's hole (a full room id: another bank is fine). |
 | `RoomLayout Layout { get; set; }` | The room's layout: how its walls cut it into parts. |
+| `TileLook LayoutLook { get; set; }` | The look of the walls its [RoomDefinition.Layout](#roomdefinition) gives it (null: the room's). |
 | `bool LightsOut { get; set; }` | A dark room (the lamp's light only). |
 | `List<RoomModSprite> ModSprites { get; }` | The mods' sprites of the room (enemies, bosses, people), as many as wanted. |
 | `List<RoomObject>[] Objects { get; }` | Its objects, by layer (0 the main one, 1 the lower, 2 the upper). |
@@ -16663,6 +17047,7 @@ A door of a room: its wall, its place along it (0-11), its type (`new RoomDoor(F
 |---|---|
 | `RoomDoorType DoorType { get; }` | Its type. |
 | `byte Lo { get; }` | Its place and side as the game stores them (one byte). |
+| `TileLook Look { get; init; }` | The look it has: any room's graphics and colors instead of its own room's (null: the room's), open and shut. |
 | `int Position { get; }` | Its place along the wall (0-11). |
 | `Facing Side { get; }` | The wall it is in (Up the top wall, Down the bottom one, Left, Right). |
 | `byte Type { get; }` | Its type as the game stores it ([RoomDoor.DoorType](#roomdoor) names it). |
@@ -16672,6 +17057,35 @@ A door of a room: its wall, its place along it (0-11), its type (`new RoomDoor(F
 | | |
 |---|---|
 | `static RoomDoor FromStored(byte lo, byte type)` | A door from the 2 bytes the game stores it as (the game's own data read by a tool). |
+
+<a id="roomdoornow"></a>
+## RoomDoorNow
+
+```csharp
+public sealed class RoomDoorNow : RoomThing
+```
+
+A door of the room ([RoomRegistry.Doors](#roomregistry)).
+
+**Properties**
+
+| | |
+|---|---|
+| `bool HasLock { get; }` | It takes a key, small or big. |
+| `int Index { get; }` | Its place in the room's list of doors. |
+| `bool IsOpen { get; }` | A door that opens and shuts, or has a lock, is open. |
+| `bool IsShutter { get; }` | A shutter: it goes up and down. |
+| `bool? Order { get; }` | What [RoomDoorNow.Open](#roomdoornow) or [RoomDoorNow.Shut](#roomdoornow) asked of the shutter; null: it goes with the room's others. |
+| `Facing Side { get; }` | The way through it, from inside the room. |
+| `RoomDoorType Type { get; }` | What kind of door. |
+
+**Methods**
+
+| | |
+|---|---|
+| `void Open(bool atOnce = false)` | This door alone opens, as the game shows it or `atOnce`: a shutter stays open whatever the room's others do, until Link comes back; a lock takes no key and stays open in the game file. One that is to move waits for the game to be ready (Link out of a doorway, no other door moving). |
+| `void Release(bool atOnce = false)` | The shutter goes with the room's others again. |
+| `void Shut(bool atOnce = false)` | This shutter alone goes down, and stays down whatever the room's others do, until Link comes back. A lock doesn't shut again. |
 
 <a id="roomdoortype"></a>
 ## RoomDoorType
@@ -16770,6 +17184,7 @@ Task<ModImage> picture = Task.Run(() => drawing.Picture());
 | `TileBehavior BehaviorAt(int x, int y)` | What the main layer's tile at (x, y) does: a floor, a wall, a pit... (a value the enum has no name for is the game's own). |
 | `void DrawTile(ushort tile, uint[] pixels, int at = 0, int stride = 8)` | Draws a tile ([RoomDrawing.TileAt](#roomdrawing), or one of the same form) into pixels (0xAABBGGRR): 8 x 8 of them from `at`, rows `stride` apart. What the tile leaves see-through stays as it was. |
 | `ModImage Lamp(bool lit)` | A lamp in the room's look, 16 x 16, burning or not (a drawing has none: the game puts them in as the room is entered). |
+| `TileLook LookAt(int x, int y, bool upper = false)` | The look the piece that draws this tile has of its own ([RoomObject.Look](#roomobject)); null: the room's. |
 | `ModImage Picture(int x = 0, int y = 0, int width = 64, int height = 64)` | A part of the room, the second layer over the main one, in 8 x 8 tiles from its top left (left out: the whole room, 512 x 512 pixels). |
 | `uint[] Pixels(int x, int y, int width, int height, bool main, bool upper)` | The pixels (0xAABBGGRR) of a part of the room, in 8 x 8 tiles from its top left: `width * 8` a row. One layer alone is see-through where it shows nothing; both together have the black under them. |
 | `ushort TileAt(int x, int y, bool upper = false)` | The tile at (x, y), in 8 x 8 tiles from the room's top left, as the console writes one: its number in the room's graphics (bits 0-9), its palette (10-12), in front of the sprites (13), turned left to right (14), upside down (15). For [RoomDrawing.DrawTile](#roomdrawing). `x`: Tiles from the left, 0-63. `y`: Tiles from the top, 0-63. `upper`: The second layer's instead of the main one's (the floor and the walls). |
@@ -17184,6 +17599,7 @@ An object of a room (wall, floor, chest, pot, stairs...). Made with its id and p
 | `byte B1 { get; }` | Its second byte as the game stores it. |
 | `byte B2 { get; }` | Its third byte as the game stores it. |
 | `RoomObjectFamily Family { get; }` | Which of the three families it is: stretchable, single piece or special. |
+| `TileLook Look { get; init; }` | The look it has: any area's or room's graphics and colors instead of the room's (null: the room's). It is drawn with that look's tiles of the same numbers, and they do there what they do in their own room (a wall, water, ice...). `// a floor of the Ice Palace in a room of another palace var room = new RoomDefinition(); room.Objects[0].Add(new RoomObject(RoomObjectId.FloorLR, 20, 20, 3, 3) { Look = TileLook.Of(RoomId.IcePalace1FEntrance) });` |
 | `RoomSingleObject? SingleId { get; }` | Its id when it is a single piece, else null. |
 | `int SizeX { get; }` | How far it stretches across (0-3; stretchable objects only). |
 | `int SizeY { get; }` | How far it stretches down (0-3; stretchable objects only). |
@@ -17430,6 +17846,23 @@ One type at work in the room Link is in: its settings there and what it keeps. S
 | `T Get<T>(string setting, T otherwise = null)` | A setting, or `otherwise` when neither the room nor the type has it. |
 | `override string ToString()` | Its type's full id. |
 
+<a id="roomplatenow"></a>
+## RoomPlateNow
+
+```csharp
+public sealed class RoomPlateNow : RoomThing
+```
+
+A floor plate of the room, the game's own ([RoomRegistry.Plates](#roomregistry)).
+
+**Properties**
+
+| | |
+|---|---|
+| `bool IsDown { get; }` | Something is on it. |
+| `TileBehavior Kind { get; }` | What it is to the game. |
+| `SpotCause Under { get; }` | What is on it now, on its own level: Link, a block (one of Somaria's too), or nothing. |
+
 <a id="roomplay"></a>
 ## RoomPlay
 
@@ -17561,13 +17994,17 @@ The dungeon rooms: read any of the game's, change them, and add new ones. The ga
 
 | | |
 |---|---|
+| `IReadOnlyList<RoomBlockNow> Blocks { get; }` | The blocks to push of the room Link is in (in a joined room: of the part he is in), each told apart ([RoomThing.Id](#roomthing)). `foreach (var block in Game.World.Rooms.Blocks) if (block.HasMoved) Game.Log.Write("MyMod", $"{block.Id} is at {block.X}, {block.Y} now");` |
 | `IEnumerable<Room> Changed { get; }` | Room ids changed or added by mods. |
 | `RoomChecks Checks { get; }` | The rooms as the engine keeps them: door slots, frames, test arrivals. |
 | `double DarkRoomLight { get; set; }` | How much is seen of a dark room without a torch lit nor the lamp's light: 0 nothing (the game) .. 1 as in any other room. It holds from the next room Link comes into, or the next torch lit or gone out in this one. |
+| `IReadOnlyList<RoomDoorNow> Doors { get; }` | The doors of the room Link is in. One shutter or one lock opens by itself: `Game.World.Rooms.Doors.FirstOrDefault(d => d.IsShutter && d.Side == Facing.Up)?.Open();` |
 | `RoomId FirstFreeRoom { get; }` | The first id a mod's new room may take. |
 | `int GameCount { get; }` | How many rooms the game has (0x000-0x127). |
 | `Room this[RoomId id] { get; }` | A room: one of the game's by its name (`Game.World.Rooms[RoomId.LinksHouse]`), or a mod's own ([RoomRegistry.NewId](#roomregistry)). |
 | `RoomId LastRoom { get; }` | The last id a room may take. |
+| `IReadOnlyList<RoomPlateNow> Plates { get; }` | The game's floor plates of the room Link is in. |
+| `IReadOnlyList<RoomTorchNow> Torches { get; }` | The torches of the room Link is in that can be lit. |
 
 **Methods**
 
@@ -17575,6 +18012,7 @@ The dungeon rooms: read any of the game's, change them, and add new ones. The ga
 |---|---|
 | `void ClearObjectsFrom()` | Every [RoomRegistry.ShowObjectFrom](#roomregistry) undone (the game's tile data back). |
 | `void Enter(RoomId room, int tileX, int tileY)` | Link taken into a room onto a tile (16 pixels, his feet), now (indoors: at once; outdoors: through the iris). |
+| `RoomThing FindThing(string id)` | The block, torch, plate or door with this [RoomThing.Id](#roomthing), if it is in the room Link is in; null: it isn't. An id that says no level means the thing on the upper one, or, with none there, the one below: ids kept from before 14.39 are still found. |
 | `IEnumerator<Room> GetEnumerator()` | The game's rooms. |
 | `bool IsNewRoomId(RoomId room)` | True for an id a mod can use for a new room (0x128-0x17F, 0x200-0xFFF, 0x1100-0x7FFF). |
 | `RoomId NewId(int bank, int column = 0, int row = 0)` | The id of a room of a mod's own: rooms come in banks of 256, each a grid 16 rooms wide and 16 high, and a mod takes a bank (2-15 or 17-127) for its rooms, the same at every run (the game file keeps what Link did in a room by its id). The room right of one is `id + 1`, the room below `id + 16`. Throws when the id is not free for mods ([RoomRegistry.IsNewRoomId](#roomregistry)). |
@@ -17908,6 +18346,36 @@ A room's tag (its header's two routines, [RoomDefinition.Tag1](#roomdefinition) 
 | `LightTorchesForChest` | 62 |  |
 | `KillBossAgain` | 63 |  |
 
+<a id="roomthing"></a>
+## RoomThing
+
+```csharp
+public abstract class RoomThing
+```
+
+One of the things of the room Link is in, told apart from the others of its kind: a block, a torch, a floor plate, a door. Its [RoomThing.Id](#roomthing) stays the same each time Link comes, whatever became of it.
+
+**Properties**
+
+| | |
+|---|---|
+| `int HomeX { get; }` | The tile of the room it is on as the room has it (8 pixels a tile, 0-63), x. |
+| `int HomeY { get; }` | The tile it is on as the room has it, y. |
+| `string Id { get; }` | Its id, for good: its kind, its room and its place there ("block 12:20,30"), on the lower level with ",1" after it ("plate 12:20,30,1"). [RoomRegistry.FindThing](#roomregistry) finds it again. |
+| `bool IsHere { get; }` | It is in the room Link is in now. |
+| `int Layer { get; }` | The level it is on in a room with two, one over the other: 0 the upper one, 1 the lower one (as [IPlaced.Floor](#iplaced)). |
+| `RoomId Room { get; }` | The room it belongs to: the one that room is, when another mod plays it under a number of its own ([Room.ShowsWhatIsPutIn](#room)). |
+| `virtual int X { get; }` | Where it is now, x (world pixels, its top left). |
+| `virtual int Y { get; }` | Where it is now, y. |
+
+**Methods**
+
+| | |
+|---|---|
+| `override bool Equals(object other)` | The same thing of the same room. |
+| `override int GetHashCode()` | By its id. |
+| `override string ToString()` | Its id. |
+
 <a id="roomtile"></a>
 ## RoomTile
 
@@ -17951,6 +18419,7 @@ A torch of a room Link can light (lamp, fire rod), at tile (x, y) (8-pixel tiles
 |---|---|
 | `bool IsLit { get; init; }` | Lit from the start. |
 | `bool IsUpper { get; init; }` |  |
+| `TileLook Look { get; init; }` | The look it has, burning or not: any room's or area's graphics and colors (null: the room's). |
 | `int X { get; init; }` |  |
 | `int Y { get; init; }` |  |
 
@@ -17959,6 +18428,28 @@ A torch of a room Link can light (lamp, fire rod), at tile (x, y) (8-pixel tiles
 | | |
 |---|---|
 | `static RoomTorch FromStored(ushort t)` | A torch from the game's word for it (its tile, bit 14 the upper layer, bit 15 lit). |
+
+<a id="roomtorchnow"></a>
+## RoomTorchNow
+
+```csharp
+public sealed class RoomTorchNow : RoomThing
+```
+
+A torch of the room that can be lit ([RoomRegistry.Torches](#roomregistry)).
+
+**Properties**
+
+| | |
+|---|---|
+| `bool Burns { get; }` | It burns. |
+
+**Methods**
+
+| | |
+|---|---|
+| `bool Light()` | It is lit, as with the lamp. False: it burns, or the game does something else at the moment: it lights one torch a frame. |
+| `bool PutOut()` | It goes out. False: it doesn't burn, or the game does something else at the moment. |
 
 <a id="roomtype"></a>
 ## RoomType
@@ -18935,6 +19426,24 @@ What Link's shield stops: [PlayerEvents.ShieldChecking](#eventhub-playerevents).
 | `int Blocks { get; set; }` | The level it stops as (starts as [ShieldArgs.Shield](#shieldargs)): 2 fireballs, 3 magic beams too. |
 | `int Shield { get; }` | The shield he has (0 none, 1 fighter's, 2 fire, 3 mirror). |
 
+<a id="shieldsides"></a>
+## ShieldSides
+
+```csharp
+public enum ShieldSides
+```
+
+The sides of a creature, as it faces ([Trait.Shield](#trait)).
+
+| Value | | |
+|---|---|---|
+| `None` | 0 | None. |
+| `Front` | 1 | Before it. |
+| `Back` | 2 | Behind it. |
+| `Left` | 4 | At its left hand. |
+| `Right` | 8 | At its right hand. |
+| `All` | 15 | All round it. |
+
 <a id="shopcost"></a>
 ## ShopCost
 
@@ -19499,6 +20008,210 @@ crickets.Volume = Game.Time.IsNight ? 0.5f : 0f;   // each frame
 | | |
 |---|---|
 | `void Stop(double seconds = 0.5)` | Fades it out over `seconds`, then it stops for good. |
+
+<a id="spot"></a>
+## Spot
+
+```csharp
+public sealed class Spot : IPlaced
+```
+
+One thing placed that answers to Link ([SpotKind](#spotkind)).
+
+**Properties**
+
+| | |
+|---|---|
+| `Box Area { get; }` | Its place and size (world pixels). |
+| `bool DarkWorld { get; }` | Outdoors: it is in the game's Dark World. |
+| `int Floor { get; set; }` | Its floor: [Spot.OnFloor](#spot), or Link's. |
+| `string GroupName { get; }` | The name it shares with others; null: none. |
+| `bool IsHere { get; }` | Link is where it is: it works. |
+| `bool IsOn { get; }` | It is on. |
+| `SpotKind Kind { get; }` | Its kind. |
+| `Blow LastBlow { get; }` | The blow that hit it last ([SpotCause.Hit](#spotcause)); null: none. |
+| `SpotCause LastCause { get; }` | What started it last. |
+| `int? OnFloor { get; set; }` | On which floor of the room (0 the upper one); null: on both. |
+| `SpotGroup Others { get; }` | All of its group, itself too (alone when it has none). |
+| `RoomId? Room { get; }` | The room it is in; null: outdoors. |
+| `object Tag { get; set; }` | Anything of the mod's own. |
+| `ModWorld World { get; }` | Outdoors: the mod's world it is in; null: the game's. |
+| `int X { get; set; }` | Where it is, x (world pixels, its top left). Set: it is moved there. |
+| `int Y { get; set; }` | Where it is, y. |
+| `int Z { get; set; }` | Its height above the ground: none. |
+
+**Methods**
+
+| | |
+|---|---|
+| `void Remove()` | Gone for good. |
+| `void Set(bool on, bool quiet = false)` | On or off at once, no conditions asked; `quiet`: nothing else happens, no sound, no effects. |
+| `bool Start()` | Starts it, its conditions asked. False: it refuses ([SpotRegistry.Trace](#spotregistry) tells why). |
+| `override string ToString()` | Its kind and place, for a log. |
+
+<a id="spotcause"></a>
+## SpotCause
+
+```csharp
+public enum SpotCause
+```
+
+What starts a [Spot](#spot). Several together: any of them does.
+
+| Value | | |
+|---|---|---|
+| `None` | 0 | Only a mod's own call ([Spot.Start](#spot), [Spot.Set](#spot)). |
+| `Link` | 1 | Link stands on it. |
+| `Block` | 2 | A block rests on it, one of the room's or one of the Cane of Somaria. |
+| `Enemy` | 4 | An enemy stands on it. |
+| `Companion` | 8 | A companion stands on it. |
+| `Hit` | 16 | A weapon hits it ([SpotKind.HitBy](#spotkind)). |
+| `Action` | 32 | Link, facing it or on it, presses A. |
+| `Torch` | 64 | One of the room's torches there burns. |
+| `Mod` | 128 | A mod started it. |
+| `Weight` | 15 | Anything heavy: Link, a block, an enemy, a companion. |
+
+<a id="spotgroup"></a>
+## SpotGroup
+
+```csharp
+public sealed class SpotGroup : IEnumerable<Spot>, IEnumerable
+```
+
+Spots that share a name ([SpotRegistry.Group](#spotregistry)), counted.
+
+**Properties**
+
+| | |
+|---|---|
+| `bool AllOn { get; }` | All of them are on. |
+| `int Count { get; }` | How many there are. |
+| `string Name { get; }` | The name. |
+| `int On { get; }` | How many are on. |
+| `IReadOnlyList<Spot> Order { get; }` | Those that are on, in the order they went on: for a puzzle with a right order. |
+
+**Methods**
+
+| | |
+|---|---|
+| `IEnumerator<Spot> GetEnumerator()` | Each of them. |
+| `bool Has(int needed)` | At least so many of them are on (1: any of them). |
+| `void Set(bool on, bool quiet = false)` | All of them off, or on. |
+
+<a id="spotkind"></a>
+## SpotKind
+
+```csharp
+public sealed class SpotKind
+```
+
+A kind of thing that answers to Link ([ModContext.AddSpot](#modcontext)): a floor plate, a switch only fire works, a stone to push something onto. It carries its own causes ([SpotKind.Causes](#spotkind)), conditions ([SpotKind.Refuses](#spotkind)) and effects ([SpotKind.TurnedOn](#spotkind)...), so each one placed ([SpotKind.Place](#spotkind)) works by itself, wherever it is.
+
+```csharp
+var plate = context.AddSpot("plate");
+plate.Causes = SpotCause.Weight;
+plate.Mode = SpotMode.WhileHeld;
+plate.TurnedOn = s => { if (s.Others.AllOn) Game.World.Rooms.OpenShutters(); };
+plate.Place(RoomId.Sanctuary, 200, 160, group: "gate");
+plate.Place(RoomId.Sanctuary, 296, 160, group: "gate");
+```
+
+**Properties**
+
+| | |
+|---|---|
+| `Func<Spot, Blow, bool> CanHit { get; set; }` | With [SpotCause.Hit](#spotcause): does this very blow count? Null: each of [SpotKind.HitBy](#spotkind). |
+| `SpotCause Causes { get; set; }` | What starts it (default: Link stepping on it). |
+| `string FullId { get; }` | Its id among all mods' ("MyMod.plate"). |
+| `int Height { get; set; }` | Its height, pixels. |
+| `BlowKind HitBy { get; set; }` | With [SpotCause.Hit](#spotcause): what must hit it (default: anything). |
+| `string Id { get; }` | Its id in the mod. |
+| `Mod Mod { get; }` | The mod it is from. |
+| `SpotMode Mode { get; set; }` | How it goes on and off. |
+| `string Name { get; set; }` | Its name, for the log. |
+| `ItemId? Needs { get; set; }` | It answers only when Link has this item. |
+| `int? OffAfter { get; set; }` | It goes off by itself after so many frames (60 a second); null: it doesn't. |
+| `ModImage Picture { get; set; }` | Its picture on the ground, under Link; null: none. |
+| `ModImage PictureOn { get; set; }` | Its picture while it is on; null: [SpotKind.Picture](#spotkind). |
+| `Func<Spot, string> Refuses { get; set; }` | Why it does not start now ("the lamp is missing"), or null: it does. The answer shows in [SpotRegistry.Trace](#spotregistry). |
+| `SpotMemory Remembers { get; set; }` | How long it stays as it is. |
+| `Action<Spot> ShownOn { get; set; }` | Link comes to where it is, and it is on still ([SpotMemory.File](#spotmemory)): show what it changed, such as an open way, without giving its reward again. |
+| `SoundEffect? SoundOff { get; set; }` | The sound as it goes off. |
+| `SoundEffect? SoundOn { get; set; }` | The sound as it goes on. |
+| `Action<Spot, SpotCause> Started { get; set; }` | It is started, by what: each time, also when it is on already or never stays on. |
+| `TilePatch Tiles { get; set; }` | The ground there made of tiles, of any place ([TilePatch](#tilepatch)); null: as it is. |
+| `TilePatch TilesOn { get; set; }` | The ground while it is on; null: [SpotKind.Tiles](#spotkind). |
+| `Action<Spot> TurnedOff { get; set; }` | It goes off. |
+| `Action<Spot> TurnedOn { get; set; }` | It goes on. |
+| `Action<Spot> Updated { get; set; }` | Each frame while Link is where it is. |
+| `int Width { get; set; }` | Its size, pixels. |
+
+**Methods**
+
+| | |
+|---|---|
+| `Spot Place(RoomId room, int x, int y, string group = null)` | One of them in a room, at a place in it (pixels, 0-511). `group`: a name it shares with others of any kind, to count them ([Spot.Others](#spot), [SpotRegistry.Group](#spotregistry)). It is there from now on, each time Link comes. |
+| `Spot Place(AreaId area, int x, int y, string group = null)` | The same outdoors, in an area of the game (pixels from its top left corner). |
+| `Spot PlaceOutdoors(ModWorld world, int x, int y, string group = null, bool darkWorld = false)` | The same outdoors at a world position, in a mod's world (null: the game's). |
+| `override string ToString()` | Its full id. |
+
+<a id="spotmemory"></a>
+## SpotMemory
+
+```csharp
+public enum SpotMemory
+```
+
+How long a [Spot](#spot) stays as it is ([SpotKind.Remembers](#spotkind)).
+
+| Value | | |
+|---|---|---|
+| `Visit` | 0 | Until Link comes back into the room or the area: then it is off again. |
+| `File` | 1 | For good, in the game file. |
+
+<a id="spotmode"></a>
+## SpotMode
+
+```csharp
+public enum SpotMode
+```
+
+How a [Spot](#spot) goes on and off ([SpotKind.Mode](#spotkind)).
+
+| Value | | |
+|---|---|---|
+| `Stays` | 0 | On once started, and it stays on ([SpotKind.OffAfter](#spotkind): for a time). |
+| `WhileHeld` | 1 | On only while something is on it: a plate to be held down. |
+| `Toggles` | 2 | On, off, on: the other way each time. |
+| `Repeats` | 3 | It never stays on: [SpotKind.Started](#spotkind) each time. |
+
+<a id="spotregistry"></a>
+## SpotRegistry
+
+```csharp
+public sealed class SpotRegistry : IEnumerable<Spot>, IEnumerable
+```
+
+The things that answer to Link, of all mods (`Game.World.Spots`).
+
+**Properties**
+
+| | |
+|---|---|
+| `IEnumerable<Spot> Here { get; }` | Those where Link is now. |
+| `IReadOnlyList<SpotKind> Kinds { get; }` | The kinds the mods made. |
+| `bool LogsTrace { get; set; }` | Each new entry of [SpotRegistry.Trace](#spotregistry) goes to the mods' log too (default: no). |
+| `IReadOnlyCollection<TraceEntry> Trace { get; }` | What was asked to start lately, the newest last: spots, and the events of a game data. For each that didn't, why: "it is on already", "not hit by Sword", what [SpotKind.Refuses](#spotkind) said. |
+
+**Methods**
+
+| | |
+|---|---|
+| `SpotKind Find(string id)` | A kind by its full id ("MyMod.plate"); null: there is none. |
+| `IEnumerator<Spot> GetEnumerator()` | All of them, wherever they are. |
+| `SpotGroup Group(string name)` | The spots of this name, any mod's (none: an empty group). |
+| `void Tell(string what, string cause, string why, Spot spot = null)` | Adds an entry to [SpotRegistry.Trace](#spotregistry): for what a mod starts in a way of its own. `what`: What was asked to start. `cause`: What asked it. `why`: Why it did not start; null: it did. `spot`: The spot; null: something else. |
+| `SpotCause WhatIsOn(Box area, int floor)` | What stands on that place now: Link, a block (of the room, or of the Cane of Somaria), both or nothing. `area`: The place (world pixels). `floor`: On which floor of the room: 0 the upper one, 1 the lower one. |
 
 <a id="sprite"></a>
 ## Sprite
@@ -20735,6 +21448,30 @@ if (Game.Link.Statuses.Has(Game.Statuses.Poisoned))
 | `bool Has(StatusEffect effect)` | It has it. |
 | `bool Remove(StatusEffect effect)` | Ends it; false: it had none such. |
 
+<a id="steppedargs"></a>
+## SteppedArgs
+
+```csharp
+public struct SteppedArgs : IEquatable<SteppedArgs>
+```
+
+Link stepped onto another tile ([WorldEvents.Stepped](#eventhub-worldevents)). `X`: The 16 x 16 tile under his feet, x (world pixels, its top left). `Y`: The tile, y. `FromX`: The tile he stepped off, x. `FromY`: The tile he stepped off, y.
+
+**Constructors**
+
+| | |
+|---|---|
+| `SteppedArgs(int X, int Y, int FromX, int FromY)` | Link stepped onto another tile ([WorldEvents.Stepped](#eventhub-worldevents)). `X`: The 16 x 16 tile under his feet, x (world pixels, its top left). `Y`: The tile, y. `FromX`: The tile he stepped off, x. `FromY`: The tile he stepped off, y. |
+
+**Properties**
+
+| | |
+|---|---|
+| `int FromX { get; init; }` | The tile he stepped off, x. |
+| `int FromY { get; init; }` | The tile he stepped off, y. |
+| `int X { get; init; }` | The 16 x 16 tile under his feet, x (world pixels, its top left). |
+| `int Y { get; init; }` | The tile, y. |
+
 <a id="storycredits"></a>
 ## StoryCredits
 
@@ -20952,6 +21689,32 @@ What the game's overworld holds at each step of the story ([GameStory.WorldStep]
 | `void SetSprites(int set, AreaId area, IEnumerable<AreaSprite> sprites)` | Replaces the sprites the game places in an area at a set (none: an empty area). |
 | `(int, int) SpriteGraphics(int set, AreaId area)` | The sprite graphics set and sprite palette of an area at a sprite set. |
 | `IReadOnlyList<AreaSprite> Sprites(int set, AreaId area)` | The sprites the game places in an area at a set. |
+
+<a id="struckargs"></a>
+## StruckArgs
+
+```csharp
+public struct StruckArgs : IEquatable<StruckArgs>
+```
+
+A blow struck something ([WorldEvents.Struck](#eventhub-worldevents)), once for each thing. `Blow`: The blow. `X`: Where, x (world pixels): the 16 x 16 tile of the ground, or the thing. `Y`: Where, y. `Behavior`: What the ground is there. `Sprite`: The sprite it struck; null: the ground. `Spot`: The spot it struck; null: none.
+
+**Constructors**
+
+| | |
+|---|---|
+| `StruckArgs(Blow Blow, int X, int Y, TileBehavior? Behavior, Sprite Sprite = null, Spot Spot = null)` | A blow struck something ([WorldEvents.Struck](#eventhub-worldevents)), once for each thing. `Blow`: The blow. `X`: Where, x (world pixels): the 16 x 16 tile of the ground, or the thing. `Y`: Where, y. `Behavior`: What the ground is there. `Sprite`: The sprite it struck; null: the ground. `Spot`: The spot it struck; null: none. |
+
+**Properties**
+
+| | |
+|---|---|
+| `TileBehavior? Behavior { get; init; }` | What the ground is there. |
+| `Blow Blow { get; init; }` | The blow. |
+| `Spot Spot { get; init; }` | The spot it struck; null: none. |
+| `Sprite Sprite { get; init; }` | The sprite it struck; null: the ground. |
+| `int X { get; init; }` | Where, x (world pixels): the 16 x 16 tile of the ground, or the thing. |
+| `int Y { get; init; }` | Where, y. |
 
 <a id="swordblow"></a>
 ## SwordBlow
@@ -21513,6 +22276,117 @@ The game's layer a mod's tile picture goes on (see [TileRegistry.SetPicture](#ti
 | `Upper` | 2 | The foreground (BG1: a room's upper layer, the overworld's overlays), under Link. |
 | `Top` | 3 | The foreground with its high priority: over Link (roofs, tree tops, arches). |
 
+<a id="tilelook"></a>
+## TileLook
+
+```csharp
+public sealed class TileLook : IEquatable<TileLook>
+```
+
+The look of a place: the graphics its scenery is drawn with, and its colors. Any area's or room's can be given to tiles of any other place, indoors and outdoors, and the graphics of one be mixed with the colors of another: [TileRegistry.SetLookInRoom](#tileregistry) (a part of a room), [RoomObject.Look](#roomobject) and [RoomDoor.Look](#roomdoor) (one piece of it), [TileRegistry.SetPatchInRoom](#tileregistry) (any tiles anywhere). It never changes: each `With` gives another one.
+
+```csharp
+var ice = TileLook.Of(RoomId.IcePalace1FEntrance);
+var iceInGold = ice.WithColorsOf(TileLook.Dungeon(tileSet: 4, palette: 9));   // its walls, another palace's palette
+var here = TileLook.Here.WithColorsOf(ice);                                   // the place's own tiles in the ice's colors
+```
+
+**Properties**
+
+| | |
+|---|---|
+| `AreaId? Area { get; }` | The area it is, when it is one's own look and nothing else. |
+| `static TileLook Here { get; }` | The look the place has by itself: a start for [TileLook.WithColorsOf](#tilelook), [TileLook.WithPalette](#tilelook) and [TileLook.WithColors](#tilelook). |
+| `static int Palettes { get; }` | How many palettes the rooms have to choose from. |
+| `static int TileSets { get; }` | How many tile sets the rooms have to choose from. |
+
+**Fields**
+
+| | |
+|---|---|
+| `public const int FirstFreeTile` | The first number no tile of the game has ([TileLook.WithTile](#tilelook)): 512 to 1023 are free for new ones. |
+
+**Methods**
+
+| | |
+|---|---|
+| `TileBehavior? BehaviorOf(int tile)` | What a tile of this look does in its own place: a floor, a wall, water... `tile` as the console writes one: its number in the graphics (bits 0-9), its palette (10-12), turned (14, 15). Null for [TileLook.Here](#tilelook), whose tiles are the place's. |
+| `void DrawTile(int tile, uint[] pixels, int at = 0, int stride = 8)` | Draws a tile of it into pixels (0xAABBGGRR), rows `stride` apart; what is see-through stays as it was. |
+| `bool Equals(TileLook other)` |  |
+| `override bool Equals(object obj)` |  |
+| `override int GetHashCode()` |  |
+| `ModImage Sheet(int palette = 2, int frame = 0)` | All of its tiles in one of its palettes (0-7), as a picture 16 tiles across: tile `n` at column `n % 16`, row `n / 16`. For a list to choose from. Null for [TileLook.Here](#tilelook) and what takes its colors from there. `palette`: Which of its palettes, where the look has none for all ([TileLook.WithPalette](#tilelook)). `frame`: Which of the three pictures of what moves (water, lava, flowers). |
+| `ModImage TilePicture(int word)` | One of its tiles as a picture of 8 x 8 pixels, to change ([TileLook.WithTile](#tilelook)); null for [TileLook.Here](#tilelook) and what takes its colors from there. `word`: Its number (bits 0-9), its palette (10-12), how it is turned (14, 15). |
+| `override string ToString()` | As text, to keep in a file: [TileLook.Parse](#tilelook) reads it. "area 5b", "dungeon 0a 03 07; colors area 02; palette 4". |
+| `TileLook WithColors(Func<uint, uint> color)` | Its colors changed one by one: a color (0xAABBGGRR) in, the one to show out; alpha 0: not drawn. Asked once for each color of a tile. Null: as they are. Such a look can't be written as text ([TileLook.ToString](#tilelook) leaves the change out). |
+| `TileLook WithColorsOf(TileLook other)` | The same graphics in the colors of another place. |
+| `TileLook WithPalette(int? palette)` | All of it in one of the eight palettes of its colors (0-7; the scenery's are 2 to 7), whichever the tiles ask for; null: the one each asks for. |
+| `TileLook WithTile(int number, ModImage picture, TileBehavior? behavior = null, int frameTime = 8)` | The same look with one of its tiles drawn another way, or with a new one: this look alone, the game's own stays. Where the look is given ([TileRegistry.SetLookInRoom](#tileregistry), [RoomObject.Look](#roomobject)...) every tile of that number changes; at a number from [TileLook.FirstFreeTile](#tilelook) it is a tile more, to lay in a [TilePatch](#tilepatch). `// a copy of a tile, a little changed, beside the one it was made from var look = TileLook.Of(RoomId.Sanctuary); var picture = look.TilePicture(0x41 \| 2 << 10); var pixels = picture.GetPixels(); pixels[27] = 0xff2020e0; var mine = look.WithTile(TileLook.FirstFreeTile, new ModImage(8, 8, pixels), TileBehavior.Solid);` `number`: Which tile, 0-1023. `picture`: 8 x 8 pixels in any colors; one of several frames moves. See-through pixels show what is behind. `behavior`: What it does; null: what the tile of that number does, a new one: a floor. `frameTime`: Game frames each frame of the picture shows. |
+| `TileLook WithTileColors(int word, Func<uint, uint> color, int? asNumber = null)` | The same look with one tile in other colors: a color (0xAABBGGRR) in, the one to show out. Its picture need not be drawn again. `word`: Which tile, as the console writes one: its number (bits 0-9) and the palette to start from (10-12). `color`: Asked for each of its pixels; alpha 0: not drawn. `asNumber`: The number it gets, to keep the first as it is ([TileLook.FirstFreeTile](#tilelook) and up); null: its own. |
+| `static TileLook Dungeon(int tileSet, int palette, int mainSet = 0)` | Any tile set of the rooms with any of their palettes, by the numbers rooms have them in ([RoomDefinition.TileSet](#roomdefinition), [RoomDefinition.Palette](#roomdefinition)), whether a room of the game mixes them so or not. `tileSet`: 0 to [TileLook.TileSets](#tilelook) - 1. `palette`: 0 to [TileLook.Palettes](#tilelook) - 1. `mainSet`: The graphics all rooms of a palace share, 0-20 ([TileLook.MainSetOf](#tilelook)). |
+| `static int MainSetOf(RoomId room)` | The graphics a room shares with its whole palace: those of the entrance that leads into it (0-20). |
+| `static TileLook Of(AreaId area)` | An area's of the Light World or of the Dark World. |
+| `static TileLook Of(RoomId room)` | A room's: one of the game's as its data has it, or a mod's as it is defined now. |
+| `static TileLook Of(RoomDefinition definition, int mainSet = 0)` | The one a room of this definition has (its [RoomDefinition.TileSet](#roomdefinition) and [RoomDefinition.Palette](#roomdefinition)). `definition`: The room. `mainSet`: The graphics all rooms of a palace share, 0-20 ([TileLook.MainSetOf](#tilelook)). |
+| `static TileLook Parse(string text)` | Reads what [TileLook.ToString](#tilelook) writes. |
+| `static bool TryParse(string text, out TileLook look)` | The same; false when it is none. |
+
+<a id="tilepatch"></a>
+## TilePatch
+
+```csharp
+public sealed class TilePatch
+```
+
+A piece of scenery to put anywhere, indoors or outdoors ([TileRegistry.SetPatchInRoom](#tileregistry), [TileRegistry.SetPatch](#tileregistry)): 8 x 8 tiles of the game's with the look of any place. Cut from a room or an area, or laid tile by tile.
+
+```csharp
+var pond = TilePatch.OfArea(AreaId.LakeHylia, 20, 12, 6, 4);             // map tiles of 16 pixels
+var altar = TilePatch.OfRoom(RoomId.Sanctuary, 24, 8, 16, 12);           // room tiles of 8 pixels
+var red = altar.With(TileLook.Of(RoomId.Sanctuary).WithPalette(4));      // the same in another of its palettes
+```
+
+**Constructors**
+
+| | |
+|---|---|
+| `TilePatch(TileLook look, int width, int height)` | An empty one, to lay tiles in. `look`: The place its tiles are of (not [TileLook.Here](#tilelook), which has no graphics of its own). `width`: In tiles of 8 pixels. `height`: In tiles of 8 pixels. |
+
+**Properties**
+
+| | |
+|---|---|
+| `int Height { get; }` | Its height, in tiles of 8 pixels. |
+| `int this[int x, int y] { get; set; }` | The tile at a place, as the console writes one: its number in the look's graphics (bits 0-9), its palette (10-12), over Link (13), turned left to right (14), upside down (15). [TilePatch.None](#tilepatch): the place shows what it has. |
+| `TileLook Look { get; }` | The look its tiles have, all but those laid with another one. |
+| `int Width { get; }` | Its width, in tiles of 8 pixels. |
+
+**Fields**
+
+| | |
+|---|---|
+| `public const int None` | No tile there ([TilePatch.Item](#tilepatch)). |
+
+**Methods**
+
+| | |
+|---|---|
+| `TileBehavior? BehaviorAt(int x, int y)` | What the tile at a place does in its own place: a floor, a wall, water...; null: no tile. |
+| `void ClearLoose(int x, int y)` | What lies there is scenery only: the bush at that tile can't be cut nor lifted. |
+| `void Hide(int x, int y, RoomSecretKind secret)` | What comes out when the thing at a tile is cut, lifted or broken, as under a room's pots. A hole, stairs and the like can't be under it. |
+| `TilePatch Lay(int x, int y, OverworldTile tile)` | Lays a 16 x 16 tile of the overworld's maps, its top left at (x, y): for a patch with the look of an area. |
+| `TileLook LookAt(int x, int y)` | The look of the tile at a place. |
+| `LooseKind? LooseAt(int x, int y)` | What Link can do with what lies at a tile; null: nothing. |
+| `TilePatch Paste(TilePatch other, int x, int y)` | Lays another one over this one, its top left at (x, y); where it has no tile this one's stay. What is loose in it stays loose. |
+| `ModImage Picture()` | It as a picture, see-through where there is no tile. |
+| `void SetLook(int x, int y, TileLook look)` | Gives one tile a look of its own (null: the patch's). |
+| `void SetLoose(int x, int y, LooseKind kind, TilePatch under = null)` | Tiles of it are a thing that Link can cut, lift and throw, break or dig. The bushes, tall grass, rocks, signs, pots and pegs of the areas and the rooms it was cut from are that already ([TilePatch.OfArea](#tilepatch), [TilePatch.OfRoom](#tilepatch), [TilePatch.Lay](#tilepatch)): this is for tiles laid one by one, for scenery that is none in the game, or to make it another kind. `// a statue's head that Link can carry, with the floor of the same room under it var patch = TilePatch.OfRoom(RoomId.Sanctuary, 20, 10, 24, 24); patch.SetLoose(4, 6, LooseKind.Pot, TilePatch.OfRoom(RoomId.Sanctuary, 30, 40, 2, 2));` It is back when Link comes into the place again. `x`: Its first tile, from the left. `y`: Its first tile, from the top. It is 2 x 2 tiles, the big ones 4 x 4. `kind`: What it is. `under`: What is there when it is gone; null: the place's own ground shows. |
+| `TilePatch With(TileLook look)` | The same tiles with another look, all of them. |
+| `static TilePatch OfArea(AreaId area, int x, int y, int width, int height)` | A rectangle of an area as the game's data has it, in its map's tiles of 16 pixels (an area: 32 x 32, a large one 64 x 64). |
+| `static TilePatch OfPicture(ModImage picture, TileBehavior behavior = TileBehavior.Floor, int frameTime = 8)` | New tiles drawn by the mod: a picture of any size, in any colors, cut in tiles of 8 pixels ([TileLook.WithTile](#tilelook)). With several frames it moves. Beside the game's, or over them ([TilePatch.Paste](#tilepatch)). `picture`: Its frames' sizes are multiples of 8. `behavior`: What they do. `frameTime`: Game frames each frame of the picture shows. |
+| `static TilePatch OfRoom(RoomId room, int x, int y, int width, int height, bool upper = false)` | A rectangle of a room as the game's data draws it, in tiles of 8 pixels (a room: 64 x 64). `room`: One of the game's, or a mod's as it is defined now. `x`: Tiles from the left. `y`: Tiles from the top. `width`: In tiles. `height`: In tiles. `upper`: The second layer's tiles instead of the main one's (the floor and the walls); those that show nothing are left out. |
+| `static TilePatch OfTile(AreaId look, OverworldTile tile)` | One 16 x 16 tile of the overworld's maps with an area's look: a tile to change and to put anywhere. |
+
 <a id="tilerecolor"></a>
 ## TileRecolor
 
@@ -21554,6 +22428,7 @@ Tiles of the mods: behaviors and pictures, per 8-pixel tile, beyond the game's g
 | `void ClearPicture(ModWorld world, int x, int y, int w, int h, bool darkWorld = false)` | Takes away the pictures' tiles of a w x h pixel rectangle outdoors (both layers): the game's show again. |
 | `void ClearPictureInRoom(RoomId room, int x, int y, int w, int h)` | Takes away the pictures' tiles of a w x h pixel rectangle of a room (both layers). |
 | `AreaId? LookAt(ModWorld world, int x, int y, bool darkWorld = false)` | The area the map's tile at a world pixel is shown as by [TileRegistry.SetLook](#tileregistry); null: as its place shows it. |
+| `TileLook LookInRoomAt(RoomId room, int x, int y, TileLayer layer = TileLayer.Ground)` | The look [TileRegistry.SetLookInRoom](#tileregistry) gave a room's pixel; null: none. |
 | `bool ReadShown(int x, int y, ShownTile into, TileLayer layer = TileLayer.Ground)` | The same into a tile there is already (from [TileRegistry.ShownAt](#tileregistry)), for a mod that reads hundreds each frame. False where nothing is shown: the tile then holds nothing to go by. |
 | `TileRecolor Recolor(Func<uint, uint> color, Func<ShownTile, bool> where = null)` |  |
 | `TileRecolor RecolorInRoom(RoomId room, int x, int y, int width, int height, Func<uint, uint> color)` | Other colors for a rectangle of a room, in the room's pixels (0-511), on both its layers. |
@@ -21561,11 +22436,18 @@ Tiles of the mods: behaviors and pictures, per 8-pixel tile, beyond the game's g
 | `TileRecolor RecolorTiles(Action<ShownTile> paint, Func<ShownTile, bool> where = null)` | The same pixel by pixel: `paint` gets each tile shown that `where` takes, in each picture, and sets the pixels it wants others ([ShownTile.Item](#showntile)). |
 | `void SetInRoom(RoomId room, int x, int y, TileBehavior? behavior, bool upper = false)` | In a room: the 8-pixel tile (x, y) (0-63, room tiles like RoomObject) of the lower layer (or the upper one) behaves as `behavior` from the next time Link enters it; null puts the game's back. |
 | `void SetLook(ModWorld world, int x, int y, int width, int height, AreaId? look, bool darkWorld = false)` | The map's 16-pixel tiles of a rectangle shown as another area of the game shows them, whatever the look of the place they are in: its graphics, its colors, its water moving. They stay the game's tiles: what Link meets there does not change, and what is left of a bush once cut or of a rock once lifted is shown as in that area too. `// a pond of the Light World, six tiles by four, as the Dark World shows it (world pixels) Game.World.Tiles.SetLook(null, 0x700, 0xE00, 6 * 16, 4 * 16, AreaId.Pyramid);` `world`: A mod's world; null: the game's overworld. `x`: World pixels, as Game.Link.X. `y`: World pixels, as Game.Link.Y. `width`: In pixels. `height`: In pixels. `look`: An area of the Light World or of the Dark World; null: the look of the place again. `darkWorld`: The Dark World side of the game's overworld. |
+| `void SetLook(ModWorld world, int x, int y, int width, int height, TileLook look, bool darkWorld = false)` | The same with any [TileLook](#tilelook): an area's graphics in the colors of another, the place's own in other colors... `// the same pond as it is, in the colors of the Dark World Game.World.Tiles.SetLook(null, 0x700, 0xE00, 6 * 16, 4 * 16, TileLook.Here.WithColorsOf(TileLook.Of(AreaId.Pyramid)));` |
+| `void SetLookInRoom(RoomId room, int x, int y, int width, int height, TileLook look, TileLayer? layer = null)` | A rectangle of a room shown with the graphics, the colors or both of another place: any palette of any palace on any part of it. The tiles stay the room's: what Link meets there does not change, and a door or a chest in it opens as ever. `// the left half of a room in the colors of the Ice Palace, the right half with its walls and floors too var ice = TileLook.Of(RoomId.IcePalace1FEntrance); Game.World.Tiles.SetLookInRoom(RoomId.Sanctuary, 0, 0, 256, 512, TileLook.Here.WithColorsOf(ice)); Game.World.Tiles.SetLookInRoom(RoomId.Sanctuary, 256, 0, 256, 512, ice);` `room`: The room. `x`: The room's pixels (0-511), of its 8-pixel tiles. `y`: The room's pixels (0-511). `width`: In pixels. `height`: In pixels. `look`: Null: the room's own again. `layer`: Only the ground (Ground) or only the layer over it (Upper); null: both. |
 | `void SetOutdoors(ModWorld world, int x, int y, TileBehavior? behavior)` | Outdoors: the 8-pixel tile at world pixel (x, y) (as Game.Link.X / Y) of a world (null: the game's overworld) behaves as `behavior`; null puts the game's back. |
 | `void SetOutdoors(ModWorld world, int x, int y, int w, int h, TileBehavior? behavior)` | Outdoors: a rectangle of 8-pixel tiles from world pixel (x, y), w x h tiles. |
+| `void SetPatch(ModWorld world, int x, int y, TilePatch patch, TileLayer layer = TileLayer.Ground, bool behaves = true, bool darkWorld = false)` | Puts tiles of any place outdoors ([TilePatch](#tilepatch)): a palace's floor in a meadow, a house's wall on a cliff. With what they do there, unless `behaves` is false: its bushes, rocks and pots can be cut, lifted and thrown ([TilePatch.SetLoose](#tilepatch)), and what the map has under it is covered. [TileRegistry.ClearPicture](#tileregistry) takes them away ([TileRegistry.SetOutdoors](#tileregistry) with null what they do). `world`: A mod's world; null: the game's overworld. `x`: World pixels, as Game.Link.X (multiples of 8). `y`: World pixels. `patch`: The tiles. `layer`: The ground, or over it (Upper: under Link; Top: over him). `behaves`: They are walls, water, floors... as in their own place. `darkWorld`: The Dark World side of the game's overworld. |
+| `void SetPatchInRoom(RoomId room, int x, int y, TilePatch patch, TileLayer layer = TileLayer.Ground, bool behaves = true)` | Puts tiles of any place in a room: grass and trees, another palace's walls, with what they do there. The bushes, rocks and pots among them can be cut, lifted and thrown ([TilePatch.SetLoose](#tilepatch)). [TileRegistry.ClearPictureInRoom](#tileregistry) takes them away. `// a piece of the meadow by Link's house, 8 x 6 map tiles, in the middle of a room var meadow = TilePatch.OfArea(AreaId.LinksHouse, 10, 20, 8, 6); Game.World.Tiles.SetPatchInRoom(RoomId.Sanctuary, 192, 208, meadow);` `room`: The room. `x`: The room's pixels (0-511, multiples of 8). `y`: The room's pixels. `patch`: The tiles. `layer`: The ground, or over it (Upper: under Link; Top: over him). `behaves`: They are walls, water, floors... as in their own place. |
 | `void SetPicture(ModWorld world, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground, TileBehavior? behavior = null, bool darkWorld = false)` | Outdoors: a frame of a picture with its top left at world pixel (x, y) (multiples of 8, as Game.Link.X / Y) of a world (null: the game's overworld; `darkWorld`: its Dark World side), on a layer of the game, replacing the game's tiles it covers (its transparent pixels show what is behind that layer). Any size (cut in 8 x 8 tiles). `behavior`: the behavior of the tiles it covers (null: the game's). Placing another picture over it replaces those tiles; [TileRegistry.ClearPicture](#tileregistry) takes them away. |
 | `void SetPictureInRoom(RoomId room, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground, TileBehavior? behavior = null)` | In a room: a frame of a picture with its top left at room pixel (x, y) (multiples of 8; a room is 512 x 512), as [TileRegistry.SetPicture](#tileregistry). `behavior` goes to the tiles it covers in the layer's behavior table (the lower one for Ground, the upper one for Upper / Top) from the next time Link enters. |
+| `void SetTile(OverworldTile tile, TilePatch with, AreaId? area = null, TileBehavior? behavior = null)` | Changes a 16 x 16 tile of the overworld's maps everywhere it is used, in one area or in all: another picture, other colors, another tile. To change only some places, put it there with [TileRegistry.SetPatch](#tileregistry) instead: the tile itself stays as it is. `// every bush of the game in the colors of the Dark World, and one tile drawn new var tiles = Game.World.Tiles; tiles.SetTile(OverworldTile.Bush, TilePatch.OfTile(AreaId.Pyramid, OverworldTile.Bush)); tiles.SetTile((OverworldTile)0x35, TilePatch.OfPicture(ModImage.Load(ctx.PathOf("Content/flowers.png"), 16, 16)));` `tile`: Which. `with`: What is shown for it: 2 x 2 tiles; where the patch has none, the game's. Null: the game's again. `area`: Only in this area; null: in all, and in the mods' worlds. `behavior`: What it does from now on; null: as ever (a bush is still cut). |
+| `void SetTileInRooms(int tileSet, int number, TileLook look, TileBehavior? behavior = null)` | Changes an 8 x 8 tile of the rooms in every room with that tile set: it is shown as the look has the tile of the same number ([TileLook.WithTile](#tilelook), [TileLook.WithTileColors](#tilelook), another palace's). `tileSet`: The rooms' ([RoomDefinition.TileSet](#roomdefinition)). `number`: The tile's number, 0-1023 ([RoomDrawing.TileAt](#roomdrawing), bits 0-9). `look`: Null: the game's again. `behavior`: What it does from the next time Link comes in; null: as ever. |
 | `ShownTile ShownAt(int x, int y, TileLayer layer = TileLayer.Ground)` | The tile shown at world pixel (x, y) of the place Link is in, as the game, the open world or a mod's picture has it (what a [TileRecolor](#tilerecolor) makes of it apart): its picture and its colors now. Null where nothing is shown (past the areas that are loaded, no such layer, a map or the title on the screen). Best asked from Game.Events.Frame.Ended. `x`: World pixels, as Game.Link.X. `y`: World pixels, as Game.Link.Y. `layer`: The ground (Ground, GroundHigh: whichever is there) or the layer over it (Upper, Top). |
+| `TileLook TileLookAt(ModWorld world, int x, int y, bool darkWorld = false)` | The look the map's tile at a world pixel was given; null: its place's. |
 
 <a id="timechangedargs"></a>
 ## TimeChangedArgs
@@ -21836,6 +22718,38 @@ A torch lit or gone out ([WorldEvents.TorchChanged](#eventhub-worldevents)). `X`
 | `int X { get; init; }` | Where, x (world pixels, its top left). |
 | `int Y { get; init; }` | Where, y. |
 
+<a id="traceentry"></a>
+## TraceEntry
+
+```csharp
+public struct TraceEntry : IEquatable<TraceEntry>
+```
+
+Something was asked to start ([SpotRegistry.Trace](#spotregistry)): it did, or why not. `Frame`: When (the count of frames). `What`: What: a spot, or an event of the game data and its page. `Cause`: What asked it. `Started`: It started. `Why`: Why it did not; null: it did. `Spot`: The spot; null: an event.
+
+**Constructors**
+
+| | |
+|---|---|
+| `TraceEntry(long Frame, string What, string Cause, bool Started, string Why, Spot Spot = null)` | Something was asked to start ([SpotRegistry.Trace](#spotregistry)): it did, or why not. `Frame`: When (the count of frames). `What`: What: a spot, or an event of the game data and its page. `Cause`: What asked it. `Started`: It started. `Why`: Why it did not; null: it did. `Spot`: The spot; null: an event. |
+
+**Properties**
+
+| | |
+|---|---|
+| `string Cause { get; init; }` | What asked it. |
+| `long Frame { get; init; }` | When (the count of frames). |
+| `Spot Spot { get; init; }` | The spot; null: an event. |
+| `bool Started { get; init; }` | It started. |
+| `string What { get; init; }` | What: a spot, or an event of the game data and its page. |
+| `string Why { get; init; }` | Why it did not; null: it did. |
+
+**Methods**
+
+| | |
+|---|---|
+| `override string ToString()` | In words, as in the log. |
+
 <a id="trait"></a>
 ## Trait
 
@@ -21862,6 +22776,8 @@ What is changed on a trait holds at once for the sprites that have it, but for t
 
 | | |
 |---|---|
+| `int BurstDamage { get; set; }` | As it dies it bursts and hurts Link this much if he is within [Trait.BurstRange](#trait) (health units, 8 a heart; 0: it doesn't). |
+| `int BurstRange { get; set; }` | How far the burst reaches, pixels. |
 | `Func<uint, uint> Color { get; set; }` | Changes each color of its picture (0xAABBGGRR in and out), whether that is the game's or a look; with several traits one after the other. Null: none. It is asked once for each color, so it must give the same answer each time: give another function to change it. |
 | `double Damage { get; set; }` | What Link loses by its touch, and by what it shoots or throws. |
 | `Action<Sprite, int> Damaged { get; set; }` | Its creature lost health. |
@@ -21880,14 +22796,33 @@ What is changed on a trait holds at once for the sprites that have it, but for t
 | `Mod Mod { get; }` | The mod that added it; null for a ready one. |
 | `string Name { get; set; }` | A word to show before its creature's name ([Sprite.Title](#sprite)): "Huge". Its id until one is given; empty: none. |
 | `int? PrizePack { get; set; }` | Its prize pack in place of the creature's (0 to 7); null: none in its place. The last trait that gives one counts. |
+| `int RushRange { get; set; }` | From how near it rushes, pixels. |
+| `int RushRest { get; set; }` | How long it rests before the next, frames. |
+| `int RushSpeed { get; set; }` | It rushes at Link when it sees him straight ahead of it or beside it, at this speed (1/16 pixel per frame; 0: it doesn't). It stops at a wall. |
+| `int RushWindup { get; set; }` | How long it gathers itself first, frames: the time to step aside. |
 | `double Scale { get; set; }` | Its size, picture and hit box. All together, 0.25 to 4. |
+| `ShieldSides Shield { get; set; }` | The sides a shield covers, as it faces: a blow from there does nothing. |
+| `BlowKind ShieldBreaks { get; set; }` | What breaks the shield of the one it hits (default: nothing). That blow does no other harm. |
+| `ModImage ShieldPicture { get; set; }` | The picture of the shield in front as it faces down, turned for the other sides; null: a plain one. |
+| `BlowKind ShieldStops { get; set; }` | What the shield stops (default: all but bombs, powder, and the medallions). |
 | `int ShootEvery { get; set; }` | Frames between two shots (60 a second). |
 | `int ShootRange { get; set; }` | No shot when Link is farther, pixels. |
 | `Shot Shoots { get; set; }` | What it shoots at Link, beside its creature's own attacks: a ready shot, or any type; null: nothing. Only when it sees him. |
 | `int ShootSpeed { get; set; }` | How fast they go, 1/16 pixel a frame. |
+| `bool ShowsShield { get; set; }` | A shield is drawn at each side it covers (default: yes; no for one whose picture has one already). |
 | `double Speed { get; set; }` | How fast it goes: 1.5 for half as fast again. All together, 2.55 at the most. |
+| `ICreatureKind SplitsAs { get; set; }` | What it falls into; null: its own kind, tiny. |
+| `int SplitsInto { get; set; }` | As it dies it falls into so many smaller ones, which do not split again (0: it doesn't). |
 | `Action<Sprite> Started { get; set; }` | A creature got it: once set up, or at once. Also when a saved moment comes back with it, so it is for what is not kept there. |
+| `bool SummonedCount { get; set; }` | Those it called count where all enemies must be beaten, for a door or a chest (default: no). They leave no prize then. |
+| `bool SummonedGoWithIt { get; set; }` | Those it called go when it dies (default: yes). |
+| `int SummonEvery { get; set; }` | How often it calls one, frames. |
+| `int SummonMost { get; set; }` | How many of those it called may be there at once. |
+| `int SummonRange { get; set; }` | Only with Link this near, pixels. |
+| `ICreatureKind Summons { get; set; }` | What it calls to its side; null: nothing. |
 | `Abilities Takes { get; set; }` | What its creature can no longer do, as far as the strategies are told. |
+| `int TakesMagic { get; set; }` | Its touch takes so much of Link's magic (0 to 128). |
+| `int TakesRupees { get; set; }` | Its touch takes so many of Link's rupees. |
 | `Action<Sprite> Updated { get; set; }` | Each frame its creature acts, after it did. |
 
 **Methods**
@@ -21917,12 +22852,19 @@ Every trait there is (`Game.Traits`): the ready ones, which are like any mod's a
 
 | | |
 |---|---|
+| `Trait Bursting { get; }` | As it dies it bursts: keep away from it. |
+| `Trait Charging { get; }` | It gathers itself and rushes at Link when it sees him in a line with it. |
+| `Trait Draining { get; }` | Its touch takes magic. |
 | `Trait Elite { get; }` | The best of its kind: golden, three times the health, twice the harm, quicker, and a better prize. |
 | `Trait Fire { get; }` | It burns: a harder touch that sets Link alight, and it spits fireballs. Fire does nothing to it, ice twice as much. |
 | `Trait Flying { get; }` | It flies above the ground, over pits and water. |
 | `Trait Huge { get; }` | Twice the size: more health, a harder touch, slower. |
 | `Trait Ice { get; }` | Of ice: hard to cut, and its touch slows Link. Ice does nothing to it; fire and the hammer do twice as much. |
 | `Trait Magic { get; }` | It works magic: its touch takes magic from Link too, and when hurt it is suddenly elsewhere. |
+| `Trait Shielded { get; }` | A shield before it stops what comes from there; the hammer breaks it. |
+| `Trait Splitting { get; }` | As it dies it falls into two small ones. |
+| `Trait Summoning { get; }` | It calls Keese to its side, three at most; they go when it dies. Another creature: a trait of your own with [Trait.Summons](#trait). |
+| `Trait Thieving { get; }` | Its touch takes ten rupees. |
 | `Trait Tiny { get; }` | Half the size: little health, a weak touch, quick. |
 
 **Methods**
@@ -22168,6 +23110,22 @@ What a mod shows over the game ([Game.Ui](#game)): its screens, its HD drawings 
 | `void OpenOptions()` | Opens the engine's options (over the paused game), as the file select's OPTIONS does. |
 | `void QuitGame()` | Closes the game at once, as the pause menu's Quit once confirmed (the game file is not saved: ask first). |
 | `void ShowSelectMenu()` | The game's Select menu (continue, save and quit), as the Select button opens it. |
+
+<a id="unlockingargs"></a>
+## UnlockingArgs
+
+```csharp
+public sealed class UnlockingArgs
+```
+
+Link has the key for a lock and pushes against it ([WorldEvents.Unlocking](#eventhub-worldevents)).
+
+**Properties**
+
+| | |
+|---|---|
+| `bool Cancel { get; set; }` | Set: it stays locked, the key is kept. |
+| `RoomDoorNow Door { get; }` | The door. |
 
 <a id="valuechangedargs"></a>
 ## ValueChangedArgs
@@ -22966,6 +23924,7 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 | `AreaRegistry Areas { get; }` | The overworld's areas, by number. |
 | `BigRoom BigRoom { get; }` | The big room Link is in (several rooms played as one: [RoomRegistry.SetBigRoom](#roomregistry)), null when he is in none. |
 | `Biome Biome { get; }` | The kind of land Link is in ([Biome](#biome): a forest, a lake, a village...); None indoors. |
+| `IReadOnlyList<Blow> Blows { get; }` | What strikes now: the swing of the sword, arrows in flight, a bomb going off... ([Blow](#blow)). |
 | `Dungeon CurrentDungeon { get; }` | The dungeon Link is in now, or null. |
 | `DungeonRegistry Dungeons { get; }` | The game's dungeons ([DungeonId](#dungeonid)), their prizes and keys, and the mods' dungeons. |
 | `EntranceRegistry Entrances { get; }` | The entrances (the game's 0x00-0x84 and the mods'): where each leads, adding and leading doors elsewhere. |
@@ -22991,11 +23950,13 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 | `string Name { get; }` | The world's name: "Light World", "Dark World" or the mod's world's name. |
 | `OverworldMap Overworld { get; }` | The overworld's map: its areas' tiles, its sprites. |
 | `AreaId OverworldArea { get; }` | The overworld area the game keeps while Link is indoors too: the one he comes out in (in [WorldEvents.CameOutdoors](#eventhub-worldevents), before [WorldRegistry.Area](#worldregistry) is set). |
+| `PuzzleRegistry Puzzles { get; }` | The puzzles of rooms: what they ask for, and what they do once solved. |
 | `RoomId? Room { get; }` | The room Link is in (a building's, a cave's, a dungeon's); null outdoors. In a mod's room that is one of the game's ([Room.StandsFor](#room)), that one: [WorldRegistry.LoadedRoom](#worldregistry) tells the mod's. |
 | `RoomRegistry Rooms { get; }` | The rooms, by number (the game's 0x000-0x127 and the mods' new ones): read, change and add them. |
 | `SafeZoneRegistry SafeZones { get; }` | Places where no fight should start. |
 | `SecretRegistry Secrets { get; }` | The overworld's secrets and the rooms' bombable walls. |
 | `(int, int, int, int) ShownView { get; }` | The same in the picture being drawn: with motion smoothing, a picture between two of the game's frames has the view part of the way. For a drawing at the window's size ([HudDrawings](#huddrawings)); elsewhere the same as [WorldRegistry.View](#worldregistry). |
+| `SpotRegistry Spots { get; }` | The things of the mods that answer to Link: plates, switches... ([SpotKind](#spotkind)). |
 | `TileRegistry Tiles { get; }` | The mods' tiles: behaviors and pictures. |
 | `TrapRegistry Traps { get; }` | The hidden traps where Link is: floors that fall away, Wallmasters, cannon balls... |
 | `(int, int, int, int) View { get; }` | The part of the world on the screen now (world pixels), the wide sides included. With a mod's own zoom ([GameCamera.ZoomTo](#gamecamera)) the part the game draws: more than shows when the camera is nearer, a little more when it is farther away. |

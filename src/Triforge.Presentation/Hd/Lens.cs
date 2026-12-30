@@ -12,14 +12,24 @@ namespace Triforge.Presentation.Hd;
 /// </summary>
 internal static class Lens
 {
-    /// <summary>The part of the picture that shows, 0 to 1 across and down; null: all of it.</summary>
+    /// <summary>
+    /// The part of the picture that shows, 0 to 1 across and down; null: all of it. Seen in a mirror (<see cref="MirrorWorld"/>), it
+    /// goes from its right side to its left one: its width is negative.
+    /// </summary>
     public static Vector4? View { get; private set; }
+
+    /// <summary>The same part from its left side, mirrored or not.</summary>
+    public static Vector4 Part => View is not { } v ? new Vector4(0, 0, 1, 1) : v.Z < 0 ? new Vector4(v.X + v.Z, v.Y, -v.Z, v.W) : v;
+
+    /// <summary>It is seen in a mirror.</summary>
+    public static bool IsMirrored => View is { Z: < 0 };
 
     /// <summary>How near the picture being shown is.</summary>
     public static float ShownZoom { get; private set; } = 1;
 
     /// <summary>The next picture is to be drawn so (its HUD and texts apart): the world is shown, and not as near as usual.</summary>
-    public static bool Wanted => (ZeldaRtl.Env.ppu.Grown || Changed(ExtZoom.Zoom) || Changed(ExtZoom.Before)) && ZeldaRtl.Env.ppu.mode == 1 && ExtZoom.ShowsWorld;
+    public static bool Wanted => (ZeldaRtl.Env.ppu.Grown || Changed(ExtZoom.Zoom) || Changed(ExtZoom.Before)) && ZeldaRtl.Env.ppu.mode == 1 && ExtZoom.ShowsWorld
+        || MirrorWorld.World;
 
     private static bool Changed(double zoom) => Math.Abs(zoom - 1) > 0.0005;
 
@@ -27,6 +37,13 @@ internal static class Lens
     /// The picture was drawn, <paramref name="part"/> of the way to this frame: what shows of it. The size: the player's own picture's.
     /// </summary>
     public static void Take(bool on, int width, int height, double part)
+    {
+        TakeNear(on, width, height, part);
+        if (on && MirrorWorld.World && Part is var v)
+            View = new Vector4(v.X + v.Z, v.Y, -v.Z, v.W);
+    }
+
+    private static void TakeNear(bool on, int width, int height, double part)
     {
         View = null;
         ShownZoom = 1;

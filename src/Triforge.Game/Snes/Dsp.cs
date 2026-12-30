@@ -241,9 +241,16 @@ namespace Triforge.Snes
         public byte MusicVoices;
         public int MusicLevel = Triforge.ZeldaGame.AudioMix.FullLevel;
 
-        private int VoiceOut(int i) => ((MuteVoices >> i) & 1) != 0 ? 0
-            : MusicLevel == Triforge.ZeldaGame.AudioMix.FullLevel || ((MusicVoices >> i) & 1) == 0 ? Channel[i].SampleOut
-            : Channel[i].SampleOut * MusicLevel / Triforge.ZeldaGame.AudioMix.FullLevel;
+        /// <summary>Port addition: how loud each voice goes into the mix while a sound effect has it (AudioMix.Soften).</summary>
+        public readonly int[] EffectLevel = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(Triforge.ZeldaGame.AudioMix.FullLevel, 8));
+
+        private int VoiceOut(int i)
+        {
+            if (((MuteVoices >> i) & 1) != 0)
+                return 0;
+            int level = ((MusicVoices >> i) & 1) != 0 ? MusicLevel : EffectLevel[i];
+            return level == Triforge.ZeldaGame.AudioMix.FullLevel ? Channel[i].SampleOut : Channel[i].SampleOut * level / Triforge.ZeldaGame.AudioMix.FullLevel;
+        }
 
         /// <summary>Port addition (modding): the auxiliary sound buses a voice can be sent to (AudioBus).</summary>
         public const int BusSlots = 4;

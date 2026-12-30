@@ -18,3 +18,7 @@ What starts a page's commands.
 | `Enter` | 4 | Once each time Link comes into the map. |
 | `Call` | 5 | A common event only a command calls. |
 | `Scene` | 6 | One of the game's story scenes happens ([EventPage.Scene](EventPage): a StoryEvent's name): the page writes the story instead of the game. |
+| `Hit` | 7 | A weapon hits it ([EventPage.HitBy](EventPage)): it runs beside the game, Link free; hit again meanwhile it is not started twice. |
+| `SteppedOff` | 8 | Link steps off it. It runs beside the game. |
+| `BlockOn` | 9 | A block, of the room or of the Cane of Somaria, comes to rest on it. It runs beside the game. |
+| `EnemiesBeaten` | 10 | The last enemy of the map is beaten while Link is in it. It runs beside the game. |

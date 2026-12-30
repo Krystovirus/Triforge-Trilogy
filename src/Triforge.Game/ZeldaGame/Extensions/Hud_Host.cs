@@ -1,3 +1,4 @@
+using System;
 using static Triforge.ZeldaGame.Ram;
 
 namespace Triforge.ZeldaGame;
@@ -113,6 +114,31 @@ public static partial class Hud
     internal static ushort[] PendantTiles(int pendant, bool owned) =>
         PwMenu ? Tiles(PwIcon(kPwPendantPlaces[pendant].Icon, owned ? 1 : 0)) :
         Tiles((pendant == 0 ? kHudPendants0 : pendant == 1 ? kHudPendants1 : kHudPendants2)[owned ? 1 : 0]);
+
+    // The pendants and the crystals in the box where the game has the ones or the others (IMenuHost.PrizesTogether).
+    private static void DrawPrizesTogether()
+    {
+        const int Wide = 10, High = 9;
+        int box = kNewStyleInventory != 0 ? HUDXY(22, 11) : HUDXY(21, 11);
+        for (int y = 0; y < High; y++)
+            for (int x = 0; x < Wide; x++)
+                uvram_write(box + HUDXY(x, y), x is 0 or Wide - 1
+                    ? (ushort)((y == 0 ? 0x28fb : y == High - 1 ? 0xa8fb : 0x28fc) | (x == 0 ? 0 : 0x4000))
+                    : (ushort)(y == 0 ? 0x28f9 : y == High - 1 ? 0xa8f9 : 0x24f5));
+        // the pendants in the title's place, in the game's order, the crystals in their own
+        Hud_DrawItem(box + HUDXY(4, 1), kHudPendants0[link_which_pendants & 1]);
+        Hud_DrawItem(box + HUDXY(1, 1), kHudPendants1[link_which_pendants >> 1 & 1]);
+        Hud_DrawItem(box + HUDXY(7, 1), kHudPendants2[link_which_pendants >> 2 & 1]);
+        ReadOnlySpan<(int X, int Y)> places = stackalloc (int, int)[] { (3, 3), (5, 3), (2, 5), (4, 5), (6, 5), (3, 7), (5, 7) };
+        for (int i = 0; i < places.Length; i++)
+        {
+            var tiles = CrystalTiles((link_has_crystals >> i & 1) != 0);
+            // (Misery Mire's and the Ice Palace's in the game: what the bomb shop asks for its big bomb)
+            int colors = i is 0 or 2 && (link_has_crystals >> i & 1) != 0 ? 0x0400 : tiles[0] & 0x1c00;   // (the red pendant's)
+            uvram_write(box + HUDXY(places[i].X, places[i].Y), (ushort)(tiles[0] & ~0x1c00 | colors));
+            uvram_write(box + HUDXY(places[i].X + 1, places[i].Y), (ushort)(tiles[1] & ~0x1c00 | colors));
+        }
+    }
 
     /// <summary>The menu's picture of a crystal, owned or its empty place (2 x 1 tiles, Hud_DrawProgressIcons_Crystals).</summary>
     // The HUD's counters' icons (kHudInventoryBg): rupee and key 8 x 8, bomb and arrow 16 x 8 (silver: 0x2486-7).

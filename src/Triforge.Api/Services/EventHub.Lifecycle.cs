@@ -81,7 +81,10 @@ public sealed partial class EventHub
         /// <summary>The file select shows (from the title, after the copy, erase or naming screens).</summary>
         public GameEvent<FrameArgs> Opened { get; } = new("FileSelect.Opened");
 
-        /// <summary>A new game file was named (1-3): it starts when the player picks it.</summary>
+        /// <summary>
+        /// A new game file (1-3): named on the file select, or made with what was won in the one being played (the options, "New game
+        /// with what you won"). It starts when the player picks it.
+        /// </summary>
         public GameEvent<FileArgs> FileCreated { get; } = new("FileSelect.FileCreated");
 
         /// <summary>A game file was copied over another one.</summary>
@@ -209,7 +212,7 @@ public sealed class ChestArgs
 /// <param name="Dungeon">The dungeon.</param>
 public readonly record struct DungeonArgs(Dungeon Dungeon);
 
-/// <summary>The player about to use the item on Y (<see cref="EventHub.PlayerEvents.ItemUsing"/>).</summary>
+/// <summary>The player about to use the item on Y, or the one put on X, L or R (<see cref="EventHub.PlayerEvents.ItemUsing"/>).</summary>
 public sealed class ItemUsingArgs
 {
     internal ItemUsingArgs(ItemId item) => Item = item;
@@ -217,7 +220,7 @@ public sealed class ItemUsingArgs
     /// <summary>The item.</summary>
     public ItemId Item { get; }
 
-    /// <summary>True: Y is not pressed for the game this frame (the item not used; the mod may do something else).</summary>
+    /// <summary>True: its button is not pressed for the game this frame (the item not used; the mod may do something else).</summary>
     public bool Cancel { get; set; }
 }
 

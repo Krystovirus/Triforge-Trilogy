@@ -268,8 +268,48 @@ name, author, owner, description, license, website, tags and picture addresses f
 
 ## A hack given as a patch
 
-Parallel Worlds and Parallel Remodel are added like a ROM: its `.ips` or `.ups`, or the `.zip` it is downloaded in, put on the USA ROM the player added
-before (`GameData`), or its ROM already patched. The result is known by its SHA-1, any other is refused with what to do.
+Parallel Worlds and Parallel Remodel are added like a ROM: the `.ips` or `.ups`, or the `.zip` it is downloaded in, put on the USA ROM
+the player added before (`GameData`), or the ROM already patched. The result is known by its SHA-1.
+
+## Any other patch: a profile's list of patches
+
+`Model/GameData.PatchList.cs`; a profile's **Patches** tab. `profile.json` keeps the list, the first one above the others (`Patches`: the file's
+SHA-1, its name, on or off, the version it goes on, what it changes), the files are in the profile's `patches/` folder: they follow it when it is
+copied or shared. A ROM already patched becomes an `.ips` of its differences there (`Ips.Between`), never a ROM.
+
+- The patches that are on make one game data for that profile (`Entry.Own`, its id made from the version and the list): never among the
+  player's own, removed when no profile plays it, made again when it is not there (another computer). `Profile.Rom` is that one,
+  `Profile.RomBefore` the game data the player chose, played again when all are off.
+- `Triforge.RomData/PatchedGame.Together.cs`: each patch is made alone on the version's ROM (0.2 s), then the datas are put together (0.06 s). Texts,
+  music, menus, rules, ending: the first one's that changes them. Link: his pictures and his colors together, the first one's. The
+  other pictures 8 x 8 pixels at a time, the letters one at a time, the colors one at a time. The places (world, dungeons) number by number:
+  two patches that change the same one another way are refused (`PlacesException`).
+- What of a patch is not played is told (`PatchInfo.Hidden`): for pictures and colors, from a fifth of what it changes.
+- Two that cannot be on together (`PatchClashException`: the same places, or two versions): the page offers to turn the other one off
+  (`patch.set` with `alone`). An `.ips` that can be read on the others' version moves to it.
+- A patch given on the Game data page makes a game data of its own, that any profile can choose: its patch joins the profile's list then
+  (`GameData.Choose`). `rom.json` keeps its name, its version, what it changes, `original.sfc` the ROM it was put on, to make the data
+  again (`GameDataBuilder.PatchedVersion`).
+- Tried with `RomDataCheck --together ROM OUT.dat PATCHES...` (what each one changes, what is not played).
+
+- The version (`PatchedGame.For`): a UPS or a BPS patch holds the CRC-32 of its ROM (`RomVersion.Crc32`); an IPS says nothing, so it is put on
+  each version the player has, the profile's first: the one where the most parts can be read, then the one where its pieces begin and end with
+  a change, then the one where the least of the program is written over. The profile's when none does better.
+
+- `Triforge.RomData/PatchedGame`: Triforge plays the ROM's data, not its program. The data is read where that ROM's code says it is
+  (`RomLayout.Modified`: the operands that name each table, looked for in the version's own ROM; the tables of its code and a few
+  instructions, in each version, are in `RomLayout.Modified.Places.cs`, written by `tools/RomData/gen_modified_layout.py`), part by part (`GameParts`); a part that cannot be read is the original's. Each byte of the ROM
+  is marked with what it was read for: a changed byte read for nothing, and free in no way, is the program's: told to the player.
+- Its dialogue is taken as it is, in its own letters; its language is guessed from its short words, for its name and its flag only.
+- Japan's text is of its own kind: its messages are read where that version keeps them, by its own code; a patch that changes that code (most of
+  the translations made from the Japanese ROM) has its texts left out, and told so.
+- What a hack leaves in the places it does not use is read as nothing, and a number the game has no name for (a monster, a song) is kept as
+  it is (`Overworld.NameOf`, `IsList`, `Rom.Odd`). A patch whose world cannot be read, or three parts, is refused: it is another version's.
+  The right version leaves one part at most (fifteen real patches, 30/12/2026).
+- Tried with `RomDataCheck --patchable ROMS... [PATCHES]` (every version with a patch made for the trial, and the version each patch is made
+  for), `RomDataCheck --patched USA.sfc PATCH OUT.dat` (what is taken, table by table) and `--unknown USA.sfc PATCH` (a hack
+  Triforge knows, read as if it did not: Parallel Worlds, 161 assets of 165 the same).
+- Tests: `--TF_SELFTEST` (`Patches`), `tools/launcher-check.sh patch`.
 A profile can play them all: `Profile` counts the saves of the game it plays, the copies (`Backups`) hold them all.
 
 ## The controller

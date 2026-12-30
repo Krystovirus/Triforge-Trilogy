@@ -31,6 +31,7 @@ public static partial class Hud
             HudPiece.Bombs => (bombs, 0, 2 + (ExtStats.On ? arrows - bombs - 3 : 0), high),
             HudPiece.Arrows => (arrows, 0, keys - 1 - arrows, high),
             HudPiece.Keys => (keys - (twoDigits ? 1 : 0), 0, twoDigits ? 2 : 1, high),
+            HudPiece.Life when HudView.BarLies => ExtStats.On ? (ExtHeartsX, 1, ExtHeartsPerRow, 2) : (20, 1, 10, 2),
             HudPiece.Life => ExtStats.On ? (ExtHeartsX, 0, ExtHeartsPerRow, 3) : (20, 0, 10, 3),
             HudPiece.PlaceName => default,   // (Parallel Worlds')
             _ => (25, 3, 2, 2),   // the dungeon's floor, the big bomb's count (Hud_FloorIndicator, Hud_SuperBombIndicator)

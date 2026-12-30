@@ -102,6 +102,9 @@ public sealed class FrameRenderer
         });
         Profiler.End("PPU picture", pt);
 
+        if (ZeldaRtl.DungeonMapShown && MirrorWorld.Here)
+            MirrorRooms(MemoryMarshal.Cast<byte, uint>(pixelBuffer), w, h, (snesWidth - 256) / 2, renderScale);
+
         _hd.Build(pixelBuffer, w * 4, renderScale, snesHeight, frame, _picturesThisFrame == 1);
         _screenshots.OnPicture(pixelBuffer, w, h, frame);
 
@@ -125,5 +128,13 @@ public sealed class FrameRenderer
         Profiler.End("picture upload", ps);
         GpuTimes.Mark("picture upload");
         _hd.Prepare(Picture, renderScale);
+    }
+
+    // A mirrored dungeon's map: its rooms turned around in their frame, the floors' names beside them as ever.
+    private static void MirrorRooms(Span<uint> picture, int width, int height, int side, int scale)
+    {
+        const int kLeft = 138, kRight = 230;   // the rooms' frame on the map's screen
+        for (int y = 0; y < height; y++)
+            picture.Slice(y * width + (side + kLeft) * scale, (kRight - kLeft) * scale).Reverse();
     }
 }

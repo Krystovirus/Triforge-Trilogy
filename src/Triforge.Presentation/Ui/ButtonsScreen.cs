@@ -88,7 +88,7 @@ internal sealed class ButtonsScreen : UiScreen
             Close();
             return;
         }
-        if (input.Wheel != 0) (_top, _scrolled) = (Math.Clamp(_top - input.Wheel, 0, Math.Max(0, Rows - _visible)), true);
+        if (input.Wheel != 0) (_top, _scrolled) = ((int)UiScreens.Within(_top - input.Wheel, Rows - _visible), true);
         if (input.Up || input.Down) (_scrolled, _status) = (false, null);
         if (input.Up) _row = (_row + Rows - 1) % Rows;
         if (input.Down) _row = (_row + 1) % Rows;
@@ -321,13 +321,16 @@ internal sealed class ButtonsScreen : UiScreen
         SaveStateRow => EngineTexts.ButtonsSaveStateWhat, LoadStateRow => EngineTexts.ButtonsLoadStateWhat, PictureRow => EngineTexts.ButtonsPictureWhat, RewindRow => EngineTexts.ButtonsRewindWhat,
         ConfirmRow or BackRow => EngineTexts.ButtonsInMenusWhat,
         >= FirstModRow => ModOf(row)?.Owner,
-        _ => kOrder[row] switch
-        {
-            SnesButton.Up or SnesButton.Down or SnesButton.Left or SnesButton.Right => EngineTexts.ButtonsMoveWhat,
-            SnesButton.A => EngineTexts.ButtonsAWhat, SnesButton.B => EngineTexts.ButtonsBWhat, SnesButton.X => EngineTexts.ButtonsXWhat,
-            SnesButton.Y => EngineTexts.ButtonsYWhat, SnesButton.L or SnesButton.R => EngineTexts.ButtonsLRWhat,
-            SnesButton.Start => EngineTexts.ButtonsStartWhat, _ => EngineTexts.ButtonsSelectWhat,
-        },
+        _ => WhatOf(kOrder[row]),
+    };
+
+    /// <summary>What the game does with that button.</summary>
+    internal static string WhatOf(SnesButton b) => b switch
+    {
+        SnesButton.Up or SnesButton.Down or SnesButton.Left or SnesButton.Right => EngineTexts.ButtonsMoveWhat,
+        SnesButton.A => EngineTexts.ButtonsAWhat, SnesButton.B => EngineTexts.ButtonsBWhat, SnesButton.X => EngineTexts.ButtonsXWhat,
+        SnesButton.Y => EngineTexts.ButtonsYWhat, SnesButton.L or SnesButton.R => EngineTexts.ButtonsLRWhat,
+        SnesButton.Start => EngineTexts.ButtonsStartWhat, _ => EngineTexts.ButtonsSelectWhat,
     };
 
     // The controller's style for the column: the controller used last, else the one connected, else Xbox.

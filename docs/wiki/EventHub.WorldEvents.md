@@ -16,6 +16,8 @@ Where Link is.
 | Member | What it does |
 |---|---|
 | `GameEvent<AreaArgs> AreaEntered { get; }` | Link entered an overworld area (also when coming out of a building or dungeon). |
+| `GameEvent<BlockArgs> BlockPushed { get; }` | Link starts to push a block. |
+| `GameEvent<BlockArgs> BlockRested { get; }` | A block Link pushed has come to rest, or falls into a hole. |
 | `GameEvent<AreaArgs> CameOutdoors { get; }` | Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into a bunny in the dark world without the Moon Pearl): the area he comes out in. |
 | `GameEvent<ChestArgs> ChestOpened { get; }` | A chest was opened (a room's, the chest game's): which one and the item it gave (the item's own way: [PlayerEvents.ItemGiving](EventHub.PlayerEvents), at once, may change it). |
 | `GameEvent<DoorArgs> DoorTaken { get; }` | Link entered an overworld door (its place in the game's door table). |
@@ -24,8 +26,11 @@ Where Link is.
 | `GameEvent<EntranceArgs> EntranceEntering { get; }` | Raised at once when Link is about to go in through an overworld door: set [EntranceArgs.Message](EntranceArgs) (a game or mod text) to keep the door shut and show that text, once, as the game does when Link may not take someone in; or [EntranceArgs.WarpTo](EntranceArgs) elsewhere. |
 | `GameEvent<ScoreArgs> FightScored { get; }` | A fight that was scored is over ([Scoring](Scoring)), any mod's: its results. |
 | `GameEvent<DigArgs> GroundDug { get; }` | Raised at once when Link's shovel turns the earth over (a stone or a floor: nothing): where. |
+| `GameEvent<GroupArgs> GroupChanged { get; }` | One of the spots that share a name went on or off ([SpotGroup](SpotGroup)). |
 | `GameEvent<MapOpeningArgs> MapOpening { get; }` | Raised at once when the player presses X for the map outdoors, before the game's map (or a mod world's own map screen) opens: set [MapOpeningArgs.Cancel](MapOpeningArgs) to keep it from opening and show something else instead (a mod's screen, another map...). |
 | `GameEvent<PegArgs> PegPounded { get; }` | Raised at once when a peg is driven in, by Link's hammer or by a [Tool](Tool): where. |
+| `GameEvent<PuzzleArgs> PuzzleSolved { get; }` | A puzzle ([PuzzleRegistry](PuzzleRegistry)) is solved. |
+| `GameEvent<PuzzleArgs> PuzzleUndone { get; }` | A puzzle that was solved no longer is. |
 | `GameEvent<RoomArgs> RoomChanged { get; }` | The room Link is in is another one: raised with [WorldEvents.RoomEntered](EventHub.WorldEvents), and when he walks from a part to another of rooms joined into one ([RoomRegistry.SetBigRoom](RoomRegistry)), which are one room to enter. |
 | `GameEvent<RoomArgs> RoomDrawn { get; }` | A room has just been drawn, before the game works out where Link can walk from its tiles ([Room.SetDrawnTile](Room)). |
 | `GameEvent<RoomArgs> RoomEntered { get; }` | Link entered a room of a building or dungeon. |
@@ -35,13 +40,17 @@ Where Link is.
 | `GameEvent<RoomPlayArgs> RoomWon { get; }` | A room with room types is won. |
 | `GameEvent<SignArgs> SignReading { get; }` | Raised at once when Link reads a sign outdoors, before its text shows: set [SignArgs.Message](SignArgs) to have another read (an area has one message for all its signs; a large one tells which quarter Link is in). |
 | `GameEvent<StartingPointArgs> StartingPointLoading { get; }` | A starting point is loaded (a death, a save and quit, the spawn menu): which one. |
+| `GameEvent<SteppedArgs> Stepped { get; }` | Link stepped off a tile of the ground and onto another. |
+| `GameEvent<StruckArgs> Struck { get; }` | A blow struck something: Link's sword and items, a mod's tool or weapon, a companion. Raised once a blow for each 16 x 16 tile of the ground, each sprite and each [Spot](Spot) it touches, whether it did anything to it or not ([SpriteEvents.Damaged](EventHub.SpriteEvents), [WorldEvents.TerrainBroken](EventHub.WorldEvents) tell that). |
 | `GameEvent<TerrainArgs> TerrainBroken { get; }` | Raised at once when something of the ground is broken: Link cuts grass or a bush, lifts a bush or a rock, breaks or lifts a pot, or a mod's attack breaks them ([WorldRegistry.Break](WorldRegistry)). To gather something there, for instance. |
 | `GameEvent<ToolDidArgs> ToolDid { get; }` | Raised at once for each thing a [Tool](Tool) did something to. |
 | `GameEvent<ToolUsingArgs> ToolUsing { get; }` | Raised before a [Tool](Tool) is used by a mod: change what it does, or cancel it. Not for the items in Link's hand. |
 | `GameEvent<TorchArgs> TorchChanged { get; }` | Raised at once when one of a room's torches is lit or goes out, whoever did it or by itself. |
+| `GameEvent<TraceEntry> Traced { get; }` | Something was asked to start: it did, or why not ([SpotRegistry.Trace](SpotRegistry)). |
+| `GameEvent<UnlockingArgs> Unlocking { get; }` | Link pushes against a lock of a room: a mod may keep it shut. |
 | `GameEvent<WaveArgs> WaveCleared { get; }` | A wave of a fight is beaten. |
 | `GameEvent<WaveArgs> WavesCleared { get; }` | The last wave of a fight is beaten. |
 | `GameEvent<WaveArgs> WaveStarted { get; }` | A wave of a fight starts ([WaveSet](WaveSet)), any mod's. |
 | `GameEvent<WhirlpoolArgs> WhirlpoolEntering { get; }` | Raised at once when a whirlpool is about to swallow Link: set [WhirlpoolArgs.Cancel](WhirlpoolArgs) to keep it from taking him (it asks again once he has left it and come back); [GameMap.TakeWhirlpool](GameMap) then takes him where the mod wants. |
 
-**Types used here:** [AreaArgs](AreaArgs), [ChestArgs](ChestArgs), [DigArgs](DigArgs), [DoorArgs](DoorArgs), [DungeonArgs](DungeonArgs), [EntranceArgs](EntranceArgs), [GameEvent&lt;T&gt;](GameEvent-T), [MapOpeningArgs](MapOpeningArgs), [PegArgs](PegArgs), [RoomArgs](RoomArgs), [RoomPlayArgs](RoomPlayArgs), [ScoreArgs](ScoreArgs), [SignArgs](SignArgs), [StartingPointArgs](StartingPointArgs), [TerrainArgs](TerrainArgs), [ToolDidArgs](ToolDidArgs), [ToolUsingArgs](ToolUsingArgs), [TorchArgs](TorchArgs), [WaveArgs](WaveArgs), [WhirlpoolArgs](WhirlpoolArgs)
+**Types used here:** [AreaArgs](AreaArgs), [BlockArgs](BlockArgs), [ChestArgs](ChestArgs), [DigArgs](DigArgs), [DoorArgs](DoorArgs), [DungeonArgs](DungeonArgs), [EntranceArgs](EntranceArgs), [GameEvent&lt;T&gt;](GameEvent-T), [GroupArgs](GroupArgs), [MapOpeningArgs](MapOpeningArgs), [PegArgs](PegArgs), [PuzzleArgs](PuzzleArgs), [RoomArgs](RoomArgs), [RoomPlayArgs](RoomPlayArgs), [ScoreArgs](ScoreArgs), [SignArgs](SignArgs), [StartingPointArgs](StartingPointArgs), [SteppedArgs](SteppedArgs), [StruckArgs](StruckArgs), [TerrainArgs](TerrainArgs), [ToolDidArgs](ToolDidArgs), [ToolUsingArgs](ToolUsingArgs), [TorchArgs](TorchArgs), [TraceEntry](TraceEntry), [UnlockingArgs](UnlockingArgs), [WaveArgs](WaveArgs), [WhirlpoolArgs](WhirlpoolArgs)

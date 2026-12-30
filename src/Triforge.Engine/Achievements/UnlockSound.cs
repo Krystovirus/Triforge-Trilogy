@@ -53,11 +53,13 @@ public sealed class UnlockSound
         {
             if (Triforge.ZeldaGame.Ram.sound_effect_1 != 0) return false;
             Triforge.ZeldaGame.Ram.sound_effect_1 = (byte)Effect;
+            Triforge.ZeldaGame.AudioMix.Soften(1, Effect);
         }
         else
         {
             if (Triforge.ZeldaGame.Ram.sound_effect_2 != 0) return false;
             Triforge.ZeldaGame.Ram.sound_effect_2 = (byte)Effect;
+            Triforge.ZeldaGame.AudioMix.Soften(2, Effect);
         }
         return true;
     }

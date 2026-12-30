@@ -68,7 +68,7 @@ internal sealed class AchievementsScreen : UiScreen
         if (input.PageUp) _top = Math.Max(0, _top - _visible);
         if (input.PageDown) _top = Math.Min(Math.Max(0, count - _visible), _top + _visible);
         if (input.Wheel != 0)
-            _top = Math.Clamp(_top - input.Wheel, 0, Math.Max(0, count - _visible));
+            _top = (int)UiScreens.Within(_top - input.Wheel, count - _visible);
         for (int i = 0; i < _tabRects.Count; i++)
             if (input.Click && _tabRects[i].Contains(input.Mouse))
             {

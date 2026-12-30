@@ -162,7 +162,7 @@ internal sealed class PanelMenus
 
         public override void Update(UiInput input)
         {
-            _scroll = Math.Clamp(_scroll - input.Drag, 0, _most);
+            _scroll = UiScreens.Within(_scroll - input.Drag, _most);
             if (input.Click)
                 foreach (var (box, entry) in _rows)
                     if (box.Contains(input.Mouse))

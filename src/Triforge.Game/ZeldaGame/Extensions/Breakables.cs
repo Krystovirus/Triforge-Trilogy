@@ -23,6 +23,8 @@ public static class Breakables
     {
         if (submodule_index != 0 || x < 0 || y < 0)
             return 0;
+        if (LooseThings.Here != null && LooseThings.Here.Covers(x, y, level))
+            return LooseThings.Here.KindAt(x, y, level);
         if (player_is_indoors != 0)
         {
             // (the part of the room that is loaded: a mod's big room has several)
@@ -49,6 +51,8 @@ public static class Breakables
             return 0;
         if (kind == Pot && FreePlaces() < 2)
             return 0;
+        if (LooseThings.Here != null && LooseThings.Here.Covers(x, y, level))
+            return LooseThings.Here.Break(x, y, level, rocks) ? kind : 0;
         // What the game's code reads of Link (his tool, how he stands, his level) and what it writes on its way: put back.
         var (hand, stance, lower) = (link_item_in_hand, link_position_mode, link_is_on_lower_level);
         var (tile, dug, s0, s1) = (index_of_interacting_tile, word_7E04B2, scratch_0, scratch_1);
@@ -74,6 +78,29 @@ public static class Breakables
         (index_of_interacting_tile, word_7E04B2, scratch_0, scratch_1) = (tile, dug, s0, s1);
         return kind;
     }
+
+    /// <summary>
+    /// Port (option "Wide sword cut", Features.kFeatures0_SwordCutsWide): a swing cuts too what is on each side of the tile it reaches, the
+    /// pots where the sword breaks them.
+    /// </summary>
+    public static void BesideSword(byte reach)
+    {
+        if ((Features.enhanced_features0 & Features.kFeatures0_SwordCutsWide) == 0)
+            return;
+        bool upright = link_direction_facing < 4;   // facing up or down: the two tiles are at his left and his right
+        var (x, y) = TileDetect.SwordReach(reach);
+        for (int side = -16; side <= 16; side += 32)
+        {
+            int px = x + (upright ? side : 0), py = y + (upright ? 0 : side);
+            if (At(px, py, link_is_on_lower_level) != Pot || BreaksPots)
+                Break(px, py, link_is_on_lower_level, rocks: false);
+        }
+    }
+
+    // As Dungeon.HandleItemTileAction_Dungeon has it for the tile in front.
+    private static bool BreaksPots => ParallelWorlds.Of123
+        || (Features.enhanced_features0 & Features.kFeatures0_BreakPotsWithSword) != 0
+            && (GearStory.Sword != 1 || (Features.enhanced_features0 & Features.kFeatures0_PotsWithFirstSword) != 0);
 
     // The pieces take one of the game's 16 sprite places, what was hidden another. When all are taken a bush breaks without
     // them, as under Link's sword; a pot waits for its two, or a key would be lost.

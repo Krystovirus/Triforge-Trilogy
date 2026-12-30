@@ -326,6 +326,16 @@ internal static class WeaponRunner
         return all;
     }
 
+    public static Box BoundsOf(List<(double X, double Y)[]> paths, double width)
+    {
+        var all = paths.SelectMany(p => p).ToArray();
+        if (all.Length == 0)
+            return default;
+        double half = width / 2;
+        int x = (int)(all.Min(p => p.X) - half), y = (int)(all.Min(p => p.Y) - half);
+        return new Box(x, y, (int)(all.Max(p => p.X) + half) - x + 1, (int)(all.Max(p => p.Y) + half) - y + 1);
+    }
+
     public static bool Touches(List<(double X, double Y)[]> paths, double width, Box box)
     {
         double half = width / 2;
@@ -403,6 +413,9 @@ internal static class WeaponRunner
                 foe.Statuses.Give(gives, w.GivesFrames, link);
             Call(w, "Hit", () => { stroke.Hit?.Invoke(s, foe); w.Hit?.Invoke(s, foe); });
         }
+        var reach = BoundsOf(paths, stroke.Width);
+        if (reach.Width > 0)
+            BlowRunner.Tell(s, BlowKind.OwnWeapon, reach, link.Floor, link, null, w, box => Touches(paths, stroke.Width, box));
         if ((stroke.Tool ?? w.Tool) is { } tool)
             ToolRunner.Along(ref s.ToolUse, tool, paths, stroke.Width, link.Floor, link);
         if (stroke.Breaks ?? w.Breaks)

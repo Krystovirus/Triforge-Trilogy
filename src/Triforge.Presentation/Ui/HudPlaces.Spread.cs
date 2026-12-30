@@ -24,11 +24,13 @@ internal static partial class HudPlaces
     // Where a piece left at its place shows: with its part of the HUD; a mod's elsewhere in the picture, from its nearest side.
     private static HudSpot Spread(Piece p, Rectangle usual, float size) => p switch
     {
+        { OfGame: { } piece } when IsStyled => Styled(piece),
         { OfGame: { } piece } when Hud.StatusIsHigh => SpreadHigh(piece, usual, size),
         { OfGame: HudPiece.Magic or HudPiece.ItemBox } => Spread(Part.Left),
         { OfGame: HudPiece.Life or HudPiece.Floor } => Spread(Part.Right),
         { OfGame: not null } => Spread(Part.Middle),
         Found { InHd: true } => HudSpot.Usual,   // (drawn from the picture's sides already)
+        _ when IsStyled && usual.Center.Y >= 0 && usual.Center.Y < kUnderItems && usual.Width <= kWidest => Styled(usual, size),
         Found when Hud.StatusIsHigh && usual.Center.Y is > 32 and < kUnderHud && usual.Width <= kWidest => UnderHigh(PartAt(usual.Center.X, usual.Center.Y), size),
         { OfGame: null } when OnHighMagic(usual) => UnderHigh(PartAt(usual.Center.X, usual.Center.Y), size),
         _ => usual.Center.Y >= 0 && usual.Center.Y < (p is Found ? kUnderHud : kUnderItems) && usual.Width <= kWidest ? Spread(PartAt(usual.Center.X, usual.Center.Y)) : FromSide(usual, size),

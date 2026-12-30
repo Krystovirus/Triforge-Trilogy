@@ -29,6 +29,8 @@ public interface IMenuHost
     bool HideHudKeyIcon { get; }
     /// <summary>The item menu's big key (its dungeon items' corner) not drawn: another one is drawn.</summary>
     bool HideMenuBigKey { get; }
+    /// <summary>The item menu shows the pendants and the crystals in the same box, whatever the story says; the two crystals of the big bomb in red.</summary>
+    bool PrizesTogether { get; }
     /// <summary>How far the item menu moves each frame as it opens and closes, in pixels (232: at once); 0: the game's.</summary>
     int MenuStep { get; }
     /// <summary>The frames between two beeps of the last hearts (the game: 32), 0: no beep; -1: the game's, as the options say.</summary>

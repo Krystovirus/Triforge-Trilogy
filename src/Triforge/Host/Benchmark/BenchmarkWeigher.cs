@@ -35,7 +35,7 @@ internal sealed class BenchmarkWeigher
         new("EnhWater", "", 0), new("EnhWaterSurface", "Water", 0, "EnhWater"), new("EnhWaterStyle", "Water", 0, "EnhWater", "EnhWaterSurface"),
         new("EnhWaterFoam", "Water", 0, "EnhWater", "EnhWaterSurface"), new("EnhWaterMist", "Water", 0, "EnhWater"), new("EnhReflections", "Water", 0, "EnhWater"),
         new("EnhSkyReflection", "Water", 0, "EnhWater"), new("EnhWaterGlints", "Water", 0, "EnhWater"), new("EnhCaustics", "Water", 0, "EnhWater"),
-        new("EnhLights", "", 0), new("EnhAmbience", "Lights", 0, "EnhLights"),
+        new("EnhLights", "", 0), new("EnhAmbience", "Lights", 0, "EnhLights"), new("EnhGlow", "Glow", 0), new("EnhIce", "Ice", 0),
         new("EnhAtmosphere", "Atmosphere", 0), new("EnhCloudShadows", "Atmosphere", 0), new("EnhShadows", "Atmosphere", 0), new("EnhDarkMiasma", "Atmosphere", 0),
     };
 

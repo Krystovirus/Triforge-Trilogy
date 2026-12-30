@@ -51,6 +51,8 @@ public static class EffectPreviews
     internal static readonly Kind Woods = new("woods", null);
     /// <summary>A sandy room with enemies the game draws no shadow for.</summary>
     internal static readonly Kind Sand = new("sand", null);
+    /// <summary>A room of the Ice Palace.</summary>
+    internal static readonly Kind Ice = new("ice", null);
     /// <summary>A place with a full HUD: hearts, magic, an item, counters.</summary>
     internal static readonly Kind Hud = new("hud", null);
     /// <summary>More characters side by side than the console draws on a line.</summary>
@@ -66,12 +68,12 @@ public static class EffectPreviews
         ["Quality"] = new(Water), ["GraphicsStyle"] = new(Water), ["EnhWater"] = new(Water), ["EnhWaterSurface"] = new(Water), ["EnhWaterStyle"] = new(Water),
         ["EnhWaterFoam"] = new(Water), ["EnhWaterMist"] = new(Water), ["EnhSkyReflection"] = new(Water),
         ["EnhReflections"] = new(Water, 0.5f, 0.62f, 3), ["EnhWaterGlints"] = new(Water, 0.72f, 0.78f, 3), ["EnhCaustics"] = new(Water, 0.51f, 0.61f, 4),
-        ["EnhLights"] = new(Lights), ["EnhAmbience"] = new(Lights), ["LightStrength"] = new(Lights), ["Brightness"] = new(Lights),
+        ["EnhLights"] = new(Lights), ["EnhAmbience"] = new(Lights), ["LightStrength"] = new(Lights), ["EnhGlow"] = new(Lights), ["EnhIce"] = new(Ice, 0.5f, 0.55f, 1.6f), ["Brightness"] = new(Lights),
         ["UhdRelief"] = new(Lights, 0.5f, 0.55f, 2), ["DioramaFocus"] = new(Lights),
         ["EnhCloudShadows"] = new(Outdoors), ["EnhAtmosphere"] = new(Woods), ["NoSpriteLimits"] = new(Crowd, 0.5f, 0.7f, 1.3f),
         ["Filter"] = new(Outdoors, 0.5f, 0.55f, 3, Live: true), ["ScreenEffect"] = new(Outdoors, 0.5f, 0.55f, 3, Live: true),
-        ["HudSize"] = new(Hud, Y: 0, Hud: true), ["HudAtEdges"] = new(Hud, Y: 0, Hud: true),
-        ["LargeNumbers"] = new(Hud, 0.45f, 0, 2.6f, Hud: true),
+        ["HudStyle"] = new(Hud, Hud: true), ["HudSize"] = new(Hud, Y: 0, Hud: true), ["HudAtEdges"] = new(Hud, Y: 0, Hud: true),
+        ["LargeNumbers"] = new(Hud, 0.45f, 0, 2.6f, Hud: true), ["HeartColor"] = new(Hud, 0.76f, 0, 2.6f, Hud: true),
         ["EnhDarkMiasma"] = new(DarkWorld), ["EnhShadows"] = new(Sand, 0.515f, 0.53f, 3),
         ["WorldMap"] = new(Map), ["MapNames"] = new(Map, Names: true), ["EnhancedMode7"] = new(Story, 0.5f, 0.35f, 2),
     };
@@ -79,15 +81,18 @@ public static class EffectPreviews
     /// <summary>The picture a setting shows (its key), null for one with none.</summary>
     public static Kind Of(string key) => ViewOf(key)?.Scene;
 
+    private static readonly View s_heartsLeft = new(Hud, 0, 0, 2.6f, Hud: true);   // the hearts at the left (Parallel Worlds, the options' HUD layout)
+
     // Parallel Worlds': the bombs and the arrows counted at the foot of the item's box, on the right; another pond
     private static readonly Dictionary<string, View> s_inParallelWorlds = new()
     {
-        ["LargeNumbers"] = new(Hud, 0.72f, 0, 2.6f, Hud: true), ["EnhWaterGlints"] = new(Water, 0.84f, 0.17f, 4.5f),
+        ["LargeNumbers"] = new(Hud, 0.72f, 0, 2.6f, Hud: true), ["HeartColor"] = s_heartsLeft, ["EnhWaterGlints"] = new(Water, 0.84f, 0.17f, 4.5f),
     };
 
     /// <summary>What the help of a setting shows (its key), null for one with no picture.</summary>
     internal static View ViewOf(string key) =>
-        key == null ? null : ParallelWorlds.On && s_inParallelWorlds.TryGetValue(key, out var own) ? own : s_byKey.GetValueOrDefault(key);
+        key == null ? null : ParallelWorlds.On && s_inParallelWorlds.TryGetValue(key, out var own) ? own
+        : key == "HeartColor" && Ui.HudPlaces.IsStyled ? s_heartsLeft : s_byKey.GetValueOrDefault(key);
 
     /// <summary>The folder of the pictures (the player's saves).</summary>
     public static string Folder => Path.Combine(SettingsStore.Folder, "saves", "previews");

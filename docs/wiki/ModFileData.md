@@ -18,7 +18,7 @@ A mod's data for the game file played (saves/mods/ModId/fileN.json), written whe
 | Member | What it does |
 |---|---|
 | `int File { get; }` | Game file played (1-3), 0 before one is picked. |
-| `bool IsNewFile { get; }` | The game file played was just named (a new game), not loaded from its save. |
+| `bool IsNewFile { get; }` | The game file played is a new one, played for the first time (named on the file select, or made with what was won in another). |
 | `string SavedVersion { get; }` | The version of this mod the game file played was last saved with ("1.2.0"), null when unknown (a new file, a file saved before this was recorded, or by a game without the mod): to convert the data an older version kept. |
 
 **Methods**

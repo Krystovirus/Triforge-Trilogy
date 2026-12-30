@@ -59,6 +59,17 @@ How the game plays. Each game file has its own choices.
 |---|---|---|---|
 | Play time | (shown only) | - | The time played on this game file. It stops while the game is paused: the pause menu, the item menu and the maps. A game file begun before its time was counted shows the time since, with a plus. |
 | Achievements | Off, On | On | Achievements are unlocked as this game file is played: the game's own and those of the mods. Off, nothing is unlocked and nothing pops up. See [Achievements](Achievements). |
+| New game with what you won | Open | - | Makes another game file from the one you are playing. See [below](#new-game-with-what-you-won). |
+
+#### New game with what you won
+
+It makes a new game file with what you won in the one you are playing, which stays as it is. Three choices:
+
+- **The story: Goes on.** The same adventure at the same point: your items, your hearts, the story and every place as it is now. Only the mods begin as in a new game file. This is for a mod that asks for one.
+- **The story: Begins again.** Link wakes up in his house with your items, hearts, bottles, upgrades and rupees. The story, the dungeons, the pendants and crystals, the world and the mods begin again. The option **Keep the better item** is turned on in that game file, so his uncle does not take a better sword away from him.
+- **Written in.** One of the two other game files. If there is a game in it, that game is erased for good, and you are asked first.
+
+Your achievements and the options of the game file come along. To play it: save, return to the title screen, then choose the new file.
 
 ### Items and buttons
 
@@ -72,6 +83,9 @@ How the game plays. Each game file has its own choices.
 | Sword picks up items | Off, On | Off | A sword swing picks up hearts, rupees and other items lying on the ground. |
 | Sword breaks pots | Off, On | Off | With the Master Sword or a better sword, a swing breaks pots. |
 | The first sword too | Off, On | Off | With **Sword breaks pots**, the first sword of the game breaks them too. |
+| Wide sword cut | Off, On | Off | A swing cuts three tiles of grass and bushes at once, the one in front of Link and one on each side. The pots too with **Sword breaks pots**. |
+| Keep the better item | Off, On | Off | A chest or a gift never takes a better item away from Link: no wooden bow in place of the silver arrows, no shovel in place of the flute. In the original game, the last one found always replaces the other. |
+| Blue Mail first | Off, On | Off | Whichever mail Link finds first is the Blue Mail, and the second one the Red Mail. In the original game, the Red Mail can be found first: the Blue Mail then gives nothing more. |
 | Left-handed Link | Off, On | Off | Link always holds his sword and items in his left hand, and his shield on his right arm. In the original game, he is the mirror image of himself when he faces right, and so swaps hands. With the sword held out to the right, his shield now blocks from below instead of from above. The bow, the bug net and the shovel stay as they are: they take both hands. |
 | Four bombs at once | Off, On | Off | Up to four bombs on screen at the same time (the original game allows two). |
 | Big wallet | Off, On | Off | The wallet holds ten times more rupees; the counter shows the extra digit. |
@@ -84,14 +98,27 @@ How the game plays. Each game file has its own choices.
 |---|---|---|---|
 | Open world | Off, On | Off | No screen change between the areas of the Light and the Dark World: the view follows Link from one to the next. Where two areas do not look alike, the view fades out and in. Enemies move only while Link can see them. |
 | Map fog | Off, On | Off | The world map shows only the places Link has been to, counted from the start of the game file. |
-| Mirror to the Dark World | Off, On | Off | The Magic Mirror also warps Link from the Light World to the Dark World. |
+| Mirror to the Dark World | Off, On, After Agahnim | Off | The Magic Mirror also warps Link from the Light World to the Dark World. After Agahnim: only once he is beaten in the castle's tower. |
 | Mushroom taken once | Off, On | Off | The mushroom of the Lost Woods does not come back once Link took it. |
 | Big gifts to the pond | Off, On | Off | The fairy of the Pond of Happiness takes 100 rupees at once, for one upgrade, or enough for all the bomb or arrow upgrades still missing (700 at first): she gives them together. Each upgrade costs 100 rupees, as in the original game, where it is 5 to 50 rupees at a time. With a single upgrade missing, she asks for 50 or 100; with none, for 25 or 50 as usual, for luck. |
+| Flute to Spectacle Rock | Off, On | Off | Place 1 of the flute's map is the top of Spectacle Rock, below the Tower of Hera. In the original game, it is the foot of the mountain. |
+
+### A mirrored world
+
+Left becomes right, on the picture and on the controller. The texts, the HUD, the shops' prices and the numbers on the maps are read as ever, and the maps turn around with the place Link is in. A house or a cave
+goes with its world.
+
+| Option | Choices | At first | What it does |
+|---|---|---|---|
+| Mirrored Light World | Off, On | Off | The Light World and its map as in a mirror. |
+| Mirrored Dark World | Off, On | Off | The Dark World and its map as in a mirror. |
+| Mirrored dungeons | Off, On | Off | The dungeons of both worlds and their maps as in a mirror. |
 
 ### On the screen
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
+| Names of the later games | Off, On | Off | The English game's texts and item names as the later Zelda games have them: the ocarina, the fairies, the golden bee, the Pegasus Boots, the sages, the potions, the blue Pendant of Wisdom and the red Pendant of Power. Only for the game in English. |
 | Full counters in yellow | Off, On | Off | The rupee, bomb and arrow counters turn yellow at their maximum. |
 | Carried items in front | Off, On | Off | An item Link carries over his head stays visible in front of cell bars and wall tops. |
 | No low health beep | Off, On | Off | Turns off the repeated warning beep while Link has very little health. |
@@ -112,7 +139,7 @@ On Android only: the buttons drawn over the game. The launcher shows this tab as
 | Buttons on the screen | Auto, Always, Never | Auto | Auto hides the buttons while a controller is connected. With Never, the phone's Back opens the pause menu. |
 | Opacity | 10% to 100% | 40% | How much the buttons hide the game under them. |
 | Button size | 70% to 130% | 100% | How big the buttons are. |
-| Move the buttons | Open | - | Drag the cross and each group of buttons where your thumbs want them, once for landscape and once for portrait. **Reset** puts them all back. In the game only. |
+| Move, change, add buttons | Open | - | Drag the cross and each group of buttons where your thumbs want them, once for landscape and once for portrait. Tap a button to choose what it does: another button of the game, a state saved or loaded, turbo while held, a picture, Save and quit, or a control of one of your mods. A button of the game can also be hidden. **Add a button** gives up to six more. **Reset** puts everything back. In the game only. |
 | Move Link with | Cross, Round stick | Cross | The Super Nintendo's cross, or a round stick you push toward where Link should go. Link walks in the game's eight directions with both. |
 | Cross under the thumb | Off, On | Off | The cross (or the stick) comes under your thumb wherever it lands on the left of the screen, and follows it. |
 | Vibration | Off, On | Off | A light tap under the finger for each button pressed. |
@@ -128,12 +155,12 @@ The first line of the tab sets the picture in one choice. The one in use is lit,
 
 | Choice | What it does |
 |---|---|
-| Fast | The game as the Super Nintendo shows it, with nothing added: no HD effect, no filter, no screen effect. For a small phone, an old computer or a long battery life. |
+| Fast | The game as the Super Nintendo shows it, with nothing added: no HD effect, no filter, no screen effect; on Android, the console's world map too. For a small phone, an old computer or a long battery life. |
 | Balanced | The HD effects that ask little: the water with its foam and its reflections, the lights, the clouds' shadows, the mist and the rain, the soft shadows and the Real world map. They are drawn with 1080 lines at most (720 on a phone). For most devices. |
 | Beautiful | Every HD effect, at the full resolution of the screen: also the sky and the sun in the water, the light on its bottom, rooms lit by their torches alone, the haze of the Dark World and the HD zoom effects. For a good graphics card. |
 | Custom | Your own choices, once you have made some. They are kept when you try another one: choose Custom to find them again. |
 
-Nothing chooses for you: a new profile starts as before. The window, the FPS limit, the shape of the picture, the HUD, the brightness, the hair, Link's clothes and the strength of the lights are never touched, nor a Parchment map.
+Nothing chooses for you: a new profile starts as before. The window, the FPS limit, the shape of the picture, the HUD, the brightness, the hair, the hearts, Link's clothes and the strength of the lights are never touched, nor a Parchment map.
 
 ### The screen
 
@@ -183,8 +210,10 @@ On the lower screen, or under the game in portrait, the third tab holds any menu
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
+| HUD layout | Original, Hearts on the left, Counters at the bottom | Original | *Hearts on the left*: the hearts at the top left with the magic lying under them, the counters in the middle and the item at the right, as in A Link to the Past Redux. *Counters at the bottom*: the same with the counters at the bottom left, as in Parallel Worlds and in later Zelda games. What you moved yourself with *Move the HUD* stays where you put it. Parallel Worlds has its own layout. |
 | HUD size | 50%, 60%, 75%, 90%, 100%, 110%, 125%, 150%, 175% | 100% | How big the hearts, the magic, the item, the counters and what your mods add to them are. Above 100% they grow as far as they fit side by side in the picture: a little in the original 4:3 picture, much more in a wide one. |
 | Large counter numbers | Off, On | Off | The numbers of rupees, bombs, arrows and keys are taller, with a dark line around them, so they read well over any ground. HUD size makes the whole display bigger. |
+| Heart color | Original, Custom | Original | The color inside Link's hearts: at the top of the screen, on the file select and on the second screen. It is picked in a color picker among the colors the Super Nintendo can show, with the hearts drawn as they will be. **Restore default** (`Del`, or Select on a controller) gives the game's own red back. |
 | Spread the HUD | Off, On | Off | With a wide screen the magic and the item go to the left of the picture, the counters to its middle and the hearts to its right, with the same space between them, instead of staying where the 4:3 picture ends. On a phone they stop beside the touch buttons. |
 | Move the HUD | Open | | Puts each part of the game's display where you want it, over the game: the hearts, the magic, the item, the counters, the keys, the items on L, R and X, and what your mods add, whatever the mod: anything one of them showed in the last two minutes can be moved. With the controller or the keyboard, choose a part, pick it up, move it, put it down; or drag it with the mouse or a finger. **Put back** and **Put all back** undo it. Each profile of the launcher keeps its own places. |
 | Menu text size | Normal, Large, Larger | Normal | The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. The game's own text keeps its size; the hearts and the counters have theirs, **HUD size**. |
@@ -235,6 +264,8 @@ All but **HD water** act only when **HD water** is on.
 | Torches and lamps light | Off, On | Off | Torches, flames and fire glow softly. In dark rooms the lantern casts a smooth flickering light around Link instead of the hard cone. |
 | Light strength | 25%, 50%, 75%, 100% | 100% | With **Torches and lamps light**, how strong the glow of the flames is and how much they color what is around them. Less keeps the room closer to its own colors. |
 | Room ambience | Off, On | Off | With **Torches and lamps light**, the lit rooms are in a dim light: the more torches burn, the brighter the room. On the story's stormy night the houses are dark, the rain runs down their windows and the lightning comes in by them. |
+| Soft glow | Off, Soft, Strong | Off | What shines spreads a soft light around it: flames, magic, the sun on the water, a bright window. The picture itself stays as sharp. |
+| Shining ice | Off, On | Off | The floors of the Ice Palace, and any slippery floor, mirror Link, the enemies and the walls, and the light slides on the ice as Link walks. |
 | Cloud shadows | Off, On | Off | The shadows of big soft clouds drift over the whole overworld. More clouds in the rain and in the Dark World. |
 | Atmosphere | Off, On | Off | Mist floats in the Lost Woods, fine rain falls during the storm, the Dark World looks colder. |
 | Soft shadows | Off, On | Off | Enemies and people that have no shadow of their own get a soft shadow under their feet. |

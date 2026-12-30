@@ -236,6 +236,7 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public IModItemHost ModItems => null;
     public bool HideHudKeyIcon => false;
     public bool HideMenuBigKey => false;
+    public bool PrizesTogether => false;
     public int MenuStep => 0;
     public int HeartBeep => -1;
     public bool? LRSwapItems => null;

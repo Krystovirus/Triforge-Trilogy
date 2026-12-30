@@ -25,6 +25,9 @@ internal sealed class SessionFile
         new Thread(Run) { IsBackground = true, Name = "BugLog.write", Priority = ThreadPriority.BelowNormal }.Start();
     }
 
+    /// <summary>It is no longer written: nothing given from now on is in it.</summary>
+    public bool Failed => _failed;
+
     /// <summary>Its size so far, in bytes.</summary>
     public long Size => Interlocked.Read(ref _size);
 
@@ -64,12 +67,20 @@ internal sealed class SessionFile
         return o.ToArray();
     }
 
+    // (another program may hold the one of the last session for a moment: a backup, an antivirus)
+    private FileStream Create()
+    {
+        for (int tries = 0; ; tries++)
+            try { return new FileStream(_path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete); }
+            catch (Exception ex) when (tries < 10 && ex is IOException or UnauthorizedAccessException) { Thread.Sleep(200); }
+    }
+
     private void Run()
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path));
-            using var file = new FileStream(_path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+            using var file = Create();
             _file = file;
             foreach (var make in _pieces.GetConsumingEnumerable())
             {

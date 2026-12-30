@@ -168,6 +168,9 @@ public static class GroundTools
         return (at & 0x3fff) != 0;
     }
 
+    /// <summary>The level a torch is on, in a room with two: 0 the upper one, 1 the lower one.</summary>
+    public static int TorchFloor(int torch) => Get_dung_object_tilemap_pos(torch + (dung_index_of_torches_start >> 1)) >> 13 & 1;
+
     // (a torch's picture takes the start of the frame's list: one a frame, and with nothing else)
     private static bool CanTurnTorch => IsReady && vram_upload_offset == 0 && nmi_copy_packets_flag == 0 && byte_7E0333 == 0;
 

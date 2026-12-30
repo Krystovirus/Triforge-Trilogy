@@ -129,7 +129,7 @@ internal static class Program
             if (o.Custom && Triforge.LaunchArgs.Get("ZD_WATERSCAN") == "1" && frame % 30 == 0)
             {
                 // the water tiles' pixels as the HD water sees them (its scene; the maps themselves are the GPU's)
-                Triforge.Presentation.Hd.HdScene.Update(ZeldaRtl.Env.ppu, 224, frame, s_scratchFrame, Ppu.kPpuXPixels * 4, 1, true, false, false, true);
+                Triforge.Presentation.Hd.HdScene.Update(ZeldaRtl.Env.ppu, 224, frame, s_scratchFrame, Ppu.kPpuXPixels * 4, 1, true, false, false, true, false);
                 int n = Triforge.Presentation.Hd.HdScene.WaterPixels, nr = Triforge.Presentation.Hd.HdScene.Mirrors.Count;
                 if (n > int.Parse(Triforge.LaunchArgs.Get("ZD_WATERMIN") ?? "2000")) Console.WriteLine($"WATERSCAN f={frame} mod={Ram.g_ram[0x10]:X2}.{Ram.g_ram[0x11]:X2} ow={Ram.g_ram[0x8A]:X2} water={n} mirrored={nr}");
             }

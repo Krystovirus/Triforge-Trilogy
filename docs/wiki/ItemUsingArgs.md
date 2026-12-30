@@ -7,7 +7,7 @@
 public sealed class ItemUsingArgs
 ```
 
-The player about to use the item on Y ([PlayerEvents.ItemUsing](EventHub.PlayerEvents)).
+The player about to use the item on Y, or the one put on X, L or R ([PlayerEvents.ItemUsing](EventHub.PlayerEvents)).
 
 **Reached with** `Game.Events.Player.ItemUsing[...]`
 
@@ -15,7 +15,7 @@ The player about to use the item on Y ([PlayerEvents.ItemUsing](EventHub.PlayerE
 
 | Member | What it does |
 |---|---|
-| `bool Cancel { get; set; }` | True: Y is not pressed for the game this frame (the item not used; the mod may do something else). |
+| `bool Cancel { get; set; }` | True: its button is not pressed for the game this frame (the item not used; the mod may do something else). |
 | `ItemId Item { get; }` | The item. |
 
 **Types used here:** [ItemId](ItemId)

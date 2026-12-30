@@ -21,7 +21,7 @@ Some have a goal counted in steps (all seven crystals, twenty hearts): they show
 
 ## Each game file has its own
 
-Achievements belong to a game file, not to the profile: the three game files of a profile each earn theirs. A game file copied or erased on the file select takes its achievements with it.
+Achievements belong to a game file, not to the profile: the three game files of a profile each earn theirs. A game file copied or erased on the file select takes its achievements with it. They also come along when you make a [new game with what you won](Game-Options#new-game-with-what-you-won).
 
 The option **Achievements** of the GAME FILE tab (on by default) turns them off for one game file: nothing is unlocked and nothing pops up. See [Game Options](Game-Options#this-game-file).
 

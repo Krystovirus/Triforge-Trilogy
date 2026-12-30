@@ -69,6 +69,7 @@ Game.Events.Frame.Ended.Subscribe(e =>
 | `Angle`, `Scale`, `ScaleX`, `ScaleY` | Turned and resized around its middle, or around `PivotX`, `PivotY` (pixels from its top left corner). |
 | `FootY` | Where it stands, in pixels under the place it is drawn at. What stands lower is in front. For a thing in the air: the ground under it. |
 | `Stands` | It stands among Link and the enemies too, not only among the pictures of mods. |
+| `Blended` | The rain, the mist and a dark room's darkness cover it, as they do Link. Without it, it keeps its own colors under them. |
 | `Tint` | Its colors multiplied by this one: one white picture gives sparks of every color. |
 | `Priority`, `InFront`, `FlipX`, `FlipY`, `Flash` | As for the other ways of drawing. |
 
@@ -325,7 +326,17 @@ Game.Events.Frame.Ended.Subscribe(e => lamp.On = Game.Time.IsNight);
 Game.World.Lights.GameFires = true;             // the game's own fires light the night too
 ```
 
-`Sky.Reset()` and `Grade.Reset()` give the engine's own back.
+The daylight that comes into the houses by their windows (the HD effects *Lights* and *Room ambience*) can follow a mod's sun:
+
+```csharp
+var windows = Game.Graphics.HouseWindows;
+windows.Color = new LightColor(1.2f, 0.85f, 0.6f);   // a low sun
+windows.Lean = -40;                             // degrees, from straight into the room
+windows.Strength = 0.6f;                        // 0 none, 1 full day; null: as the hour says
+windows.Share = w => w.Wall == Facing.Left ? 1 : 0.3f;   // most of it by the windows of the west
+```
+
+`Sky.Reset()`, `Grade.Reset()` and `HouseWindows.Reset()` give the engine's own back.
 
 ## Beside the HUD
 

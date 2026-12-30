@@ -83,7 +83,12 @@ public sealed partial class GraphicsRegistry
     /// A room drawn from <paramref name="definition"/> as the game would draw it, whatever is loaded now: its tiles, what they do and their
     /// pictures. The definition is a room's (<see cref="Room.Definition"/>, <see cref="Room.Original"/>), changed or not, or one made by the mod.
     /// </summary>
-    public RoomDrawing RoomDrawing(RoomDefinition definition) => new(Draw(definition), Look(definition));
+    public RoomDrawing RoomDrawing(RoomDefinition definition)
+    {
+        var loose = new List<ZeldaGame.RoomPieces.Loose>();
+        return new(ZeldaGame.Dungeon.DrawRoomApart(definition.EncodeData(out _), definition.TileSet, null, loose), Look(definition), definition.HasLooks ? new(definition, 0) : null,
+            TileLook.SourceOf(definition, GetAssetU8(kEntranceData_blockset_idx, 9))) { Loose = loose };
+    }
 
     /// <summary>A game room drawn as the game's data has it, whatever is loaded now.</summary>
     public RoomDrawing RoomDrawing(RoomId room) => RoomDrawing(RoomRegistry.Instance.Original((int)room));
@@ -249,14 +254,15 @@ public sealed partial class GraphicsRegistry
     // A room's background graphics (InitializeTilesets with entrance 9's main tile set and the header's aux one, the
     // animated tiles' first frame as DecompressAnimatedDungeonTiles and the NMI put them) and colors
     // (Palette_Load_HUD, Palette_Load_DungeonSet), in arrays of their own.
-    private (ushort[] vram, ushort[] cgram) Look(RoomDefinition look)
+    private (ushort[] vram, ushort[] cgram) Look(RoomDefinition look) => Look(look.TileSet, look.Palette, GetAssetU8(kEntranceData_blockset_idx, 9));
+    private (ushort[] vram, ushort[] cgram) Look(int tileSet, int palette, int mti)
     {
-        int lookKey = look.TileSet << 8 | look.Palette;
+        int lookKey = mti << 16 | tileSet << 8 | palette;
         if (s_looks.TryGetValue(lookKey, out var known))
             return known;
         var vram = new ushort[0x8000];
         var tmp = new byte[0x1000];
-        int mti = GetAssetU8(kEntranceData_blockset_idx, 9), ati = look.TileSet;
+        int ati = tileSet;
         int Aux(int i) => LoadGfx.kAuxTilesets[ati, i] != 0 ? LoadGfx.kAuxTilesets[ati, i] : LoadGfx.kMainTilesets[mti, 3 + i];
         (int ofs, int pack, int slot)[] sheets =
         {
@@ -274,13 +280,15 @@ public sealed partial class GraphicsRegistry
         {
             LoadGfx.DecompressAnimatedDungeonTiles(Triforge.ZeldaGame.Dungeon.kDungAnimatedTiles[mti]);
             for (int i = 0; i < 0x200; i++) vram[0x3b00 + i] = (ushort)(Ram.g_ram[0xa680 + i * 2] | Ram.g_ram[0xa680 + i * 2 + 1] << 8);
+            var moving = s_roomMoving[mti] = new ushort[0x600];
+            Buffer.BlockCopy(Ram.g_ram, 0xa680, moving, 0, 0xc00);
         }
         finally { Array.Copy(ram, Ram.g_ram, ram.Length); }
         var cg = new ushort[256];
         for (int r = 0; r < 2; r++)
             for (int i = 0; i < 16; i++)
                 cg[r * 16 + i] = GetAssetU16(kHudPalData_idx, r * 16 + i);
-        int src = (Triforge.ZeldaGame.Dungeon.MainPaletteOf(look.Palette) >> 1) * 90;
+        int src = (Triforge.ZeldaGame.Dungeon.MainPaletteOf(palette) >> 1) * 90;
         for (int r = 0; r < 6; r++, src += 15)
             for (int i = 0; i < 15; i++)
                 cg[(2 + r) * 16 + 1 + i] = GetAssetU16(kPalette_DungBgMain_idx, src + i);

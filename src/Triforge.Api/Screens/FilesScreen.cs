@@ -217,7 +217,7 @@ internal sealed class FilesScreen : UiScreen
         else if (input.Confirm)
             Use(_onPlaces, _onPlaces ? _place : _at);
         if (input.Wheel != 0 || input.Drag != 0)
-            _scroll = Math.Clamp(_scroll - input.Wheel * 60 - input.Drag, 0, _most);
+            _scroll = UiScreens.Within(_scroll - input.Wheel * 60 - input.Drag, _most);
         foreach (var (rect, place, at) in _hit.ToArray())
             if (rect.Contains(input.Mouse))
             {

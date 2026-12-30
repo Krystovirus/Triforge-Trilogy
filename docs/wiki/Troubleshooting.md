@@ -147,7 +147,7 @@ Game files that were replaced can be brought back from a profile's backups: see
 
 | File | Written by | What it holds |
 |---|---|---|
-| `zelda_debug.log` | The game | The game's own log. It is written anew at each start of the game: copy it before starting the game again. |
+| `zelda_debug.log` | The game | The game's own log. It is written anew at each start of the game: copy it before starting the game again. On Android: the launcher's settings, **Save the game's log…**. |
 | `Profiles\<id>\crash-report.txt` | The game, or the launcher when the game could not | The last time the game stopped on an error: the reason, the system, the mods that were on. |
 | `Profiles\<id>\bug-log.jsonl`, `bug-log.tfreplay` | The game | The whole session, to read and to play again: see [The bug log](#the-bug-log). The next session is written over it. One that crashed is kept as `bug-log-previous` until a later session is closed. |
 | `Profiles\<id>\Mods\mods.log` | The game | The mods of that profile: what was loaded, what each mod logged, every error a mod caused. Each line has the time, the mod's id in brackets, and the message. Written anew at each start. |

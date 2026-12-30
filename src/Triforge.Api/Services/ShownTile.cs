@@ -17,6 +17,7 @@ public sealed class ShownTile
     internal readonly Ppu.TileReading Read = new();
     internal Ppu Ppu;
     internal bool Changed;
+    internal bool FadesWithPlace;   // (a mod's tile that is of the game's graphics: TilePatch)
     private AreaId? _area;
     private bool _areaKnown;
 
@@ -137,6 +138,6 @@ public sealed class ShownTile
         (BehindColor, BehindAt) = (0, 0);
         World = null;
         Room = null;
-        IsDarkWorld = IsOverlay = false;
+        IsDarkWorld = IsOverlay = FadesWithPlace = false;
     }
 }

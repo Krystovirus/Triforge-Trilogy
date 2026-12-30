@@ -23,6 +23,7 @@ internal static class TraitRunner
         public int Hover, Time;
         public readonly StatusRunner.Had Statuses = new();
         public byte SpeedBefore, FlagsBefore, Flags3Before, Flags5Before, HeightBefore;   // the sprite's own, from before the first trait (the flags and the height: from before it flew)
+        public readonly KnownFor Known = new();
         public bool Flies, Prizes;                   // its traits hold these now
     }
 
@@ -204,6 +205,7 @@ internal static class TraitRunner
         if (At(k) is not { } h)
             return;
         s_slot[k] = null;
+        TraitWorks.Gone(before, h);
         if (h.Applied)
             ModHost.Enemies.SpriteSlotSpeeds[k] = 0;
         if (before != null && h.Applied)
@@ -235,6 +237,7 @@ internal static class TraitRunner
             {
                 if (t.Shoots is { } shot && (h.Time + k * 37) % t.ShootEvery == 0)
                     Shoot(s, t, shot);
+                TraitWorks.Update(s, h, t);
                 Call(t, s, "Updated", t.Updated);
                 if (!s.Exists || At(s.Slot) != h)
                     break;
@@ -280,8 +283,12 @@ internal static class TraitRunner
         var gives = (uint)what < (uint)StatusRegistry.Instance.ByWeapon.Length ? StatusRegistry.Instance.ByWeapon[what] : null;
         double times = 1;
         if (At(k) is { Applied: true } h)
+        {
+            if (TraitWorks.Stopped(k, h, damageClass, hammer, thrown))
+                return 0;
             foreach (var t in h.All)
                 times *= t.TimesOf(what);
+        }
         if (times == 0)
             return 0;
         if (gives is { } g)
@@ -333,6 +340,7 @@ internal static class TraitRunner
     {
         if (!Any || s == null || At(s.Slot) is not { Applied: true } h)
             return false;
+        TraitWorks.Shielded(s, h, e);
         foreach (var t in h.All)
             Call(t, s, "Damaging", t.Damaging == null ? null : me => t.Damaging(me, e));
         return true;
@@ -349,6 +357,9 @@ internal static class TraitRunner
             return false;
         if (h.Damage != 1 && e.Amount > 0)
             e.Amount = h.Damage == 0 ? 0 : Math.Max(1, (int)Math.Round(e.Amount * h.Damage));
+        if (e.Amount > 0 && !e.Cancel)
+            foreach (var t in h.All)
+                TraitWorks.Takes(t);
         foreach (var t in h.All)
             Call(t, by, "HurtingLink", t.HurtingLink == null ? null : me => t.HurtingLink(me, e));
         return true;
@@ -365,7 +376,10 @@ internal static class TraitRunner
     {
         if (At(s.Slot) is { Applied: true } h)
             foreach (var t in h.All)
+            {
+                TraitWorks.Died(s, h, t);
                 Call(t, s, "Died", t.Died);
+            }
     }
 
     private static readonly HashSet<(Trait, string)> s_told = new();
@@ -434,7 +448,8 @@ internal static class TraitRunner
 
     // ---- saved moments
 
-    internal sealed record Kept(int Slot, string[] Own, string Breed, bool Applied, double Health, int Time, byte[] Before, StatusRunner.KeptAll Statuses = null);
+    internal sealed record Kept(int Slot, string[] Own, string Breed, bool Applied, double Health, int Time, byte[] Before, StatusRunner.KeptAll Statuses = null,
+                                 bool Broken = false, int[] Called = null, bool IsCalled = false, bool IsPart = false);
 
     public static List<Kept> Keep()
     {
@@ -444,7 +459,8 @@ internal static class TraitRunner
         for (int k = 0; k < ActorTable.SlotCount; k++)
             if (At(k) is { } h && sprite_state[k] != 0)
                 list.Add(new Kept(k, h.Own.Select(t => t.FullId).ToArray(), h.Breed?.FullId, h.Applied, h.Health, h.Time,
-                                  new[] { h.SpeedBefore, h.FlagsBefore, h.Flags3Before, h.Flags5Before, h.HeightBefore }, StatusRunner.Keep(h.Statuses)));
+                                  new[] { h.SpeedBefore, h.FlagsBefore, h.Flags3Before, h.Flags5Before, h.HeightBefore }, StatusRunner.Keep(h.Statuses),
+                                  h.Known.Broken, h.Known.Called.Where(c => c.Exists).Select(c => c.Slot).ToArray(), h.Known.IsCalled, h.Known.IsPart));
         return list.Count == 0 ? null : list;
     }
 
@@ -474,6 +490,10 @@ internal static class TraitRunner
             if (o.Breed != null && BreedRegistry.Instance.Find(o.Breed) is { } breed)
                 SetBreed(s, breed);
             h.Time = o.Time;
+            (h.Known.Broken, h.Known.IsCalled, h.Known.IsPart) = (o.Broken, o.IsCalled, o.IsPart);
+            foreach (int c in o.Called ?? Array.Empty<int>())
+                if (c < ActorTable.SlotCount && ActorTable.At(c) is { } called)
+                    h.Known.Called.Add(called);
             if (!o.Applied)
             {
                 StatusRunner.PutBack(s, h.Statuses, o.Statuses);

@@ -849,7 +849,7 @@ public static partial class SelectFile
         // C: 2 entries; with the phantom source file of CopyFile_SelectionAndBlinker (selectfile_R20 not 0/2/4) the loop
         // reaches kDst[2], the next bytes of the reference build: Tab1[0] (tools/scripts/ref_oob_bytes.py).
         ReadOnlySpan<ushort> kDst = [0x38, 0x60, 0x18e7];
-        ReadOnlySpan<ushort> kTab1 = [0x18e7, 0x18e8, 0x18e9];
+        ushort[] kTab1 = VersionTables.Words("kCopyFile_Numbers", new ushort[] { 0x18e7, 0x18e8, 0x18e9, 0x18f7, 0x18f8, 0x18f9 });   // (C: the first three, their lower halves 0x10 further)
 
         Array.Copy(kTab0, 0, Ram.g_ram, vram_upload_data_offset, kTab0.Length);
 
@@ -859,9 +859,8 @@ public static partial class SelectFile
                 continue;
 
             int dst = vram_upload_data_offset + kDst[j++] / 2 * 2;   // C: vram_upload_data + kDst[j] / 2 (uint16 *)
-            ushort t = kTab1[k];
-            WriteU16(dst, t);
-            WriteU16(dst + 10 * 2, (ushort)(t + 0x10));
+            WriteU16(dst, kTab1[k]);
+            WriteU16(dst + 10 * 2, kTab1[k + 3]);
             dst += 2 * 2; // skip 2 entries (dst += 2 in C means 2 uint16)
             if (Get_selectfile_arr1(k) != 0)
             {
@@ -1277,6 +1276,18 @@ public static partial class SelectFile
         srm_var1 = (ushort)(selectfile_R16 * 2 + 2);
         byte[] sramSlot = ZeldaRtl.Env.sram;
         int slotOff = selectfile_R16 * 0x500;
+        BeginFile(sramSlot, slotOff);
+        Intro_FixCksum(sramSlot, slotOff);
+        ZeldaRtl.ZeldaWriteSram();
+        NameLanguages.Written(selectfile_R16);   // port: the version of the game its name is written with
+        ReturnToFileSelect();
+        irq_flag = 0xff;
+        sound_effect_1 = 0x2c;
+    }
+
+    /// <summary>What a new file begins with, written over its name (its bytes all 0 but that).</summary>
+    public static void BeginFile(byte[] sramSlot, int slotOff)
+    {
         BitConverter.TryWriteBytes(sramSlot.AsSpan(slotOff + 0x3e5), (ushort)0x55aa);
         BitConverter.TryWriteBytes(sramSlot.AsSpan(slotOff + 0x20c), (ushort)0xf000);
         BitConverter.TryWriteBytes(sramSlot.AsSpan(slotOff + 0x20e), (ushort)0xf000);
@@ -1286,12 +1297,6 @@ public static partial class SelectFile
         if (ParallelWorlds.On)
             ParallelWorlds.NewFile(sramSlot, slotOff);
         GameHost.Story.NewFileMade(sramSlot, slotOff);   // port: a new file's start (the editor's database, mods)
-        Intro_FixCksum(sramSlot, slotOff);
-        ZeldaRtl.ZeldaWriteSram();
-        NameLanguages.Written(selectfile_R16);   // port: the version of the game its name is written with
-        ReturnToFileSelect();
-        irq_flag = 0xff;
-        sound_effect_1 = 0x2c;
     }
 
     // The C's kSramInit: a new file's items and abilities ($340-$37B)

@@ -15,13 +15,17 @@ The dungeon rooms: read any of the game's, change them, and add new ones. The ga
 
 | Member | What it does |
 |---|---|
+| `IReadOnlyList<RoomBlockNow> Blocks { get; }` | The blocks to push of the room Link is in (in a joined room: of the part he is in), each told apart ([RoomThing.Id](RoomThing)). `foreach (var block in Game.World.Rooms.Blocks) if (block.HasMoved) Game.Log.Write("MyMod", $"{block.Id} is at {block.X}, {block.Y} now");` |
 | `IEnumerable<Room> Changed { get; }` | Room ids changed or added by mods. |
 | `RoomChecks Checks { get; }` | The rooms as the engine keeps them: door slots, frames, test arrivals. |
 | `double DarkRoomLight { get; set; }` | How much is seen of a dark room without a torch lit nor the lamp's light: 0 nothing (the game) .. 1 as in any other room. It holds from the next room Link comes into, or the next torch lit or gone out in this one. |
+| `IReadOnlyList<RoomDoorNow> Doors { get; }` | The doors of the room Link is in. One shutter or one lock opens by itself: `Game.World.Rooms.Doors.FirstOrDefault(d => d.IsShutter && d.Side == Facing.Up)?.Open();` |
 | `RoomId FirstFreeRoom { get; }` | The first id a mod's new room may take. |
 | `int GameCount { get; }` | How many rooms the game has (0x000-0x127). |
 | `Room this[RoomId id] { get; }` | A room: one of the game's by its name (`Game.World.Rooms[RoomId.LinksHouse]`), or a mod's own ([RoomRegistry.NewId](RoomRegistry)). |
 | `RoomId LastRoom { get; }` | The last id a room may take. |
+| `IReadOnlyList<RoomPlateNow> Plates { get; }` | The game's floor plates of the room Link is in. |
+| `IReadOnlyList<RoomTorchNow> Torches { get; }` | The torches of the room Link is in that can be lit. |
 
 **Methods**
 
@@ -29,6 +33,7 @@ The dungeon rooms: read any of the game's, change them, and add new ones. The ga
 |---|---|
 | `void ClearObjectsFrom()` | Every [RoomRegistry.ShowObjectFrom](RoomRegistry) undone (the game's tile data back). |
 | `void Enter(RoomId room, int tileX, int tileY)` | Link taken into a room onto a tile (16 pixels, his feet), now (indoors: at once; outdoors: through the iris). |
+| `RoomThing FindThing(string id)` | The block, torch, plate or door with this [RoomThing.Id](RoomThing), if it is in the room Link is in; null: it isn't. An id that says no level means the thing on the upper one, or, with none there, the one below: ids kept from before 14.39 are still found. |
 | `IEnumerator<Room> GetEnumerator()` | The game's rooms. |
 | `bool IsNewRoomId(RoomId room)` | True for an id a mod can use for a new room (0x128-0x17F, 0x200-0xFFF, 0x1100-0x7FFF). |
 | `RoomId NewId(int bank, int column = 0, int row = 0)` | The id of a room of a mod's own: rooms come in banks of 256, each a grid 16 rooms wide and 16 high, and a mod takes a bank (2-15 or 17-127) for its rooms, the same at every run (the game file keeps what Link did in a room by its id). The room right of one is `id + 1`, the room below `id + 16`. Throws when the id is not free for mods ([RoomRegistry.IsNewRoomId](RoomRegistry)). |
@@ -41,4 +46,4 @@ The dungeon rooms: read any of the game's, change them, and add new ones. The ga
 | `int WorldX(RoomId room, int x)` | World X of the pixel x (0-511) of a room (what Game.Link.X, Sprite.X... use indoors). |
 | `int WorldY(RoomId room, int y)` | World Y of the pixel y (0-511) of a room. |
 
-**Types used here:** [BigRoomRules](BigRoomRules), [Room](Room), [RoomChecks](RoomChecks), [RoomId](RoomId), [RoomSpecialObject](RoomSpecialObject)
+**Types used here:** [BigRoomRules](BigRoomRules), [Room](Room), [RoomBlockNow](RoomBlockNow), [RoomChecks](RoomChecks), [RoomDoorNow](RoomDoorNow), [RoomId](RoomId), [RoomPlateNow](RoomPlateNow), [RoomSpecialObject](RoomSpecialObject), [RoomThing](RoomThing), [RoomTorchNow](RoomTorchNow)

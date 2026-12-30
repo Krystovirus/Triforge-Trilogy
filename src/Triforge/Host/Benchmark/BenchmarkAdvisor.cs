@@ -24,6 +24,8 @@ internal static class BenchmarkAdvisor
         ("Atmosphere", new[] { "Atmosphere" }, new[] { "EnhAtmosphere", "EnhShadows", "EnhCloudShadows", "EnhDarkMiasma" }),
         ("Water", new[] { "Water" }, new[] { "EnhWater" }),
         ("Lights", new[] { "Lights" }, new[] { "EnhLights" }),
+        ("Ice", new[] { "Ice" }, new[] { "EnhIce" }),
+        ("Glow", new[] { "Glow" }, new[] { "EnhGlow" }),
         ("Relief", new[] { "UhdRelief", "DioramaFocus" }, new[] { "UhdRelief", "DioramaFocus" }),
     };
 

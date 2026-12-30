@@ -61,7 +61,7 @@ internal static class LauncherGate
     {
         get
         {
-            string file = Path.Combine(PlayerFolder.For(AppContext.BaseDirectory), "LauncherData", "launcher.lock");
+            string file = Path.Combine(ZeldaGame.GameFolders.DataOf(AppContext.BaseDirectory), "LauncherData", "launcher.lock");
             if (!File.Exists(file))
                 return false;
             try

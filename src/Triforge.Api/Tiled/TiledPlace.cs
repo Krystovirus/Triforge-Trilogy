@@ -19,7 +19,7 @@ public sealed class TiledPlace
 
     private readonly List<Sprite> _creatures = new();
     private readonly HashSet<int> _in = new();
-    private readonly List<(int Bg, long Key, Ppu.ExtBgTile Tile)> _tiles = new();
+    private readonly List<(int Bg, int X, int Y, Ppu.ExtBgTile Tile)> _tiles = new();
     private readonly List<(int X, int Y, bool Upper)> _behaviors = new();
     private readonly List<IDisposable> _events = new();
 
@@ -107,7 +107,7 @@ public sealed class TiledPlace
             return;
         if (Room is { } room)
         {
-            foreach (int r in DungBigRoom.Of((int)room) != null ? DungBigRoom.ActiveParts : [(int)room])
+            foreach (int r in DungBigRoom.Active ? DungBigRoom.ActiveParts : [Ram.dungeon_room_index])
                 TileRegistry.Instance.ApplyRoomAttributes(r);
             PutCreatures(_ => true);
         }
@@ -120,22 +120,30 @@ public sealed class TiledPlace
         ? WorldRegistry.Instance.IsIndoors && SameRoom((int)room, Ram.dungeon_room_index)
         : !WorldRegistry.Instance.IsIndoors && ModWorldRegistry.Instance.Current == World && (World != null || Ram.savegame_is_darkworld != 0 == IsDarkWorld));
 
-    private static bool SameRoom(int a, int b) => a == b || DungBigRoom.SameBigRoom(a, b);
+    private static bool SameRoom(int a, int b) => RoomLinks.IsIn(a, b) || DungBigRoom.SameBigRoom(RoomLinks.Played(a), b);
+
+    // Where its tiles go, with its top left there (8-pixel world tiles): the room, and those that show what is put in it.
+    private IEnumerable<(Dictionary<long, Ppu.ExtBgTile>[] Maps, int Left, int Top)> Grounds()
+    {
+        if (Room is { } room)
+            foreach (int r in RoomLinks.All((int)room))
+                yield return (TileRegistry.Instance.RoomTiles(r), RoomRegistry.Instance.WorldX(r, X) >> 3, RoomRegistry.Instance.WorldY(r, Y) >> 3);
+        else
+            yield return (TileRegistry.Instance.OutdoorTiles(World, IsDarkWorld), X >> 3, Y >> 3);
+    }
 
     private void PutTiles()
     {
         var cells = Map.Cells;
-        var (left, top) = ToWorld(0, 0);
         bool Fits(int x, int y) => Room == null || (uint)(x + (X >> 3)) < 64 && (uint)(y + (Y >> 3)) < 64;
-        var maps = Room is { } room ? TileRegistry.Instance.RoomTiles((int)room) : TileRegistry.Instance.OutdoorTiles(World, IsDarkWorld);
+        var grounds = Grounds().ToList();
         for (int bg = 0; bg < 2; bg++)
         {
             foreach (var ((x, y), tile) in cells.Pictures[bg])
                 if (Fits(x, y))
                 {
-                    long key = Ppu.ExtBgKey((left >> 3) + x, (top >> 3) + y);
-                    maps[bg][key] = tile;
-                    _tiles.Add((bg, key, tile));
+                    foreach (var (maps, left, top) in grounds) maps[bg][Ppu.ExtBgKey(left + x, top + y)] = tile;
+                    _tiles.Add((bg, x, y, tile));
                 }
             foreach (var ((x, y), b) in cells.Behaviors[bg])
                 if (Fits(x, y))
@@ -146,7 +154,7 @@ public sealed class TiledPlace
                 foreach (var ((x, y), b) in cells.Behaviors[bg])
                 {
                     if (Fits(x, y))
-                        TileRegistry.Instance.SetInRoom((int)r, x + (X >> 3), y + (Y >> 3), (TileBehavior)b, bg == 0);
+                        TileRegistry.Instance.SetInRoom(r, x + (X >> 3), y + (Y >> 3), (TileBehavior)b, bg == 0);
                 }
         else
             // (one level outdoors: what is over the ground says the last word)
@@ -157,13 +165,16 @@ public sealed class TiledPlace
 
     private void TakeAway()
     {
-        var maps = Room is { } room ? TileRegistry.Instance.RoomTiles((int)room) : TileRegistry.Instance.OutdoorTiles(World, IsDarkWorld);
-        foreach (var (bg, key, tile) in _tiles)
+        foreach (var (maps, left, top) in Grounds())
+        foreach (var (bg, x, y, tile) in _tiles)
+        {
+            long key = Ppu.ExtBgKey(left + x, top + y);
             if (maps[bg].TryGetValue(key, out var now) && now == tile)   // (not what was put over it since)
                 maps[bg].Remove(key);
+        }
         foreach (var (x, y, upper) in _behaviors)
             if (Room is { } r)
-                TileRegistry.Instance.SetInRoom((int)r, x, y, null, upper);
+                TileRegistry.Instance.SetInRoom(r, x, y, null, upper);
             else
                 TileRegistry.Instance.SetOutdoors(World, x * 8, y * 8, null);
         _tiles.Clear();
@@ -210,7 +221,7 @@ public sealed class TiledPlace
                 ModLog.Write("Tiled", ModLogLevel.Warning, $"{Map}: {o}: no place free for one more creature");
                 continue;
             }
-            if (Room is { } room && BigRoom.Instance.Of((int)room) is { } part)
+            if (Room is { } room && BigRoom.Instance.Of(RoomLinks.Played((int)room)) is { } part)
                 s.HomePart = part;
             _creatures.Add(s);
             Spawned.Raise(new TiledSpawnArgs(o, s));
@@ -221,7 +232,7 @@ public sealed class TiledPlace
         (o.X + o.Layer.OffsetX - Map.Left * Map.TileWidth, o.Y + o.Layer.OffsetY - Map.Top * Map.TileHeight);
 
     private (int X, int Y) ToWorld(int x, int y) => Room is { } room
-        ? (RoomRegistry.Instance.WorldX((int)room, X) + x, RoomRegistry.Instance.WorldY((int)room, Y) + y) : (X + x, Y + y);
+        ? (RoomRegistry.Instance.WorldX(RoomLinks.Played((int)room), X) + x, RoomRegistry.Instance.WorldY(RoomLinks.Played((int)room), Y) + y) : (X + x, Y + y);
 
     private void Watch()
     {

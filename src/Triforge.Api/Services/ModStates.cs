@@ -29,7 +29,7 @@ internal static class ModStates
                                 int[] PicturesFrom = null, List<ScoreRunner.Kept> Scores = null,
                                 int[] MostHealth = null, List<ShopRunner.Kept> Bought = null, PerkRunner.KeptAll Perks = null,
                                 Dictionary<string, int[]> Watches = null,
-                                LootRunner.Kept[] Loot = null, WeaponRunner.Kept Weapons = null, CompanionRunner.KeptAll Companions = null,
+                                LootRunner.Kept[] Loot = null, WeaponRunner.Kept Weapons = null, CompanionRunner.KeptAll Companions = null, SpotRunner.Kept Spots = null, PuzzleRunner.Kept Puzzles = null, TileRegistry.LooseKept Loose = null,
                                 List<FloorRunner.Kept> Floors = null, List<int[]> Ways = null);
 
     private static string PathOf(string statePath) => statePath + ".mods";
@@ -85,6 +85,7 @@ internal static class ModStates
         PerkRunner.ToFileData();
         LootRunner.ToFileData();
         WeaponRunner.ToFileData();
+        SpotRunner.ToFileData();
         QuestRunner.ToFileData();
         CompanionRunner.ToFileData();
         FloorRunner.ToFileData();
@@ -100,7 +101,7 @@ internal static class ModStates
                               OnLink: StatusRunner.KeepLink(), Waves: WaveRunner.Keep(), RoomPlay: RoomPlayRunner.Keep(),
                               PicturesFrom: ZeldaGame.RoomPictures.Save(), Scores: ScoreRunner.Keep(),
                               MostHealth: HealthRunner.Keep(), Bought: ShopRunner.Keep(), Perks: PerkRunner.Keep(),
-                              Loot: LootRunner.Keep(), Weapons: WeaponRunner.Keep(), Companions: CompanionRunner.Keep(), Floors: FloorRunner.Keep(), Ways: ZeldaGame.ExtWalk.Keep());
+                              Loot: LootRunner.Keep(), Weapons: WeaponRunner.Keep(), Companions: CompanionRunner.Keep(), Spots: SpotRunner.Keep(), Puzzles: PuzzleRunner.Keep(), Loose: TileRegistry.Instance.KeepLoose(), Floors: FloorRunner.Keep(), Ways: ZeldaGame.ExtWalk.Keep());
         return state;
     }
 
@@ -192,9 +193,14 @@ internal static class ModStates
         LootRunner.PutBack(state.Loot);
         WeaponRunner.PutBack(state.Weapons);
         ToolRunner.Clear();
+        BlowRunner.Clear();
+        SpotRunner.FromFileData();
+        SpotRunner.PutBack(state.Spots);
+        PuzzleRunner.PutBack(state.Puzzles);
         QuestRunner.FromFileData();
         FloorRunner.PutBack(state.Floors);
         CompanionRunner.PutBack(state.Companions);
+        TileRegistry.Instance.PutBackLoose(state.Loose);
         if (!exact || state.Ways != null)   // (an older state's are the port's own, put back already)
             ZeldaGame.ExtWalk.PutBack(state.Ways);
         ZeldaGame.RoomPictures.Restore(state.PicturesFrom);

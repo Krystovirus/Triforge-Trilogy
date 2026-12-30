@@ -72,7 +72,7 @@ public sealed partial class GraphicsRegistry
             var p = pieces[i];
             var img = image(p);
             if (img != null)   // (the common shadow stays one for the HD shadows: none is added under it)
-                Queue(img, 0, p.X, p.Y, p.Attr >> 4 & 3, (p.Attr & 0x40) != 0, (p.Attr & 0x80) != 0, false, depth, shadow: p.Char is 0x6c or 0x38 && (p.Attr & 0x0e) == 0x08);
+                Queue(img, 0, p.X, p.Y, p.Attr >> 4 & 3, (p.Attr & 0x40) != 0, (p.Attr & 0x80) != 0, false, depth, shadow: p.Char is 0x6c or 0x38 && (p.Attr & 0x0e) == 0x08, blended: (p.Attr & 8) != 0);
         }
     }
 
@@ -154,7 +154,8 @@ public sealed partial class GraphicsRegistry
             if (bx + 44 > sx && bx < sx + w && by + 60 > sy && by < sy + h)
                 rects.AddRange(new[] { bx, by, bx + 44, by + 60 });
         }
-        if (link_y_coord + ZeldaRtl.WalkOffsetY + 16 < footY)
+        // (Link's place is his head's top, 8 above that of a sprite: his feet are 24 below it, as the game counts them, Sprite_IsBelowLink)
+        if (link_y_coord + ZeldaRtl.WalkOffsetY + 24 < footY)
             Behind(link_x_coord + ZeldaRtl.WalkOffsetX, link_y_coord + ZeldaRtl.WalkOffsetY, (sbyte)link_z_coord);
         if (FollowerPlace.Now is { } follower && follower.Y + 24 < footY)
             Behind(follower.X, follower.Y, 0);
@@ -165,25 +166,25 @@ public sealed partial class GraphicsRegistry
     }
 
     private void Queue(ModImage image, int frame, int x, int y, int priority, bool flipX, bool flipY, bool flash,
-                              int depth, bool front = false, int[] rects = null, bool shadow = false)
+                              int depth, bool front = false, int[] rects = null, bool shadow = false, bool? blended = null)
     {
         image.FrameOrigin(frame, out int sx, out int sy);
         s_queue.Add((depth, s_queue.Count, new Ppu.ExtObj
         {
             Image = image.Pixels, SrcX = sx, SrcY = sy, Width = image.FrameWidth, Height = image.FrameHeight,
             X = x, Y = y, Priority = (byte)Math.Clamp(priority, 0, 3), HFlip = flipX, VFlip = flipY, Flash = flash,
-            Front = front, FrontRects = rects, Shadow = shadow, PassageSlotPlusOne = ItemOrigin.RunningSprite+1,
+            Front = front, FrontRects = rects, Shadow = shadow, Blended = blended ?? LookRunner.Blended, PassageSlotPlusOne = ItemOrigin.RunningSprite+1,
         }));
     }
 
     // Link's body in a mod's picture: among the game's sprites, where his body's entry is.
-    internal void DrawAtEntry(ModImage image, int x, int y, int entry, byte priority)
+    internal void DrawAtEntry(ModImage image, int x, int y, int entry, byte priority, bool blended)
     {
         x -= Triforge.ZeldaGame.FarObjects.ViewX;
         y -= Triforge.ZeldaGame.FarObjects.ViewY;
         s_queue.Add((y + image.FrameHeight, s_queue.Count, new Ppu.ExtObj
         {
-            Image = image.Pixels, Width = image.FrameWidth, Height = image.FrameHeight, X = x, Y = y, Priority = priority, EntryPlusOne = entry + 1,
+            Image = image.Pixels, Width = image.FrameWidth, Height = image.FrameHeight, X = x, Y = y, Priority = priority, EntryPlusOne = entry + 1, Blended = blended,
         }));
     }
 

@@ -17,6 +17,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [BenchmarkPicture](BenchmarkPicture) | 4 | The picture a benchmark is played with. |
 | [BigRoomRules](BigRoomRules) | 10 | What each room of a big room does by itself as Link walks from one to another ([RoomRegistry.SetBigRoom](RoomRegistry)): what the game does as it loads a room anew, which a big room, loaded once, does not. |
 | [Biome](Biome) | 10 | What kind of land an overworld area is ([Area.Biome](Area)): what lives there, what grows there. The Dark World's areas are the same lands as their Light World ones, darkened ([Area.IsDarkWorld](Area)). |
+| [BlowKind](BlowKind) | 31 | What strikes ([Blow.Kind](Blow)); several together say what something answers to ([SpotKind.HitBy](SpotKind)). |
 | [BodyPose](BodyPose) | 35 | The poses the game draws Link's body in ([PlayerCharacter.Pose](PlayerCharacter)), each with its own number of steps ([PlayerCharacter.StepsOf](PlayerCharacter)). His sword, his shield and his shadow come with those that have them. |
 | [BossId](BossId) | 18 | The game's sprite types of kind Boss (the same values as [SpriteId](SpriteId)). |
 | [BottleContent](BottleContent) | 10 | What a bottle holds ([Bottle.Content](Bottle)). |
@@ -32,7 +33,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [Equipment](Equipment) | 7 | Link's equipment (not on Y): `Game.Items[Equipment.Sword]`. |
 | [EventMove](EventMove) | 4 | How an event's look moves. |
 | [EventPriority](EventPriority) | 3 | Where an event's look is drawn and met, from Link: under him (a rug: never in his way), like him (in his way), over him (a bird). |
-| [EventTrigger](EventTrigger) | 7 | What starts a page's commands. |
+| [EventTrigger](EventTrigger) | 11 | What starts a page's commands. |
 | [Facing](Facing) | 4 | Four ways to face, as the game counts them. |
 | [FightDraw](FightDraw) | 13 | Whose fight draws a number ([WorldRules.FightDraws](WorldRules)). |
 | [FileField](FileField) | 51 | The fields of the game file that have a name ([GameFile](GameFile): `Game.File[FileField.Bombs]`, `Game.File.Words[FileField.Rupees]`). The API's objects cover them (`Game.Link`, `Game.Items`, `Game.Story`): these are for reading or writing the file itself. |
@@ -58,6 +59,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [LinkOver](LinkOver) | 4 | What a [LinkMove](LinkMove) goes over instead of being stopped or taken by it ([LinkMove.Over](LinkMove)). |
 | [LinkParts](LinkParts) | 6 | The parts the game draws Link in ([PlayerCharacter.HiddenParts](PlayerCharacter)). |
 | [LinkState](LinkState) | 26 | The game's player states (what Link is doing), for Game.Link.State. |
+| [LooseKind](LooseKind) | 12 | What Link can do with a thing that lies in a [TilePatch](TilePatch) ([TilePatch.SetLoose](TilePatch)). |
 | [LootSource](LootSource) | 12 | What loot comes out of. |
 | [MagicMeterColor](MagicMeterColor) | 5 | What fills the magic meter: the game's green, or another of the HUD's colors ([HudDrawings.MagicColor](HudDrawings)). |
 | [MailColor](MailColor) | 3 | The color of Link's mail (his tunic): the game's levels 0-2. |
@@ -109,9 +111,13 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [ShaderPlace](ShaderPlace) | 3 | Where a mod's shader goes by its [ShaderStep](ShaderStep). |
 | [ShaderStep](ShaderStep) | 8 | The steps the game's picture goes through on its way to the screen, in their order. A mod's shader goes before one, after one or in its place ([ModContext.AddShader](ModContext)). Those up to [ShaderStep.Hud](ShaderStep) work on the world: they are drawn where Link is, never over the maps, the title screen or the file select. |
 | [SheetKind](SheetKind) | 2 | What a graphics sheet holds. |
+| [ShieldSides](ShieldSides) | 6 | The sides of a creature, as it faces ([Trait.Shield](Trait)). |
 | [ShopWareKind](ShopWareKind) | 10 | A ware of the game's shops (the shopkeeper's subtype, [ShopPlace.Ware](ShopPlace)). |
 | [SideQuests](SideQuests) | 7 | The side quests done in the game file ([GameStory.SideQuests](GameStory)). |
 | [SoundEffect](SoundEffect) | 126 | The game's sound effects ([GameSound.PlayEffect](GameSound), [GameSound.ReplaceEffect](GameSound), [SoundBus.SetEffect](SoundBus)). The sound driver has two channels with their own effects: the value holds the channel (0x100 channel 1, the game's sound_effect_1: Link, his items, the menus; 0x200 channel 2, sound_effect_2: the sprites, the doors, the pick-ups) and the effect id (0x01-0x3F). A few effects are the same sound with several uses (the low-health beep also confirms a choice). |
+| [SpotCause](SpotCause) | 10 | What starts a [Spot](Spot). Several together: any of them does. |
+| [SpotMemory](SpotMemory) | 2 | How long a [Spot](Spot) stays as it is ([SpotKind.Remembers](SpotKind)). |
+| [SpotMode](SpotMode) | 4 | How a [Spot](Spot) goes on and off ([SpotKind.Mode](SpotKind)). |
 | [SpriteDrop](SpriteDrop) | 4 | What a sprite leaves when it dies (the game's sprite_die_action). |
 | [SpriteField](SpriteField) | 15 | The game's per-sprite numbers by their C names ([Sprite](Sprite)'s indexer). |
 | [SpriteId](SpriteId) | 243 | Every sprite type of the game (0x00-0xF2) by name. |

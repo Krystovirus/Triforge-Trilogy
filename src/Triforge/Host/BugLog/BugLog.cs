@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text.Encodings.Web;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -51,6 +52,7 @@ internal static partial class BugLog
     private const int kLongest = 600, kLongestError = 4000, kLongestSettings = 8000;
     private const int kMostLines = 100;            // of the logs, in a second
     private const int kNoAnswer = 5000;            // milliseconds
+    private const int kAgain = 5 * kSecond;        // after an error of its own, the game is kept again from there
 
     private static readonly object s_lock = new();       // the file changed for another, the logs' lines (from any thread)
     private static readonly MemoryChanges s_changes = new();
@@ -64,6 +66,8 @@ internal static partial class BugLog
     private static int s_lastButtons, s_buttons;         // the last frame's; those held since the last second's line
     private static bool s_asked;                         // the setup may have changed (the game was paused, a game file was opened)
     private static volatile bool s_on;
+    private static long s_again, s_renew;                // the frame from which the game is kept again, after an error of the log's own; a file that fails is begun again
+    private static int s_troubles;                       // those errors
 
     /// <summary>How it is written.</summary>
     public static readonly JsonSerializerOptions Json = new()
@@ -116,6 +120,7 @@ internal static partial class BugLog
     // one, is kept beside them.
     private static void NewFile()
     {
+        bool broken = s_file?.Failed == true || s_game?.Failed == true;   // (cut in the middle of a piece, perhaps)
         CloseFiles();
         s_ownPrevious = false;
         string file = PathOf(FileName), replay = PathOf(ReplayName);
@@ -134,7 +139,7 @@ internal static partial class BugLog
                     if (File.Exists(replay))
                     {
                         File.Move(replay, PathOf(PreviousReplayName), overwrite: true);
-                        s_ownPrevious = s_started != null;
+                        s_ownPrevious = s_started != null && !broken;
                     }
                 }
             }
@@ -146,7 +151,7 @@ internal static partial class BugLog
             s_file = new SessionFile(file);
             s_game = new SessionReplay(replay, new(CrashReport.Version, s_started, CrashReport.System));
         }
-        s_file.AddLine($"{Mark},\"format\":{Format},\"started\":{Quoted(s_started)},\"triforge\":{Quoted(CrashReport.Version)},\"moddingApi\":{Quoted(ModApi.Version.ToString())},\"system\":{Quoted(CrashReport.System)}}}");
+        s_file.AddLine(Head());
         s_setup = null;
         s_told.Clear();
     }
@@ -185,16 +190,21 @@ internal static partial class BugLog
         }
         if (Waits)
             return;
+        if (s_frame < s_again)
+            return;
         try
         {
-            if (Math.Max(s_file.Size, s_game.Size) > kLargest)
+            bool failed = (s_file.Failed || s_game.Failed) && s_frame >= s_renew;   // (the disk was full, another program held the file)
+            if (failed)
+                s_renew = s_frame + 60 * kSecond;   // (not at every frame, should it fail again)
+            if (failed || Math.Max(s_file.Size, s_game.Size) > kLargest)
                 NewFile();
             // (the first time, on the title: all that takes long then is done there)
             if (s_setup == null || s_asked)
                 Setup();
             s_game.Before(s_frame, buttons);
         }
-        catch (Exception ex) { Stop(ex); }
+        catch (Exception ex) { Trouble(ex); }
     }
 
     /// <summary>The player changed the game by no button (an item touched on the panel): a replay has to know it at once.</summary>
@@ -204,11 +214,15 @@ internal static partial class BugLog
             s_game.Changed();
     }
 
-    // Its own error is never the game's: it is logged, and the log stops there.
-    private static void Stop(Exception ex)
+    // Its own error is never the game's, nor the end of the reports: it is logged, and the game is kept again a little later, from a
+    // state of its own.
+    private static void Trouble(Exception ex)
     {
-        s_on = false;
-        GameLog.LogError($"[BUGLOG] stopped: {ex}");
+        s_again = s_frame + kAgain;
+        if (++s_troubles <= 3)
+            GameLog.LogError($"[BUGLOG] the game was not kept for some seconds: {ex}");
+        try { s_game?.Stop(); }
+        catch (Exception) { }   // (the same, once more)
     }
 
     /// <summary>It was played.</summary>
@@ -222,7 +236,7 @@ internal static partial class BugLog
             return;
         }
         try { Played(buttons); }
-        catch (Exception ex) { Stop(ex); }
+        catch (Exception ex) { Trouble(ex); }
     }
 
     private static void Played(int buttons)
@@ -272,7 +286,8 @@ internal static partial class BugLog
         if (Waits || s_frame == 0)
             return;
         s_asked = true;
-        s_game.Paused();
+        try { s_game.Paused(); }
+        catch (Exception ex) { Trouble(ex); }
         Now("paused", null);
     }
 
@@ -308,42 +323,53 @@ internal static partial class BugLog
     /// <summary>It was reported.</summary>
     public static void Unmark(long frame) => s_marks.Remove(frame);
 
-    /// <summary>The session up to this very frame: the log, and the game (null: none was played). A null log: it could not be written.</summary>
+    /// <summary>The session up to this very frame: the log (what is known without its file, when that one could not be written), and the
+    /// game (null: none was played, or it could not be kept: the log says why).</summary>
     public static (byte[] Log, Engine.Play.ReplayRecording Game) Session()
     {
+        Engine.Play.ReplayRecording game = null;
         try
         {
-            if (s_file == null || !s_file.Flush(5000))
-                return default;
-            s_game.Write();
-            // (a long session's files: the one before is its own too)
-            byte[] log = SessionFile.Read(PathOf(FileName));
+            s_game?.Write();
             var games = new List<byte[]>();
+            // (a long session's files: the one before is its own too)
             if (s_ownPrevious)
-            {
-                log = SessionFile.Read(PathOf(PreviousName)).Concat(log).ToArray();
                 games.Add(SessionFile.Read(PathOf(PreviousReplayName)));
-            }
-            if (s_game.Flush(5000))
+            if (s_game?.Flush(5000) == true)
                 games.Add(SessionFile.Read(PathOf(ReplayName)));
-            try { return (log, Engine.Play.ReplayFile.Read(Engine.Play.ReplayFile.Join(games))); }
-            catch (InvalidDataException ex)   // (still on the title)
-            {
-                GameLog.Log($"[BUGLOG] no game to play again: {ex.Message}");
-                return (log, null);
-            }
+            if (games.Count != 0)
+                game = Engine.Play.ReplayFile.Read(Engine.Play.ReplayFile.Join(games));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) { GameLog.Log($"[BUGLOG] no game to play again: {ex.Message}"); }   // (still on the title, or the file cannot be read)
+        try
         {
-            GameLog.Log($"[BUGLOG] {ex.Message}");
-            return default;
+            if (s_file?.Flush(5000) == true)
+            {
+                byte[] log = SessionFile.Read(PathOf(FileName));
+                return (s_ownPrevious ? SessionFile.Read(PathOf(PreviousName)).Concat(log).ToArray() : log, game);
+            }
+            GameLog.Log("[BUGLOG] the log is not written");
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { GameLog.Log($"[BUGLOG] the log is not read: {ex.Message}"); }
+        return (Bare(), game);
     }
+
+    // What a report is made with when the log's file cannot be had: with what the game is played, and nothing of what was before.
+    private static byte[] Bare()
+    {
+        var setup = Nameless(JsonNode.Parse(s_setup ?? "{}")).AsObject();
+        setup["kind"] = "setup";
+        var said = new JsonObject { ["kind"] = "log", ["frame"] = s_frame, ["time"] = Time(), ["error"] = true, ["from"] = "game", ["text"] = "[BUGLOG] the session's log could not be written on this device: nothing of what came before is here" };
+        return Encoding.UTF8.GetBytes($"{Head()}\n{setup.ToJsonString(Json)}\n{said.ToJsonString(Json)}\n");
+    }
+
+    private static string Head() =>
+        $"{Mark},\"format\":{Format},\"started\":{Quoted(s_started)},\"triforge\":{Quoted(CrashReport.Version)},\"moddingApi\":{Quoted(ModApi.Version.ToString())},\"system\":{Quoted(CrashReport.System)}}}";
 
     private static void Now(string why, Exception crash)
     {
         try { ModsGameFiles(); }
-        catch (Exception) when (crash != null) { }   // (the game stopping halfway)
+        catch (Exception) { }   // (the game stopping halfway, a mod's data that cannot be read)
         string pictures = FrameClock.Told;
         Tell("now", o =>
         {

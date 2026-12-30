@@ -105,8 +105,11 @@ public sealed partial class RoomRegistry
         GameTables();
         s_rooms[room] = definition.Clone();
         SetFrame(room, definition);
+        TileRegistry.Instance.PiecesChanged(room, definition.HasLooks);
         Rebuild();
     }
+
+    internal int OpenSidesOf(int room) => s_openSides.TryGetValue(room, out int open) ? open : 0;
 
     // the engine's view of a room's bounds, portals and doorways (ZeldaGame.RoomFrame)
     private void SetFrame(int room, RoomDefinition d)
@@ -167,6 +170,8 @@ public sealed partial class RoomRegistry
     {
         RoomFrame.Rooms.Remove(room);
         RoomStore.StandFor.Remove(room);
+        RoomLinks.Set(room, null);
+        TileRegistry.Instance.PiecesChanged(room, false);
         if (s_rooms.Remove(room))
             Rebuild();
     }

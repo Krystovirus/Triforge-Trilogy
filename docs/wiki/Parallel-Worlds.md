@@ -75,6 +75,7 @@ turn it on in the mod's options.
 
 | The launcher says | What to do |
 |---|---|
-| "This is a patch: it changes the USA version of A Link to the Past. Add your USA ROM first, then this file." | Add your USA ROM, then the patch again. |
-| "This patch is not one Triforge knows, or it is damaged. Triforge plays: Parallel Worlds 1.23 or Parallel Remodel 1.1." | The patch is another version, another game's, or was not downloaded whole. Take one of these versions from the authors' page. |
-| "There is no patch (.ips or .ups) in this .zip. If your ROM is in it, take it out first." | Give the `.zip` downloaded from the authors' page, or the patch taken out of it. |
+| "This is a patch: it changes A Link to the Past. Add your own ROM first, the version the patch is made for, then this file." | Add your USA ROM, then the patch again. |
+| "It also changes a lot of how the game works. Triforge does not play that part: you may get stuck somewhere." | The patch is another version of the hack, which Triforge plays only in part. Take one of the two versions above from the authors' page. |
+| "This patch is damaged: download it again." | The file was not downloaded whole. |
+| "There is no patch (.ips, .ups or .bps) in this .zip. If your ROM is in it, take it out first." | Give the `.zip` downloaded from the authors' page, or the patch taken out of it. |

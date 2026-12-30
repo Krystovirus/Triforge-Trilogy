@@ -40,6 +40,7 @@ Game.Scripts.Use(book);
 | `void SetSelfSwitch(ScriptEvent e, char letter, bool on)` | Turns an event's own switch (A, B, C or D) on or off. |
 | `void SetSwitch(int n, bool on)` | Turns a switch on or off. |
 | `void SetVariable(int n, int value)` | Sets a variable. |
+| `bool StartEvent(int id)` | Starts an event of the map Link is in, by its id: the page of it that is at work, whatever starts that page otherwise. False: there is no such event here, none of its pages is at work, or it runs already ([SpotRegistry.Trace](SpotRegistry) tells which). |
 | `bool Switch(int n)` | A switch of the book running, by its number there (the game's own state past the book's: [EventBook.SwitchName](EventBook)). |
 | `void Use(EventBook book)` | Runs a book from now on (its events on their maps, its common events, its story gates), in place of the one that ran: for a mod that is a whole game. |
 | `EventBook UseFile(string path)` | Reads a book written as JSON (a zelda3_events.json) and runs it; the book. |

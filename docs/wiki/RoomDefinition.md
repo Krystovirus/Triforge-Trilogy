@@ -31,10 +31,13 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | `List<RoomDoorway> Doorways { get; }` | Doorways of the game's look anywhere in the room's walls. |
 | `RoomEffect Effect { get; set; }` | The room's effect (a moving floor, red flashes...). |
 | `int Floor1 { get; set; }` | The floor's pattern of the main layer (0-15). |
+| `TileLook Floor1Look { get; set; }` | The look of the main layer's floor: any room's or area's graphics and colors (null: the room's). |
 | `int Floor2 { get; set; }` | The floor's pattern of the second layer (0-15). |
+| `TileLook Floor2Look { get; set; }` | The look of the second layer's floor (null: the room's). |
 | `byte[] Header { get; }` | Its 14 header bytes as the game stores them (lights, palette, tile set, sprite graphics, effects, tags, stairs). Each has its own named member here; only tools working on the game's own data need the bytes. |
 | `RoomId HoleDestination { get; set; }` | Room under the room's hole (a full room id: another bank is fine). |
 | `RoomLayout Layout { get; set; }` | The room's layout: how its walls cut it into parts. |
+| `TileLook LayoutLook { get; set; }` | The look of the walls its [RoomDefinition.Layout](RoomDefinition) gives it (null: the room's). |
 | `bool LightsOut { get; set; }` | A dark room (the lamp's light only). |
 | `List<RoomModSprite> ModSprites { get; }` | The mods' sprites of the room (enemies, bosses, people), as many as wanted. |
 | `List<RoomObject>[] Objects { get; }` | Its objects, by layer (0 the main one, 1 the lower, 2 the upper). |
@@ -63,4 +66,4 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | `RoomId StairDestination(int i)` | Room staircase 0-3 leads to (a full room id: another bank is fine). |
 | `static RoomDefinition Decode(byte[] data, int dataOff, byte[] hdr, int hdrOff, byte[] spr, int sprOff, byte[] sec, int secOff)` | A room read from the game's own formats: its objects' data, its 14-byte header, its sprites (from their sort byte to 0xFF), its secrets (pairs of a word and a byte, to 0xFFFF), each from its offset. |
 
-**Types used here:** [MessageId](MessageId), [RoomArea](RoomArea), [RoomBackground](RoomBackground), [RoomBlock](RoomBlock), [RoomChest](RoomChest), [RoomCollision](RoomCollision), [RoomDoor](RoomDoor), [RoomDoorway](RoomDoorway), [RoomEffect](RoomEffect), [RoomId](RoomId), [RoomLayout](RoomLayout), [RoomModSprite](RoomModSprite), [RoomObject](RoomObject), [RoomPortal](RoomPortal), [RoomSecret](RoomSecret), [RoomSprite](RoomSprite), [RoomTag](RoomTag), [RoomTorch](RoomTorch)
+**Types used here:** [MessageId](MessageId), [RoomArea](RoomArea), [RoomBackground](RoomBackground), [RoomBlock](RoomBlock), [RoomChest](RoomChest), [RoomCollision](RoomCollision), [RoomDoor](RoomDoor), [RoomDoorway](RoomDoorway), [RoomEffect](RoomEffect), [RoomId](RoomId), [RoomLayout](RoomLayout), [RoomModSprite](RoomModSprite), [RoomObject](RoomObject), [RoomPortal](RoomPortal), [RoomSecret](RoomSecret), [RoomSprite](RoomSprite), [RoomTag](RoomTag), [RoomTorch](RoomTorch), [TileLook](TileLook)

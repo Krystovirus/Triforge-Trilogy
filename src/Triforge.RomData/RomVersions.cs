@@ -23,8 +23,17 @@ public sealed class RomVersion
 
     public bool Supported => Layout != null;
 
+    /// <summary>The CRC-32 of a version as it was sold: a UPS or a BPS patch says the one of the ROM it is made for. 0: a translation, a hack.</summary>
+    public uint Crc32 { get; init; }
+    /// <summary>The game as it was sold: the player may put a patch Triforge does not know on it (<see cref="PatchedGame"/>).</summary>
+    public bool Sold => Crc32 != 0;
+
     /// <summary>A hack: a game of its own made from the USA's ROM with a patch (<see cref="Rom.Patched"/>). Its name for the player; null: the game itself.</summary>
     public string Hack { get; init; }
+    /// <summary>A version of the game with a patch Triforge does not know put on it: what of it is the game's data is played (<see cref="PatchedGame"/>).</summary>
+    public bool Modified { get; init; }
+    /// <summary>Its text, for a version whose text is described by its ROM alone (null: its language's).</summary>
+    internal TextLanguage Text { get; init; }
     /// <summary>The folder of its own in a profile's saves (the game's CodeRevision has the same): its game files are not the game's.</summary>
     public string OwnSaves { get; init; }
 }
@@ -34,11 +43,11 @@ public static class RomVersions
     /// <summary>Every ROM the asset tool knows (util.py, ZELDA3_SHA1).</summary>
     public static readonly IReadOnlyList<RomVersion> All = new[]
     {
-        V(UsaSha1, "us", "Legend of Zelda, The - A Link to the Past (USA)", "USA", RomLayout.Us),
-        V("2E62494967FB0AFDF5DA1635607F9641DF7C6559", "de", "Legend of Zelda, The - A Link to the Past (Germany)", "Germany", RomLayout.De),
-        V("229364A1B92A05167CD38609B1AA98F7041987CC", "fr", "Legend of Zelda, The - A Link to the Past (France)", "France", RomLayout.Fr),
-        V("C1C6C7F76FFF936C534FF11F87A54162FC0AA100", "fr-c", "Legend of Zelda, The - A Link to the Past (Canada)", "Canada (French)", RomLayout.Fc),
-        V("7C073A222569B9B8E8CA5FCB5DFEC3B5E31DA895", "en", "Legend of Zelda, The - A Link to the Past (Europe)", "Europe", RomLayout.Eu),
+        V(UsaSha1, "us", "Legend of Zelda, The - A Link to the Past (USA)", "USA", RomLayout.Us, 0x777AAC2F),
+        V("2E62494967FB0AFDF5DA1635607F9641DF7C6559", "de", "Legend of Zelda, The - A Link to the Past (Germany)", "Germany", RomLayout.De, 0x6A6C2091),
+        V("229364A1B92A05167CD38609B1AA98F7041987CC", "fr", "Legend of Zelda, The - A Link to the Past (France)", "France", RomLayout.Fr, 0x1F8C30E8),
+        V("C1C6C7F76FFF936C534FF11F87A54162FC0AA100", "fr-c", "Legend of Zelda, The - A Link to the Past (Canada)", "Canada (French)", RomLayout.Fc, 0x47760381),
+        V("7C073A222569B9B8E8CA5FCB5DFEC3B5E31DA895", "en", "Legend of Zelda, The - A Link to the Past (Europe)", "Europe", RomLayout.Eu, 0x04D55E12),
         V("461FCBD700D1332009C0E85A7A136E2A8E4B111E", "es", "Spanish - https://www.romhacking.net/translations/2195/", "Spanish translation"),
         V("3C4D605EEFDA1D76F101965138F238476655B11D", "pl", "Polish - https://www.romhacking.net/translations/5760/", "Polish translation"),
         V("D0D09ED41F9C373FE6AFDCCAFBF0DA8C88D3D90D", "pt", "Portuguese - https://www.romhacking.net/translations/6530/", "Portuguese translation"),
@@ -54,9 +63,9 @@ public static class RomVersions
         // not in the asset tool's list: the speedrunners' version (TASVideos: Zelda no Densetsu - Kamigami no Triforce
         // (J) (V1.0) [!], MD5 03A63945398191337E896E5771F77173, CRC32 3322EFFC); its code is the game's CodeRevision
         // jp10, its text its own (RomLayout.OwnText)
-        V("E7E852F0159CE612E3911164878A9B08B3CB9060", "ja", "Zelda no Densetsu - Kamigami no Triforce (Japan) (Rev 0)", "Japan 1.0", RomLayout.Jp),
-        V("52F470C80157F6843839C39E3BF52AFBB42FB957", "ja", "Zelda no Densetsu - Kamigami no Triforce (Japan) (Rev 1)", "Japan 1.1", RomLayout.Jp11),
-        V("6D9FA9006C160A0C81DB913BCD0EA3E7CC249BC9", "ja", "Zelda no Densetsu - Kamigami no Triforce (Japan) (Rev 2)", "Japan 1.2", RomLayout.Jp12),
+        V("E7E852F0159CE612E3911164878A9B08B3CB9060", "ja", "Zelda no Densetsu - Kamigami no Triforce (Japan) (Rev 0)", "Japan 1.0", RomLayout.Jp, 0x3322EFFC),
+        V("52F470C80157F6843839C39E3BF52AFBB42FB957", "ja", "Zelda no Densetsu - Kamigami no Triforce (Japan) (Rev 1)", "Japan 1.1", RomLayout.Jp11, 0x4400D798),
+        V("6D9FA9006C160A0C81DB913BCD0EA3E7CC249BC9", "ja", "Zelda no Densetsu - Kamigami no Triforce (Japan) (Rev 2)", "Japan 1.2", RomLayout.Jp12, 0xB28B2F77),
         // a hack, made in memory from the player's USA ROM and the hack's patch (Rom.Patched)
         new RomVersion
         {
@@ -71,11 +80,18 @@ public static class RomVersions
         },
     };
 
-    private static RomVersion V(string sha1, string lang, string name, string label, RomLayout layout = null) =>
-        new() { Sha1 = sha1, Language = lang, Name = name, Label = label, Layout = layout };
+    private static RomVersion V(string sha1, string lang, string name, string label, RomLayout layout = null, uint crc32 = 0) =>
+        new() { Sha1 = sha1, Language = lang, Name = name, Label = label, Layout = layout, Crc32 = crc32 };
 
     /// <summary>The USA's ROM: the one the hacks' patches are made for.</summary>
     public const string UsaSha1 = "6D4F10A8B10E10DBE624CB23CF03B88BB8252973";
+
+    /// <summary>A version changed by a patch Triforge does not know (<see cref="Rom.Base"/>: the ROM it is on); <paramref name="name"/>: the patch's, for the player.</summary>
+    internal static RomVersion Modified(Rom rom, string name, GameParts fromOriginal) => new()
+    {
+        Sha1 = rom.Sha1, Language = rom.Base.Version.Language, Name = name, Label = name, Layout = RomLayout.OfPatched(rom, fromOriginal), Modified = true,
+        Text = TextLanguages.OfPatched(rom, fromOriginal),
+    };
 
     /// <summary>The hacks Triforge plays.</summary>
     public static IEnumerable<RomVersion> Hacks => All.Where(v => v.Hack != null && v.Supported);

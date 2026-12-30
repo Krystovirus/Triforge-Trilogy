@@ -399,6 +399,11 @@ canvas.clip.on { opacity: 1; }
 .dlg .files .btn { display: inline-flex; align-items: center; gap: 7px; }
 .dlg .files svg { width: 16px; height: 16px; flex: none; }
 .dlg .list button:hover { background: #ffffff14; } .dlg .list button.on { background: linear-gradient(90deg, #f2a52b 4px, #5c452a 4px); }
+.send { display: flex; gap: 22px; align-items: center; }
+.send svg { width: 190px; height: 190px; flex: none; }
+.send ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.4; } .send li + li { margin-top: 10px; }
+.send .addr { display: block; font-size: 24px; line-height: 1.25; color: var(--gold); }
+.sendbar { margin-top: 16px; font-size: 13px; color: var(--mut); } .sendbar .bar { visibility: hidden; margin-top: 8px; } .sendbar.on .bar { visibility: visible; }
 .romdlg { width: 520px; }
 .romdlg .btns .btn svg { width: 14px; height: 14px; vertical-align: -2px; }
 .romdlg .or { font-size: 12px; font-weight: 700; color: var(--mut); margin: 14px 0 8px; }
@@ -436,6 +441,8 @@ body.dropping .romdrop { border-color: var(--gold); background: #f2c17d1a; }
 .pf-more .btn svg { width: 12px; height: 12px; vertical-align: -1px; }
 .menu.pf-menu { left: 0; right: auto; min-width: 100%; width: max-content; max-width: 380px; cursor: default; }
 .menu.pf-menu.right { left: auto; right: 0; min-width: 230px; }
+/* (many games: they scroll, what can be done with them stays in sight) */
+.menu.pf-menu .games { max-height: max(150px, calc(100vh - 470px)); overflow: auto; }
 .menu.pf-menu hr { border: 0; height: 6px; }
 .menu.pf-menu button.red { color: var(--danger); }
 
@@ -830,6 +837,11 @@ button.plc.new { border: 0; cursor: pointer; font: inherit; }
 .chip.warn { background: #4a2a1c; color: #ffb59a; }
 .fl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .fl:empty { display: none; }
 .pf-mrow .ver .up { white-space: nowrap; }
+/* a patch of the list: its sign, what of it is not played, its order */
+.pic { display: grid; place-items: center; color: var(--gold); } .pic svg { width: 22px; height: 22px; } .pic svg.flag { width: 24px; height: 16px; }
+.pn { font-size: 12px; color: var(--gold); margin-top: 4px; }
+.ib.turn svg { transform: rotate(180deg); }
+.ib:disabled { opacity: .35; pointer-events: none; }
 /* a notice above a list: something to know, or (warn) something that will not work */
 .notice { padding: 10px 16px; margin-bottom: 14px; background: var(--row); border-left: 4px solid var(--bar); font-size: 13.5px; }
 .notice.warn { background: #4a2a1c; border-left-color: var(--danger); color: #ffd9cc; }

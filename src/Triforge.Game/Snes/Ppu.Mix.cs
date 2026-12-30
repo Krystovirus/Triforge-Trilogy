@@ -141,7 +141,7 @@ public partial class Ppu
                 px = (ushort)((int)((px & 31) * s.Tint.X + 0.5f) | (int)((px >> 5 & 31) * s.Tint.Y + 0.5f) << 5 | (int)((px >> 10 & 31) * s.Tint.Z + 0.5f) << 10);
             int dst = x0 + c + roomSide;
             int there = objBuffer[dst] & 0xff;
-            bool behind = there != 0 && (!(o.Front || InRects(o.FrontRects, o.X + c, line)) || there == 0x80);
+            bool behind = there != 0 && (!(o.Front || InRects(o.FrontRects, o.X + c, line)) || (there & 0x8f) == 0x80);
             px = ObjColor(px);
             if (alpha >= 1f && !s.Adds)
             {

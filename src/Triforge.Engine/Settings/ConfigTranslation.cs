@@ -120,5 +120,13 @@ public static class ConfigTranslation
         ("Features", "CancelBirdTravel", B(o.CancelBirdTravel)),
         ("Features", "AutomaticTranslation", B(o.AutomaticTranslation)),
         ("Features", "LeftHanded", B(o.LeftHanded)),
+        ("Features", "MirrorAfterAgahnim", B(o.MirrorOnceAgahnimBeaten)),
+        ("Features", "SwordCutsWide", B(o.SwordCutsWide)),
+        ("Features", "KeepBetterItems", B(o.KeepBetterItems)),
+        ("Features", "MirroredWorlds", ((o.MirroredLightWorld ? MirrorWorld.LightWorld : 0) | (o.MirroredDarkWorld ? MirrorWorld.DarkWorld : 0)
+            | (o.MirroredDungeons ? MirrorWorld.Dungeons : 0)).ToString()),
+        ("Features", "MailsInOrder", B(o.MailsInOrder)),
+        ("Features", "SeriesNames", B(o.SeriesNames)),
+        ("Features", "BirdOnSpectacleRock", B(o.BirdOnSpectacleRock)),
     };
 }

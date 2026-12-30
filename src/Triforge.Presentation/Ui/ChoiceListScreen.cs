@@ -118,7 +118,7 @@ internal sealed class ChoiceListScreen : UiScreen
             _scroll = Math.Clamp(_scroll, (_at + 1) * _step - _list.Height, _at * _step);
         _opened = true;
         _showAt = false;
-        _scroll = Math.Clamp(_scroll, 0, last);
+        _scroll = UiScreens.Within(_scroll, last);
 
         p.Fill(new Rectangle(all.X - 3 * edge, all.Y - 3 * edge, all.Width + 6 * edge, all.Height + 6 * edge), Color.Black * 0.45f);
         p.Fill(all, UiTheme.Panel);

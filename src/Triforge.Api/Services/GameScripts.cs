@@ -105,6 +105,19 @@ public sealed class GameScripts
         return common != null && R.RunCommon(common.Id);
     }
 
+    /// <summary>
+    /// Starts an event of the map Link is in, by its id: the page of it that is at work, whatever starts that page otherwise. False: there is no such event here, none of its pages
+    /// is at work, or it runs already (<see cref="SpotRegistry.Trace"/> tells which).
+    /// </summary>
+    public bool StartEvent(int id)
+    {
+        string why = WhyNot(id);
+        SpotRegistry.Instance.Tell($"event {id}", "started by a mod", why);
+        return why == null;
+    }
+
+    internal string WhyNot(int id) => R.StartEvent(id);
+
     /// <summary>Runs commands now, after those at work, as a common event called (a book must be running: <see cref="Use"/>).</summary>
     public void Run(IEnumerable<EventCommand> commands)
     {

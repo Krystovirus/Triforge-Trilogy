@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Triforge.Presentation;
@@ -53,10 +54,13 @@ public sealed class Overlays
         if (font == null)
             return;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp);
-        foreach (var (text, center, height) in Presentation.Input.TouchPad.Labels())
+        foreach (var (name, center, height, width) in Presentation.Input.TouchPad.Labels())
         {
-            var size = font.MeasureString(text);
-            _spriteBatch.DrawString(font, text, center, Color.White * Presentation.Input.TouchPad.LetterAlpha, 0, size / 2, height / size.Y, SpriteEffects.None, 0);
+            string[] lines = name.Split('\n').Select(l => Presentation.Ui.UiLetters.Safe(font, l)).ToArray();
+            float wide = lines.Max(l => font.MeasureString(l).X), line = font.LineSpacing, scale = Math.Min(height / line, Math.Min(width / wide, width / (line * lines.Length)));
+            for (int i = 0; i < lines.Length; i++)
+                _spriteBatch.DrawString(font, lines[i], center + new Vector2(0, (i - (lines.Length - 1) / 2f) * line * scale), Color.White * Presentation.Input.TouchPad.LetterAlpha, 0,
+                    new Vector2(font.MeasureString(lines[i]).X / 2, line / 2), scale, SpriteEffects.None, 0);
         }
         _spriteBatch.End();
     }

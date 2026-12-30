@@ -236,10 +236,13 @@ internal static class EngineTexts
     public static readonly EngineText HintReady = Add("hints.ready", "Ready colors", "the color picker's keys");
     public static readonly EngineText ColorKeep = Add("color.keep", "OK", "the color picker's buttons");
     public static readonly EngineText ColorOriginal = Add("color.original", "Original", "the color picker's buttons");
+    public static readonly EngineText ColorDefault = Add("color.default", "Restore default", "the color picker's buttons: the game's own color put back");
     public static readonly EngineText ColorCancel = Add("color.cancel", "Cancel", "the color picker's buttons");
     public static readonly EngineText HairTitle = Add("hair.title", "Link's hair", "the hair color picker's title");
     public static readonly EngineText HairHelp = Add("hair.help", "Only the colors the Super Nintendo can show.", "the hair color picker");
     public static readonly EngineText HairOtherLook = Add("hair.otherlook", "Link's graphics in use have their own colors: his hair keeps them.", "the hair color picker");
+
+    public static readonly EngineText HeartsTitle = Add("hearts.title", "Heart color", "the heart color picker's title");
 
     // the colors of Link's clothes (the options' Link's clothes)
     public static readonly EngineText ClothesTitle = Add("clothes.title", "Link's clothes", "the colors of his clothes: the title");
@@ -446,6 +449,8 @@ internal static class EngineTexts
     public static readonly EngineText BenchStepLog = Add("bench.step.log", "The bug log", "a benchmark's results, the render weight: a step of a frame or of its picture");
     public static readonly EngineText BenchStepWater = Add("bench.step.water", "HD water", "a benchmark's results, the render weight: a step of a frame or of its picture");
     public static readonly EngineText BenchStepLights = Add("bench.step.lights", "Torches and lamps light", "a benchmark's results, the render weight: a step of a frame or of its picture");
+    public static readonly EngineText BenchStepIce = Add("bench.step.ice", "Shining ice", "a benchmark's results, the render weight: a step of a frame or of its picture");
+    public static readonly EngineText BenchStepGlow = Add("bench.step.glow", "Soft glow", "a benchmark's results, the render weight: a step of a frame or of its picture");
     public static readonly EngineText BenchStepAtmosphere = Add("bench.step.atmosphere", "Atmosphere and shadows", "a benchmark's results, the render weight: a step of a frame or of its picture");
     public static readonly EngineText BenchStepGrade = Add("bench.step.grade", "Colors of the hour and weather", "a benchmark's results, the render weight: a step of a frame or of its picture");
     public static readonly EngineText BenchStepUnder = Add("bench.step.under", "Mods, under the HUD", "a benchmark's results, the render weight: a step of a frame or of its picture");
@@ -484,6 +489,7 @@ internal static class EngineTexts
     public static readonly EngineText OptionsNeedsFps = Add("options.needs.fps", "Works only with an FPS limit above 60.", "the options' help: Motion smoothing");
     public static readonly EngineText OptionsNeedsMap = Add("options.needs.map", "Works only with the Real world or the Parchment map.", "the options' help: Place names");
     public static readonly EngineText OptionsAlwaysSo = Add("options.needs.alwaysso", "Parallel Worlds always does this.", "the options' help: a line for what Parallel Worlds does by itself");
+    public static readonly EngineText OptionsNeedsOriginalHud = Add("options.needs.hud", "Parallel Worlds has its own.", "the options' help: HUD layout, that Parallel Worlds does not take from there");
     public static readonly EngineText OptionsNeedsWide = Add("options.needs.wide", "Works only with a wide or taller screen.", "the options' help: Wide camera");
     public static readonly EngineText OptionsNeedsWideOnly = Add("options.needs.wideonly", "Works only with a wide screen: see Aspect ratio.", "the options' help: Spread the HUD");
     public static readonly EngineText OptionsChangedNote = Add("options.changed", "Changed: the original game has {0}", "the options' help: a setting not as in the original game ({0}: its choice)");
@@ -497,10 +503,18 @@ internal static class EngineTexts
     public static readonly EngineText OptionsModsLauncher = Add("options.mods.launcher", "To add, update, turn off or remove mods: the launcher (My mods, and each profile's page).", "the options: a mod's line in MODS, its help");
     public static readonly EngineText OptionsWhoseNone = Add("options.whose.none", "No game file is played: these are the options a new game file starts with.", "the options: GAME FILE's help");
 
-    public static readonly EngineText TouchLayoutTitle = Add("touch.layout.title", "Move the buttons", "the touch screen's buttons moved (options, Touch)");
-    public static readonly EngineText TouchLayoutText = Add("touch.layout.text", "Drag each group where your thumbs want it.", "the touch screen's buttons moved (options, Touch)");
+    public static readonly EngineText TouchLayoutTitle = Add("touch.layout.title", "Your buttons", "the touch screen's buttons moved (options, Touch)");
+    public static readonly EngineText TouchLayoutText = Add("touch.layout.text", "Drag each group where your thumbs want it. Tap a button to choose what it does.", "the touch screen's buttons moved (options, Touch)");
     public static readonly EngineText TouchLayoutReset = Add("touch.layout.reset", "Reset", "the touch screen's buttons moved (options, Touch)");
     public static readonly EngineText TouchLayoutDone = Add("touch.layout.done", "Done", "the touch screen's buttons moved (options, Touch)");
+    public static readonly EngineText TouchLayoutAdd = Add("touch.layout.add", "Add a button", "the touch screen's buttons (options, Touch)");
+    public static readonly EngineText TouchLayoutHide = Add("touch.layout.hide", "Not shown", "the touch screen's buttons (options, Touch)");
+    public static readonly EngineText TouchLayoutTakeAway = Add("touch.layout.takeaway", "Take this button away", "the touch screen's buttons (options, Touch)");
+    public static readonly EngineText TouchSaveState = Add("touch.savestate", "Save", "a button of the touch screen, very short: saves a state");
+    public static readonly EngineText TouchLoadState = Add("touch.loadstate", "Load", "a button of the touch screen, very short: loads the state saved");
+    public static readonly EngineText TouchPicture = Add("touch.picture", "Photo", "a button of the touch screen, very short: a picture of the screen");
+    public static readonly EngineText TouchQuit = Add("touch.quit", "Quit", "a button of the touch screen, very short: saves the game and quits");
+    public static readonly EngineText TouchMark = Add("touch.mark", "Bug", "a button of the touch screen, very short: marks a moment for a bug report");
 
     // the picture's presets, a few words under each name (PicturePreset's order)
     public static readonly EngineText[] PresetWords =
@@ -539,7 +553,7 @@ internal static class EngineTexts
     public static readonly EngineText SpellThunder = Add("spell.thunder", "Thunder", "a spell of Zelda II");
     public static readonly EngineText StartNothing = Add("start.nothing", "Nothing", "the lower screen: the game's item menu there");
     private static readonly EngineText[] s_startCan = { Add("start.lift", "Lift", "the lower screen: the game's item menu there: what Link can do"), Add("start.read", "Read", "the lower screen: the game's item menu there: what Link can do"), Add("start.talk", "Talk", "the lower screen: the game's item menu there: what Link can do"),
-        Add("start.pull", "Pull", "the lower screen: the game's item menu there: what Link can do"), Add("start.run", "Run", "the lower screen: the game's item menu there: what Link can do"), Add("start.swim", "Swim", "the lower screen: the game's item menu there: what Link can do") };
+        Add("start.pull", "Pull", "the lower screen: the game's item menu there: what Link can do"), Add("start.run", "Dash", "the lower screen: the game's item menu there: what Link can do"), Add("start.swim", "Swim", "the lower screen: the game's item menu there: what Link can do") };
     /// <summary>What Link can do, in the order of the game's bits.</summary>
     public static string StartCan(int i) => s_startCan[i];
     public static readonly EngineText HudLayoutTitle = Add("hud.layout.title", "Move the HUD", "the HUD's pieces moved (options, Video)");
@@ -587,6 +601,25 @@ internal static class EngineTexts
     public static readonly EngineText ButtonsReserved = Add("buttons.reserved", "{0} is kept for {1}: choose another input.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsSet = Add("buttons.set", "{0}: {1}.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsSwapped = Add("buttons.swapped", "{0}: {1}. {2} gets {3} instead.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText WonTitle = Add("won.title", "New game with what you won", "a new game file made from the one played: its window's title");
+    public static readonly EngineText SeriesNamesNeeds = Add("seriesnames.needs", "Only for the game in English.", "the option Names of the later games: why it cannot be used with this game");
+    public static readonly EngineText WonNeeds = Add("won.needs", "Open the options while you play a game file.", "the option New game with what you won: why it cannot be used now");
+    public static readonly EngineText WonStory = Add("won.story", "The story", "a new game file made from the one played: a line");
+    public static readonly EngineText WonGoesOn = Add("won.goeson", "Goes on", "a new game file made from the one played: the story goes on from the same point (one of two choices)");
+    public static readonly EngineText WonFromStart = Add("won.fromstart", "Begins again", "a new game file made from the one played: the story begins again (one of two choices)");
+    public static readonly EngineText WonGoesOnText = Add("won.goeson.text", "The same adventure at the same point: your items, your hearts, the story, and every place as it is now. Only the mods begin as in a new game file: for a mod that asks for one.", "a new game file made from the one played: what Goes on does");
+    public static readonly EngineText WonFromStartText = Add("won.fromstart.text", "Link wakes up in his house with your items, your hearts, your upgrades and your rupees. The story, the dungeons, the world and the mods begin again. The option Keep the better item is turned on.", "a new game file made from the one played: what Begins again does");
+    public static readonly EngineText WonFile = Add("won.file", "Written in", "a new game file made from the one played: the line of the game file it is written in");
+    public static readonly EngineText WonFileEmpty = Add("won.file.empty", "Game file {0} (empty)", "a new game file made from the one played: {0} its number");
+    public static readonly EngineText WonFileUsed = Add("won.file.used", "Game file {0}", "a new game file made from the one played: {0} its number");
+    public static readonly EngineText WonFilePlayed = Add("won.file.played", "Game file {0}: {1} played", "a new game file made from the one played: {0} its number, {1} the time played on it");
+    public static readonly EngineText WonNote = Add("won.note", "The game file you are playing stays as it is. Your achievements and your options come along.", "a new game file made from the one played");
+    public static readonly EngineText WonMake = Add("won.make", "Make this new game", "a new game file made from the one played: its button");
+    public static readonly EngineText WonReplaceTitle = Add("won.replace.title", "Replace game file {0}?", "a new game file made from the one played: {0} the number of a game file that has a game");
+    public static readonly EngineText WonReplaceText = Add("won.replace.text", "There is a game in this file: it will be erased for good, with its achievements.", "a new game file made from the one played: the file chosen has a game");
+    public static readonly EngineText WonReplaceYes = Add("won.replace.yes", "Replace it", "a new game file made from the one played: the answer that erases the game there");
+    public static readonly EngineText WonDoneTitle = Add("won.done.title", "Game file {0} is ready", "a new game file made from the one played: done, {0} its number");
+    public static readonly EngineText WonDoneText = Add("won.done.text", "To play it: save, return to the title screen, then choose file {0}.", "a new game file made from the one played: done, {0} its number");
     public static readonly EngineText PadLayoutTitle = Add("padlayout.title", "Your controller's buttons", "the question where the controller's buttons are");
     public static readonly EngineText PadLayoutWhy = Add("padlayout.why", "A, B, X and Y are not at the same places on every controller. Two presses, and the game knows where yours are.", "the question where the controller's buttons are");
     public static readonly EngineText PadLayoutRight = Add("padlayout.right", "Press the button on the right", "the question where the controller's buttons are");

@@ -19,6 +19,7 @@ The inventory's pages: the game's own (its item menu) and the mods' ([InventoryP
 | `int? HeartBeep { get; set; }` | The frames between two beeps when Link has few hearts left (the game: 32, up to 255), 0: no beep; null: the game's, or none if the player's options say so. |
 | `int MenuSpeed { get; set; }` | How far the game's item menu moves each frame as it opens and closes, in pixels: 8 is the game's, 232 at once (with the cursor's sound). 0: the game's own. |
 | `IReadOnlyList<InventoryPage> Pages { get; }` | The mods' pages in the inventory now, in their order (a page whose IsShown throws is left out). |
+| `bool PrizesTogether { get; set; }` | The game's item menu shows the pendants and the crystals together, for a game where they come in any order: the game has the pendants until Agahnim is beaten, then the crystals. The two crystals the bomb shop asks for are red. |
 | `bool? SwapWithShoulders { get; set; }` | L and R take the item before and after the one held, while Link walks: true, whatever the player's options say; false, never, and no item can be put on L, R nor X; null, as the options say ("Items on L and R"). |
 
 **Methods**

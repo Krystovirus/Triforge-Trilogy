@@ -27,7 +27,26 @@ public static class AudioMix
     public static int EffectPan(byte side)
     {
         int away = !GameHost.PortAdditions ? 6 : Config.Instance.EffectSides switch { 1 => 2, 2 => 0, _ => 6 };
+        if (MirrorWorld.World)
+            away = -away;   // (what is on the left is heard there)
         return (side & 0x80) != 0 ? 10 + away : (side & 0x40) != 0 ? 10 - away : 10;
+    }
+
+    // ---- a sound effect of the game played lower, for a card beside the game (an achievement)
+
+    private const int kSoft = FullLevel * 11 / 20;
+    private static (int Port, byte Effect, int Samples) s_soft;   // the next one to start so, waited for a short time only
+
+    /// <summary>That effect of the game (channel 1 or 2), asked for now, is played a little lower than the game's own.</summary>
+    public static void Soften(int channel, int effect) => s_soft = (channel + 1, (byte)effect, 32000 / 4);
+
+    /// <summary>An effect starts on a voice: its level. The voices one effect takes come one after the other, each with the next one's number.</summary>
+    internal static int EffectLevel(int port, byte effect, byte next)
+    {
+        if (s_soft.Samples <= 0 || s_soft.Port != port || s_soft.Effect != (effect & 0x3f) || !GameHost.PortAdditions)
+            return FullLevel;
+        s_soft = (next & 0x3f) == 0 ? default : s_soft with { Effect = (byte)(next & 0x3f) };
+        return kSoft;
     }
 
     // ---- a song that comes up from silence (the open world, where no change of picture hides its first notes)
@@ -73,6 +92,8 @@ public static class AudioMix
     {
         if (s_rise > 0)
             s_rise = System.Math.Max(0, s_rise - samples);
+        if (s_soft.Samples > 0)
+            s_soft.Samples -= samples;
     }
 
     public static byte MuteMask(byte sfxVoices)

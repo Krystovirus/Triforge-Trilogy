@@ -714,6 +714,8 @@ public static partial class Player
         int x = (byte)Get_pushedblocks_x_lo(j) | (byte)Get_pushedblocks_x_hi(j) << 8;
         y -= BG2VOFS_copy2 + 1;
         x -= BG2HOFS_copy2;
+        if (LooseThings.Here != null && LooseThings.Here.DrawBlock(j, x, y + 1))
+            return;   // port: with another look
         byte ch = kPushedblock_Char[kPushedBlock_Tab1[pushedblocks_some_index]];
         if (ch != 0xff)
             Oam.SetOamPlain(oam, (byte)x, (byte)y, ch, 0x20, 2);
@@ -1004,7 +1006,7 @@ public static partial class Player
         if (player_on_somaria_platform != 0)
             link_direction = 0;
     }
-    public static void Player_CheckHandleCapeStuff() { if (link_cape_mode != 0 && current_item_active == 19) { if (current_item_active == current_item_y) { if (--cape_decrement_counter != 0) return; cape_decrement_counter = (GameHost.Items.CapeDepletion ?? kCapeDepletionTimers)[link_magic_consumption]; if (link_magic_power != 0 && --link_magic_power != 0) return; } Link_ForceUnequipCape(); } }
+    public static void Player_CheckHandleCapeStuff() { if (link_cape_mode != 0 && current_item_active == 19) { if (current_item_active == current_item_y || ButtonOfItemInUse(19) != 0) { if (--cape_decrement_counter != 0) return; cape_decrement_counter = (GameHost.Items.CapeDepletion ?? kCapeDepletionTimers)[link_magic_consumption]; if (link_magic_power != 0 && --link_magic_power != 0) return; } Link_ForceUnequipCape(); } }
     public static void Link_HandleCape_passive_LiftCheck()
     {
         if ((link_state_bits & 0x80) != 0 || ((enhanced_features0 & Features.kFeatures0_MiscBugFixes) != 0 && link_grabbing_wall != 0))
@@ -1950,6 +1952,41 @@ public static partial class Player
         return there != 0 ? Hud.Hud_LookupInventoryItem(there) : onY;
     }
 
+    /// <summary>
+    /// Port: the extra item button (X 1, L 2, R 3) that has <paramref name="item"/>, the one Link used last; 0: none. The cape and the
+    /// cane of Byrna put on with it stay on until it is pressed again, as on Y (the C ends them as soon as the button is let go).
+    /// </summary>
+    private static int ButtonOfItemInUse(byte item) => current_item_active == item ? ButtonOfItem(item) : 0;
+
+    private static int ButtonOfItem(byte item)
+    {
+        if (GameHost.PortAdditions && (enhanced_features0 & Features.kFeatures0_SwitchLR) != 0)
+            for (int button = 1; button <= 3; button++)
+                if (Ram.g_ram[Hud.GetCurrentItemButtonPtr(button)] is not 0 and var there && Hud.Hud_LookupInventoryItem(there) == item)
+                    return button;
+        return 0;
+    }
+
+    /// <summary>Port: the cane of Byrna's light comes from an extra item button, and stays on.</summary>
+    public static bool ByrnaOnButton => ButtonOfItemInUse(13) != 0;
+    /// <summary>Port: that button is pressed again.</summary>
+    public static bool ByrnaButtonPressed => (filtered_joypad_L & kButtonIndexKeys[ButtonOfItemInUse(13)]) != 0;
+
+    private static bool ByrnaLit()
+    {
+        for (int k = 0; k < 5; k++)
+            if (ancilla_type[k] is 0x30 or 0x31)
+                return true;
+        return false;
+    }
+
+    private static bool StaysOn(byte item) => item switch
+    {
+        13 => ButtonOfItemInUse(13) != 0 && ByrnaLit(),
+        19 => link_cape_mode != 0 && ButtonOfItemInUse(19) != 0,
+        _ => false,
+    };
+
     public static void Link_HandleYItem()
     {
         if (button_b_frames != 0 && button_b_frames < 9) return;
@@ -1965,6 +2002,11 @@ public static partial class Player
         }
         byte old_down = joypad1H_last, old_pressed = filtered_joypad_H, old_bottle = link_item_bottle_index;
         byte slot = hud_cur_item;   // port: the item menu's place of what is used (CodeDifference.ItemMenuOf24)
+        if ((old_pressed & kJoypadH_Y) == 0 && StaysOn(current_item_active))   // port
+            item = current_item_active;
+        // port: the time before the cape can be put on runs for a button's too (the C counts it while the cape is on Y)
+        if (link_cape_mode == 0 && link_bunny_transform_timer != 0 && item != 19 && ButtonOfItem(19) != 0)
+            link_bunny_transform_timer--;
         if ((link_item_in_hand | link_position_mode) == 0 && (old_down & kJoypadH_Y) == 0)
         {
             // Is any special key held down?
@@ -2547,8 +2589,8 @@ public static partial class Player
             return;
         if (is_standing_in_doorway != 0 ||
             ParallelWorlds.On && cheatWalkThroughWalls == 0 && !ParallelWorlds.MirrorWorks() &&
-            (player_is_indoors != 0 || (enhanced_features0 & Features.kFeatures0_MirrorToDarkworld) == 0) ||
-            !ParallelWorlds.On && cheatWalkThroughWalls == 0 && (enhanced_features0 & Features.kFeatures0_MirrorToDarkworld) == 0 &&
+            (player_is_indoors != 0 || !Features.MirrorToDarkWorld) ||
+            !ParallelWorlds.On && cheatWalkThroughWalls == 0 && !Features.MirrorToDarkWorld &&
             player_is_indoors == 0 && GameHost.InHomeWorld(overworld_screen_index))   // port: inverted, the dark world
         {
             Misc.Ancilla_Sfx2_Near(60);
@@ -4673,6 +4715,8 @@ public static partial class Player
     public static bool Link_HandleToss() { if ((bitfield_for_a_button & 0x80) == 0 || (filtered_joypad_L & kJoypadL_A) == 0 || (link_picking_throw_state & 1) != 0) return false; link_var30d = 0; link_var30e = 0; some_animation_timer_steps = 0; bitfield_for_a_button = 0; link_cant_change_direction &= 0xFE; return true; }
     public static void Link_ReceiveItem(byte item, int chest_position)
     {  // 8799ad
+        if (item is 0x22 or 0x23 && (enhanced_features0 & Features.kFeatures0_MailsInOrder) != 0)
+            item = (byte)(link_armor == 0 ? 0x22 : 0x23);   // port: the Blue Mail first, then the Red Mail
         byte given = GameHost.ItemFlow.ItemToGive(item);   // port: mods may give another item
         HeldItem.BossHeartReplaced = item == 0x3e && given != 0x3e;
         item = given;
@@ -5357,7 +5401,11 @@ public static partial class Player
                 if (link_sword_type != 0 && link_sword_type != 1 && link_sword_type != 0xff)
                     Ancilla.AncillaAdd_SwordSwingSparkle(0x26, 4);
                 if (link_sword_type != 0 && link_sword_type != 0xff)
-                    TileDetect.TileDetect_MainHandler((byte)((link_sword_type == 1) != ParallelWorlds.On ? 1 : 6));   // (07:9D4E: the other way round)
+                {
+                    byte reach = (byte)((link_sword_type == 1) != ParallelWorlds.On ? 1 : 6);   // (07:9D4E: the other way round)
+                    Breakables.BesideSword(reach);   // port: the option « Wide sword cut »
+                    TileDetect.TileDetect_MainHandler(reach);
+                }
             }
             else if (button_b_frames >= 4 && (button_mask_b_y & 1) != 0 && (joypad1H_last & kJoypadH_B) != 0)
             { button_mask_b_y &= 0xFE; HandleSwordSfxAndBeam(); return; }

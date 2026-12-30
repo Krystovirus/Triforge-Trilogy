@@ -126,6 +126,14 @@ public sealed partial class GameCamera
     /// </summary>
     public float ShownZoom => Presentation.Hd.Lens.ShownZoom;
 
+    /// <summary>
+    /// The world is shown as in a mirror, its left on the right: the player asked for it where Link is (their options "Mirrored Light
+    /// World", "Mirrored Dark World", "Mirrored dungeons"). Nothing to do in most mods: the game and its places are as ever, the picture
+    /// alone is turned around, with what is drawn in the world (its texts stay readable), and left and right are swapped on the
+    /// controller. Of use to a map of the mod's own, to turn it around too.
+    /// </summary>
+    public bool IsMirrored => Triforge.ZeldaGame.MirrorWorld.Here;
+
     /// <summary>The camera is still coming nearer or going back (<see cref="ZoomTo"/>), or turning to another place (<see cref="ZoomOn"/>).</summary>
     public bool IsZooming => ExtZoom.Moving;
 

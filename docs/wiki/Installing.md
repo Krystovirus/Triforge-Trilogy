@@ -17,6 +17,7 @@ Download: [the latest release](https://github.com/Lejiww/Triforge/releases/lates
 | Linux (x64), one file to start, nothing to install | `Triforge-<version>-linux-x64.AppImage` | A system of 2022 or later (Ubuntu 22.04, Debian 12, Fedora 36, Arch...). The file brings the rest. |
 | SteamOS (Steam Deck) | `Triforge-<version>-linux-x64.flatpak`, or `Triforge-<version>-linux-x64.AppImage` | Nothing: SteamOS has Flatpak, and starts an AppImage as it is. |
 | Linux (x64), without Flatpak | `Triforge-<version>-linux-x64.tar.gz` | A recent system (Ubuntu 24.04, Debian 13, Fedora 39 or later), with WebKitGTK (`libwebkit2gtk-4.1-0`) and `libnotify4` for the launcher's window, and OpenSSL 3. Most desktops have them; the newest Arch has OpenSSL 4 only: take the AppImage there. |
+| Linux on a 64-bit ARM processor | `Triforge-<version>-linux-arm64.tar.gz` | On trial. The same systems and libraries, for ARM. See [On a Linux ARM device](#on-a-linux-arm-device). |
 | macOS, Apple silicon (M1 and later) | `Triforge-<version>-osx-arm64.tar.gz` | macOS 14 or later. |
 | macOS, Intel | `Triforge-<version>-osx-x64.tar.gz` | macOS 14 or later. |
 | Android 8 or later | `Triforge-<version>-android.apk` | A 64-bit phone or tablet. See [On Android](#on-android). |
@@ -64,6 +65,23 @@ chmod +x Triforge-<version>-linux-x64.AppImage
 tar -xzf Triforge-<version>-linux-x64.tar.gz
 ./Triforge/Launcher/TriforgeLauncher
 ```
+
+### On a Linux ARM device
+
+For a computer or a handheld whose **Linux** runs on a 64-bit ARM processor (`uname -m` says `aarch64`). It is on trial: it was only
+tried in a simulated ARM system, never on a real device, so nobody can say yet how fast it is. On Android, take the `.apk` instead.
+
+1. Install the launcher's libraries. On Ubuntu and Debian: `sudo apt install libwebkit2gtk-4.1-0 libnotify4`.
+2. Unpack the archive and start `Launcher/TriforgeLauncher`:
+
+   ```sh
+   tar -xzf Triforge-<version>-linux-arm64.tar.gz
+   ./Triforge/Launcher/TriforgeLauncher
+   ```
+
+3. If the game is slow, take **Fast** in the options' picture presets.
+
+Tell us how it goes, with the name of your device, in the Discord's `#bug-reports`: it is the best help there is for this one.
 
 ## On SteamOS
 
@@ -131,7 +149,7 @@ The buttons are set in the options, under **Touch**, from the game's menu or the
 | Buttons on the screen | Auto hides them while a controller is connected; Always and Never do as they say. |
 | Opacity | How much they hide the game: from 10% to 100%. |
 | Button size | From 70% to 130%. |
-| Move the buttons | Each group is dragged where your thumbs want it. **Reset** puts them all back. |
+| Move, change, add buttons | Each group is dragged where your thumbs want it. Tap a button to choose what it does; **Add a button** gives up to six more, for a state saved, turbo or a control of a mod. **Reset** puts everything back. |
 | Move Link with | The cross, or a round stick. |
 | Cross under the thumb | The cross (or the stick) comes where the left thumb touches the screen. |
 | Vibration | A short one for each button pressed. |
@@ -149,16 +167,6 @@ second screen, such as the AYN Thor, the Ayaneo Pocket DS or the Retroid Pocket 
 upper one to itself. If it does not show there, set **Lower screen** to **Always**. **Show the HUD on** chooses which of the two has the hearts
 and the counters.
 
-### On a Fire TV Cube
-
-A Fire TV Cube's Android is a 32-bit one: the usual `.apk` does not install there. `Triforge-<version>-firetv-32bit.apk` is for it, and for
-the few other devices in the same case.
-
-- **Never take it for a phone or a tablet**: the usual `.apk` is much faster there.
-- It is on trial: it has not been tried on every device, and what it is made with is no longer looked after for 32-bit systems. It may stop at a later
-  version.
-- It is slow. In the profile's options, choose the **Fast** graphics; the HD effects are too much for it.
-
 What differs from a computer:
 
 - The GD Editor, the dedicated server and the tools for making mods are on computers only. A game made with the GD
@@ -167,6 +175,46 @@ What differs from a computer:
   (the three dots at the top, then **Show in Files**): copy into a mod's folder the files it asks for, or copy your saves out.
 - The HD effects ask much of a phone. If the game slows down, turn some off in the profile's options.
 - **Removing the app removes your profiles and saves**: export them first. Installing a newer `.apk` over it keeps them.
+
+### On a TV
+
+No USB stick and no file app are needed: your ROM comes from your phone or your computer, by your own network.
+
+1. On the TV, press **Choose the file…**. The launcher shows an address, a code and a square picture.
+2. On a phone or a computer **on the same Wi-Fi**, open that address in the browser and write the code. With a phone, point the camera at the
+   square instead: the address and the code are in it.
+3. Choose your file there. The TV shows it coming, then goes on by itself.
+
+Mods, patches, profiles and game files are sent the same way: wherever the launcher asks for a file. **A file on this TV…** opens the TV's own screen
+of files instead.
+
+- The file goes straight from one device to the other: nothing is put on the internet. The TV listens only while it shows the address.
+- The page does not open? The two devices must be on the same network: not a guest Wi-Fi, not a VPN, and the phone not on its mobile data. Write
+  the address as it is shown, with its last number (`192.168.1.20:8080`), and `http://` before it if the browser searches for it.
+
+### On a Fire TV Cube
+
+A Fire TV Cube's Android is a 32-bit one: the usual `.apk` does not install there. `Triforge-<version>-firetv-32bit.apk` is for it, and for
+the few other devices in the same case.
+
+- **Never take it for a phone or a tablet**: the usual `.apk` is much faster there.
+- It is on trial: it has not been tried on every device, and what it is made with is no longer looked after for 32-bit systems. It may stop at a later
+  version.
+- It is slow. In the profile's options, choose the **Fast** graphics; the HD effects are too much for it. On a Fire TV Cube, a player measured 38 to 50 pictures a second that way.
+- **What a player saw on other TVs and boxes**, with version 1.10:
+
+  | Device | Result |
+  |---|---|
+  | Sony Bravia TV of 2021 (Android 14), Chromecast HD | It installs and plays, very slowly, with everything at its lowest. |
+  | Toshiba Fire TV, Fire TV Stick (Fire OS 7) | Too slow to play. |
+
+- **On a TV that is too slow, stream the game instead**: play on your computer, and show it on the TV with an app made for that, such as Steam Link. The same player had it
+  working perfectly on their Fire TV, with a wired network.
+- **To let the launcher bring Triforge up to date**, allow it once in the Fire TV's *Settings*, *My Fire TV*, *Developer options*, *Install unknown apps*: turn
+  **Triforge** on, then press **Update** on the launcher's Home page.
+- The remote is enough for the menus: the arrows, OK and Back; Rewind and Fast-forward go from one tab of the options to the next (or Up from the first
+  line, then left and right). To play, connect a controller.
+- If something goes wrong, the launcher's settings have **Save the game's log…**: the file is what to send with a report.
 
 ## Checking the download
 

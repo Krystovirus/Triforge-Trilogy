@@ -42,7 +42,7 @@ Link's items and equipment ([Game.Items](Game)), by kind or by name.
 |---|---|
 | `ModImage DigitIcon(int digit)` | A digit of the HUD's counters (rupees, bombs, arrows, keys), 0-9. 8 x 8. |
 | `IEnumerator<Item> GetEnumerator()` | The Y items, then the equipment. |
-| `ModImage HeartIcon(HeartColor color = HeartColor.Red, bool full = true, bool fromGameData = false)` | One of Link's hearts as at the top of the screen, whole or empty, in the color asked. 8 x 8. `color`: Its color. `full`: Whole; else empty. `fromGameData`: In the colors of the game's own data, whatever the screen shows now. |
+| `ModImage HeartIcon(HeartColor color = HeartColor.Red, bool full = true, bool fromGameData = false)` | One of Link's hearts as at the top of the screen, whole or empty, in the color asked. 8 x 8. `color`: Its color; the red one is in the color the player chose in the options (Heart color), if any. `full`: Whole; else empty. `fromGameData`: In the colors of the game's own data, whatever the screen shows now. |
 | `string HeldPictureOf(ReceiptId item)` | The picture file of an item set with [ItemRegistry.SetHeldPicture](ItemRegistry), or null. |
 | `ModImage MenuIcon(MenuPicture picture)` | One of the item menu's pictures that are no item's (16 x 16), drawn from the game's own data whatever the screen shows now (the file select, a mod's screen before play). |
 | `ModImage ReceiptIcon(ReceiptId receipt)` | A game item as Link holds it up when he gets it (as ItemGivingArgs.Item: a small key, a big key, a map, a compass...), 16 x 16 or 8 x 16, in the sprites' colors now. Decoded from the game's data (ItemReceipt's graphics), the game's own buffers untouched. Swords and shields, held up from graphics of their own, are not drawn. |

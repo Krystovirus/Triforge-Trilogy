@@ -32,8 +32,9 @@ Task<ModImage> picture = Task.Run(() => drawing.Picture());
 | `TileBehavior BehaviorAt(int x, int y)` | What the main layer's tile at (x, y) does: a floor, a wall, a pit... (a value the enum has no name for is the game's own). |
 | `void DrawTile(ushort tile, uint[] pixels, int at = 0, int stride = 8)` | Draws a tile ([RoomDrawing.TileAt](RoomDrawing), or one of the same form) into pixels (0xAABBGGRR): 8 x 8 of them from `at`, rows `stride` apart. What the tile leaves see-through stays as it was. |
 | `ModImage Lamp(bool lit)` | A lamp in the room's look, 16 x 16, burning or not (a drawing has none: the game puts them in as the room is entered). |
+| `TileLook LookAt(int x, int y, bool upper = false)` | The look the piece that draws this tile has of its own ([RoomObject.Look](RoomObject)); null: the room's. |
 | `ModImage Picture(int x = 0, int y = 0, int width = 64, int height = 64)` | A part of the room, the second layer over the main one, in 8 x 8 tiles from its top left (left out: the whole room, 512 x 512 pixels). |
 | `uint[] Pixels(int x, int y, int width, int height, bool main, bool upper)` | The pixels (0xAABBGGRR) of a part of the room, in 8 x 8 tiles from its top left: `width * 8` a row. One layer alone is see-through where it shows nothing; both together have the black under them. |
 | `ushort TileAt(int x, int y, bool upper = false)` | The tile at (x, y), in 8 x 8 tiles from the room's top left, as the console writes one: its number in the room's graphics (bits 0-9), its palette (10-12), in front of the sprites (13), turned left to right (14), upside down (15). For [RoomDrawing.DrawTile](RoomDrawing). `x`: Tiles from the left, 0-63. `y`: Tiles from the top, 0-63. `upper`: The second layer's instead of the main one's (the floor and the walls). |
 
-**Types used here:** [ModImage](ModImage), [TileBehavior](TileBehavior)
+**Types used here:** [ModImage](ModImage), [TileBehavior](TileBehavior), [TileLook](TileLook)

@@ -21,6 +21,7 @@ A torch of a room Link can light (lamp, fire rod), at tile (x, y) (8-pixel tiles
 |---|---|
 | `bool IsLit { get; init; }` | Lit from the start. |
 | `bool IsUpper { get; init; }` |  |
+| `TileLook Look { get; init; }` | The look it has, burning or not: any room's or area's graphics and colors (null: the room's). |
 | `int X { get; init; }` |  |
 | `int Y { get; init; }` |  |
 
@@ -29,3 +30,5 @@ A torch of a room Link can light (lamp, fire rod), at tile (x, y) (8-pixel tiles
 | Member | What it does |
 |---|---|
 | `static RoomTorch FromStored(ushort t)` | A torch from the game's word for it (its tile, bit 14 the upper layer, bit 15 lit). |
+
+**Types used here:** [TileLook](TileLook)

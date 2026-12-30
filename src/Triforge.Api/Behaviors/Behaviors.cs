@@ -164,6 +164,8 @@ public static class Behaviors
 
     // ---- the ready ones ----
 
+    internal static MoveBehavior Steered(Action<Actor, bool> steer) => new SteerBehavior((a, d, blocked) => steer(a, blocked));
+
     private sealed class SteerBehavior : MoveBehavior
     {
         private readonly Action<Actor, MoveData, bool> _steer;

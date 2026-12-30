@@ -169,10 +169,14 @@ public sealed partial class GameShops
         var picture = cost.Picture?.Invoke();
         int wide = picture?.FrameWidth ?? 0, px = x + 8 - (wide + number.Length * 8) / 2;
         if (picture != null)
-            GraphicsRegistry.Instance.DrawScreen(picture, 0, px, y + 24 - picture.FrameHeight, 2);
+            Readable(picture, x, px, y + 24 - picture.FrameHeight);
         for (int i = 0; i < number.Length; i++)
-            GraphicsRegistry.Instance.DrawScreen(ItemRegistry.Instance.DigitIcon(number[i] - '0'), 0, px + wide + i * 8, y + 16, 2);
+            Readable(ItemRegistry.Instance.DigitIcon(number[i] - '0'), x, px + wide + i * 8, y + 16);
     }
+
+    // A part of a ware's price: in the mirrored world, turned back, on the other side of the ware's middle.
+    private static void Readable(ModImage picture, int ware, int x, int y) => GraphicsRegistry.Instance.DrawScreen(picture, 0,
+        MirrorWorld.World ? 2 * (ware + 8) - x - picture.FrameWidth : x, y, 2, MirrorWorld.World);
 
     // a price under a ware, centered, in the HUD's digits
     internal static void DrawPrice(int x, int y, int value)
@@ -181,7 +185,7 @@ public sealed partial class GameShops
         string price = value.ToString();
         int px = x + 8 - price.Length * 4;
         for (int i = 0; i < price.Length; i++)
-            GraphicsRegistry.Instance.DrawScreen(ItemRegistry.Instance.DigitIcon(price[i] - '0'), 0, px + i * 8, y + 16, 2);
+            Readable(ItemRegistry.Instance.DigitIcon(price[i] - '0'), x, px + i * 8, y + 16);
     }
 
     private sealed class Adapter : IShopWare

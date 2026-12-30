@@ -35,6 +35,7 @@ internal static class ReportBug
     private static long s_saidUntil;
     private static bool s_hud;
     private static bool s_beginning;   // a game is about to be played: its first frame is still to come
+    private static int s_sendAt = -1;  // a report asked for on the way to that moment, -1: none
 
     // ---------------------------------------------------------------- while playing
 
@@ -169,9 +170,10 @@ internal static class ReportBug
     public static void SendThis()
     {
         ReplayPlayer.Paused = true;
-        if (ReplayPlayer.Done != ReplayPlayer.Target || ReplayPlayer.SessionFrame(ReplayPlayer.Target) is not { } at)   // (still on the way there: the text tells the game as it is)
+        s_sendAt = ReplayPlayer.Done != ReplayPlayer.Target ? ReplayPlayer.Target : -1;   // (still on the way there: the text tells the game as it is)
+        if (s_sendAt >= 0)
             return;
-        Send(at, () =>
+        Send(ReplayPlayer.SessionFrame(ReplayPlayer.Target) ?? BugLog.Marks[s_mark], () =>
         {
             BugLog.Unmark(BugLog.Marks[s_mark]);
             if (BugLog.Marks.Count == 0)
@@ -182,6 +184,17 @@ internal static class ReportBug
             s_mark %= BugLog.Marks.Count;
             Move(kept: true);
         });
+    }
+
+    /// <summary>The replay goes on: the report asked for on the way to its moment is made once there; no more once another moment is chosen.</summary>
+    public static void There()
+    {
+        if (s_sendAt < 0)
+            return;
+        if (ReplayPlayer.Target != s_sendAt)
+            s_sendAt = -1;
+        else if (ReplayPlayer.Done == s_sendAt)
+            SendThis();
     }
 
     // ---------------------------------------------------------------- the files
@@ -197,21 +210,33 @@ internal static class ReportBug
 
     private static void Make(long at, string title, string what, Action then)
     {
+        // (whatever cannot be told of the game, the report is there, and says it)
         var (log, game) = BugLog.Session();
-        if (log == null)
+        byte[] replay = null;
+        string without = null;
+        try
         {
+            if (game?.Cut(at - kBefore, at + kAfter) is { } cut)
+            {
+                cut.Lines.AddRange(Around(game.Lines, cut.Parts[0].From, at + kAfter));
+                cut.Lines.Add(new JsonObject { ["kind"] = "mark", ["frame"] = at, ["reported"] = true, ["name"] = title, ["description"] = what }.ToJsonString(BugLog.Json));   // (the last mark: it opens there)
+                replay = cut.ToBytes();
+            }
+        }
+        catch (Exception ex)
+        {
+            without = $"the game could not be kept as a replay: {ex.Message}";
+            GameLog.LogError($"[BUGLOG] {without} | {ex}");
+        }
+        string name = $"bug-report-{ForFile(title)}{DateTime.Now:yyyy-MM-dd-HH-mm-ss}";
+        byte[] read;
+        try { read = Encoding.UTF8.GetBytes(ReportText.Of(log, title, what, replay == null ? null : name + ".tfreplay", at, at + kAfter, without)); }
+        catch (Exception ex)
+        {
+            GameLog.LogError($"[BUGLOG] {ex}");
             Refuse(EngineTexts.ReportStopped);
             return;
         }
-        byte[] replay = null;
-        if (game?.Cut(at - kBefore, at + kAfter) is { } cut)
-        {
-            cut.Lines.AddRange(Around(game.Lines, cut.Parts[0].From, at + kAfter));
-            cut.Lines.Add(new JsonObject { ["kind"] = "mark", ["frame"] = at, ["reported"] = true, ["name"] = title, ["description"] = what }.ToJsonString(BugLog.Json));   // (the last mark: it opens there)
-            replay = cut.ToBytes();
-        }
-        string name = $"bug-report-{ForFile(title)}{DateTime.Now:yyyy-MM-dd-HH-mm-ss}";
-        byte[] read = Encoding.UTF8.GetBytes(ReportText.Of(log, title, what, replay == null ? null : name + ".tfreplay", at, at + kAfter));
         if (SystemFiles.Keep != null)   // (a phone: the system's own screen, once a file)
         {
             Api.PlayerFiles.Instance.Keep(name + ".txt", read, first =>

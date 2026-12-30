@@ -47,6 +47,12 @@ public sealed record PictureStyle
     public int Priority { get; set; } = 2;
     /// <summary>In front of the game's own sprites, Link included, where both are.</summary>
     public bool InFront { get; set; }
+    /// <summary>
+    /// The rain, the mist and a dark room's darkness cover it, as they do Link and most of the game's creatures. False (the default): it keeps its
+    /// own colors under them, as a light does. A look (<see cref="ILook"/>) follows the game's picture it stands for, without this. What is half
+    /// transparent of a picture keeps its colors in any case.
+    /// </summary>
+    public bool Blended { get; set; }
     /// <summary>Mirrored from left to right, before it is turned.</summary>
     public bool FlipX { get; set; }
     /// <summary>Mirrored from top to bottom, before it is turned.</summary>

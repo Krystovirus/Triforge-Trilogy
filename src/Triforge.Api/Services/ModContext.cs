@@ -449,6 +449,12 @@ public sealed class ModContext
     public Tool AddTool(string id, string name = null) => ToolRegistry.Instance.Add(Mod, Checked(id), name);
 
     /// <summary>
+    /// A kind of thing that answers to Link: a floor plate, a switch only fire works... (<see cref="SpotKind"/>). Say what starts it and what it does, then place it as
+    /// often as wished.
+    /// </summary>
+    public SpotKind AddSpot(string id, string name = null) => SpotRegistry.Instance.Add(Mod, Checked(id), name);
+
+    /// <summary>
     /// A quest of the mod's own (<see cref="Quest"/>): steps with goals, and what Link gets for it.
     /// <code>
     /// var quest = ctx.AddQuest("hunt", "The great hunt");
@@ -809,7 +815,7 @@ public sealed class ModFileData : ModValues
 
     private protected override void Changed() { }   // written with the game file
 
-    /// <summary>The game file played was just named (a new game), not loaded from its save.</summary>
+    /// <summary>The game file played is a new one, played for the first time (named on the file select, or made with what was won in another).</summary>
     public bool IsNewFile { get; private set; }
 
     /// <summary>

@@ -162,18 +162,25 @@ internal static partial class ModHooks
         }
     }
 
-    // Y pressed for the item on Y, Link free to use it (playing, no item in hand): the mods may keep it from the game.
+    private static readonly Buttons[] kItemButtons = { Buttons.Y, Buttons.X, Buttons.L, Buttons.R };   // (Hud.ItemOnButton's order)
+
+    // Y pressed for the item on Y (or X, L, R for theirs), Link free to use it (playing, no item in hand): the mods may keep it from the game.
     private static int ItemUsing(int inputs)
     {
         var ev = EventHub.Instance.Player.ItemUsing;
-        if (!ev.HasHandlers || (inputs & (int)Buttons.Y) == 0 || (s_prevButtons & Buttons.Y) != 0)
+        if (!ev.HasHandlers)
             return inputs;
-        if (main_module_index is not (0x07 or 0x09) || submodule_index != 0 || current_item_y == 0
+        // (one at a time, as the game reads them: Y first)
+        int button = System.Array.FindIndex(kItemButtons, 0, (Features.enhanced_features0 & Features.kFeatures0_SwitchLR) != 0 ? 4 : 1, b => (inputs & (int)b) != 0);
+        if (button < 0 || (s_prevButtons & kItemButtons[button]) != 0)
+            return inputs;
+        int item = button == 0 ? current_item_y : Hud.ItemOnButton(button) is not 0 and var there ? Hud.Hud_LookupInventoryItem((byte)there) : 0;
+        if (main_module_index is not (0x07 or 0x09) || submodule_index != 0 || item == 0
             || link_item_in_hand != 0 || link_position_mode != 0)
             return inputs;
-        var a = new ItemUsingArgs((ItemId)System.Math.Min((int)current_item_y, 20));
+        var a = new ItemUsingArgs((ItemId)System.Math.Min(item, 20));
         ev.Raise(a);
-        return a.Cancel ? inputs & ~(int)Buttons.Y : inputs;
+        return a.Cancel ? inputs & ~(int)kItemButtons[button] : inputs;
     }
 
     // ---------------------------------------------------------------- texts and chests

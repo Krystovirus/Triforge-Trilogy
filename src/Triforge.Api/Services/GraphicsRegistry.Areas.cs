@@ -216,6 +216,8 @@ public sealed partial class GraphicsRegistry
         s_squares.Clear();
         s_looks.Clear();
         s_objects.Clear();
+        s_sets.Clear();
+        TileLook.ForgetAll();
     }
 
     internal static uint Rgba(ushort c) =>

@@ -23,6 +23,7 @@ How [GraphicsRegistry.DrawWorld](GraphicsRegistry) draws a picture: see-through,
 |---|---|
 | `bool Adds { get; set; }` | Its colors are added to what is under it, as light does (a flame, a spark, magic): black adds nothing, and what is bright under it gets brighter. |
 | `double Angle { get; set; }` | Turned by so many degrees, clockwise. |
+| `bool Blended { get; set; }` | The rain, the mist and a dark room's darkness cover it, as they do Link and most of the game's creatures. False (the default): it keeps its own colors under them, as a light does. A look ([ILook](ILook)) follows the game's picture it stands for, without this. What is half transparent of a picture keeps its colors in any case. |
 | `bool Flash { get; set; }` | Drawn lighter, as a sprite that is hit. |
 | `bool FlipX { get; set; }` | Mirrored from left to right, before it is turned. |
 | `bool FlipY { get; set; }` | Mirrored from top to bottom, before it is turned. |

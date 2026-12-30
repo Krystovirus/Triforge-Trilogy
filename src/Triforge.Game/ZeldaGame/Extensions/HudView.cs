@@ -8,7 +8,8 @@ namespace Triforge.ZeldaGame;
 
 /// <summary>
 /// Port: the HUD's pieces shown elsewhere in the picture (spread over a wide one, where the player put them) or at another
-/// size (<see cref="IHostServices.HudPlace"/>), and the counters with larger numbers (<see cref="HudDigits"/>). Only the picture: the game lays its HUD out as always, its tiles are there in
+/// size (<see cref="IHostServices.HudPlace"/>), and the counters with larger numbers (<see cref="HudDigits"/>), the hearts in
+/// another color (<see cref="HeartColors"/>). Only the picture: the game lays its HUD out as always, its tiles are there in
 /// the video memory; while a picture is drawn those of a moved piece are left out of BG3, and the PPU draws the piece at
 /// its place over the finished lines (<see cref="Ppu.hudPieces"/>), past the 256 pixels BG3 stops at too. At another size
 /// all of them are, for the program to draw over the picture (<see cref="HudSheet"/>). With no piece moved, at the game's
@@ -46,7 +47,32 @@ public static class HudView
     {
         var (x, y, w, h) = Hud.PieceTiles(piece);
         var (dx, dy, hidden) = Moved(piece);
+        if (piece == HudPiece.Magic && BarLies)
+            (w, h) = (h + (HasLessMagicSign ? kSign : 0), w);
         return hidden || w == 0 ? default : ((x + dx) * 8, (y + dy + kTopRow) * 8 - 1, w * 8, h * 8);
+    }
+
+    // ---------------------------------------------------------------- the magic's bar on its side
+
+    private const int kSign = 2;   // the sign of the magic used by half or by a quarter, that the game puts at the bar's top: beside it
+    private static Ppu.ExtImage s_lying;
+
+    /// <summary>The bar of the magic lies under the hearts (<see cref="IHostServices.HudBarLies"/>).</summary>
+    internal static bool BarLies => GameHost.PortAdditions && !Hud.StatusIsHigh && GameHost.Services.HudBarLies;
+
+    private static bool HasLessMagicSign => !Sample && link_magic_consumption >= 1;
+
+    // The bar as it stands, turned: its foot at the left, what is left of the magic from there.
+    private static Ppu.ExtImage Lying(Ppu.ExtImage standing, int sign)
+    {
+        int wide = standing.Height + sign, high = standing.Width;
+        if (s_lying == null || s_lying.Width != wide)
+            s_lying = new Ppu.ExtImage(wide, high, new ushort[wide * high]);
+        Array.Clear(s_lying.Pixels);
+        for (int y = 0; y < standing.Height; y++)
+            for (int x = 0; x < standing.Width; x++)
+                s_lying.Pixels[x * wide + standing.Height - 1 - y] = standing.Pixels[y * standing.Width + x];
+        return s_lying;
     }
 
     /// <summary>The HUD's tiles went to the video memory (NMI).</summary>
@@ -91,8 +117,9 @@ public static class HudView
         ppu.hudKept = null;
         ppu.hudSheet = null;
         ppu.hudAlways = Sample = false;
-        bool away = !Editing && GameHost.Services.HudAway;
-        if (!GameHost.PortAdditions || !Editing && !away && !GameHost.Services.HudMoved)
+        HeartColors.BeginDrawing(ppu);
+        bool away = !Editing && GameHost.Services.HudAway, colored = HeartColors.Chosen >= 0;
+        if (!GameHost.PortAdditions || !Editing && !away && !colored && !GameHost.Services.HudMoved)
             return;
         bool there = HudIsThere(ppu);
         if (!there && !Editing)
@@ -124,8 +151,9 @@ public static class HudView
         var tiles = there ? (Hud.StatusIsHigh ? s_shown : ppu.vram.AsSpan(kMap, Size)).ToArray() : s_ownTiles ??= Hud.SampleTiles();
         if (!there)
             LoadOwn();
+        bool lies = BarLies;
         for (int i = 0; i < kPieces; i++)
-            if (Editing || spot[i] != HudSpot.Usual || apart && i < 2 || Large((HudPiece)i))
+            if (Editing || lies || spot[i] != HudSpot.Usual || apart && i < 2 || Large((HudPiece)i) || colored && i == (int)HudPiece.Life)
                 Piece(ppu, tiles, (HudPiece)i, spot[i], apart, there);
         if (there && GameHost.Services.HudSize != 1)
             Rest(ppu, tiles);
@@ -154,6 +182,7 @@ public static class HudView
     /// <summary>The picture is drawn: the video memory as the game has it.</summary>
     internal static void EndDrawing(Ppu ppu)
     {
+        HeartColors.EndDrawing(ppu);
         foreach (var (at, tile) in s_left)
             ppu.vram[at] = tile;
         s_left.Clear();
@@ -170,6 +199,12 @@ public static class HudView
         if (hidden || w == 0)
             return;
         (x0, y0) = (x0 + dx, y0 + dy);
+        bool lies = BarLies;
+        if (lies && there && piece == HudPiece.Life && y0 > 0)
+            for (int at = (y0 - 1) * kColumns + x0; at < (y0 - 1) * kColumns + x0 + w; at++)   // (the word over them)
+                if ((uint)at < Size && (tiles[at] & 0x3ff) != 0x7f)
+                    s_left.Add((kMap + at, tiles[at]));
+        bool sign = lies && piece == HudPiece.Magic && HasLessMagicSign;
         int side = apart && piece == HudPiece.ItemBox ? 1 : 0;   // (a column more on its left)
         int wide = (w + side) * 8, high = h * 8;
         ref var image = ref s_images[(int)piece];
@@ -186,7 +221,9 @@ public static class HudView
                     s_left.Add((kMap + (y0 + y) * kColumns + x0 + x, tile));
                 if (Editing)
                     tile = Hud.SampleTile(piece, x, y, tile);
-                if (apart && piece == HudPiece.Magic && x == w - 1)
+                if (sign && y == 0)
+                    tile = x switch { 0 => 0x2850, 1 => 0xa856, _ => 0x6850 };   // (the bar's top without the sign)
+                else if (apart && piece == HudPiece.Magic && x == w - 1)
                     tile = (ushort)(At(0, y) ^ 0x4000);
                 if (HudDigits.Is(tile) && Large(piece))
                     HudDigits.Draw(image, (x + side) * 8, Hud.StatusIsHigh ? (y + 1) * 8 - HudDigits.Height : y * 8, tile, (there ? ppu.cgram : s_ownColors).AsSpan((tile >> 10 & 7) * 4 + 1, 3), Hud.StatusIsHigh);
@@ -196,7 +233,14 @@ public static class HudView
             if (side != 0)
                 Tile(ppu, image, 0, y * 8, (ushort)(At(w - 1, y) ^ 0x4000), there);
         }
-        Show(ppu, new Ppu.ExtObj { Image = image, Width = wide, Height = high, X = (x0 - side) * 8, Y = (y0 + kTopRow) * 8 - 1 }, spot);
+        var shown = image;
+        if (lies && piece == HudPiece.Magic)
+        {
+            shown = Lying(image, sign ? kSign * 8 : 0);
+            if (sign)
+                HudDigits.DrawFraction(shown, high + 1, 7, link_magic_consumption >= 2, (there ? ppu.cgram : s_ownColors).AsSpan((At(0, 0) >> 10 & 7) * 4 + 1, 3));
+        }
+        Show(ppu, new Ppu.ExtObj { Image = shown, Width = shown.Width, Height = shown.Height, X = (x0 - side) * 8, Y = (y0 + kTopRow) * 8 - 1 }, spot);
     }
 
     // What a mod writes of its own among the HUD's tiles, in none of its pieces: at another size it goes with what is there.
@@ -289,6 +333,7 @@ public static class HudView
         int number = tile & 0x3ff, palette = tile >> 10 & 7;
         if (number == 0x7f)
             return;
+        int inside = HeartColors.Is(tile) ? HeartColors.Chosen : -1;   // (a heart's, in the color the player chose)
         for (int r = 0; r < 8; r++)
         {
             int row = (tile & 0x8000) != 0 ? 7 - r : r;
@@ -300,7 +345,7 @@ public static class HudView
                 int b = (tile & 0x4000) != 0 ? c : 7 - c;
                 int v = bits >> b & 1 | (bits >> 8 + b & 1) << 1;
                 if (v != 0)
-                    image.Pixels[(y + r) * image.Width + x + c] = (ushort)((there ? ppu.cgram[palette * 4 + v] : s_ownColors[palette * 4 + v]) | 0x8000);
+                    image.Pixels[(y + r) * image.Width + x + c] = (ushort)((inside >= 0 && v == HeartColors.Inside % 4 ? inside : there ? ppu.cgram[palette * 4 + v] : s_ownColors[palette * 4 + v]) | 0x8000);
             }
         }
     }

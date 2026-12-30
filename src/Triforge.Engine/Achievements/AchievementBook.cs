@@ -439,6 +439,17 @@ public static class AchievementBook
             Open(s_file);
     }
 
+    /// <summary>
+    /// A game file's story begins again with what Link had: its achievements stay, its time and its Game Overs start from 0 (not counted
+    /// from a new game's start: Link has his items).
+    /// </summary>
+    internal static void BeginAgain(int file)
+    {
+        var (won, _) = Read(file);
+        try { System.IO.File.WriteAllText(PathOf(file), JsonSerializer.Serialize(new FileData { Stats = new PlayStats { Known = true }, Achievements = won }, s_json)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { GameLog.LogError($"achievements: file {file}: {ex.Message}"); }
+    }
+
     /// <summary>The file select erased a game file: its achievements go with it.</summary>
     public static void EraseFile(int file)
     {

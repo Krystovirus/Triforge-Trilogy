@@ -129,11 +129,26 @@ internal static partial class HudPlaces
     internal static bool TakeRedraw() => s_changed && !(s_changed = false);
 
     /// <summary>A piece may be elsewhere than the game has it, at another size, or with larger numbers.</summary>
-    public static bool Any => Set.HudSize != 100 || Set.LargeNumbers || Set.HudAtEdges && Side > 0 || Own.Count != 0
+    public static bool Any => Set.HudSize != 100 || Set.LargeNumbers || IsStyled || Set.HudAtEdges && Side > 0 || Own.Count != 0
         || Hud.StatusIsHigh && (s_found.Exists(f => f is { InHd: false, Now: true }) || s_pieces.Exists(p => p.OfGame == null && OnHighMagic(p.Area())));   // (a mod's line goes under its magic)
 
     /// <summary>The counters' numbers are asked for larger.</summary>
     internal static bool LargeNumbers => Set.LargeNumbers;
+
+    /// <summary>The color inside Link's hearts (BGR555), -1 for the game's own.</summary>
+    internal static int HeartColor
+    {
+        get
+        {
+            string now = Set.HeartColor;
+            if (now != s_heartsOf)
+                (s_heartsOf, s_hearts) = (now, !string.IsNullOrWhiteSpace(now) && LinkColors.TryColor(now, out int c) ? c : -1);
+            return s_hearts;
+        }
+    }
+
+    private static string s_heartsOf;
+    private static int s_hearts = -1;
 
     private const int kLeast = 5;   // from the picture's side to a HUD as big as it can be
 
@@ -148,6 +163,8 @@ internal static partial class HudPlaces
             float asked = Math.Clamp(Set.HudSize, 50, 175) / 100f;
             if (asked <= 1)
                 return asked;
+            if (IsStyled)
+                return StyledSize(asked);
             int side = Math.Min(Side, (View.Width - 256) / 2);   // (an options' preview is wide: the HUD in it as in the game's own picture)
             int reach = 1;   // from the middle of the picture to the farthest end
             foreach (var p in s_pieces)
@@ -240,7 +257,7 @@ internal static partial class HudPlaces
         if (PieceAt(middle, ofMod: false) is { } on)
             return on.OfGame != null && !HudView.Editing && GameHost.Services.HudAway ? HudSpot.None : SpotOf(on);   // (that piece is on the panel)
         // under the counters or the hearts; a picture lower down, or a wide one, is not of the HUD's (nor the item menu's, over it)
-        return middle.Y is >= 0 and < kUnderHud && width <= kWidest ? Spread(PartAt(middle.X, middle.Y)) : HudSpot.Usual;
+        return middle.Y is >= 0 and < kUnderHud && width <= kWidest ? IsStyled ? Styled(new Rectangle(x, y, width, height), Size) : Spread(PartAt(middle.X, middle.Y)) : HudSpot.Usual;
     }
 
     // The game's piece at that point, or the one a mod declared there (before the game's it may lie on).

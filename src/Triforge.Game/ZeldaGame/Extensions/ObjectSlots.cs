@@ -23,6 +23,7 @@ public static class ObjectSlots
     private static readonly byte[] s_timers = new byte[Max];
     private static readonly Dictionary<int, int> s_at = new();   // place in the behavior table -> slot, or torch, 16+
     private static int s_used;
+    private static readonly Dictionary<int, byte> s_covered = new();   // place -> the behavior a block pushed there lies on
 
     /// <summary>The blocks past the 16th that Link pushes against (bit = 1 &lt;&lt; slot): tiledetect_var2's.</summary>
     public static ulong Pushed;
@@ -78,6 +79,21 @@ public static class ObjectSlots
         }
         s_at.Clear();
         s_used = 0;
+        s_covered.Clear();
+    }
+
+    /// <summary>A block comes to rest on the 2 x 2 tiles at a place, and its own behavior is about to take the place of theirs.</summary>
+    public static void BlockCovers(int place)
+    {
+        foreach (int at in stackalloc[] { place, place + 1, place + 64, place + 65 })
+            s_covered[at] = Get_dung_bg2_attr_table(at);
+    }
+
+    /// <summary>The behavior of the floor at a place, also under a block that was pushed there.</summary>
+    public static byte FloorAt(int place)
+    {
+        byte now = Get_dung_bg2_attr_table(place);
+        return now != 0x27 ? now : DungBigRoom.CoveredAt(place) ?? (s_covered.TryGetValue(place, out byte was) ? was : now);
     }
 
     /// <summary>The behavior of an object (0x70 + slot &amp; 15) or a torch (0xC0 + torch &amp; 15) written on its 2 x 2 tiles.</summary>

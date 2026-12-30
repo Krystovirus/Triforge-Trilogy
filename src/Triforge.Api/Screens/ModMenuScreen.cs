@@ -137,7 +137,7 @@ internal sealed class ModMenuScreen : UiScreen
         if (input.Wheel != 0)
             _scroll = Math.Clamp(_scroll - input.Wheel * 60, 0, Math.Max(0, _contentH - _listRect.Height));
         if (input.Drag != 0)
-            _scroll = Math.Clamp(_scroll - input.Drag, 0, Math.Max(0, _contentH - _listRect.Height));
+            _scroll = UiScreens.Within(_scroll - input.Drag, _contentH - _listRect.Height);
         foreach (var (line, rect) in _hit)
             if (rect.Contains(input.Mouse) && Usable(line))
             {

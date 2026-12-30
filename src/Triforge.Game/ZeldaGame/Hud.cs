@@ -1432,7 +1432,9 @@ public static partial class Hud
 
     private static void Hud_DrawProgressIcons()
     {
-        if (sram_progress_indicator < 3)
+        if (GameHost.Menus.PrizesTogether && !PwMenu)
+            DrawPrizesTogether();   // port
+        else if (sram_progress_indicator < 3)
             Hud_DrawProgressIcons_Pendants();
         else
             Hud_DrawProgressIcons_Crystals();
@@ -1638,7 +1640,7 @@ public static partial class Hud
             src_p = kHudItemText;
             src_offset = (item - 1) * 16;
         }
-        return (src_p, src_offset);
+        return SeriesNames.MenuName(src_p, src_offset);   // port
     }
 
     private static readonly ItemBoxGfx[] kHudItemHeartPieces = {

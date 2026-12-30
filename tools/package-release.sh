@@ -6,12 +6,12 @@
 # published: the archives and their SHA256SUMS.txt are left in local/release/<version>/.
 # Never in a package: the ROM nor anything made from it (the game's data is made by the launcher from the player's
 # own ROM); the script stops if such a file is found.
-# What comes out: win-x64 and win-x86, a setup (Inno Setup 6, tools/release/setup.iss) and a portable zip; linux-x64,
-# a tar.gz; osx-x64 and osx-arm64, a tar.gz with Triforge.app in it (tools/release/macos); flatpak, the linux-x64 package as one file for any Linux (tools/release/flatpak.sh);
+# What comes out: win-x64 and win-x86, a setup (Inno Setup 6, tools/release/setup.iss) and a portable zip; linux-x64 and
+# linux-arm64, a tar.gz; osx-x64 and osx-arm64, a tar.gz with Triforge.app in it (tools/release/macos); flatpak, the linux-x64 package as one file for any Linux (tools/release/flatpak.sh);
 # appimage, the same as one file to start, nothing to install (tools/release/appimage.sh);
 # android, an apk (src/Triforge.Android, for arm64 and x64), signed with the key given.
 # Usage: tools/package-release.sh <version> [rid...]
-#   default rids: win-x64 win-x86 linux-x64 flatpak appimage osx-x64 osx-arm64 android
+#   default rids: win-x64 win-x86 linux-x64 linux-arm64 flatpak appimage osx-x64 osx-arm64 android
 #   --android-key=FOLDER  the folder of the apk's signing key (default local/android-key: docs/dev/release.md)
 #   --flatpak-key=FOLDER  the folder of the Flatpak's (default local/flatpak-key; none there: a file that brings no new version by itself)
 set -o pipefail
@@ -26,7 +26,7 @@ RIDS=""
 for a in "$@"; do
   case "$a" in --android-key=*) KEYS=${a#*=} ;; --flatpak-key=*) FLATPAK_KEY=${a#*=} ;; *) RIDS="$RIDS $a" ;; esac
 done
-RIDS=${RIDS:-win-x64 win-x86 linux-x64 flatpak appimage osx-x64 osx-arm64 android}
+RIDS=${RIDS:-win-x64 win-x86 linux-x64 linux-arm64 flatpak appimage osx-x64 osx-arm64 android}
 ANDROID=0
 [[ " $RIDS " == *" android "* ]] && { ANDROID=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^android$' | tr '\n' ' '); }
 APPIMAGE=0

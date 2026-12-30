@@ -995,6 +995,8 @@ public static partial class Ending
         if (subsubmodule_index == 0)   // port: scenes skipped (Api.Credits)
             while (submodule_index < 32 && (submodule_index & 1) == 0 && GameHost.Story.SkipsCreditsScene(submodule_index >> 1))
                 submodule_index += 2;
+        if (EndingPace.Waits())   // port: the black screen while the console loaded a scene
+            return;
         kEndSequence_Funcs[submodule_index]();
     }
 
@@ -2915,14 +2917,18 @@ public static partial class Ending
         int endo = Assets.GetAssetU16(Assets.kEnding0_Offs_idx, (submodule_index >> 1) + 1);
         do
         {
-            Set_vram_upload_data(dst + 0, (ushort)(Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo + 0) | Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo + 1) << 8));
-            Set_vram_upload_data(dst + 1, (ushort)(Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo + 2) | Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo + 3) << 8));
-            int m = (Get_vram_upload_data(dst + 1) >> 9) & 0x7f;
-            dst += 2; curo += 4;
-            do
-            {
-                Set_vram_upload_data(dst++, kEnding_MapData(Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo++)));
-            } while (--m >= 0);
+            ushort at = (ushort)(Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo + 0) | Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo + 1) << 8);
+            ushort length = (ushort)(Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo + 2) | Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo + 3) << 8);
+            curo += 4;
+            var letters = new byte[((length >> 9) & 0x7f) + 1];
+            for (int i = 0; i < letters.Length; i++)
+                letters[i] = Assets.GetAssetU8(Assets.kEnding0_Data_idx, curo++);
+            byte[] shown = SeriesNames.EndingLine(ref at, letters);   // port: the names of the later games
+            Set_vram_upload_data(dst + 0, at);
+            Set_vram_upload_data(dst + 1, (ushort)(length + ((shown.Length - letters.Length) << 9)));
+            dst += 2;
+            foreach (byte c in shown)
+                Set_vram_upload_data(dst++, kEnding_MapData(c));
         } while (curo != endo);
 
         vram_upload_offset = (ushort)(dst * 2);

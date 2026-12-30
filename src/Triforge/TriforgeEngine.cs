@@ -293,6 +293,7 @@ public sealed class TriforgeEngine : Game
         if (_testRun.OpenDue(_runner.FrameCount, Presentation.Ui.UiScreens.IsOpen, out string ask))
         {
             if (ask == "Hud") Presentation.Ui.UiScreens.Open(new Presentation.Ui.HudLayoutScreen());
+            else if (ask == "Touch") Presentation.Ui.UiScreens.Open(new Presentation.Ui.TouchLayoutScreen());
             else OpenPauseMenu(ask);
         }
         _input.Update(IsActive || scriptedKeys, _testRun.Active ? _testRun.HeldButtons(_runner.FrameCount) : 0);
@@ -419,7 +420,7 @@ public sealed class TriforgeEngine : Game
             _testRun.InjectPresses(_runner.FrameCount);
         // the autotest's and TF_HOLD's buttons on top of the player's
         int scripted = _autoTest.GetFrameInput() | _testRun.HeldButtons(_runner.FrameCount) | (_sceneMaker?.Buttons(_runner.FrameCount) ?? 0);
-        int inputs = underScreen ? 0 : Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(scripted));   // (the HD map's view takes its buttons)
+        int inputs = underScreen ? 0 : Host.Rendering.WorldMapCamera.Filter(ZeldaGame.MirrorWorld.Buttons(_input.GameButtons(scripted)));   // (the HD map's view takes its buttons)
 
         // the player's button that goes back in time: the last half minute kept, a second of it at a time while it is held
         const int kBack = 30 * 60;
@@ -473,7 +474,7 @@ public sealed class TriforgeEngine : Game
             ran++;
             // frames run at once (TF_REC, TF_FAST): TF_HOLD's buttons read at each of them, not once for the whole run
             if (ran > 1 && _testRun.Active && !underScreen)
-                inputs = Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(_testRun.HeldButtons(_runner.FrameCount)));
+                inputs = Host.Rendering.WorldMapCamera.Filter(ZeldaGame.MirrorWorld.Buttons(_input.GameButtons(_testRun.HeldButtons(_runner.FrameCount))));
             if (SpeedTest.Running is { } played && underScreen)
                 inputs = played.Buttons;   // (each frame's own: the same game however many run at once)
             if (_sceneMaker != null)

@@ -25,6 +25,7 @@ An object of a room (wall, floor, chest, pot, stairs...). Made with its id and p
 | `byte B1 { get; }` | Its second byte as the game stores it. |
 | `byte B2 { get; }` | Its third byte as the game stores it. |
 | `RoomObjectFamily Family { get; }` | Which of the three families it is: stretchable, single piece or special. |
+| `TileLook Look { get; init; }` | The look it has: any area's or room's graphics and colors instead of the room's (null: the room's). It is drawn with that look's tiles of the same numbers, and they do there what they do in their own room (a wall, water, ice...). `// a floor of the Ice Palace in a room of another palace var room = new RoomDefinition(); room.Objects[0].Add(new RoomObject(RoomObjectId.FloorLR, 20, 20, 3, 3) { Look = TileLook.Of(RoomId.IcePalace1FEntrance) });` |
 | `RoomSingleObject? SingleId { get; }` | Its id when it is a single piece, else null. |
 | `int SizeX { get; }` | How far it stretches across (0-3; stretchable objects only). |
 | `int SizeY { get; }` | How far it stretches down (0-3; stretchable objects only). |
@@ -42,4 +43,4 @@ An object of a room (wall, floor, chest, pot, stairs...). Made with its id and p
 | `static RoomObject FromStored(byte b0, byte b1, byte b2)` | An object from the 3 bytes the game stores it as (the game's own data read by a tool). |
 | `static RoomObject Pot(int tileX, int tileY)` | A pot Link can lift (what it hides: RoomDefinition.Secrets at its position). |
 
-**Types used here:** [RoomObjectFamily](RoomObjectFamily), [RoomObjectId](RoomObjectId), [RoomSingleObject](RoomSingleObject), [RoomSpecialObject](RoomSpecialObject)
+**Types used here:** [RoomObjectFamily](RoomObjectFamily), [RoomObjectId](RoomObjectId), [RoomSingleObject](RoomSingleObject), [RoomSpecialObject](RoomSpecialObject), [TileLook](TileLook)

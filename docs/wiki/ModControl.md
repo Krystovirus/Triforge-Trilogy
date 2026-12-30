@@ -31,6 +31,7 @@ Read by the game's frames, it is kept in the replays and the bug reports as the 
 | `string Id { get; }` | Its name in the mod's settings, never shown. |
 | `bool IsHeld { get; }` | It is held, for the coming frame of the game. |
 | `bool IsHeldNow { get; }` | It is held at this very moment, whatever the game does (paused, a screen open): for the mod's own screens. What it changes in the game itself goes by [ModControl.IsHeld](ModControl) or [ModControl.Pressed](ModControl). |
+| `bool IsOnTouchScreen { get; }` | The player put a button for it on the screen of their phone (the options' Touch tab): it does it as a key would. Without one, nor a controller, a phone has nothing to press for it: what matters there needs another way (a line of a menu). |
 | `bool IsPressed { get; }` | It was not held at the frame before, and is now. |
 | `bool IsReleased { get; }` | It was held at the frame before, and is no longer. |
 | `IReadOnlyList<ControlInput> Keyboard { get; }` | What does it on the keyboard now: one key, or several held together; empty: nothing. The mod's own choice is left out while that key already does something else (a button of the game, a shortcut, another mod's control). |

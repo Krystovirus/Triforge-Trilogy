@@ -192,6 +192,69 @@ internal sealed partial class MapEventRunner
         return true;
     }
 
+    private (int X, int Y)? _stood;
+    private bool _foes;
+
+    // The events that answer to a blow, a step off, a block, the last enemy: beside the game, Link free.
+    private void Answers()
+    {
+        var at = LinkCell(_map);
+        var left = _stood is { } was && was != at ? _stood : null;
+        _stood = at;
+        bool foes = _live.Any(l => l.Page?.Trigger == EventTrigger.EnemiesBeaten) && Game.Actors.Enemies.Any(e => e.IsAlive && !e.IsShot && !(e.Untouchable && e.Harmless));
+        bool beaten = _foes && !foes;
+        _foes = foes;
+        var (ox, oy) = Origin(_map);
+        var blows = Game.World.Blows;
+        foreach (var l in _live.ToArray())
+        {
+            l.Met.RemoveWhere(b => !blows.Contains(b));
+            if (l.Page?.Trigger is not (EventTrigger.Hit or EventTrigger.SteppedOff or EventTrigger.BlockOn or EventTrigger.EnemiesBeaten)) { l.Answered = false; continue; }
+            var (cx, cy) = CellOf(l);
+            var area = l.Sprite is { IsAlive: true } look ? new Box(look.X, look.Y, 16, 16) : new Box(ox + cx * 16, oy + cy * 16, 16, 16);
+            string cause = null, why = null;
+            switch (l.Page.Trigger)
+            {
+                case EventTrigger.Hit:
+                    foreach (var blow in blows)
+                        if (blow.Touches(area) && l.Met.Add(blow))   // (once a blow)
+                        {
+                            cause = $"hit by {blow.Kind}";
+                            why = blow.Is(l.Page.HitBy ?? BlowKind.Any) ? null : $"it answers to {l.Page.HitBy}";
+                            if (why == null) break;
+                        }
+                    break;
+                case EventTrigger.SteppedOff:
+                    if (left is { } o && o.X == cx && o.Y == cy) cause = "Link stepped off";
+                    break;
+                case EventTrigger.BlockOn:
+                    bool on = ((Game.World.Spots.WhatIsOn(area, 0) | Game.World.Spots.WhatIsOn(area, 1)) & SpotCause.Block) != 0;
+                    if (on && !l.Answered) cause = "a block came to rest";
+                    l.Answered = on;
+                    break;
+                default:
+                    if (beaten) cause = "the last enemy beaten";
+                    break;
+            }
+            if (cause == null) continue;
+            if (why == null && l.Running is { Done: false }) why = "it runs already";
+            Game.World.Spots.Tell($"event {l.Event.Id} {l.Event.Name}", cause, why);
+            if (why == null) Start(l, blocking: false);
+        }
+    }
+
+    /// <summary>An event of the map Link is in started by its id; why it is not, else null.</summary>
+    internal string StartEvent(int id)
+    {
+        if (!Active) return "no events run";
+        if (_live.FirstOrDefault(l => l.Event.Id == id) is not { } l) return "the map Link is in has no such event";
+        if (l.Page == null) return "none of its pages is at work";
+        if (l.Page.Commands.Count == 0) return "its page has no commands";
+        if (l.Running is { Done: false }) return "it runs already";
+        Start(l, blocking: true);
+        return null;
+    }
+
     /// <summary>The scene's events (a map's event whose page at work is started by it, a common event): their commands, true when there is one.</summary>
     internal bool RunScene(int ev, bool first)
     {
@@ -228,6 +291,7 @@ internal sealed partial class MapEventRunner
 #endif
         _blocking = null; _map = null; _blockingFrames = 0;
         _lastCellX = _lastCellY = -1;
+        _stood = null; _foes = false;
         StopLinkRoute();
         _tilesBack.Clear();
         _timer = -1; _number = null;
@@ -499,7 +563,8 @@ internal sealed partial class MapEventRunner
         public ScriptEvent Event;
         public EventPage Page;
         public Triforge.Api.Sprite Sprite;
-        public bool Touching;
+        public bool Touching, Answered;
+        public readonly HashSet<Blow> Met = new();   // the blows that hit it, as long as they last
         public int Rest;            // frames before its look's touch may start it again (after its commands)
         public bool Killed;         // its look was beaten: gone until Link comes into the map again
         public bool HomeSeen, Paused;       // its place was in view last frame (its look comes back when it comes into view)
@@ -581,6 +646,7 @@ internal sealed partial class MapEventRunner
 #endif
         _map = map;
         _lastCellX = _lastCellY = -1;
+        _stood = null; _foes = false;
         StopLinkRoute();
         _tilesBack.Clear();
         foreach (var k in EventWorld.Changed(map)) _tilesBack.Enqueue(k);
@@ -897,6 +963,7 @@ internal sealed partial class MapEventRunner
                 foreach (var l in _live.Where(l => l.Page?.Trigger == EventTrigger.Autorun))
                     if (_blocking == null) Start(l, blocking: true);
             }
+            if (Game.World.IsPlaying) Answers();
             foreach (var l in _live.Where(l => l.Page?.Trigger == EventTrigger.Parallel))
                 if (l.Parallel == null || l.Parallel.Done) { l.Parallel = new Interp(this, l.Page.Commands, l.Event, l); _running.Add(l.Parallel); }
         }

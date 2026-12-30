@@ -19,8 +19,15 @@ Japan 1.2. The list, with each ROM's SHA-1, is in [Supported game versions](Supp
 
 ### Can I play a ROM hack?
 
-One: [Parallel Worlds](Parallel-Worlds), version 1.23, or its easier form, Parallel Remodel 1.1, from your own USA ROM and its authors' patch. Triforge does not play others: a
-hack changes the game's own program, so each one has to be brought to Triforge by hand.
+Yes, as far as it changes what the game is made of: its texts, pictures, maps, dungeons, music. You put its patch on a profile's game in
+the launcher, and it tells you what it could take: see [Patches](Patches). What a hack changes in the game's own program is not played,
+so a few big ones cannot be finished. [Parallel Worlds](Parallel-Worlds), version 1.23, is played whole, and so is its easier form,
+Parallel Remodel 1.1.
+
+### Can I play the game in Spanish, in Portuguese...?
+
+Yes, with the patch of a fan translation, put on the version of the game it was made for: see [Patches](Patches), with the
+translations we tried.
 
 ### Is Triforge an emulator?
 

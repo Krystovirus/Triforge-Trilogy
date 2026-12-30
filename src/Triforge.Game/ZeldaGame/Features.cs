@@ -54,6 +54,12 @@ public enum Features0 : uint
     ItemLine = 4194304,            // port-only (not in zelda3)
     AutomaticTranslation = 8388608, // port-only (not in zelda3)
     LeftHanded = 16777216,         // port-only (not in zelda3)
+    MirrorAfterAgahnim = 33554432, // port-only (not in zelda3)
+    SwordCutsWide = 67108864,      // port-only (not in zelda3)
+    KeepBetterItems = 134217728,   // port-only (not in zelda3)
+    SeriesNames = 268435456,       // port-only (not in zelda3)
+    MailsInOrder = 536870912,      // port-only (not in zelda3)
+    BirdOnSpectacleRock = 1073741824, // port-only (not in zelda3)
 }
 
 /// <summary>
@@ -102,6 +108,23 @@ public static class Features
     // Port-only, not in zelda3: facing right too, Link has his sword in his left hand and his shield on his right arm
     // (Extensions/LeftHanded.cs).
     public const uint kFeatures0_LeftHanded = 16777216;
+    // Port-only, not in zelda3: MirrorToDarkworld waits until Agahnim is beaten in the castle's tower.
+    public const uint kFeatures0_MirrorAfterAgahnim = 33554432;
+    // Port-only, not in zelda3: a sword swing also cuts what is on each side of the tile in front of Link
+    // (Extensions/Breakables.cs).
+    public const uint kFeatures0_SwordCutsWide = 67108864;
+    // Port-only, not in zelda3: an item given to Link never replaces a better one of its kind (Extensions/BetterItems.cs).
+    public const uint kFeatures0_KeepBetterItems = 134217728;
+    // Port-only, not in zelda3: the English texts with the names of the later games (Extensions/SeriesNames.cs).
+    public const uint kFeatures0_SeriesNames = 268435456;
+    // Port-only, not in zelda3: the first mail Link finds is the Blue Mail, the second one the Red Mail (Player.Link_ReceiveItem).
+    public const uint kFeatures0_MailsInOrder = 536870912;
+    // Port-only, not in zelda3: the flute's place 1 is the top of Spectacle Rock (Extensions/BirdPlaces.cs).
+    public const uint kFeatures0_BirdOnSpectacleRock = 1073741824;
+
+    /// <summary>The option « Mirror to the Dark World », at this point of the adventure.</summary>
+    public static bool MirrorToDarkWorld => (enhanced_features0 & kFeatures0_MirrorToDarkworld) != 0
+        && ((enhanced_features0 & kFeatures0_MirrorAfterAgahnim) == 0 || Ram.sram_progress_indicator >= 3);
 
     public static uint g_wanted_zelda_features;
 

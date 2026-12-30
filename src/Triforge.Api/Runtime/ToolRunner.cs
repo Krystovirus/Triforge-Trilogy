@@ -38,6 +38,7 @@ internal static class ToolRunner
         if (tool.Sound is { } sound)
             GameSound.Instance.PlayEffect(sound);
         Call(tool, "Used", () => tool.Used?.Invoke(use));
+        BlowRunner.Tell(use, BlowKind.Tool, use.Area, use.Floor, by, tool);
         Once(use);
         if (!Ground(use))
         {
@@ -81,6 +82,7 @@ internal static class ToolRunner
             else if (use.Swings)
             {
                 use.Area = area;
+                BlowRunner.Tell(use, BlowKind.Tool, area, floor, by, tool);
                 Once(use);
                 Ground(use);
             }

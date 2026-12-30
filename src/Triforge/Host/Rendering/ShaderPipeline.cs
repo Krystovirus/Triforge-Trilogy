@@ -90,6 +90,10 @@ public sealed partial class ShaderPipeline
             used.AddRange(new[] { "Water", "Lights", "Atmosphere", "NightLights", "NightFewLights", "Grade", "UhdRelief", "DioramaFocus", "Brightness" });
             if (Presentation.Ui.UiScreens.HasUnder)
                 used.Add("Under");
+            if (Engine.Settings.SettingsStore.General.Effects.Glow != Engine.Settings.SoftGlow.Off)
+                used.AddRange(new[] { "GlowBright", "GlowBlur", "Glow" });
+            if (Engine.Settings.SettingsStore.General.Effects.Ice)
+                used.Add("Ice");
             EffectWarmup.Draw(_gd, _screenEffect, used);
             if (cfg.WorldMap >= 2)
             {
@@ -124,7 +128,7 @@ public sealed partial class ShaderPipeline
             return shown;
         var cfg = Config.Instance;
         if (Shaders.Passes(cfg.Filter, cfg.ScreenEffect).Count == 0 && !_hd.Mods.Any && WorldMapArt.Texture == null && !_hd.UnderOn
-            && !(_hd.WaterOn && _hd.HasWater) && !((_hd.LightsOn || _hd.AtmosphereOn || _hd.GradeOn || _hd.UhdReliefOn || _hd.DioramaOn) && _hd.HasLightMap))
+            && !(_hd.WaterOn && _hd.HasWater) && !(_hd.IceOn && _hd.HasIce) && !((_hd.LightsOn || _hd.AtmosphereOn || _hd.GradeOn || _hd.GlowOn || _hd.UhdReliefOn || _hd.DioramaOn) && _hd.HasLightMap))
             return shown;
         if (lines < shown.Y)
         {
@@ -201,9 +205,13 @@ public sealed partial class ShaderPipeline
         int before = at;
         Step(FxStep.Water, "Water", _hd.WaterOn && _hd.HasWater);
         string water = _hd.HasOver && at > before ? passes[at - 1] : null;   // (the mods' see-through pictures go over it)
+        if (_hd.IceOn && _hd.HasIce)
+            passes.Insert(at++, "Ice");
         Step(FxStep.Lights, "Lights", _hd.LightsOn && _hd.HasLightMap);
         Step(FxStep.Atmosphere, "Atmosphere", _hd.AtmosphereOn && _hd.HasLightMap);
         Step(FxStep.Grade, "Grade", _hd.GradeOn && _hd.HasLightMap);
+        if (_hd.GlowOn && _hd.HasLightMap)
+            passes.Insert(at++, "Glow");
         if (_hd.DioramaOn && _hd.HasLightMap)
             passes.Insert(at++, "DioramaFocus");
         if (_underPainted != dest.Size)
@@ -213,9 +221,12 @@ public sealed partial class ShaderPipeline
             passes.Insert(at++, "Under");
         Add(mods.At(FxStep.Hud, FxPlace.Before));
         bool apart = ZeldaRtl.Env.ppu.hudApart && !WorldMapArt.Drawn && !_hd.IsPreview;
+        bool mirrored = !apart && !_hd.IsPreview && (WorldMapArt.Drawn && MirrorWorld.Here || MirrorWorld.Map);
         bool raw = apart && at == 0;
         if (apart)
             passes.Insert(at++, kZoom);   // (the world only: the HUD and the texts go over it)
+        else if (mirrored)
+            passes.Insert(at++, kMirror);   // (the world's map)
         var over = new List<string>(mods.At(FxStep.Hud, FxPlace.After));   // (over the HUD: from `at` on)
         over.AddRange(mods.At(FxStep.Screen, FxPlace.Before));
         if (mods.At(FxStep.Screen, FxPlace.Instead) is { Count: > 0 } screen)
@@ -233,6 +244,8 @@ public sealed partial class ShaderPipeline
             at = 0;
             if (apart)
                 passes.Insert(at++, kZoom);
+            else if (mirrored)
+                passes.Insert(at++, kMirror);
             raw = apart;
         }
 
@@ -303,9 +316,13 @@ public sealed partial class ShaderPipeline
             var size = isWhole ? whole : dest.Size;
             var rt = isWhole ? PassTarget(ref (drawn++ % 2 == 0 ? ref _farTarget0 : ref _farTarget1), size.X, size.Y)
                 : PassTarget(ref (drawn++ % 2 == 0 ? ref _passTarget0 : ref _passTarget1), size.X, size.Y);
+            if (passes[i] == "Glow")
+                MakeGlow(src, filtered);
             _gd.SetRenderTarget(rt);
-            var fx = passes[i] == kZoom ? null : Pass(passes[i], src, size.X, size.Y, filtered);
-            if (passes[i] == kZoom)
+            var fx = IsOwn(passes[i]) ? null : Pass(passes[i], src, size.X, size.Y, filtered);
+            if (passes[i] == kMirror)
+                DrawMirrored(src, rt.Bounds);
+            else if (passes[i] == kZoom)
             {
                 DrawZoomed(src, rt.Bounds);
                 (_snesWidth, _snesHeight) = (_ownWidth, _ownHeight);   // (what comes after sees the player's picture)
@@ -335,10 +352,14 @@ public sealed partial class ShaderPipeline
         bool keep = WorldMapZoom.KeepsStill;
         var target = keep ? PassTarget(ref _stillTarget, dest.Width, dest.Height) : Output;
         var into = keep ? new Rectangle(0, 0, dest.Width, dest.Height) : dest;
+        if (passes.Count != 0 && passes[^1] == "Glow")
+            MakeGlow(src, filtered);
         WindowPicture.Set(_gd, target);
         _gd.Clear(Color.Black);
-        Effect last = passes.Count != 0 && passes[^1] != kZoom ? Pass(passes[^1], src, dest.Width, dest.Height, filtered) : null;
-        if (passes.Count != 0 && passes[^1] == kZoom)
+        Effect last = passes.Count != 0 && !IsOwn(passes[^1]) ? Pass(passes[^1], src, dest.Width, dest.Height, filtered) : null;
+        if (passes.Count != 0 && passes[^1] == kMirror)
+            DrawMirrored(src, into);
+        else if (passes.Count != 0 && passes[^1] == kZoom)
             DrawZoomed(src, into);
         else if (last != null && ModShaders.IsMods(passes[^1]))
             mods.DrawPass(passes[^1], last, into, keep ? dest.Width : _gd.Viewport.Width, keep ? dest.Height : _gd.Viewport.Height);
@@ -378,23 +399,59 @@ public sealed partial class ShaderPipeline
         }
     }
 
-    private const string kZoom = "Zoom";
+    private RenderTarget2D _glowNear, _glowWide, _glowWork;   // the soft light around what is bright (Screen.fx, Glow): close to it, and farther
+
+    // What is bright in the picture, at half the Super Nintendo's size, blurred a little then far more.
+    private void MakeGlow(Texture2D picture, bool filtered)
+    {
+        int w = Math.Max(1, _snesWidth / 2), h = Math.Max(1, _snesHeight / 2);
+        Draw("GlowBright", picture, ref _glowNear, filtered, 0, 0);
+        Draw("GlowBlur", _glowNear, ref _glowWork, true, 1, 0);
+        Draw("GlowBlur", _glowWork, ref _glowNear, true, 0, 1);
+        Draw("GlowBlur", _glowNear, ref _glowWork, true, 2.4f, 0);
+        Draw("GlowBlur", _glowWork, ref _glowWide, true, 0, 2.4f);
+        Draw("GlowBlur", _glowWide, ref _glowWork, true, 5, 0);
+        Draw("GlowBlur", _glowWork, ref _glowWide, true, 0, 5);
+        Done("Glow");
+
+        void Draw(string technique, Texture2D from, ref RenderTarget2D into, bool smooth, float x, float y)
+        {
+            var rt = PassTarget(ref into, w, h);
+            _gd.SetRenderTarget(rt);
+            var fx = Pass(technique, from, w, h, smooth);
+            fx.Parameters["GlowStep"]?.SetValue(new Vector2(x / w, y / h));
+            DrawQuad(fx, rt.Bounds, w, h);
+        }
+    }
+
+    private const string kZoom = "Zoom", kMirror = "Mirror";
+    private static bool IsOwn(string pass) => pass is kZoom or kMirror;   // (no effect of Screen.fx)
     private static readonly RasterizerState kInside = new() { CullMode = CullMode.None, ScissorTestEnable = true };
 
     // What shows of the world's picture with the camera nearer or farther away (Hd.Lens), then the HUD's layer and the texts at their own size.
     private void DrawZoomed(Texture2D picture, Rectangle at)
     {
-        var v = Lens.View ?? new Vector4(0, 0, 1, 1);
+        var v = Lens.Part;
+        bool mirrored = Lens.IsMirrored;
+        float left = mirrored ? 1 - v.X - v.Z : v.X;   // (of the picture turned around)
         var scissor = _gd.ScissorRectangle;
         _gd.ScissorRectangle = at;
-        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, Lens.View == null ? SamplerState.PointClamp : SamplerState.LinearClamp, null, kInside);
-        _spriteBatch.Draw(picture, new Vector2(at.X - v.X / v.Z * at.Width, at.Y - v.Y / v.W * at.Height), null, Color.White, 0f, Vector2.Zero,
-            new Vector2(at.Width / (picture.Width * v.Z), at.Height / (picture.Height * v.W)), SpriteEffects.None, 0f);
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, v.Z == 1 && v.W == 1 ? SamplerState.PointClamp : SamplerState.LinearClamp, null, kInside);
+        _spriteBatch.Draw(picture, new Vector2(at.X - left / v.Z * at.Width, at.Y - v.Y / v.W * at.Height), null, Color.White, 0f, Vector2.Zero,
+            new Vector2(at.Width / (picture.Width * v.Z), at.Height / (picture.Height * v.W)), mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
         _spriteBatch.End();
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
         _spriteBatch.Draw(_hd.Apart, at, new Rectangle((_hd.Apart.Width - _ownWidth) / 2, 0, _ownWidth, _ownHeight), Color.White);
         _spriteBatch.End();
         _gd.ScissorRectangle = scissor;
+    }
+
+    // The world's map as in a mirror (MirrorWorld).
+    private void DrawMirrored(Texture2D picture, Rectangle at)
+    {
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp);
+        _spriteBatch.Draw(picture, at, null, Color.White, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally, 0f);
+        _spriteBatch.End();
     }
 
     // The mods' see-through pictures over the water just drawn, each of the game's pixels as it is.
@@ -465,7 +522,7 @@ public sealed partial class ShaderPipeline
     // The options' Brightness, in percent.
     private static int Brightness => Math.Clamp(Engine.Settings.SettingsStore.General.Display.Brightness, 50, 150);
 
-    private static bool IsHdPass(string technique) => technique is "Water" or "Lights" or "Atmosphere" or "Grade" or "UhdRelief" or "DioramaFocus" or "Under";
+    private static bool IsHdPass(string technique) => technique is "Water" or "Ice" or "Lights" or "Atmosphere" or "Grade" or "Glow" or "UhdRelief" or "DioramaFocus" or "Under";
 
     // Sets the screen effect's technique and sizes for one pass, reading `input`.
     private Effect Pass(string technique, Texture2D input, int outW, int outH, bool filtered)
@@ -501,6 +558,11 @@ public sealed partial class ShaderPipeline
         fx.Parameters["White"]?.SetValue(HdScene.DarkRoom ? 0f : ZeldaRtl.Env.ppu.enhWhite);
         if (technique == "Grade")
             fx.Parameters["NightTexture"]?.SetValue(_nightLights);
+        if (technique == "Glow")
+        {
+            fx.Parameters["GlowTexture"]?.SetValue(_glowNear);
+            fx.Parameters["GlowWideTexture"]?.SetValue(_glowWide);
+        }
         if (technique == "Under")
         {
             fx.Parameters["UnderTexture"]?.SetValue(_underTarget);
@@ -627,6 +689,7 @@ public sealed partial class ShaderPipeline
         fx.Parameters["CloudTime"]?.SetValue(_hd.CloudTime);
         fx.Parameters["DarkWorld"]?.SetValue(dark ? 1f : 0f);
         fx.Parameters["AreaWeather"]?.SetValue(look.AreaWeather ? new Vector2(WorldMapArt.HasWoodsFog ? 1f : 0f, WorldMapArt.HasSwampRain ? 1f : 0f) : Vector2.Zero);
+        fx.Parameters["WorldTexels"]?.SetValue((float)world.Width);
         fx.Parameters["WorldMargin"]?.SetValue((float)WorldMapArt.Margin / WorldMapArt.TextureSize);
         fx.Parameters["Units"]?.SetValue(new Vector2(1f / WorldMapArt.TextureSize, 1f / 256));
         var names = Engine.Settings.SettingsStore.General.Effects.MapNames;

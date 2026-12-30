@@ -380,7 +380,7 @@ internal sealed class BenchmarkResultsScreen : UiScreen
             "game frame (C port)" => EngineTexts.BenchStepGame, "mods before frame" or "mods after frame" => EngineTexts.BenchStepMods, "PPU picture" => EngineTexts.BenchStepPpu,
             "HD scene (CPU)" or "HD maps: what they are made of" => EngineTexts.BenchStepHdscene, "HD maps: light" => EngineTexts.BenchStepMapLight, "HD maps: water" => EngineTexts.BenchStepMapWater,
             "picture upload" => EngineTexts.BenchStepUpload, "over the picture" => EngineTexts.BenchStepOver, "bug log" => EngineTexts.BenchStepLog,
-            "Water" => EngineTexts.BenchStepWater, "Lights" => EngineTexts.BenchStepLights, "Atmosphere" => EngineTexts.BenchStepAtmosphere, "Grade" or "NightLights" => EngineTexts.BenchStepGrade,
+            "Water" => EngineTexts.BenchStepWater, "Lights" => EngineTexts.BenchStepLights, "Glow" => EngineTexts.BenchStepGlow, "Ice" => EngineTexts.BenchStepIce, "Atmosphere" => EngineTexts.BenchStepAtmosphere, "Grade" or "NightLights" => EngineTexts.BenchStepGrade,
             "Under" => EngineTexts.BenchStepUnder, "see-through pictures" => EngineTexts.BenchStepInWorld, "HUD" => EngineTexts.BenchStepHud, "Brightness" => EngineTexts.BenchStepBrightness, "to the window" or "enlarged" => EngineTexts.BenchStepWindow,
             "the picture as it is" => EngineTexts.BenchStepAsis, "the world map" or "the map's characters" => EngineTexts.BenchStepMap,
             _ => $"{EngineTexts.BenchStepFilter.Text}: {s}",

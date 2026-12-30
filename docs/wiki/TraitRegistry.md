@@ -15,12 +15,19 @@ Every trait there is (`Game.Traits`): the ready ones, which are like any mod's a
 
 | Member | What it does |
 |---|---|
+| `Trait Bursting { get; }` | As it dies it bursts: keep away from it. |
+| `Trait Charging { get; }` | It gathers itself and rushes at Link when it sees him in a line with it. |
+| `Trait Draining { get; }` | Its touch takes magic. |
 | `Trait Elite { get; }` | The best of its kind: golden, three times the health, twice the harm, quicker, and a better prize. |
 | `Trait Fire { get; }` | It burns: a harder touch that sets Link alight, and it spits fireballs. Fire does nothing to it, ice twice as much. |
 | `Trait Flying { get; }` | It flies above the ground, over pits and water. |
 | `Trait Huge { get; }` | Twice the size: more health, a harder touch, slower. |
 | `Trait Ice { get; }` | Of ice: hard to cut, and its touch slows Link. Ice does nothing to it; fire and the hammer do twice as much. |
 | `Trait Magic { get; }` | It works magic: its touch takes magic from Link too, and when hurt it is suddenly elsewhere. |
+| `Trait Shielded { get; }` | A shield before it stops what comes from there; the hammer breaks it. |
+| `Trait Splitting { get; }` | As it dies it falls into two small ones. |
+| `Trait Summoning { get; }` | It calls Keese to its side, three at most; they go when it dies. Another creature: a trait of your own with [Trait.Summons](Trait). |
+| `Trait Thieving { get; }` | Its touch takes ten rupees. |
 | `Trait Tiny { get; }` | Half the size: little health, a weak touch, quick. |
 
 **Methods**

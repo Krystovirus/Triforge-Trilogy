@@ -20,6 +20,8 @@ internal sealed class SaveModsScreen : UiScreen
     private int _cursor = 1;   // Back first: playing is the player's choice to make
     private readonly List<Rectangle> _rects = new();
     private static ModImage s_sign;
+    private float _scroll, _bodyH;   // more mods than the window can hold: its text scrolls, the two choices stay
+    private Rectangle _view;
 
     private static string[] kItems => new[] { EngineTexts.SaveModsPlay.Text, EngineTexts.SaveModsBack.Text };
 
@@ -36,6 +38,8 @@ internal sealed class SaveModsScreen : UiScreen
     {
         if (input.Back) { Close(); return; }
         if (input.Up || input.Down || input.Left || input.Right) _cursor ^= 1;
+        float page = _view.Height * 0.8f;
+        _scroll = Math.Clamp(_scroll - input.Wheel * 60 - input.Drag + (input.PageDown ? page : 0) - (input.PageUp ? page : 0), 0, Math.Max(0, _bodyH - _view.Height));
         for (int i = 0; i < _rects.Count; i++)
             if (_rects[i].Contains(input.Mouse))
             {
@@ -94,7 +98,8 @@ internal sealed class SaveModsScreen : UiScreen
         foreach (var (text, _, size, indent) in lines)
             bodyH += text == null ? 10 * S : p.Wrap(text, inner - indent * S, size).Count * p.LineHeight(size) + 4 * S;
         float titleH = p.LineHeight(UiTextSize.Title), rowH = 52 * S;
-        float h = Math.Min(p.Height - 24 * S, 34 * S + titleH + 22 * S + bodyH + 24 * S + kItems.Length * rowH + 60 * S);
+        float under = 24 * S + kItems.Length * rowH + (p.Touching ? 14 : 60) * S;
+        float h = Math.Min(p.Height - 24 * S, 34 * S + titleH + 22 * S + bodyH + under);
         var box = new Rectangle((int)((p.Width - w) / 2), (int)((p.Height - h) / 2), (int)w, (int)h);
         p.Glow(box.Center.ToVector2(), w * 0.9f, h * 0.7f, new Color(230, 120, 80) * 0.10f);
         p.Fill(box, new Color(14, 11, 30, 240));
@@ -109,12 +114,26 @@ internal sealed class SaveModsScreen : UiScreen
         p.Text(EngineTexts.SaveModsTitle.Format(_file), box.X + pad + 12 * k + 16 * S, y, UiTheme.Text, UiTextSize.Title);
         y += titleH + 22 * S;
 
+        _bodyH = bodyH;
+        _view = new Rectangle(box.X + 1, (int)y, box.Width - 2, (int)MathF.Ceiling(box.Bottom - under - y));
+        float most = Math.Max(0, bodyH - _view.Height);
+        bool scrolls = most > 1;
+        _scroll = Math.Clamp(_scroll, 0, most);
+        if (scrolls) p.Clip(_view);
+        y -= _scroll;
         foreach (var (text, color, size, indent) in lines)
         {
             if (text == null) { y += 10 * S; continue; }
             y += p.Paragraph(text, box.X + pad + indent * S, y, inner - indent * S, color, size) + 4 * S;
         }
-        y += 24 * S;
+        if (scrolls)
+        {
+            p.Clip(null);
+            int bw = Math.Max(2, (int)(4 * S)), bx = box.Right - (int)(18 * S), thumb = (int)Math.Max(24 * S, _view.Height * _view.Height / bodyH);
+            p.Fill(new Rectangle(bx, _view.Y, bw, _view.Height), UiTheme.ScrollTrack);
+            p.Fill(new Rectangle(bx, (int)(_view.Y + (_view.Height - thumb) * _scroll / most), bw, thumb), UiTheme.Scroll);
+        }
+        y = _view.Bottom + 24 * S;
 
         _rects.Clear();
         for (int i = 0; i < kItems.Length; i++)
@@ -131,6 +150,8 @@ internal sealed class SaveModsScreen : UiScreen
                    sel ? UiTheme.Gold : UiTheme.Text, UiTextSize.Large);
             y += rowH;
         }
-        p.Hints(box.X + 34 * S, box.Bottom - 40 * S, (EngineTexts.KeysUpDown, EngineTexts.HintChoose), (EngineTexts.KeysConfirm, EngineTexts.HintSelect), (EngineTexts.KeysBack, EngineTexts.HintBack));
+        List<(string, string)> hints = new() { (EngineTexts.KeysUpDown, EngineTexts.HintChoose), (EngineTexts.KeysConfirm, EngineTexts.HintSelect), (EngineTexts.KeysBack, EngineTexts.HintBack) };
+        if (scrolls) hints.Add((EngineTexts.KeysPages, EngineTexts.HintScroll));
+        p.Hints(box.X + 34 * S, box.Bottom - 40 * S, hints.ToArray());
     }
 }

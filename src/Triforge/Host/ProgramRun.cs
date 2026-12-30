@@ -45,6 +45,8 @@ internal static class ProgramRun
                 string romPath = args[++i];
                 GameFolders.OwnSaves = RomData.NesRom.RemakeSaves;
                 Engine.Settings.PicturePresets.NewPictures = true;
+                MirrorWorld.Never = true;
+                Presentation.Settings.GameSettings.Without = new HashSet<string> { "MirroredLightWorld", "MirroredDarkWorld", "MirroredDungeons", "BirdOnSpectacleRock", "SeriesNames", "WonGame" };
                 Modding.ModLoader.FirstQuest = new FirstQuest.WorldLifecycle(new FirstQuest.WorldSession(File.ReadAllBytes(romPath)));
             }
             else if (args[i] == "--build")

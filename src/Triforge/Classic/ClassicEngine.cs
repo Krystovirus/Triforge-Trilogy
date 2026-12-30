@@ -31,7 +31,7 @@ public sealed class ClassicEngine : Game
         "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "HudOnPanel", "FillScreen", "RenderLines", "FpsLimit", "VSync",
         "ExtendedAspectRatio", "Filter", "ScreenEffect", "Brightness", "MenuTextSize", "ShowFps", "ShowUps",
         "Quality", "GraphicsStyle", "OriginalPictures", "UhdRelief", "DioramaFocus", "FogOfWar", "EnhWater", "EnhWaterSurface", "EnhWaterStyle", "EnhWaterFoam", "EnhWaterMist", "EnhReflections", "EnhSkyReflection",
-        "EnhWaterGlints", "EnhCaustics", "EnhLights", "LightStrength", "EnhAmbience", "EnhCloudShadows", "EnhShadows",
+        "EnhWaterGlints", "EnhCaustics", "EnhLights", "LightStrength", "EnhAmbience", "EnhGlow", "EnhCloudShadows", "EnhShadows",
         "Volume", "AudioFrequency", "Buttons", "GameSpeed", "TurboKey", "TurboSpeed",
         "PadLayout", "SwapButtons", "StickAsDpad", "Deadzone", "ControllerInBackground", "Vibration",
     };

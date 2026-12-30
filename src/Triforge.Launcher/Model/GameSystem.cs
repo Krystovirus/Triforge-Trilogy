@@ -33,6 +33,9 @@ public class GameSystem
     public static GameSystem Current { get; set; } = new();
 
     /// <summary>The system's name for the page, whose words follow it: windows, macos, linux, flatpak (or another launcher's: android).</summary>
+    /// <summary>A TV, or a box beside one: used with a remote, no finger nor mouse.</summary>
+    public virtual bool IsTv => false;
+
     public virtual string Name => OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : File.Exists("/.flatpak-info") ? "flatpak" : "linux";
 
     /// <summary>

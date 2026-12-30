@@ -23,9 +23,12 @@ public static partial class GameDataBuilder
     public static bool IsCurrent(int madeBy, string language) =>
         madeBy == VersionOf(language) || madeBy == 20 && (language is "us" or "en");
 
+    /// <summary>The way the data of a patch Triforge does not know is made (<see cref="PatchedGame"/>): a number of its own.</summary>
+    public const int PatchedVersion = 2;
+
     /// <summary>The way that version's data is made: Parallel Worlds has a number the Triforge before it does not take (it
     /// would play its data as the USA's, in the game's own saves: a folder shared by two computers).</summary>
-    public static int VersionOf(string language) => language is "pw" or "pr" ? 22 : Version;
+    public static int VersionOf(string language) => language is "pw" or "pr" ? 23 : Version;   // 23: its door that shuts behind Link open on the right side
 
     /// <summary>
     /// The game's data made from that ROM; <paramref name="dialogueRoms"/>: other versions whose dialogue (and its
@@ -35,6 +38,7 @@ public static partial class GameDataBuilder
     public static byte[] Build(Rom rom, IReadOnlyList<Rom> dialogueRoms = null, Action<double, string> progress = null)
     {
         var version = rom.Version;
+        void Of(GameParts part) => rom.Reading = part;
         if (version == null)
             throw new InvalidDataException("This ROM is not a version of A Link to the Past that Triforge knows.");
         if (!version.Supported)
@@ -47,8 +51,10 @@ public static partial class GameDataBuilder
 
         // the extraction (extract_resources.main)
         Step("overworld");
+        Of(GameParts.World);
         var overworld = Overworld.Extract(rom, L);
         Step("dungeons");
+        Of(GameParts.Dungeons);
         var dungeons = Dungeon.Extract(rom, L);
         var languages = new List<(string Lang, Rom Rom)> { (version.Language, rom) };
         foreach (var other in dialogueRoms ?? Array.Empty<Rom>())
@@ -58,50 +64,65 @@ public static partial class GameDataBuilder
                 throw new InvalidDataException($"Language {lang ?? "?"} is not valid");
             languages.Add((lang, other));
         }
+        if (version.Text?.ReadAs is { } own)   // (a translation with codes of its own)
+            languages[0] = (own, rom);
         Step("dialogue");
-        var dialogues = L.OwnText != null ? null : languages.Select(l => Text.ReadStrings(l.Rom, l.Lang)).ToList();
+        Of(GameParts.Texts);
+        var dialogues = L.OwnText != null ? null : languages.Select(l => AsItIs(l.Rom) ? null : Text.ReadStrings(l.Rom, l.Lang)).ToList();
         // the European versions' messages in their own codes, as their ROM has them (their code reads them so)
-        var rawDialogues = L.OwnText != null ? null : languages.Select(l => Text.UsesRomEuropeanCodes(l.Lang) ? Text.ReadRawMessages(l.Rom, l.Lang) : null).ToList();
+        var rawDialogues = L.OwnText != null ? null : languages.Select(l => Text.UsesRomEuropeanCodes(l.Lang) || AsItIs(l.Rom) ? Text.ReadRawMessages(l.Rom, l.Lang) : null).ToList();
         var fonts = L.OwnText != null ? null : languages.Select(l => Font.Decode(l.Rom, l.Lang)).ToList();
         Step("music");
+        Of(GameParts.Music);
         var music = L.RawSoundBanks ? null : Music.Songs.ToDictionary(s => s, s => Music.Extract(rom, L, s));
+        Of(GameParts.World);
         var map32 = ExtractMap32ToMap16(rom, L);
+        Of(GameParts.Pictures);
         byte[] linkPicture = DecodeLinkSprites(rom, L);
 
         // the compilation (compile_resources.print_all)
         Step("music");
+        Of(GameParts.Music);
         foreach (string song in Music.Songs)
             assets.Uint8("kSoundBank_" + song, music == null ? Music.RawBank(rom, L, song) : Music.Compile(song, music[song]));
         Step("dungeons");
+        Of(GameParts.Dungeons);
         Dungeon.CompileRooms(assets, rom, L, dungeons);
+        Of(GameParts.Rules);
         assets.Uint8("kEnemyDamageData", Decompress.Run(rom, L.EnemyDamageData, true, out _));
         Step("graphics");
         assets.Uint8("kLinkGraphics", EncodeLinkGraphics(linkPicture));
+        Of(GameParts.Dungeons);
         Dungeon.CompileSprites(assets, dungeons);
         CompileMap32ToMap16(assets, map32);
         Step("graphics");
+        Of(GameParts.Pictures);
         CompileImages(assets, rom, L);
         Step("palettes");
         foreach (var m in L.Misc)
         {
+            Of(RomLayout.PartOf(m.Name));
             if (L.Ending != null && m.Name is "kEnding_Credits_Offs" or "kEnding_MapData" or "kEnding0_Offs" or "kEnding0_Data")
                 continue;
             if (L.Ending != null && m.Name == "kEnding_Credits_Text")
                 EndingText.Compile(assets, rom, L);
             else if (m.Words)
-                assets.Uint16(m.Name, rom.GetWords(m.Addr, m.Count));
+                assets.Uint16(m.Name, m.From == 0 ? rom.GetWords(m.Addr, m.Count) : rom.GetWords(m.Addr, m.Count).Select(w => w - m.From & 0xffff).ToArray());
             else
                 assets.Uint8(m.Name, rom.GetBytes(m.Addr, m.Count));
         }
         Step("dialogue");
+        Of(GameParts.Texts);
         if (L.OwnText != null)
             CompileOwnText(assets, rom, L);
         else
-            CompileDialogue(assets, languages.Select(l => l.Lang).ToList(), dialogues, rawDialogues, fonts);
+            CompileDialogue(assets, languages, dialogues, rawDialogues, fonts);
         Step("maps");
+        Of(GameParts.Maps);
         CompileDungeonMap(assets, rom, L);
         CompileTilemaps(assets, rom, L);
         Step("overworld");
+        Of(GameParts.World);
         CompileOverworldMaps(assets, rom, L);
         Step("overworld");
         Overworld.Compile(assets, rom, L, overworld);
@@ -135,11 +156,15 @@ public static partial class GameDataBuilder
         }
         var all = (L.CodeTables ?? Array.Empty<RomLayout.Raw>()).Concat(L.CodeOperands ?? Array.Empty<RomLayout.Raw>())
             .Concat(L.CodeTablePrefixes ?? Array.Empty<RomLayout.Raw>()).ToList();
+        rom.Reading = GameParts.Pictures;
         var constants = (L.CodeConstants ?? Array.Empty<(string, byte[])>()).Append(("kGfxSheetEnds", GfxSheetEnds(rom, L))).ToList();
+        rom.Reading = GameParts.Screens;
         if (L.CreditsLetters != null)
             constants.Add(("kCredits_Letters", L.CreditsLetters.SelectMany(t => new[] { (byte)t, (byte)(t >> 8) }).ToArray()));   // its credits' letters
         if (L.FontSecondHalf != 0)
             constants.Add(("kFont_SecondHalf", rom.GetBytes(L.FontSecondHalf, 0x1000)));   // its text's tiles 0x100-0x1FF
+        if (Font.FileNumbers(rom) is { } numbers)
+            constants.Add(("kCopyFile_Numbers", numbers));   // its file screens' numbers
         if (L.HudNoLatinLetters)
             constants.Add(("kHud_NoLatinLetters", Array.Empty<byte>()));   // its HUD's letters are another alphabet
         if (L.Map16Renumber != null)
@@ -162,9 +187,11 @@ public static partial class GameDataBuilder
             byte[] name = Encoding.UTF8.GetBytes(t.Name);
             w.Write((byte)name.Length);
             w.Write(name);
-            byte[] data = rom.GetBytes(t.Addr, t.Count * (t.Words ? 2 : 1));
+            byte[] data = (t.Original ? rom.Base : rom).GetBytes(t.Addr, t.Count * (t.Words ? 2 : 1));
             if (L.CodeTableStripes?.Contains(t.Name) == true)
                 data = MoveTextLayer(data, L);
+            if (RomLayout.IsFileScreen(t.Name))
+                data = Font.InOrder(rom, data);
             w.Write(data.Length);
             w.Write(data);
         }
@@ -357,7 +384,10 @@ public static partial class GameDataBuilder
 
     /// <summary>print_dialogue: each language's dictionary and messages, its font, its code. A European version's
     /// messages (<paramref name="rawDialogues"/>) in its own codes: dialogue flags 8 (Text.UsesRomEuropeanCodes).</summary>
-    private static void CompileDialogue(AssetFile assets, List<string> languages, List<List<string>> dialogues, List<List<byte[]>> rawDialogues,
+    // A patched ROM's text: its messages, its words, its letters taken as they are.
+    private static bool AsItIs(Rom rom) => rom.Version.Modified && rom.Version.Text?.ReadAs == null;
+
+    private static void CompileDialogue(AssetFile assets, List<(string Lang, Rom Rom)> languages, List<List<string>> dialogues, List<List<byte[]>> rawDialogues,
         List<byte[]> fonts)
     {
         var allLangs = new List<byte[]>();
@@ -365,13 +395,13 @@ public static partial class GameDataBuilder
         var mappings = new List<byte[]>();
         for (int i = 0; i < languages.Count; i++)
         {
-            string lang = languages[i];
-            byte[] dictPacked = AssetFile.PackArrays(Text.EncodeDictionary(lang));
+            var (lang, rom) = languages[i];
+            byte[] dictPacked = AssetFile.PackArrays(AsItIs(rom) ? Text.ReadRawDictionary(rom, rom.Version.Text) : Text.EncodeDictionary(lang));
             byte[] dialoguePacked = AssetFile.PackArrays(rawDialogues[i] ?? Text.Compress(dialogues[i], lang));
             allLangs.Add(AssetFile.PackArrays(new[] { dictPacked, dialoguePacked }));
             var (fontData, fontWidth) = Font.Encode(fonts[i], lang);
             allFonts.Add(AssetFile.PackArrays(new[] { fontData, fontWidth }));
-            int flags = rawDialogues[i] != null ? 8 : Text.UsesNewFormat(lang) ? 1 : 0;
+            int flags = AsItIs(rom) && !Text.UsesRomEuropeanCodes(lang) ? 0 : rawDialogues[i] != null ? 8 : Text.UsesNewFormat(lang) ? 1 : 0;
             if (i != 0)
                 flags |= 2;   // no us rom match?
             mappings.Add(AssetFile.PackArrays(new[] { Encoding.UTF8.GetBytes(lang), new[] { (byte)i, (byte)i, (byte)flags } }));
@@ -435,17 +465,21 @@ public static partial class GameDataBuilder
     {
         int[] tilemaps = L.BgTilemaps(rom);
         for (int i = 0; i < tilemaps.Length; i++)
+            assets.Uint8("kBgTilemap_" + i, Font.InOrder(rom, MoveTextLayer(ReadStripes(rom, tilemaps[i]), L)));
+    }
+
+    /// <summary>The stripes (VRAM uploads) at that address, up to their end byte.</summary>
+    internal static byte[] ReadStripes(Rom rom, int at)
+    {
+        int p = at;
+        while ((rom.GetByte(p) & 0x80) == 0)
         {
-            int p = tilemaps[i], pOrg = p;
-            while ((rom.GetByte(p) & 0x80) == 0)
-            {
-                bool isMemset = (rom.GetByte(p + 2) & 0x40) != 0;
-                int len = ((rom.GetByte(p + 2) * 256 + rom.GetByte(p + 3)) & 0x3fff) + 1;
-                p += 4;
-                p += isMemset ? 2 : len;
-            }
-            assets.Uint8("kBgTilemap_" + i, MoveTextLayer(rom.GetBytes(tilemaps[i], p - pOrg + 1), L));
+            bool isMemset = (rom.GetByte(p + 2) & 0x40) != 0;
+            int len = ((rom.GetByte(p + 2) * 256 + rom.GetByte(p + 3)) & 0x3fff) + 1;
+            p += 4;
+            p += isMemset ? 2 : len;
         }
+        return rom.GetBytes(at, p - at + 1);
     }
 
     /// <summary>print_overworld: the overworld's maps, as they are compressed in the ROM.</summary>

@@ -1083,6 +1083,7 @@ internal static class CompanionRunner
     {
         Strike(c, (int)x, (int)y, a.Blast, a.Damage, a.Gives, a.Push, null, a);
         ToolRunner.OnGround(a.Tool, (int)x, (int)y, a.Blast, c.S.Floor, c);
+        BlowRunner.Tell(new object(), BlowKind.Companion, new Box((int)x - a.Blast, (int)y - a.Blast, a.Blast * 2, a.Blast * 2), c.S.Floor, c);
         if (NumberOf(c, a) is >= 0 and var number)
             s_bursts.Add(new Burst_(c.FullId, number, (int)x, (int)y, 0));
         GameSound.Instance.PlayEffect(SoundEffect.Explosion);
@@ -1149,6 +1150,7 @@ internal static class CompanionRunner
             {
                 var (ox, oy) = (Facing)s.Facing switch { Facing.Up => (0, -1), Facing.Down => (0, 1), Facing.Left => (-1, 0), _ => (1, 0) };
                 int reach = Math.Max(8, a.Range / 2 + 2);
+                BlowRunner.Tell(new object(), BlowKind.Companion, new Box(s.X + 6 + ox * reach - reach, s.Y + 6 + oy * reach - reach, reach * 2 + 4, reach * 2 + 4), s.Floor, c);
                 Strike(c, s.X + 8 + ox * reach, s.Y + 8 + oy * reach, reach + 2, a.Damage, a.Gives, a.Push, a.HitsAll ? null : foe, a);
                 ToolRunner.OnGround(a.Tool, s.X + 8 + ox * reach, s.Y + 8 + oy * reach, reach + 2, s.Floor, c);
             }
@@ -1183,6 +1185,7 @@ internal static class CompanionRunner
                 s.ToolUse = null;
             ToolRunner.Along(ref s.ToolUse, tool, paths, stroke.Width, s.Floor, c);
         }
+        BlowRunner.Tell(c.S, BlowKind.Companion, WeaponRunner.BoundsOf(paths, stroke.Width), s.Floor, c, null, null, box => WeaponRunner.Touches(paths, stroke.Width, box));
         foreach (var foe in PerkRunner.Foes(f => f.Floor == s.Floor && !s.Struck.Contains(f.Slot)))
         {
             if (stroke.Most is { } most && s.Struck.Count >= most)
@@ -1439,7 +1442,7 @@ internal static class CompanionRunner
             else Person();
         }
         void Person() => GamePeople.DrawPerson(c.Person ?? PersonId.RunningMan, c.Look, s.Down ? Facing.Down : facing, s.Walking && !s.Down, s.Age, s.X, s.Y + (s.Down ? 3 : 0), z,
-            s.Down ? new PictureStyle { Angle = 90, FootY = 18, Tint = 0xffb0a8a8, Stands = true } : new PictureStyle { Stands = true });
+            s.Down ? new PictureStyle { Angle = 90, FootY = 18, Tint = 0xffb0a8a8, Stands = true, Blended = true } : new PictureStyle { Stands = true, Blended = true });
         if (c.Attacking is not { } a)
         {
             Himself();
@@ -1476,7 +1479,7 @@ internal static class CompanionRunner
         if (c.SwimLook is { } own)
         {
             GraphicsRegistry.Instance.DrawWorld(own.Image, own.Row(facing) * own.FramesPerRow + s.Age / (strokes ? 8 : 16) % own.FramesPerRow, s.X + (16 - own.FrameWidth) / 2,
-                s.Y + 16 - own.FrameHeight, new PictureStyle { Stands = true, Tint = tint });
+                s.Y + 16 - own.FrameHeight, new PictureStyle { Stands = true, Blended = true, Tint = tint });
             return;
         }
         var (pose, step) = SwimPictures.Step(strokes, s.Stroke);
@@ -1485,7 +1488,7 @@ internal static class CompanionRunner
         if (picture == null)
             return;
         double y = s.Y - 8 + picture.OffsetY;
-        GraphicsRegistry.Instance.DrawWorld(picture.Image, 0, s.X + picture.OffsetX, y, new PictureStyle { FootY = s.Y + 16 - y, Stands = true, Tint = tint });
+        GraphicsRegistry.Instance.DrawWorld(picture.Image, 0, s.X + picture.OffsetX, y, new PictureStyle { FootY = s.Y + 16 - y, Stands = true, Blended = true, Tint = tint });
     }
 
     // As a second Link: in the pose of what he does.
@@ -1502,8 +1505,8 @@ internal static class CompanionRunner
             return;
         double y = s.Y - 8 + picture.OffsetY + (s.Down ? 3 : 0) - z;
         GraphicsRegistry.Instance.DrawWorld(picture.Image, 0, s.X + picture.OffsetX, y, s.Down
-            ? new PictureStyle { Angle = 90, FootY = 18, Tint = 0xffb0a8a8, Stands = true }
-            : new PictureStyle { FootY = s.Y + 16 - y, Stands = true });
+            ? new PictureStyle { Angle = 90, FootY = 18, Tint = 0xffb0a8a8, Stands = true, Blended = true }
+            : new PictureStyle { FootY = s.Y + 16 - y, Stands = true, Blended = true });
     }
 
     private static void Swing(Companion c, CompanionAttack a, int z)
@@ -1515,7 +1518,7 @@ internal static class CompanionRunner
         double x = s.X + 8, y = s.Y + 8 - z, grip = image.FrameHeight / 2.0;
         GraphicsRegistry.Instance.DrawWorld(image, 0, x - 2, y - grip, new PictureStyle
         {
-            Angle = angle, PivotX = 2, PivotY = grip, FootY = s.Y + 18 - (y - grip), Stands = true, ScaleX = Math.Clamp(a.Range / (double)image.FrameWidth, 0.5, 1.5),
+            Angle = angle, PivotX = 2, PivotY = grip, FootY = s.Y + 18 - (y - grip), Stands = true, Blended = true, ScaleX = Math.Clamp(a.Range / (double)image.FrameWidth, 0.5, 1.5),
         });
     }
 

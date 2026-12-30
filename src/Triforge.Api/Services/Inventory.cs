@@ -102,6 +102,16 @@ public sealed partial class Inventory
     }
 
     /// <summary>
+    /// The game's item menu shows the pendants and the crystals together, for a game where they come in any order: the game has the
+    /// pendants until Agahnim is beaten, then the crystals. The two crystals the bomb shop asks for are red.
+    /// </summary>
+    public bool PrizesTogether
+    {
+        get => ModHost.Menus.PrizesTogether;
+        set => ModHost.Menus.PrizesTogether = value;
+    }
+
+    /// <summary>
     /// The frames between two beeps when Link has few hearts left (the game: 32, up to 255), 0: no beep; null: the
     /// game's, or none if the player's options say so.
     /// </summary>

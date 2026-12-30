@@ -166,7 +166,10 @@ public static class WorldMapArt
 
     public static void Reserve(GraphicsDevice gd) => s_spare ??= NewTexture(gd);
 
-    private static Texture2D NewTexture(GraphicsDevice gd) => new(gd, TextureSize, TextureSize, true, SurfaceFormat.Color);
+    // With little memory, half as fine: a quarter of the room.
+    private static readonly int s_halves = DeviceInfo.HasLittleMemory ? 1 : 0;
+
+    private static Texture2D NewTexture(GraphicsDevice gd) => new(gd, TextureSize >> s_halves, TextureSize >> s_halves, true, SurfaceFormat.Color);
 
     private static Texture2D TakeTexture(GraphicsDevice gd)
     {
@@ -199,7 +202,7 @@ public static class WorldMapArt
                 {
                     var px = WorldMapCoast.Extend(raw, w);
                     b.ShoreData = ShoreData(px, w);
-                    b.Mips = MipChain(px);
+                    b.Mips = MipChain(px)[s_halves..];
                 });
             }
             if (!b.Work.IsCompleted)
@@ -212,7 +215,7 @@ public static class WorldMapArt
                 throw b.Work.Exception?.InnerException ?? new InvalidOperationException("the map's worker failed");
             while (b.Level < b.Mips.Length && b.Level < b.Tex.LevelCount)
             {
-                int n = Math.Max(1, TextureSize >> b.Level);
+                int n = Math.Max(1, TextureSize >> s_halves + b.Level);
                 int rows = Math.Min(n - b.Row, Math.Max(1, (1 << 20) / n));   // about a million pixels a picture
                 b.Tex.SetData(b.Level, new Microsoft.Xna.Framework.Rectangle(0, b.Row, n, rows), b.Mips[b.Level], b.Row * n, rows * n);
                 b.Row += rows;
@@ -234,6 +237,8 @@ public static class WorldMapArt
             s_builds[w] = null;
             oldTex?.Dispose();
             oldShore?.Dispose();
+            // what it was made from, some hundred megabytes, given back while the game goes on
+            System.Threading.Tasks.Task.Run(() => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false));
         }
         catch (Exception ex)
         {

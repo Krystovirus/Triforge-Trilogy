@@ -59,6 +59,9 @@ public sealed partial class GraphicsRegistry
     /// <summary>The sky over the game's picture: clouds, wind, rain or snow, lightning.</summary>
     public Sky Sky => Sky.Instance;
 
+    /// <summary>The light that comes into the houses by their windows: its color, its way, its strength.</summary>
+    public HouseWindows HouseWindows => HouseWindows.Instance;
+
     /// <summary>The picture's shape as it changes the game (wide view, taller screen, wide camera): imposing one.</summary>
     public GameView View => GameView.Instance;
 

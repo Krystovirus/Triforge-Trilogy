@@ -2,6 +2,68 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.41
+
+- **A mod's picture in the place of a game's one is under the rain, the mist and the darkness as that one is.** Looks (`Look`, `Recolor`, `DrawGamePicture`, the pictures imported in the GD Editor), `Game.Link.BodyPicture`
+  and `Body`, and companions stayed bright in the storm of the beginning and in Misery Mire's rain, which passed behind them.
+- `PictureStyle.Blended`: the same for a picture a mod draws by itself. Off by default: it keeps its own colors, as a light does.
+- **`DrawWorldStanding` and `PictureStyle.Stands` count Link's feet where they are** (24 below `Link.Y`, as the game does; it was 16): what stands up to 8 pixels behind his feet was drawn over him.
+
+## 14.40
+
+- **What mods put in a room shows in its copies too.** `Room.ShowsWhatIsPutIn`: a mod's room that is another one under a number of its own (a part of a joined floor, say) shows the tiles, patches, looks,
+  pictures, recolors, Tiled maps, spots and puzzles that mods put in that one, before or after. Nothing else is shared: chests, keys, doors, flags and saves stay its own. `Room.StandsFor` does it by itself.
+- `RoomThing.Room` and `Id` name that room, so an id kept in a puzzle is the same with and without the mod that joins the rooms.
+- A puzzle in a joined floor was solved twice when the shutters of the floor's other rooms moved just then (14.38 and 14.39): it stays solved now.
+
+## 14.39
+
+- **The two levels of a room told apart.** Blocks, torches and floor plates at the same place on two levels, one over the other, are different things now: `RoomThing.Layer` (0 the upper one, 1 the lower
+  one), and an `Id` that ends in `,1` on the lower one (`"plate 12:20,30,1"`). Ids of the upper level are as before.
+- `Game.World.Rooms.FindThing(id)` finds a thing by its id. An id without a level, as 14.38 gave it, still finds what is at that place: the upper one first, then the lower one.
+- `PuzzleInput.Plate`, `Torch`, `BlockMoved`, `BlockOn`, `AnyBlockOn` take a level as their last argument. Without one, a thing on either level counts (14.38 looked at the first alone).
+- A spot with `Spot.OnFloor` answers only to blocks and torches of its own level, and is remembered by it. `RoomPlateNow.Under` and `Game.World.Spots.WhatIsOn` tell the blocks of the two levels apart too.
+- A plate of the game with one of the room's blocks pushed onto it stays in `Game.World.Rooms.Plates` and counts as held down (14.38 lost it).
+- `RoomBlock` and `RoomTorch` keep the lower level (`Y` 64 to 127) as a room is written: a copy of a room of the game had such a block on the upper one. `Room.Bring` brings them too.
+
+## 14.38
+
+- **Puzzles of a room.** `Game.World.Puzzles`, `Puzzle`, `PuzzleInput`: torches, floor plates, blocks, beaten enemies, spots or a mod's own condition; all, any or so many of them (`Needs`).
+  Once solved it opens single doors (`OpensDoors`), starts an event of the Story Studio (`StartsCommonEvent`, `StartsEvent`) and, with `Remembers`, stays solved in the game file
+  (`GameScripts.SavedValues`, key `"Puzzle:"` and its id). Events `PuzzleSolved`, `PuzzleUndone`.
+- **The things of the room Link is in, told apart**: `Game.World.Rooms.Blocks`, `Torches`, `Plates`, `Doors`, each with an `Id` that stays. `RoomDoorNow.Open`, `Shut`, `Release`: one shutter or one
+  lock by itself. `Game.Events.World.Unlocking`: a mod may keep a lock shut.
+- **Things that answer to Link.** `ModContext.AddSpot` (`SpotKind`, `Spot`, `SpotGroup`): plates and switches with their own causes, conditions, effects and looks, placed anywhere, counted in groups.
+- **What strikes.** `Game.World.Blows` (`Blow`, `BlowKind`), `Game.Events.World.Struck`: Link's weapons and items, a mod's tools and weapons, companions. Also `BlockPushed`, `BlockRested`, `Stepped`,
+  `GroupChanged`.
+- **Why something didn't start**: `Game.World.Spots.Trace`, `LogsTrace`, `Tell`, `Game.Events.World.Traced`. `Game.World.Spots.WhatIsOn` tells what stands on a place: Link, a block.
+- **Events with commands** start when hit (`EventTrigger.Hit`, `EventPage.HitBy`), stepped off, with a block on them, or when the enemies are beaten. `Game.Scripts.StartEvent` starts any event of the map.
+- **Seven more ready traits**: `Charging`, `Shielded`, `Summoning`, `Splitting`, `Bursting`, `Thieving`, `Draining`, and the parts they are made of (`Trait.RushSpeed`, `Shield`, `Summons`, `SplitsInto`,
+  `BurstDamage`, `TakesMagic`, `TakesRupees`...), in data files too.
+- **A piece of a room with all that is in it**: `Room.Bring` brings chests with their contents, torches, blocks and pots as real ones, in the look of their room.
+
+## 14.37
+
+- **Any tiles in any room or area.** `TileLook` says where a tile's drawing and its colors come from: an area, a room, or a tile set and a palette by number (`Of`, `Dungeon`), the colors
+  from another place (`WithColorsOf`), another row of the palette (`WithPalette`) or a rule of the mod's (`WithColors`). As text: `ToString`, `Parse`, `TryParse`. All its tiles as a picture: `Sheet`.
+- **A look for a part of a room**: `Game.World.Tiles.SetLookInRoom`, `LookInRoomAt`. Outdoors `SetLook` takes a `TileLook` too, `TileLookAt` tells it.
+- **A look for single pieces of a room**: `RoomObject.Look`, `RoomDoor.Look`, `RoomDefinition.Floor1Look`, `Floor2Look`, `LayoutLook`. `Game.Graphics.RoomDrawing` shows them.
+- **Pieces of ground from anywhere.** `TilePatch` (`OfArea`, `OfRoom`, or laid tile by tile), put down with `Tiles.SetPatch` outdoors and `SetPatchInRoom` in a room, also one Link isn't in of a joined floor.
+  The ground does what those tiles do where they come from.
+- **Bushes, pots and rocks brought along stay what they are**: cut, lifted, thrown, bombed, dug up, in a room as outdoors, and back when Link comes again. `TilePatch.LooseAt`, `SetLoose`, `ClearLoose`
+  (`LooseKind`) make any tiles such a thing or no longer; `Hide` puts something under it.
+- **Blocks and torches with a look**: `RoomBlock.Look`, `RoomTorch.Look`, at rest, sliding and lit. A pot or a bush under another look is carried in that look.
+- **Changing single tiles**: `Tiles.SetTile` (a map tile everywhere or in one area), `Tiles.SetTileInRooms` (a tile of a tile set's rooms), and for one look alone, copies and new tiles
+  `TileLook.WithTile`, `WithTileColors`, `TilePicture`, `FirstFreeTile`. Tiles drawn by the mod: `TilePatch.OfPicture`, in any colors, moving. `TilePatch.OfTile`, `Paste`.
+- **`Player.ItemUsing` for X, L and R too**, the items a player puts there in the item menu: `ItemUsingArgs.Item` is the button's, `Cancel` keeps that button from the game. Before, it was raised for Y only.
+- **The light of the houses' windows.** `Game.Graphics.HouseWindows`: its `Color`, how far it leans (`Lean`), how strong it is (`Strength`), and how much of it comes in by each window (`Share`), for the sun
+  of a mod that makes the hours pass.
+- **A new game file made while another is played** (the options, "New game with what you won"): `Game.Events.FileSelect.FileCreated` is raised for it too, and `ModFileData.IsNewFile` is true the first time it is
+  played. It is now true as well for a file named on the file select, then played after Triforge was closed. Before, such a file was not a new one for the mods.
+- **Pendants and crystals together** in the item menu: `Game.Items.Inventory.PrizesTogether`, for a game where they come in any order.
+- **A mod's controls on a phone.** The player can put a button on the touch screen for any control of `ModContext.AddControl`. `ModControl.IsOnTouchScreen` tells whether there is one: without it, nor a controller, a phone has nothing to press for that control.
+- **The world in a mirror** (the player's options "Mirrored Light World", "Mirrored Dark World", "Mirrored dungeons"): `Game.Camera.IsMirrored`. Nothing to do in most mods. Places, buttons and pictures are given and taken as ever; a map a mod draws can turn around with it.
+
 ## 14.36
 
 - **Link in parts.** `Game.Link.Shown` (`LinkShown`) tells the pose and the step the game shows him in, and where. `Game.Link.HiddenParts` (`LinkParts`: `Body`, `Held`, `Shield`, `Ground`) leaves out

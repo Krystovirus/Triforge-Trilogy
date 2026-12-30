@@ -200,7 +200,7 @@ public sealed partial class PlayerCharacter
         if (picture?.Image == null)
             return 0;
         if (Shown.IsSeen)
-            GraphicsRegistry.Instance.DrawAtEntry(picture.Image, Shown.X + picture.OffsetX, Shown.Y - Z + picture.OffsetY, entry, priority);
+            GraphicsRegistry.Instance.DrawAtEntry(picture.Image, Shown.X + picture.OffsetX, Shown.Y - Z + picture.OffsetY, entry, priority, (link_palette_bits_of_oam & 0x800) != 0);
         return (int)(hides | LinkParts.Body);
     }
 

@@ -1,12 +1,13 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 
 namespace Triforge.Presentation.Ui;
 
 /// <summary>
 /// Picks a color the Super Nintendo can show (5 bits per channel, BGR555): a square of shades (saturation across,
 /// brightness up), a bar of hues, ready colors, and a preview drawn by the one who asks. Arrows move in the square,
-/// L / R (Q / E) turn the hue, X / Y the ready colors, Select the original color; Enter / A keeps the color, Esc / B
+/// L / R (Q / E) turn the hue, X / Y the ready colors, Select (Del) the original color; Enter / A keeps the color, Esc / B
 /// leaves it as it was. The mouse points and drags.
 /// </summary>
 internal sealed class ColorPickerScreen : UiScreen
@@ -24,7 +25,7 @@ internal sealed class ColorPickerScreen : UiScreen
     private int _exact = -1;                              // a color given exactly (the original, a ready one) until the cursor moves
     private int _readyAt = -1;                            // the ready color last picked with X / Y
     private int _cursor;                                  // the buttons: 0 OK, 1 Original, 2 Cancel (-1: none)
-    private bool _dragSquare, _dragHue;
+    private bool _dragSquare, _dragHue, _deleteHeld;
     private Rectangle _square, _bar, _okRect, _origRect, _cancelRect;
     private readonly Rectangle[] _readyRects;
 
@@ -56,6 +57,8 @@ internal sealed class ColorPickerScreen : UiScreen
 
     public override void Update(UiInput input)
     {
+        bool delete = input.Keyboard.IsKeyDown(Keys.Delete), deleted = delete && !_deleteHeld;
+        _deleteHeld = delete;
         if (Age < 0.25)
             return;   // the press that opened the screen picks nothing
         if (input.Back)
@@ -81,8 +84,11 @@ internal sealed class ColorPickerScreen : UiScreen
             SetFrom(_ready[_readyAt]);
             _cursor = -1;
         }
-        if (input.Select)
+        if (input.Select || deleted)
+        {
+            _readyAt = 0;
             SetFrom(_original);
+        }
 
         // the mouse: drag in the square or the bar, click a ready color or a button
         if (input.Click)
@@ -142,7 +148,7 @@ internal sealed class ColorPickerScreen : UiScreen
         y += p.LineHeight(UiTextSize.Large) + 14 * S;
 
         // the square and the bar, the preview and the ready colors on their right
-        float bottomBar = 42 * S + 16 * S + p.LineHeight(UiTextSize.Small) + 12 * S;
+        float bottomBar = 42 * S + 16 * S + 2 * p.LineHeight(UiTextSize.Small) + 20 * S;
         float side = Math.Min(box.Bottom - pad - bottomBar - y, w * 0.42f);
         _square = new Rectangle((int)x, (int)y, (int)side, (int)side);
         for (int v = 0; v < Steps; v++)
@@ -198,10 +204,12 @@ internal sealed class ColorPickerScreen : UiScreen
         _origRect = new Rectangle((int)(x + bw + 16 * S), (int)by, (int)bw, (int)(42 * S));
         _cancelRect = new Rectangle((int)(x + 2 * (bw + 16 * S)), (int)by, (int)bw, (int)(42 * S));
         Button(p, _okRect, EngineTexts.ColorKeep, _cursor is 0 or -1);
-        Button(p, _origRect, EngineTexts.ColorOriginal, _cursor == 1);
+        Button(p, _origRect, EngineTexts.ColorDefault, _cursor == 1);
         Button(p, _cancelRect, EngineTexts.ColorCancel, _cursor == 2);
         p.Hints(x, by + 42 * S + 12 * S, (EngineTexts.KeysArrows, EngineTexts.HintShade), (EngineTexts.KeysTab, EngineTexts.HintHue),
             (EngineTexts.KeysPages, EngineTexts.HintReady));
+        p.Hints(x, by + 42 * S + 20 * S + p.LineHeight(UiTextSize.Small), (EngineTexts.KeysConfirm, EngineTexts.ColorKeep),
+            (Input.InputDevice.IsController ? "Select" : "Del", EngineTexts.ColorDefault), (EngineTexts.KeysBack, EngineTexts.ColorCancel));
     }
 
     // Cell (x, y) of a box cut in nx by ny cells, the cells meeting exactly.

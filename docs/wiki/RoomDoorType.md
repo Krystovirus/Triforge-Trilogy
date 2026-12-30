@@ -9,6 +9,8 @@ public enum RoomDoorType
 
 A room door's type (the game's door types: [RoomDoor.RoomDoor](RoomDoor)).
 
+**Reached with** `Game.Events.World.Unlocking[...].Door.Type`
+
 | Value | Number | What it is |
 |---|---|---|
 | `Normal` | 0 |  |

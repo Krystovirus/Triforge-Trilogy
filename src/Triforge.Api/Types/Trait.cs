@@ -5,6 +5,24 @@ using Triforge.Modding;
 
 namespace Triforge.Api;
 
+/// <summary>The sides of a creature, as it faces (<see cref="Trait.Shield"/>).</summary>
+[Flags]
+public enum ShieldSides
+{
+    /// <summary>None.</summary>
+    None = 0,
+    /// <summary>Before it.</summary>
+    Front = 1,
+    /// <summary>Behind it.</summary>
+    Back = 2,
+    /// <summary>At its left hand.</summary>
+    Left = 4,
+    /// <summary>At its right hand.</summary>
+    Right = 8,
+    /// <summary>All round it.</summary>
+    All = 15,
+}
+
 /// <summary>
 /// Something added to a creature that changes what it is: flying, made of fire, huge, the elite of its kind. Traits go on any sprite
 /// (<see cref="Sprite.Traits"/>), on every one of a type (<see cref="CreatureType.Traits"/>) or into a <see cref="Breed"/>, as many at once as one
@@ -202,6 +220,59 @@ public sealed class Trait
     public Action<Sprite, DamageArgs> HurtingLink { get; set; }
     /// <summary>Its creature begins to die.</summary>
     public Action<Sprite> Died { get; set; }
+
+    // ---- what an enemy is known for
+
+    /// <summary>It rushes at Link when it sees him straight ahead of it or beside it, at this speed (1/16 pixel per frame; 0: it doesn't). It stops at a wall.</summary>
+    public int RushSpeed { get => _rushSpeed; set => _rushSpeed = Math.Clamp(value, 0, 96); }
+    private int _rushSpeed;
+    /// <summary>From how near it rushes, pixels.</summary>
+    public int RushRange { get; set; } = 112;
+    /// <summary>How long it gathers itself first, frames: the time to step aside.</summary>
+    public int RushWindup { get; set; } = 18;
+    /// <summary>How long it rests before the next, frames.</summary>
+    public int RushRest { get; set; } = 90;
+
+    /// <summary>The sides a shield covers, as it faces: a blow from there does nothing.</summary>
+    public ShieldSides Shield { get; set; }
+    /// <summary>What the shield stops (default: all but bombs, powder, and the medallions).</summary>
+    public BlowKind ShieldStops { get; set; } = BlowKind.Any & ~(BlowKind.Bomb | BlowKind.Powder | BlowKind.Bombos | BlowKind.Ether | BlowKind.Quake);
+    /// <summary>What breaks the shield of the one it hits (default: nothing). That blow does no other harm.</summary>
+    public BlowKind ShieldBreaks { get; set; }
+    /// <summary>A shield is drawn at each side it covers (default: yes; no for one whose picture has one already).</summary>
+    public bool ShowsShield { get; set; } = true;
+    /// <summary>The picture of the shield in front as it faces down, turned for the other sides; null: a plain one.</summary>
+    public ModImage ShieldPicture { get; set; }
+
+    /// <summary>What it calls to its side; null: nothing.</summary>
+    public ICreatureKind Summons { get; set; }
+    /// <summary>How often it calls one, frames.</summary>
+    public int SummonEvery { get => _summonEvery; set => _summonEvery = Math.Max(1, value); }
+    private int _summonEvery = 240;
+    /// <summary>How many of those it called may be there at once.</summary>
+    public int SummonMost { get; set; } = 3;
+    /// <summary>Only with Link this near, pixels.</summary>
+    public int SummonRange { get; set; } = 160;
+    /// <summary>Those it called go when it dies (default: yes).</summary>
+    public bool SummonedGoWithIt { get; set; } = true;
+    /// <summary>Those it called count where all enemies must be beaten, for a door or a chest (default: no). They leave no prize then.</summary>
+    public bool SummonedCount { get; set; }
+
+    /// <summary>As it dies it falls into so many smaller ones, which do not split again (0: it doesn't).</summary>
+    public int SplitsInto { get => _splitsInto; set => _splitsInto = Math.Clamp(value, 0, 8); }
+    private int _splitsInto;
+    /// <summary>What it falls into; null: its own kind, tiny.</summary>
+    public ICreatureKind SplitsAs { get; set; }
+
+    /// <summary>As it dies it bursts and hurts Link this much if he is within <see cref="BurstRange"/> (health units, 8 a heart; 0: it doesn't).</summary>
+    public int BurstDamage { get; set; }
+    /// <summary>How far the burst reaches, pixels.</summary>
+    public int BurstRange { get; set; } = 40;
+
+    /// <summary>Its touch takes so much of Link's magic (0 to 128).</summary>
+    public int TakesMagic { get; set; }
+    /// <summary>Its touch takes so many of Link's rupees.</summary>
+    public int TakesRupees { get; set; }
 
     // This one and all it includes, each once.
     internal void Collect(List<Trait> into)

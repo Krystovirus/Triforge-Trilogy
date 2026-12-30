@@ -79,6 +79,17 @@ public static partial class TileDetect
 
     private static readonly short[] kDoSwordInteractionWithTiles_y_C = { 20, 20, 20, 20, 4, 28, 16, 16, 22, 22, 22, 22, 4, 24, 16, 16, 16, 16, 16, 16, 20, 20, 23, 23, -4, 36, 16, 16, 4, 28, 16, 16, 4, 28, 16, 16, 4, 4, 28, 28 };
 
+    // Where in the world a tool reaches from Link (o: the tool, twice, then the way he faces).
+    private static (int X, int Y) ToolReach(int o)
+    {
+        ReadOnlySpan<sbyte> kDoSwordInteractionWithTiles_x = [8, 8, 8, 8, 6, 8, -1, 22, 19, 19, 0, 19, 6, 8, -1, 22, 8, 8, 8, 8, 8, 8, 0, 15, 6, 8, -10, 29, 6, 8, -6, 22, 6, 8, -4, 22, -4, 22, -4, 22];
+        short[] kDoSwordInteractionWithTiles_y = VersionTables.Shorts("kDoSwordInteractionWithTiles_y", kDoSwordInteractionWithTiles_y_C);
+        return (Ram.link_x_coord + kDoSwordInteractionWithTiles_x[o], Ram.link_y_coord + kDoSwordInteractionWithTiles_y[o]);
+    }
+
+    /// <summary>The point a swing of the sword reaches, <paramref name="item"/> as <see cref="TileDetect_MainHandler"/> takes it.</summary>
+    internal static (int X, int Y) SwordReach(byte item) => ToolReach((item * 8 + Ram.link_direction_facing) >> 1);
+
     public static void TileDetect_MainHandler(byte item)
     {
         Ram.tiledetect_pit_tile = 0;
@@ -99,10 +110,9 @@ public static partial class TileDetect
         }
         o >>= 1;
 
-        ReadOnlySpan<sbyte> kDoSwordInteractionWithTiles_x = [8, 8, 8, 8, 6, 8, -1, 22, 19, 19, 0, 19, 6, 8, -1, 22, 8, 8, 8, 8, 8, 8, 0, 15, 6, 8, -10, 29, 6, 8, -6, 22, 6, 8, -4, 22, -4, 22, -4, 22];
-        short[] kDoSwordInteractionWithTiles_y = VersionTables.Shorts("kDoSwordInteractionWithTiles_y", kDoSwordInteractionWithTiles_y_C);
-        ushort x = (ushort)(((Ram.link_x_coord + kDoSwordInteractionWithTiles_x[o]) & Ram.tilemap_location_calc_mask) >> 3);
-        ushort y = (ushort)((Ram.link_y_coord + kDoSwordInteractionWithTiles_y[o]) & Ram.tilemap_location_calc_mask);
+        var (px, py) = ToolReach(o);
+        ushort x = (ushort)((px & Ram.tilemap_location_calc_mask) >> 3);
+        ushort y = (ushort)(py & Ram.tilemap_location_calc_mask);
 
         if (item == 1 || item == 2 || item == 3 || item == 6 || item == 7 || item == 8)
         {

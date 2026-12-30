@@ -878,7 +878,7 @@ public static partial class PlayerOam
             {
                 oam_pal = (ushort)(kPlayerOam_Rod[eq_selected_rod - 1] << 8);
             }
-            if ((link_position_mode & 8) != 0 && current_item_y == 13) oam_pal = 0x400;
+            if ((link_position_mode & 8) != 0 && (GameHost.PortAdditions ? current_item_active : current_item_y) == 13) oam_pal = 0x400;   // port: of the cane he uses, on Y or not
 
             int oam_pos = ((scratch_0_var != 0 ? kSwordStuff_oam_index_ptrs_1 : kSwordStuff_oam_index_ptrs_0)[r4loc] + sort_sprites_offset_into_oam_buffer) >> 2;
             oam_pos = LinkOam_CalculateSwordSparklePosition(oam_pos, xcoord, ycoord);

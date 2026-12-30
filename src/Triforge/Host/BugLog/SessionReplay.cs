@@ -30,6 +30,7 @@ internal sealed class SessionReplay
     private int _since;     // the frames since the last state
     private int _states;
     private byte[] _last;   // the last state written (the file's thread)
+    private bool _lost;     // the last one could not be: the frames after it lead nowhere (the file's thread)
     private readonly StringBuilder _lines = new();   // the log's, not written yet (the file's thread)
 
     public SessionReplay(string path, ReplayAbout about)
@@ -39,6 +40,8 @@ internal sealed class SessionReplay
     }
 
     public long Size => _file.Size;
+    /// <summary>It is no longer written.</summary>
+    public bool Failed => _file.Failed;
 
     /// <summary>What the frames after this are played with.</summary>
     public void Setup(ReplaySetup setup)
@@ -91,9 +94,18 @@ internal sealed class SessionReplay
             (_playing, _changed, _since) = (true, false, 0);
             _file.Add(() =>
             {
-                byte[] now = state.ToBytes(), piece = ReplayFile.State(s_salt, frame, now, whole ? null : _last, goesOn);
-                _last = now;
-                return piece;
+                try
+                {
+                    byte[] now = state.ToBytes(), piece = ReplayFile.State(s_salt, frame, now, whole || _lost ? null : _last, goesOn && !_lost);
+                    (_last, _lost) = (now, false);
+                    return piece;
+                }
+                catch (Exception ex)   // (the next one begins the game again)
+                {
+                    _lost = true;
+                    Diagnostics.GameLog.Log($"[BUGLOG] a state was not kept: {ex.Message}");
+                    return null;
+                }
             });
         }
         bool music = ZeldaRtl.MusicPlayingGiven >= 0 ? ZeldaRtl.MusicPlayingGiven != 0 : ZeldaRtl.MusicPlayingHeard;
@@ -131,7 +143,7 @@ internal sealed class SessionReplay
             byte[] piece = ReplayFile.Inputs(_frames, _hashes);
             _frames.Clear();
             _hashes.Clear();
-            _file.Add(() => piece);
+            _file.Add(() => _lost ? null : piece);
         }
         _file.Add(() =>
         {

@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using Android.App;
+using Android.Content;
+using Android.Content.PM;
 using Android.Content.Res;
 using Android.Runtime;
 
@@ -28,6 +30,10 @@ public sealed class TriforgeApp : Application
         Directory.SetCurrentDirectory(Folder);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Note(e.ExceptionObject);
     }
+
+    /// <summary>A TV, or a box beside one: no touch screen.</summary>
+    public static bool IsTv(Context context) => !context.PackageManager!.HasSystemFeature(PackageManager.FeatureTouchscreen)
+        || context.PackageManager.HasSystemFeature(PackageManager.FeatureLeanback);
 
     /// <summary>What stopped the app, kept in its folder (crash.log) and in the system's log.</summary>
     public static void Note(object what)

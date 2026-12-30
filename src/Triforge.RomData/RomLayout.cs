@@ -12,7 +12,13 @@ namespace Triforge.RomData;
 public sealed partial class RomLayout
 {
     /// <summary>A block copied as it is: its asset's name, its type (uint8 / uint16), where, how many.</summary>
-    public sealed record Raw(string Name, bool Words, int Addr, int Count);
+    public sealed record Raw(string Name, bool Words, int Addr, int Count)
+    {
+        /// <summary>For a list of places in a text a patch moved: what its words count from, taken away.</summary>
+        public int From { get; init; }
+        /// <summary>A patch put other code there: it is read from the ROM the patch was put on.</summary>
+        public bool Original { get; init; }
+    }
 
     public sealed class ExitTables
     {
@@ -103,6 +109,8 @@ public sealed partial class RomLayout
         public int Messages, MessagesEnd;
         /// <summary>The font's packed glyphs (FontGfx..FontGfxEnd) and each glyph's mask of its non-zero bytes.</summary>
         public int FontGfx, FontGfxEnd, FontMasks, FontMasksSize;
+        /// <summary>The code that reads and writes them (jpdasm: 0E:EE10-0E:FD7D, 1C:F356-1C:F3FF): a patch that changes it keeps its text in a way of its own.</summary>
+        public (int From, int To)[] Code = [(0x8EEE10, 0x8EFD7E), (0x9CF356, 0x9CF400)];
     }
     /// <summary>print_misc's blocks, in its order.</summary>
     public IReadOnlyList<Raw> Misc;

@@ -16,7 +16,7 @@ The file select: its screens, the game files made, copied, erased.
 | Member | What it does |
 |---|---|
 | `GameEvent<FileCopiedArgs> FileCopied { get; }` | A game file was copied over another one. |
-| `GameEvent<FileArgs> FileCreated { get; }` | A new game file was named (1-3): it starts when the player picks it. |
+| `GameEvent<FileArgs> FileCreated { get; }` | A new game file (1-3): named on the file select, or made with what was won in the one being played (the options, "New game with what you won"). It starts when the player picks it. |
 | `GameEvent<FileArgs> FileErased { get; }` | A game file was erased. |
 | `GameEvent<FrameArgs> Opened { get; }` | The file select shows (from the title, after the copy, erase or naming screens). |
 

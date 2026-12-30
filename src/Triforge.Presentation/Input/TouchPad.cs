@@ -15,7 +15,7 @@ namespace Triforge.Presentation.Input;
 /// The SNES controller drawn over the game on a touch screen (Android): the cross (or a round stick) on the left, A B X Y on the right,
 /// L and R above them, Select, Start and the menu at the top corners (nothing over the middle of the picture). Its
 /// buttons count as a controller's (<see cref="InputBindings.ControllerBits"/>). When it shows, how clear, how big and
-/// where: the player's choices (<see cref="TouchSettings"/>). The engine's own screens are touched directly: it leaves
+/// where, what each button does and those added to it (<see cref="TouchActions"/>): the player's choices (<see cref="TouchSettings"/>). The engine's own screens are touched directly: it leaves
 /// the screen under them, and the fingers are theirs (<see cref="Finger"/>). So does a mod's own screen that says it is
 /// made for touch; another, made for keys and a pointer, keeps it, but beside the screen and not over it
 /// (<see cref="Column"/>). On a computer it does nothing.
@@ -23,9 +23,15 @@ namespace Triforge.Presentation.Input;
 internal static class TouchPad
 {
     /// <summary>What the player can move, each as one.</summary>
-    public enum Part { Cross, Buttons, L, R, Select, Start, Menu, Fast }
+    public enum Part { Cross, Buttons, L, R, Select, Start, Menu, Fast, Own1, Own2, Own3, Own4, Own5, Own6 }
 
-    private readonly record struct Button(string Text, int Bit, Vector2 Center, float Radius, Color Color, Part Part);
+    /// <summary>The most buttons a player may add.</summary>
+    public const int MostAdded = Part.Own6 - Part.Own1 + 1;
+
+    // Slot: its name in the settings (the controller's button it is at first, or Own1...). Act: what it does (TouchActions). Bit: the game's joypad
+    // bit, or one of its own past them. Text: null for one that is not there, seen only while the player changes them.
+    private readonly record struct Button(string Slot, string Act, string Text, int Bit, Vector2 Center, float Radius, Color Color, Part Part);
+    private const int kGame = 0xfff;   // (the game's twelve bits)
 
     /// <summary>The finger that is not on the pad: where it is and where it began, for the screens.</summary>
     public readonly record struct FingerState(bool Down, bool Pressed, bool Released, Vector2 At, Vector2 Start, bool Moved);
@@ -36,7 +42,9 @@ internal static class TouchPad
     private static Rectangle s_menu;
     private static Vector2 s_fast;
     private static float s_fastRadius;
-    private static (int W, int H, int Size, bool Fast, string Layout, int Column) s_for;
+    private static (int W, int H, int Size, bool Fast, string Layout, int Column, string Changed, string Added, int Mods, bool Editing) s_for;
+    private static readonly Dictionary<string, string> s_does = new();   // what the player changed: the button, what it does
+    private static string[] s_added = Array.Empty<string>();
     private static readonly Dictionary<Part, Vector2> s_moved = new();   // the player's own places: from the usual one, in hundredths of the height
     private static Texture2D s_disc, s_ring;
     private static bool s_menuDown;
@@ -56,8 +64,12 @@ internal static class TouchPad
         }
     }
 
-    /// <summary>Every part back to its usual place.</summary>
-    public static void PutBack() => Layout = "";
+    /// <summary>Every part back to its usual place, doing what it did; those added taken away.</summary>
+    public static void PutBack()
+    {
+        Layout = "";
+        (Set.Changed, Set.Added) = ("", "");
+    }
 
     /// <summary>This system plays by touch (--TF_TOUCH=density: a computer's test run does as if it did, fingers from --TF_FINGER).</summary>
     public static bool Exists { get; } = OperatingSystem.IsAndroid() || Triforge.LaunchArgs.Has("TF_TOUCH");
@@ -78,6 +90,9 @@ internal static class TouchPad
 
     private static Rectangle[] s_holes = Array.Empty<Rectangle>();
     private static volatile bool s_newHoles;   // (told on the system's thread, taken by the next update)
+
+    /// <summary>A controller is connected (a touch system's, read once an update).</summary>
+    public static bool HasController { get; private set; }
 
     /// <summary>The menus are used by touch: a touch system, and no controller connected.</summary>
     public static bool Touching { get; private set; }
@@ -104,7 +119,21 @@ internal static class TouchPad
     public static bool Editing { get; set; }
 
     /// <summary>The game's joypad bits held on it.</summary>
-    public static int Bits { get; private set; }
+    public static int Bits => s_held & kGame;
+    private static int s_held;   // (with the bits of the buttons that do something else)
+
+    /// <summary>A button that does that is held.</summary>
+    public static bool Holds(string act)
+    {
+        if ((s_held & ~kGame) != 0)
+            foreach (var b in s_buttons)
+                if ((s_held & b.Bit & ~kGame) != 0 && b.Act == act)
+                    return true;
+        return false;
+    }
+
+    /// <summary>There is a button that does that.</summary>
+    public static bool Has(string act) => ShownInGame && s_buttons.Any(b => b.Act == act && b.Text != null);
 
     /// <summary>Its menu button is held, or the system's Back was pressed (<see cref="PressMenu"/>).</summary>
     public static bool MenuHeld { get; private set; }
@@ -141,12 +170,14 @@ internal static class TouchPad
         var set = Set;
         bool first = s_for.H == 0;
         (s_for.W, s_for.H, bool turned) = (w, h, s_for.W != w || s_for.H != h);
-        var now = (w, h, Math.Clamp(set.Size, 50, 150), set.FastForward, Layout, Column);
+        var now = (w, h, Math.Clamp(set.Size, 50, 150), set.FastForward, Layout, Column, set.Changed ?? "", set.Added ?? "", ExtraControls.All.Count, Editing);
         if (s_for == now && !s_newHoles && !turned)
             return;
         s_newHoles = false;
         if (s_for.Layout != now.Item5 || first)
             ReadLayout(now.Item5);
+        if (s_for.Changed != now.Item7 || s_for.Added != now.Item8 || first)
+            ReadActs(now.Item7, now.Item8);
         s_for = now;
         s_unit = h / 100f;
         s_top = 0;
@@ -169,23 +200,26 @@ internal static class TouchPad
         s_dpad = s_dpadHome;
         float d = 13.5f * u * k;
         var c = At(Part.Buttons, w - 4 * u - d - r, h - 8 * u - d - r, d + r);
-        void Add(string text, SnesButton b, Vector2 at, float radius, Color color, Part part) => s_buttons.Add(new Button(text, BitOf(b), at, radius, color, part));
-        Add("A", SnesButton.A, c + new Vector2(d, 0), r, ColorOf(SnesButton.A)!.Value, Part.Buttons);
-        Add("B", SnesButton.B, c + new Vector2(0, d), r, ColorOf(SnesButton.B)!.Value, Part.Buttons);
-        Add("X", SnesButton.X, c - new Vector2(0, d), r, ColorOf(SnesButton.X)!.Value, Part.Buttons);
-        Add("Y", SnesButton.Y, c - new Vector2(d, 0), r, ColorOf(SnesButton.Y)!.Value, Part.Buttons);
-        var grey = new Color(150, 150, 165);
-        var dark = new Color(120, 120, 135);
+        Add(SnesButton.A, c + new Vector2(d, 0), r, Part.Buttons);
+        Add(SnesButton.B, c + new Vector2(0, d), r, Part.Buttons);
+        Add(SnesButton.X, c - new Vector2(0, d), r, Part.Buttons);
+        Add(SnesButton.Y, c - new Vector2(d, 0), r, Part.Buttons);
         float small = 6 * u * k;
-        Add("L", SnesButton.L, At(Part.L, 14 * u, 27 * u, r), r, grey, Part.L);
-        Add("R", SnesButton.R, At(Part.R, w - 14 * u, 27 * u, r), r, grey, Part.R);
-        Add("Select", SnesButton.Select, At(Part.Select, 11 * u, 8.5f * u, small), small, dark, Part.Select);
-        Add("Start", SnesButton.Start, At(Part.Start, w - 27 * u, 8.5f * u, small), small, dark, Part.Start);
+        Add(SnesButton.L, At(Part.L, 14 * u, 27 * u, r), r, Part.L);
+        Add(SnesButton.R, At(Part.R, w - 14 * u, 27 * u, r), r, Part.R);
+        Add(SnesButton.Select, At(Part.Select, 11 * u, 8.5f * u, small), small, Part.Select);
+        Add(SnesButton.Start, At(Part.Start, w - 27 * u, 8.5f * u, small), small, Part.Start);
         float half = 5 * u * k;
         var m = At(Part.Menu, w - 9 * u, 8.5f * u, half);
         s_menu = new Rectangle((int)(m.X - half), (int)(m.Y - half), (int)(2 * half), (int)(2 * half));
         s_fastRadius = s_for.Fast ? small : 0;
         s_fast = At(Part.Fast, 26 * u, 8.5f * u, small);
+        AddOwn(small, i => (i / 2) switch   // (one on each side in turn, where there is nothing)
+        {
+            0 => new Vector2(i % 2 == 0 ? 33 * u : w - 33 * u, 27 * u),
+            1 => new Vector2(i % 2 == 0 ? 8 * u : w - 8 * u, 43 * u),
+            _ => new Vector2(i % 2 == 0 ? 43 * u : w - 43 * u, 14 * u),
+        });
         Placed?.Invoke();
     }
 
@@ -201,27 +235,115 @@ internal static class TouchPad
     {
         float u = s_unit = UprightUnit(w), k = UprightSize, r = 8.5f * u * k, d = 13.5f * u * k, small = 6 * u * k;
         float top = s_top = h - UprightHeight(w), row = top + 10 * u, middle = h - 8 * u - d - r;
-        var grey = new Color(150, 150, 165);
-        var dark = new Color(120, 120, 135);
         s_buttons.Clear();
         s_dpadRadius = 21 * u * k;
         s_dpad = s_dpadHome = At(Part.Cross, 5 * u + s_dpadRadius, middle, s_dpadRadius);
         var c = At(Part.Buttons, w - 4 * u - d - r, middle, d + r);
-        void Add(string text, SnesButton b, Vector2 at, float radius, Color color, Part part) => s_buttons.Add(new Button(text, BitOf(b), at, radius, color, part));
-        Add("A", SnesButton.A, c + new Vector2(d, 0), r, ColorOf(SnesButton.A)!.Value, Part.Buttons);
-        Add("B", SnesButton.B, c + new Vector2(0, d), r, ColorOf(SnesButton.B)!.Value, Part.Buttons);
-        Add("X", SnesButton.X, c - new Vector2(0, d), r, ColorOf(SnesButton.X)!.Value, Part.Buttons);
-        Add("Y", SnesButton.Y, c - new Vector2(d, 0), r, ColorOf(SnesButton.Y)!.Value, Part.Buttons);
-        Add("L", SnesButton.L, At(Part.L, 12 * u, row, r), r, grey, Part.L);
-        Add("R", SnesButton.R, At(Part.R, w - 12 * u, row, r), r, grey, Part.R);
-        Add("Select", SnesButton.Select, At(Part.Select, 33 * u, row, small), small, dark, Part.Select);
-        Add("Start", SnesButton.Start, At(Part.Start, w - 33 * u, row, small), small, dark, Part.Start);
+        Add(SnesButton.A, c + new Vector2(d, 0), r, Part.Buttons);
+        Add(SnesButton.B, c + new Vector2(0, d), r, Part.Buttons);
+        Add(SnesButton.X, c - new Vector2(0, d), r, Part.Buttons);
+        Add(SnesButton.Y, c - new Vector2(d, 0), r, Part.Buttons);
+        Add(SnesButton.L, At(Part.L, 12 * u, row, r), r, Part.L);
+        Add(SnesButton.R, At(Part.R, w - 12 * u, row, r), r, Part.R);
+        Add(SnesButton.Select, At(Part.Select, 33 * u, row, small), small, Part.Select);
+        Add(SnesButton.Start, At(Part.Start, w - 33 * u, row, small), small, Part.Start);
         float half = 5 * u * k;
         var m = At(Part.Menu, s_for.Fast ? w / 2f + 8 * u : w / 2f, row, half);
         s_menu = new Rectangle((int)(m.X - half), (int)(m.Y - half), (int)(2 * half), (int)(2 * half));
         s_fastRadius = s_for.Fast ? small : 0;
         s_fast = At(Part.Fast, w / 2f - 8 * u, row, small);
+        // (between the cross and the four buttons, then at the two sides above them)
+        AddOwn(small * 0.95f, i => i < 4 ? new Vector2(w / 2f, top + (24 + 13.5f * i) * u) : new Vector2(i == 4 ? 6 * u : w - 6 * u, top + 25 * u));
     }
+
+    // One of the controller's buttons, doing what the player chose for it. Not there: seen only while they change them.
+    private static void Add(SnesButton b, Vector2 at, float radius, Part part)
+    {
+        string slot = b.ToString(), act = s_does.GetValueOrDefault(slot, slot);
+        if (act != TouchActions.Nothing && TouchActions.Label(act) == null)
+            act = slot;   // (a control of a mod that is off)
+        Add(slot, act, at, radius, part);
+    }
+
+    private static void Add(string slot, string act, Vector2 at, float radius, Part part)
+    {
+        string text = TouchActions.Label(act);
+        if (text == null && !Editing)
+            return;
+        var game = TouchActions.ButtonOf(act);
+        // (one of its own past the game's, by its place in the list: fourteen at most)
+        int bit = text == null ? 0 : game is { } b ? BitOf(b) : 1 << 16 + s_buttons.Count;
+        s_buttons.Add(new Button(slot, act, text, bit, at, radius,
+            game is { } g && ColorOf(g) is { } its ? its : part is Part.L or Part.R or Part.Buttons ? new Color(150, 150, 165) : new Color(120, 120, 135), part));
+    }
+
+    // Those the player added.
+    private static void AddOwn(float radius, Func<int, Vector2> place)
+    {
+        for (int i = 0; i < Math.Min(s_added.Length, MostAdded); i++)
+            Add($"Own{i + 1}", s_added[i], At(Part.Own1 + i, place(i).X, place(i).Y, radius), radius, Part.Own1 + i);
+    }
+
+    // "B:Y;L:SaveState": the button, what it does; "Turbo;SaveState": those added
+    private static void ReadActs(string changed, string added)
+    {
+        s_does.Clear();
+        foreach (string one in changed.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (one.IndexOf(':') is > 0 and var sign)
+                s_does[one[..sign].Trim()] = one[(sign + 1)..].Trim();
+        s_added = added.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    /// <summary>The button under a finger while the player changes them: its name, what it does, its box; null: none (the cross and the menu stay as they are).</summary>
+    public static (string Slot, string Act, Rectangle Box)? ButtonAt(Vector2 p)
+    {
+        (string, string, Rectangle)? found = null;
+        float near = 1.2f;
+        foreach (var b in s_buttons)
+            if (Vector2.Distance(p, b.Center) / b.Radius is var far && far < near)
+                (found, near) = ((b.Slot, b.Act, Around(b.Center, b.Radius)), far);
+        return found;
+    }
+
+    /// <summary>The box of that button now.</summary>
+    public static Rectangle BoxOf(string slot) => s_buttons.FirstOrDefault(b => b.Slot == slot) is { Radius: > 0 } b ? Around(b.Center, b.Radius) : Rectangle.Empty;
+
+    /// <summary>What a button does from now on (<see cref="TouchActions"/>; Nothing: it is not there, and one that was added is taken away).</summary>
+    public static void Does(string slot, string act)
+    {
+        if (slot.StartsWith("Own", StringComparison.Ordinal))
+        {
+            int i = int.Parse(slot[3..], CultureInfo.InvariantCulture) - 1;
+            var own = s_added.ToList();
+            if (act != TouchActions.Nothing)
+                own[i] = act;
+            else
+            {
+                own.RemoveAt(i);
+                // (those after it keep their places)
+                for (var p = Part.Own1 + i; p < Part.Own6; p++)
+                    if (s_moved.TryGetValue(p + 1, out var by)) s_moved[p] = by; else s_moved.Remove(p);
+                s_moved.Remove(Part.Own6);
+                Write();
+            }
+            Set.Added = string.Join(";", own);
+            return;
+        }
+        if (act == slot) s_does.Remove(slot); else s_does[slot] = act;
+        Set.Changed = string.Join(";", s_does.Select(d => $"{d.Key}:{d.Value}"));
+    }
+
+    /// <summary>One button more; its name, or null when there are as many as there may be.</summary>
+    public static string AddOne(string act)
+    {
+        if (s_added.Length >= MostAdded)
+            return null;
+        Set.Added = string.Join(";", s_added.Append(act));
+        return $"Own{s_added.Length + 1}";
+    }
+
+    /// <summary>How many the player added.</summary>
+    public static int Added => s_added.Length;
 
     // Beside a mod's screen: Select, L and the cross on the left; the menu (the way back), R and the four buttons on the right.
     private static void PlaceColumns(int w, int h)
@@ -231,15 +353,16 @@ internal static class TouchPad
         s_buttons.Clear();
         s_dpadRadius = half * 0.94f;
         s_dpad = s_dpadHome = At(Part.Cross, half, 73 * u, s_dpadRadius, own: false);
-        void Add(string text, SnesButton b, float x, float y, float radius, Part part) =>
-            s_buttons.Add(new Button(text, BitOf(b), At(part, x, y * u, radius, own: false), radius, ColorOf(b) ?? grey, part));
-        Add("Select", SnesButton.Select, half, 10, small, Part.Select);
-        Add("L", SnesButton.L, half, 28, r, Part.L);
-        Add("R", SnesButton.R, w - half, 28, r, Part.R);
-        Add("X", SnesButton.X, w - half, 44.5f, r, Part.Buttons);
-        Add("Y", SnesButton.Y, w - half, 60, r, Part.Buttons);
-        Add("A", SnesButton.A, w - half, 75.5f, r, Part.Buttons);
-        Add("B", SnesButton.B, w - half, 91, r, Part.Buttons);
+        // (such a screen reads the controller: its buttons as they are)
+        void Put(SnesButton b, float x, float y, float radius, Part part) =>
+            s_buttons.Add(new Button(b.ToString(), b.ToString(), b.ToString(), BitOf(b), At(part, x, y * u, radius, own: false), radius, ColorOf(b) ?? grey, part));
+        Put(SnesButton.Select, half, 10, small, Part.Select);
+        Put(SnesButton.L, half, 28, r, Part.L);
+        Put(SnesButton.R, w - half, 28, r, Part.R);
+        Put(SnesButton.X, w - half, 44.5f, r, Part.Buttons);
+        Put(SnesButton.Y, w - half, 60, r, Part.Buttons);
+        Put(SnesButton.A, w - half, 75.5f, r, Part.Buttons);
+        Put(SnesButton.B, w - half, 91, r, Part.Buttons);
         float m = 5 * u;
         var c = At(Part.Menu, w - half, 10 * u, m, own: false);
         s_menu = new Rectangle((int)(c.X - m), (int)(c.Y - m), (int)(2 * m), (int)(2 * m));
@@ -277,7 +400,6 @@ internal static class TouchPad
     /// <summary>The parts on the screen, each with the box around it.</summary>
     public static IEnumerable<(Part Part, Rectangle Box)> Parts()
     {
-        static Rectangle Around(Vector2 c, float r) => new((int)(c.X - r), (int)(c.Y - r), (int)(2 * r), (int)(2 * r));
         if (s_for.H == 0)
             yield break;
         yield return (Part.Cross, Around(s_dpad, s_dpadRadius));
@@ -287,6 +409,8 @@ internal static class TouchPad
         if (s_fastRadius > 0)
             yield return (Part.Fast, Around(s_fast, s_fastRadius));
     }
+
+    private static Rectangle Around(Vector2 c, float r) => new((int)(c.X - r), (int)(c.Y - r), (int)(2 * r), (int)(2 * r));
 
     /// <summary>
     /// The room left at the top right of the picture for signs of that size (window pixels): the picture itself, or the
@@ -323,12 +447,17 @@ internal static class TouchPad
 
     private static void Rewrite()
     {
-        Layout = string.Join("; ", s_moved.Where(m => m.Value.Length() > 0.05f)
-            .Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.Key} {m.Value.X:0.##},{m.Value.Y:0.##}")));
+        Write();
         (int w, int h) = (s_for.W, s_for.H);
         s_for.Size = 0;
-        s_for.Layout = Layout;   // (what was just written: not read again, its hundredths would add up)
         Place(w, h);
+    }
+
+    private static void Write()
+    {
+        Layout = string.Join("; ", s_moved.Where(m => m.Value.Length() > 0.05f)
+            .Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.Key} {m.Value.X:0.##},{m.Value.Y:0.##}")));
+        s_for.Layout = Layout;   // (what was just written: not read again, its hundredths would add up)
     }
 
     // ---------------------------------------------------------------- the fingers
@@ -385,11 +514,12 @@ internal static class TouchPad
         if (!Exists)
             return;
         bool controller = AnyController();
-        Touching = !controller;
+        HasController = controller;
+        Touching = !controller && !TvRemote.IsTv;
         bool covered = Ui.UiScreens.Top is { TouchSized: true };
-        Shown = width > 0 && height > 0 && (Editing || !covered && (needed && !controller || Set.Buttons switch
+        Shown = width > 0 && height > 0 && (Editing || !covered && (needed && Touching || Set.Buttons switch
         {
-            TouchButtons.Always => true, TouchButtons.Never => false, _ => !controller,
+            TouchButtons.Always => true, TouchButtons.Never => false, _ => Touching,
         }));
         bool beside = Shown && Ui.UiScreens.Top is { TouchColumns: true }, upright = Upright.Is(width, height);
         // (a phone's picture leaves room beside a 16:9 screen: all of it, for the thumbs; upright, the pad has its own at the foot)
@@ -529,7 +659,7 @@ internal static class TouchPad
             s_stickWay = -1;
         }
         Finger = finger;
-        int fresh = bits & ~Bits;
+        int fresh = bits & ~s_held;
         if ((fresh & (IsStick ? ~kCross : ~0)) != 0 || menu && !MenuHeld && pad)
             Pressed?.Invoke();
         if (!pad || ++s_briefUpdates >= 2 && Environment.TickCount64 - s_briefFrom >= kBriefMs)
@@ -538,7 +668,7 @@ internal static class TouchPad
             s_brief &= bits | ~kCross;   // (a thumb sliding on the cross: only where it is now)
         if (fresh != 0)
             (s_brief, s_briefUpdates, s_briefFrom) = (s_brief | fresh, 0, Environment.TickCount64);
-        Bits = bits | s_brief;
+        s_held = bits | s_brief;
         MenuHeld = menu;
     }
 
@@ -660,7 +790,13 @@ internal static class TouchPad
             DrawCross(sb, pixel);
         foreach (var b in s_buttons)
         {
-            bool held = (Bits & b.Bit) != 0;
+            if (b.Text == null)   // (not there: its place, for the player who changes them)
+            {
+                s_ring ??= Disc(sb.GraphicsDevice, 128, 0.93f);
+                sb.Draw(s_ring, Around(b.Center, b.Radius), new Color(235, 235, 245, 120));
+                continue;
+            }
+            bool held = (s_held & b.Bit) != 0;
             var col = held ? Color.Lerp(b.Color, Color.White, 0.25f) : b.Color;
             Round(sb, b.Center, b.Radius, new Color(col.R, col.G, col.B, Alpha(1, held)));
         }
@@ -703,13 +839,18 @@ internal static class TouchPad
         Round(sb, s_dpad + s_tilt * (s_dpadRadius * 0.5f), s_dpadRadius * 0.46f, held ? new Color(255, 226, 140, Alpha(1, held: true)) : new Color(235, 235, 245, Alpha(0.9f)));
     }
 
-    /// <summary>The buttons' names and places, for whoever writes the letters (the UI's font): text, centre, height.</summary>
-    public static IEnumerable<(string Text, Vector2 Center, float Height)> Labels()
+    /// <summary>
+    /// The buttons' names and places, for whoever writes the letters (the UI's font): text (in lines: a mod's control may be called "Change the
+    /// weather"), centre, a line's height, the most width it may have.
+    /// </summary>
+    public static IEnumerable<(string Text, Vector2 Center, float Height, float Width)> Labels()
     {
         if (!Shown)
             yield break;
         foreach (var b in s_buttons)
-            yield return (b.Text, b.Center, b.Text.Length > 1 ? b.Radius * 0.55f : b.Radius);
+            if (b.Text != null)
+                yield return b.Text.Length > 8 && b.Text.Contains(' ') ? (b.Text.Replace(' ', '\n'), b.Center, b.Radius * 0.55f, b.Radius * 1.45f)   // (the round's corners cut its lines)
+                    : (b.Text, b.Center, b.Text.Length > 1 ? b.Radius * 0.55f : b.Radius, b.Radius * 1.75f);
     }
 
     private static void Round(SpriteBatch sb, Vector2 center, float radius, Color color) =>

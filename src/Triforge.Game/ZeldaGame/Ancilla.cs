@@ -1033,7 +1033,7 @@ public static partial class Ancilla
             Ram.ancilla_type[k] = 0;
         link_dma_var5 = kBedSpread_Dma[ancilla_item_to_link[k]];
         Ancilla_PrepOamCoord(k, out Point16U pt);
-        Ancilla_SetOam(Oam.GetOamCurPtr(), pt.x, pt.y, 9, 0x24, 0);
+        Ancilla_SetOam(Oam.GetOamCurPtr(), pt.x, pt.y, 9, (byte)(MirrorWorld.World ? 0x64 : 0x24), 0);   // (port: its letter in the mirrored world)
     }
 
     public static void Ancilla22_ItemReceipt(int k)
@@ -2492,7 +2492,8 @@ public static partial class Ancilla
         g_ram[link_z_coord_offset] = ancilla_z[k];
     }
 
-    private static readonly byte[] kGameOverText_Chars = { 0x40, 0x50, 0x41, 0x51, 0x42, 0x52, 0x43, 0x53, 0x44, 0x54, 0x45, 0x55, 0x43, 0x53, 0x46, 0x56 };
+    private static byte[] kGameOverText_Chars => VersionTables.Bytes("kGameOverText_Chars", kGameOverText_Chars_Own);   // (a patch's own words)
+    private static readonly byte[] kGameOverText_Chars_Own = { 0x40, 0x50, 0x41, 0x51, 0x42, 0x52, 0x43, 0x53, 0x44, 0x54, 0x45, 0x55, 0x43, 0x53, 0x46, 0x56 };
     public static void GameOverText_Draw()  // 88f5c4
     {
         oam_cur_ptr = 0x800;
@@ -2501,8 +2502,9 @@ public static partial class Ancilla
         int k = flag_for_boomerang_in_place;
         do
         {
-            Ancilla_SetOam(oam + 0, Ancilla_GetX(k), 0x57, kGameOverText_Chars[k * 2 + 0], 0x3c, 0);
-            Ancilla_SetOam(oam + 4, Ancilla_GetX(k), 0x5f, kGameOverText_Chars[k * 2 + 1], 0x3c, 0);
+            var (x, flags) = MirrorWorld.Readable(Ancilla_GetX(k), 8, 0x3c);   // port
+            Ancilla_SetOam(oam + 0, (ushort)x, 0x57, kGameOverText_Chars[k * 2 + 0], flags, 0);
+            Ancilla_SetOam(oam + 4, (ushort)x, 0x5f, kGameOverText_Chars[k * 2 + 1], flags, 0);
             oam += 8;
         } while (--k >= 0);
     }

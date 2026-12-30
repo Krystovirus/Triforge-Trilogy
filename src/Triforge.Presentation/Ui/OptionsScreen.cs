@@ -18,6 +18,7 @@ namespace Triforge.Presentation.Ui;
 internal sealed class OptionsScreen : UiScreen
 {
     private int _tab, _row, _top, _visible = 8;
+    private bool _onTabs;   // the tabs are chosen, not a line (a TV's remote: Up from the first line)
     private readonly List<Rectangle> _tabRects = new(), _rowRects = new();
     private readonly List<int> _rowItems = new();   // the setting of each row drawn
     private readonly Dictionary<int, Rectangle> _values = new();   // where the value of each is, in its row
@@ -86,8 +87,13 @@ internal sealed class OptionsScreen : UiScreen
             Close();
             return;
         }
-        if (input.PrevTab || input.NextTab)
-            SetTab(input.NextTab ? _tab + 1 : _tab - 1);
+        _onTabs &= Input.TvRemote.InHand;
+        if (input.PrevTab || input.NextTab || _onTabs && (input.Left || input.Right))
+            SetTab(input.NextTab || input.Right ? _tab + 1 : _tab - 1);
+        else if (_onTabs && (input.Up || input.Down || input.Confirm))
+            (_onTabs, _row) = (false, input.Up ? items.Count - 1 : 0);
+        else if (input.Up && _row == 0 && Input.TvRemote.InHand)
+            _onTabs = true;
         else if (input.Up)
             _row = _row == 0 ? items.Count - 1 : _row - 1;
         else if (input.Down)
@@ -105,7 +111,7 @@ internal sealed class OptionsScreen : UiScreen
         if (input.Drag != 0 && _help.Contains(Input.TouchPad.Finger.Start))
             _helpRead -= input.Drag;
         else if (input.Wheel != 0)
-            _top = Math.Max(0, _top - input.Wheel);
+            _top = (int)UiScreens.Within(_top - input.Wheel, int.MaxValue);
         for (int i = 0; i < _tabRects.Count; i++)
             if (input.Click && _tabRects[i].Contains(input.Mouse))
                 SetTab(i);
@@ -306,6 +312,7 @@ internal sealed class OptionsScreen : UiScreen
             _tabRects.Add(r);
             bool on = i == _tab;
             if (on) p.Fill(r, UiTheme.TabOn);
+            if (on && _onTabs) p.Fill(new Rectangle(r.X, r.Bottom - (int)(6 * S), r.Width, (int)(6 * S)), UiTheme.Gold);
             p.Text(names[i], r.X + tabPad, (barH - m.Y) / 2, on ? Color.White : UiTheme.BarText, tabSize);
             tx = r.Right;
         }
@@ -359,7 +366,9 @@ internal sealed class OptionsScreen : UiScreen
             _showRow = false;
         }
         _top = Math.Clamp(_top, 0, Math.Max(0, lines.Count - 1));
+        int asked = _top;
         while (_top > 0 && _top + Fits(_top) >= lines.Count && Fits(_top - 1) > lines.Count - _top) _top--;
+        UiScreens.Within(asked, _top < asked ? _top : asked);
         int shown = Fits(_top);
         _visible = Math.Max(1, shown);
         _rowItems.Clear();
@@ -388,7 +397,7 @@ internal sealed class OptionsScreen : UiScreen
             int k = line.Item;
             var row = new Rectangle(list.X, (int)ly, list.Width, (int)(LineH(l) - gapH));
             if (items[k].Cards)
-                DrawCards(p, items[k], k == _row, row);
+                DrawCards(p, items[k], k == _row && !_onTabs, row);
             else
                 DrawRow(p, items[k], k, row, inset);
             _rowRects.Add(row);
@@ -410,7 +419,9 @@ internal sealed class OptionsScreen : UiScreen
 
         // Controls, those of the chosen line; at the right, the changes waiting for the next start.
         var hints = new List<(string, string)> { (EngineTexts.KeysUpDown, EngineTexts.HintChoose) };
-        if (_list != null)
+        if (_onTabs)
+            hints = new() { (EngineTexts.KeysLeftRight, EngineTexts.HintTab) };
+        else if (_list != null)
             hints.Add((EngineTexts.KeysConfirm, EngineTexts.HintSelect));
         else
         {
@@ -466,7 +477,7 @@ internal sealed class OptionsScreen : UiScreen
     private void DrawRow(UiPainter p, Setting s, int k, Rectangle r, int inset)
     {
         float S = p.S;
-        bool live = s.Available, sel = k == _row;
+        bool live = s.Available, sel = k == _row && !_onTabs;
         p.Fill(r, sel ? UiTheme.RowSel : UiTheme.Row);
         if (sel) p.Fill(new Rectangle(r.X, r.Y, Math.Max(2, (int)(4 * S)), r.Height), UiTheme.Gold);
         var v = new Rectangle(r.X + (int)(r.Width * kNamePart), r.Y + inset, (int)(r.Width * (1 - kNamePart)) - inset, r.Height - 2 * inset);

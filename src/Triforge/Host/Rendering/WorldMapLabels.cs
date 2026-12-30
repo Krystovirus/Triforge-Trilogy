@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Triforge.Diagnostics;
+using Triforge.ZeldaGame;
 
 namespace Triforge.Host.Rendering;
 
@@ -15,6 +16,7 @@ public static class WorldMapLabels
 {
     private const int Size = 2048;
     private static readonly RenderTarget2D[] s_labels = new RenderTarget2D[2];
+    private static readonly bool[] s_mirrored = new bool[2];
     private static SpriteFont s_font;
     private static bool s_failed;
 
@@ -23,8 +25,14 @@ public static class WorldMapLabels
     {
         if (s_failed)
             return null;
-        if (s_labels[w] != null)
-            return s_labels[w];
+        bool mirrored = MirrorWorld.Here;
+        if (s_labels[w] is { } made)
+        {
+            if (s_mirrored[w] == mirrored)
+                return made;
+            made.Dispose();
+            s_labels[w] = null;
+        }
         try
         {
             s_font ??= content.Load<SpriteFont>(Language.Writes('\u4e00', '\u9fff') ? "Fonts/HanMapNames" : "Fonts/MapNames");
@@ -39,6 +47,7 @@ public static class WorldMapLabels
                 ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One,
             };
             batch.Begin(SpriteSortMode.Deferred, max, SamplerState.LinearClamp);
+            var turned = mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None;   // (to be read on a mirrored map)
             const float scale = 0.74f;   // the letters about 70 world pixels high
             foreach (var (x, y, english) in Triforge.Presentation.Hd.MapPlaceNames.Now[w])   // (the game data's own, else Triforge's)
             {
@@ -48,11 +57,12 @@ public static class WorldMapLabels
                 for (int dy = -3; dy <= 3; dy++)
                     for (int dx = -3; dx <= 3; dx++)
                         if (dx * dx + dy * dy <= 10)
-                            batch.DrawString(s_font, name, at + new Vector2(dx, dy), new Color(0, 255, 0, 255), 0, Vector2.Zero, scale, SpriteEffects.None, 0);
-                batch.DrawString(s_font, name, at, new Color(255, 0, 0, 255), 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+                            batch.DrawString(s_font, name, at + new Vector2(dx, dy), new Color(0, 255, 0, 255), 0, Vector2.Zero, scale, turned, 0);
+                batch.DrawString(s_font, name, at, new Color(255, 0, 0, 255), 0, Vector2.Zero, scale, turned, 0);
             }
             batch.End();
             gd.SetRenderTargets(old);
+            s_mirrored[w] = mirrored;
             return s_labels[w] = rt;
         }
         catch (Exception ex)

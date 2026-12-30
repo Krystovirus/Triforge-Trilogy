@@ -644,6 +644,7 @@ internal static partial class UiScreens
             fire = s_heldFor >= RepeatDelay && Math.Floor((s_heldFor - RepeatDelay) / RepeatEvery) != Math.Floor((before - RepeatDelay) / RepeatEvery);
         }
 
+        int tab = Input.TvRemote.TakeTab();
         var input = new UiInput
         {
             Up = fire && dir == 0, Down = fire && dir == 1, Left = fire && dir == 2, Right = fire && dir == 3,
@@ -656,8 +657,8 @@ internal static partial class UiScreens
             Select = P(Input.SnesButton.Select),
             Back = K(Keys.Escape) || K(Keys.Back) || P(Input.SnesButton.B) || menu && !s_prevMenu
                 || mouse.RightButton == ButtonState.Pressed && s_prevMouse.RightButton == ButtonState.Released,
-            PrevTab = K(Keys.Q) || P(Input.SnesButton.L),
-            NextTab = K(Keys.E) || P(Input.SnesButton.R),
+            PrevTab = K(Keys.Q) || P(Input.SnesButton.L) || tab < 0,
+            NextTab = K(Keys.E) || P(Input.SnesButton.R) || tab > 0,
             Mouse = mouse.Position,
             MouseMoved = mouse.Position != s_prevMouse.Position && !WindowMoving,
             Click = mouse.LeftButton == ButtonState.Pressed && s_prevMouse.LeftButton == ButtonState.Released,
@@ -719,6 +720,19 @@ internal static partial class UiScreens
             case "PageUp" or "Clear": input.PageUp = true; break;
             case "PageDown": input.PageDown = true; break;
         }
+    }
+
+    /// <summary>Where a page is scrolled to, kept between its start and <paramref name="most"/>. Past one of them it runs on no more: the
+    /// next tap is a tap, not what stops a page that looks still.</summary>
+    internal static float Within(float scroll, float most)
+    {
+        float at = Math.Clamp(scroll, 0, Math.Max(0, most));
+        if (at != scroll)
+        {
+            s_touches.Stop();
+            s_besideTouches.Stop();
+        }
+        return at;
     }
 
     // Where the top screen last drew the help of a key that can be pressed there.

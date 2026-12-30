@@ -21,6 +21,7 @@ A door of a room: its wall, its place along it (0-11), its type (`new RoomDoor(F
 |---|---|
 | `RoomDoorType DoorType { get; }` | Its type. |
 | `byte Lo { get; }` | Its place and side as the game stores them (one byte). |
+| `TileLook Look { get; init; }` | The look it has: any room's graphics and colors instead of its own room's (null: the room's), open and shut. |
 | `int Position { get; }` | Its place along the wall (0-11). |
 | `Facing Side { get; }` | The wall it is in (Up the top wall, Down the bottom one, Left, Right). |
 | `byte Type { get; }` | Its type as the game stores it ([RoomDoor.DoorType](RoomDoor) names it). |
@@ -31,4 +32,4 @@ A door of a room: its wall, its place along it (0-11), its type (`new RoomDoor(F
 |---|---|
 | `static RoomDoor FromStored(byte lo, byte type)` | A door from the 2 bytes the game stores it as (the game's own data read by a tool). |
 
-**Types used here:** [Facing](Facing), [RoomDoorType](RoomDoorType)
+**Types used here:** [Facing](Facing), [RoomDoorType](RoomDoorType), [TileLook](TileLook)

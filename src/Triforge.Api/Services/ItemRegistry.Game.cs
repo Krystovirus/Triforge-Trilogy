@@ -229,7 +229,7 @@ public sealed partial class ItemRegistry
     public ModImage KeyIcon => Counter(Hud.KeyTiles, 1);
 
     /// <summary>One of Link's hearts as at the top of the screen, whole or empty, in the color asked. 8 x 8.</summary>
-    /// <param name="color">Its color.</param>
+    /// <param name="color">Its color; the red one is in the color the player chose in the options (Heart color), if any.</param>
     /// <param name="full">Whole; else empty.</param>
     /// <param name="fromGameData">In the colors of the game's own data, whatever the screen shows now.</param>
     public ModImage HeartIcon(HeartColor color = HeartColor.Red, bool full = true, bool fromGameData = false) => Picture(new[]
@@ -350,7 +350,8 @@ public sealed partial class ItemRegistry
     {
         var ppu = ZeldaRtl.Env.ppu;
         Func<int, ushort> vram = fromData ? HudCharFromData : a => ppu.vram[a & 0x7fff];
-        Func<int, ushort> cgram = fromData ? HudColorFromData : i => ppu.cgram[i];
+        int hearts = !fromData && HeartColors.Is(t[0]) ? HeartColors.Chosen : -1;   // (the color the player chose for Link's hearts)
+        Func<int, ushort> cgram = fromData ? HudColorFromData : i => hearts >= 0 && i == HeartColors.Inside ? (ushort)hearts : ppu.cgram[i];
         ulong key = fromData ? 0x5eedUL : 0;
         foreach (var w in t)
             key = key * 1000003UL ^ w;

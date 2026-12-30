@@ -72,12 +72,12 @@ public static class ProgramUpdate
         if (OperatingSystem.IsMacOS())
             return arch is not ("x64" or "arm64") || AppContents(folder) is not { } contents || folder.Contains("/AppTranslocation/") || !MayWrite(contents) ? default
                 : (Way.Files, $"osx-{arch}.tar.gz");
-        if (!OperatingSystem.IsLinux() || arch != "x64")
+        if (!OperatingSystem.IsLinux() || arch is not ("x64" or "arm64"))
             return default;
         if (LaunchArgs.Get("APPIMAGE") is { Length: > 0 } image)
             return File.Exists(image) && MayWrite(Path.GetDirectoryName(Path.GetFullPath(image))) ? (Way.AppImage, "linux-x64.AppImage") : default;
         // (an AppImage unpacked by hand holds libraries of its own that the archive does not)
-        return Directory.Exists(Path.Combine(Launcher, "gtk")) || !MayWrite(folder) ? default : (Way.Files, "linux-x64.tar.gz");
+        return Directory.Exists(Path.Combine(Launcher, "gtk")) || !MayWrite(folder) ? default : (Way.Files, $"linux-{arch}.tar.gz");
     }
 
     // macOS: .../Triforge.app/Contents, the folder of everything the application is made of

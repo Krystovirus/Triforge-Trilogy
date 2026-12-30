@@ -68,10 +68,10 @@ internal sealed class SpeedTest
     /// <summary>The sets of options it plays with, from the lightest to the heaviest. (Held upright, a phone has no wide picture.)</summary>
     public IReadOnlyList<string> Options { get; }
 
-    // With this memory or less, in GB, what is heavier than a set already too slow is not played: it could not go better, and it
+    // With little memory, what is heavier than a set that is not quite smooth is not played: it could not go better, and it
     // would take the memory of the programs around it, which the system then closes one after the other.
-    private const double kSmall = 3;
-    private readonly bool _small;
+    private static bool Small => DeviceInfo.HasLittleMemory;
+    private const double kSmooth = 55;   // pictures a second
     private int _heaviest;   // of Options, the last one still played
     /// <summary>--TF_SPEEDTEST=FRAME,SET: that set is found too slow, as on a device with little memory.</summary>
     internal string TestSlow { get; init; }
@@ -107,7 +107,6 @@ internal sealed class SpeedTest
         (_gd, _display, _sound, _apply, _alone) = (gd, display, sound, apply, alone);
         Options = display.IsUpright ? s_all[..^1] : s_all;
         _heaviest = Options.Count - 1;
-        _small = DeviceInfo.ReadMemory() <= kSmall;
     }
 
     public IReadOnlyList<Result> Results => _results;
@@ -139,7 +138,7 @@ internal sealed class SpeedTest
             _display.KeepWindow(true);
             Go(0);
         }
-        GameLog.Log("[SPEED] the speed test begins");
+        GameLog.Log($"[SPEED] the speed test begins ({DeviceInfo.Taken()})");
     }
 
     /// <summary>The player's game and options as they were (the test done, given up or failed).</summary>
@@ -280,7 +279,7 @@ internal sealed class SpeedTest
     {
         var s = SettingsStore.CopyOfOwn();
         var own = s.Effects;
-        s.Effects = new EffectSettings { WorldMap = own.WorldMap, MapNames = own.MapNames };   // (the map is not shown, and long to make)
+        s.Effects = new EffectSettings { MapNames = own.MapNames };
         (s.Display.FpsLimit, s.Display.RenderLines, s.Display.HudSize, s.Display.Filter, s.Display.ScreenEffect, s.Display.Brightness) = (60, 0, 100, "", "", 100);
         (s.Controls.GameSpeed, s.Display.LargeNumbers) = (1, false);
         bool wide = Options[options] == "wide";
@@ -289,7 +288,7 @@ internal sealed class SpeedTest
         if (!s.Display.Fullscreen && !OperatingSystem.IsAndroid())   // (a phone: it has the screen already)
             (s.Display.Fullscreen, s.Display.Resolution) = (true, "auto");
         PicturePresets.Choose(s, Options[options] switch { "fast" => PicturePreset.Fast, "balanced" => PicturePreset.Balanced, _ => PicturePreset.Beautiful });
-        s.Effects.WorldMap = own.WorldMap;
+        s.Effects.WorldMap = WorldMapStyle.Original;   // (the map is not shown: the drawn ones are long to make, and take some hundred megabytes for each world)
         SettingsStore.Try(s);
         _apply();
     }
@@ -345,8 +344,8 @@ internal sealed class SpeedTest
             case Stage.Weighing when seconds >= kWeigh:
                 if (_weighed != 0)
                     _results[^1] = _results[^1] with { Whole = Round(Ms(_whole) / _weighed + _results[^1].Game) };
-                GameLog.Log($"[SPEED] {_results[^1]}");
-                if (_options < _heaviest && (_small && (_results[^1].Fps < PlayableFps || _results[^1].Speed < PlayableSpeed) || Options[_options] == TestSlow))
+                GameLog.Log($"[SPEED] {_results[^1]} ({DeviceInfo.Taken()})");
+                if (_options < _heaviest && (Small && (_results[^1].Fps < kSmooth || _results[^1].Speed < PlayableSpeed) || Options[_options] == TestSlow))
                     _heaviest = _options;
                 if (_options < _heaviest)
                 {

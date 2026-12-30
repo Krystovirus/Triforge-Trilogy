@@ -198,7 +198,7 @@ public static partial class Messaging
     public static int[][] FluteIcons;
 
     /// <summary>port: the game's own place of the flute map's place <paramref name="i"/> (world pixels).</summary>
-    public static (int X, int Y) GameFluteIcon(int i) => (kBirdTravel_x_hi[i] << 8 | kBirdTravel_x_lo[i], kBirdTravel_y_hi[i] << 8 | kBirdTravel_y_lo[i]);
+    public static (int X, int Y) GameFluteIcon(int i) => BirdPlaces.Mark(i) ?? (kBirdTravel_x_hi[i] << 8 | kBirdTravel_x_lo[i], kBirdTravel_y_hi[i] << 8 | kBirdTravel_y_lo[i]);
     private static readonly byte[] kPendantBitMask = { 4, 1, 2 };
     private static readonly byte[] kCrystalBitMask = { 2, 0x40, 8, 0x20, 1, 4, 0x10 };
 
@@ -946,7 +946,8 @@ public static partial class Messaging
             GameOver_DrawChoiceFairyFurtherRight();
             return;
         }
-        Oam.SetOamPlain(Oam.oam_buf + 0x14 * 4, 0x34, kDeath_SprY0[subsubmodule_index], kDeath_SprChar0[frame_counter >> 3 & 1], 0x78, 2);
+        var (x, flags) = MirrorWorld.Readable(0x34, 16, 0x78);   // port
+        Oam.SetOamPlain(Oam.oam_buf + 0x14 * 4, (byte)x, kDeath_SprY0[subsubmodule_index], kDeath_SprChar0[frame_counter >> 3 & 1], flags, 2);
     }
 
     private static void GameOver_InitializeRevivalFairy()
@@ -1257,8 +1258,7 @@ public static partial class Messaging
         for (int i = 7; i >= 0; i--)
         {
             // port: the game data's own places (FluteIcons), else the game's
-            int ix = FluteIcons != null ? FluteIcons[i][0] : kBirdTravel_x_hi[i] << 8 | kBirdTravel_x_lo[i];
-            int iy = FluteIcons != null ? FluteIcons[i][1] : kBirdTravel_y_hi[i] << 8 | kBirdTravel_y_lo[i];
+            var (ix, iy) = FluteIcons != null ? (FluteIcons[i][0], FluteIcons[i][1]) : GameFluteIcon(i);
             bird_travel_x_lo[i] = (byte)ix;
             bird_travel_x_hi[i] = (byte)(ix >> 8);
             link_x_coord_spexit = (ushort)ix;
@@ -1434,6 +1434,9 @@ public static partial class Messaging
             return (filtered_joypad_L & 0x40) != 0;
     }
 
+    // port: B leaves the maps too, the world's from near as from far (a player whose map button does not answer was kept in it)
+    private static bool LeavesMapWithB => GameHost.PortAdditions && (filtered_joypad_H & 0x80) != 0;
+
     private static void WorldMap_PlayerControl()
     {
         if ((overworld_map_flags & 0x80) != 0)
@@ -1441,7 +1444,7 @@ public static partial class Messaging
             overworld_map_flags &= unchecked((byte)~0x80);
             OverworldMap_SetupHdma();
         }
-        if (overworld_map_flags == 0 && DidPressButtonForMap())
+        if (overworld_map_flags == 0 && DidPressButtonForMap() || LeavesMapWithB)
         {
             overworld_map_state++;
             return;
@@ -1791,6 +1794,8 @@ public static partial class Messaging
         }
         if ((enhanced_features0 & Features.kFeatures0_ExtendScreen64) != 0)
             big |= (x >> 8 & 1);
+        if (MirrorWorld.Map)
+            flags ^= 0x40;   // port: its number is read as ever on the mirrored map
         Oam.SetOamPlain(Oam.oam_buf + spr * 4, (byte)x, (byte)y, (byte)ch, (byte)flags, (byte)big);
     }
 
@@ -2131,7 +2136,7 @@ public static partial class Messaging
 
     private static void DungeonMap_HandleInput()
     {  // 8ae95b
-        if (WantExitDungeonMap())
+        if (WantExitDungeonMap() || LeavesMapWithB)
         {
             overworld_map_state += 2;
             dungmap_init_state = 0;
@@ -2526,6 +2531,17 @@ public static partial class Messaging
         vwf_line_ptr = 0;
     }
 
+    /// <summary>port: the first code of the text's dictionary, its words before the letters.</summary>
+    internal static int DictionaryStart => kTextDictBase;
+
+    /// <summary>port: what a code of a text is: a letter, or a command, with a byte of its own or not, that goes to another line or not.</summary>
+    internal static (bool Command, bool Value, bool EndsLine) ReadCode(byte a, byte next)
+    {
+        uint cmd = Text_DecodeCmd(a, next);
+        int k = TEXTCMD_CMD(cmd);
+        return (k != kTextCmd_IsLetter, TEXTCMD_MULTIBYTE(cmd), k is kTextCmd_1 or kTextCmd_2 or kTextCmd_3 or kTextCmd_Scroll or kTextCmd_Clear);
+    }
+
     private static uint Text_DecodeCmd(byte a, byte nextByte)
     {
         if (DialogueAlphabets.RomEuropeanCodes)
@@ -2600,7 +2616,7 @@ public static partial class Messaging
         if (ParallelWorlds.On) ParallelWorlds.MessageStarts();
         MemBlk dictionary = FindIndexInMemblk(Env.dialogue_blk, 0);
         MemBlk dialogue = FindIndexInMemblk(Env.dialogue_blk, 1);
-        byte[] custom = GameHost.Story.CustomMessageText(dialogue_message_index);
+        byte[] custom = GameHost.Story.CustomMessageText(dialogue_message_index) ?? SeriesNames.Text(dialogue_message_index);
         MemBlk text_str = custom != null
             ? new MemBlk(custom, 0, custom.Length - 1)   // port: a mod's text (last byte: room for the next-byte read)
             : FindIndexInMemblk(dialogue, dialogue_message_index);

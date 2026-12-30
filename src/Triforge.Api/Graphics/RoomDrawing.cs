@@ -25,12 +25,18 @@ public sealed class RoomDrawing
 
     private readonly ushort[] _main, _upper, _vram, _colors;
     private readonly byte[] _kinds;
+    private readonly TileRegistry.RoomPieceLooks _looks;
+    private readonly TileLook.Source _own;
 
-    internal RoomDrawing((ushort[] main, ushort[] upper, byte[] attr) drawn, (ushort[] vram, ushort[] cgram) look)
+    internal RoomDrawing((ushort[] main, ushort[] upper, byte[] attr) drawn, (ushort[] vram, ushort[] cgram) look, TileRegistry.RoomPieceLooks looks, TileLook.Source own)
     {
+        (_looks, _own) = (looks, own);
         (_main, _upper, _kinds) = drawn;
         (_vram, _colors) = look;
     }
+
+    // Its pots and hammer pegs (TilePatch.OfRoom).
+    internal System.Collections.Generic.List<ZeldaGame.RoomPieces.Loose> Loose { get; init; } = new();
 
     private static int Index(int x, int y) => (uint)x < Tiles && (uint)y < Tiles ? y * Tiles + x
         : throw new ArgumentOutOfRangeException(nameof(x), $"tile {x}, {y}: a room has {Tiles} x {Tiles}");
@@ -43,6 +49,9 @@ public sealed class RoomDrawing
     /// <param name="y">Tiles from the top, 0-63.</param>
     /// <param name="upper">The second layer's instead of the main one's (the floor and the walls).</param>
     public ushort TileAt(int x, int y, bool upper = false) => (upper ? _upper : _main)[Index(x, y)];
+
+    /// <summary>The look the piece that draws this tile has of its own (<see cref="RoomObject.Look"/>); null: the room's.</summary>
+    public TileLook LookAt(int x, int y, bool upper = false) => _looks?.At(Index(x, y) + (upper ? 4096 : 0), TileAt(x, y, upper))?.In(_own);
 
     /// <summary>What the main layer's tile at (x, y) does: a floor, a wall, a pit... (a value the enum has no name for is the game's own).</summary>
     public TileBehavior BehaviorAt(int x, int y) => (TileBehavior)_kinds[Index(x, y)];
@@ -73,8 +82,20 @@ public sealed class RoomDrawing
             for (int tx = 0; tx < width; tx++)
             {
                 int from = (y + ty) * Tiles + x + tx, at = ty * 8 * stride + tx * 8;
-                if (main) DrawTile(_main[from], px, at, stride);
-                if (upper) DrawTile(_upper[from], px, at, stride);
+                if (main) Draw(false);
+                if (upper) Draw(true);
+
+                void Draw(bool second)
+                {
+                    ushort tile = (second ? _upper : _main)[from];
+                    if (_looks != null && LookAt(x + tx, y + ty, second) is { } look)
+                    {
+                        if (look.IsOfArea && !second)
+                            for (int i = 0; i < 64; i++) px[at + (i >> 3) * stride + (i & 7)] = GraphicsRegistry.Rgba((ushort)(look.Ground & 0x7fff));
+                        look.DrawTile(tile, px, at, stride);
+                    }
+                    else DrawTile(tile, px, at, stride);
+                }
             }
         return px;
     }

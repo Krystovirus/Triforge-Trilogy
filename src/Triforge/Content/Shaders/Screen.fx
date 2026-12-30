@@ -968,6 +968,12 @@ float3 PaneLight(float2 g, float t, float strike)
     return lerp(color, float3(0.52, 0.60, 0.72) * lit, saturate(strike));
 }
 
+// A mod's color of the light that comes in by the windows of a house (WindowColor.a 0: the game's own): WindowTexture has that light alone (HdPrep's
+// WindowMap), what share of the room's it is at each place.
+float4 WindowColor;
+Texture2D WindowTexture;
+sampler2D WindowSampler : register(s3) = sampler_state { Texture = <WindowTexture>; };
+
 float4 LightsPSFull(VertexShaderOutput input)
 {
     float2 uv = input.TextureCoordinates;
@@ -1009,6 +1015,8 @@ float4 LightsPSFull(VertexShaderOutput input)
         }
         else
             tint = lerp(tint, float3(1.12, 0.96, 0.78), saturate(light - 1.0) * 2.0);   // a flame's light: warm
+        if (WindowColor.a > 0.5)
+            tint *= lerp(float3(1.0, 1.0, 1.0), WindowColor.rgb, saturate(tex2D(WindowSampler, uv).r * 1.5 / max(L.g * 1.5, 0.05) * 1.6));
         c = c * light * tint;
     }
     else
@@ -1358,6 +1366,85 @@ float4 GradePSFull(VertexShaderOutput input)
 float4 GradePS(VertexShaderOutput input) : COLOR { return PassColor(GradePSFull(input).rgb, input.TextureCoordinates); }
 
 technique Grade { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL GradePS(); } };
+
+// The ice of a room (the player's option): EnhTexture = HdPrep's IceMap (R: how much the floor mirrors, G: a wall that shines, B: what is in
+// front), ReflectionTexture = what the floor mirrors (alpha: how clearly). Its light lies far under it: it slides as the view moves.
+float4 IcePS(VertexShaderOutput input) : COLOR
+{
+    float2 uv = input.TextureCoordinates;
+    float3 c = BaseColor(uv);
+    float4 ice = Mask((floor(uv * SourceSize) + 0.5) / SourceSize);
+    if (ice.r + ice.g < 0.01 || ice.b > 0.1 || PastSpotlight(c))
+        return PassColor(c, uv);
+    float2 wp = uv * SourceSize + WorldOrigin;
+    float2 rough = NoiseTex(wp / 46.0).rg * 2.0 - 1.0;   // the ice is not quite flat
+    float4 seen = Reflection(uv + rough * float2(1.6, 1.1) / SourceSize);
+    c = lerp(c, seen.rgb * float3(0.86, 0.94, 1.06), seen.a * ice.r * 0.62);
+    float2 far = wp - WorldOrigin * 0.55;
+    float2 q = float2(far.x * 0.8 + far.y * 0.6, far.y * 0.8 - far.x * 0.6);
+    float sheen = smoothstep(0.50, 0.78, NoiseTex(q / float2(150.0, 420.0)).b + rough.x * 0.05);
+    float bright = dot(c, float3(0.30, 0.59, 0.11));
+    c += float3(0.62, 0.80, 1.0) * sheen * (ice.r * 0.15 + ice.g * 0.34) * (0.45 + bright);
+    // a glint here and there on the edges of the walls' ice, each in its own time
+    float2 cell = floor(wp / 26.0), at = frac(wp / 26.0) - 0.5;
+    float3 chance = NoiseTex((cell + 0.5) * 0.137).rgb;
+    float2 d = abs(at - (chance.rg - 0.5) * 0.7) * 26.0;
+    float star = saturate(1.0 - (d.x + d.y) * 0.42) + saturate(1.0 - d.x * 1.7) * saturate(1.0 - d.y * 0.3) * 0.5 + saturate(1.0 - d.y * 1.7) * saturate(1.0 - d.x * 0.3) * 0.5;
+    c += star * pow(saturate(sin(Time * (0.7 + chance.b) + chance.r * 40.0)), 24.0) * smoothstep(0.30, 0.55, bright) * (ice.g * 0.9 + ice.r * 0.25);
+    return PassColor(saturate(c), uv);
+}
+
+technique Ice { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL IcePS(); } };
+
+// The soft light (the player's option): what is bright in the picture spreads around it. ShaderPipeline.MakeGlow draws what is bright small
+// (GlowBright), blurs it a little (GlowTexture) and more (GlowWideTexture, GlowBlur); Glow adds them to the picture, whose pixels stay as sharp.
+float GlowAmount;
+float2 GlowStep;
+Texture2D GlowTexture;
+sampler2D GlowSampler : register(s3) = sampler_state { Texture = <GlowTexture>; };
+Texture2D GlowWideTexture;
+sampler2D GlowWideSampler : register(s4) = sampler_state { Texture = <GlowWideTexture>; };
+
+// How much a pixel shines: nothing of what is plain, all of what is nearly white or a pure bright color; the flames (the light map's red) more.
+float3 Shine(float2 uv)
+{
+    float3 c = BaseColor(uv);
+    float4 L = Mask((floor(uv * SourceSize) + 0.5) / SourceSize);
+    if (L.a > 0.5 || PastSpotlight(c))
+        return 0;
+    float light = dot(c, float3(0.30, 0.45, 0.25)) * 0.5 + max(c.r, max(c.g, c.b)) * 0.5;
+    float k = smoothstep(0.38, 1.0, light);
+    return c * k + float3(1.0, 0.60, 0.26) * L.r * 0.7;
+}
+
+float4 GlowBrightPS(VertexShaderOutput input) : COLOR
+{
+    float2 uv = input.TextureCoordinates, d = 0.5 / SourceSize;   // (the middles of the four of the game's pixels it is made of)
+    return float4((Shine(uv - d) + Shine(uv + d) + Shine(uv + float2(d.x, -d.y)) + Shine(uv + float2(-d.x, d.y))) * 0.25, 1.0);
+}
+
+float4 GlowBlurPS(VertexShaderOutput input) : COLOR
+{
+    float2 uv = input.TextureCoordinates;
+    float3 c = tex2D(SpriteTextureSampler, uv).rgb * 0.227027;
+    c += (tex2D(SpriteTextureSampler, uv + GlowStep * 1.384615).rgb + tex2D(SpriteTextureSampler, uv - GlowStep * 1.384615).rgb) * 0.316216;
+    c += (tex2D(SpriteTextureSampler, uv + GlowStep * 3.230769).rgb + tex2D(SpriteTextureSampler, uv - GlowStep * 3.230769).rgb) * 0.070270;
+    return float4(c, 1.0);
+}
+
+float4 GlowPS(VertexShaderOutput input) : COLOR
+{
+    float2 uv = input.TextureCoordinates;
+    float3 c = BaseColor(uv);
+    if (LayerAt(uv) > 0.5 || PastSpotlight(c))
+        return PassColor(c, uv);
+    float3 glow = tex2D(GlowSampler, uv).rgb * 0.35 + tex2D(GlowWideSampler, uv).rgb * 1.25;
+    return PassColor(1.0 - (1.0 - saturate(c)) * (1.0 - saturate(glow * GlowAmount)), uv);
+}
+
+technique GlowBright { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL GlowBrightPS(); } };
+technique GlowBlur { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL GlowBlurPS(); } };
+technique Glow { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL GlowPS(); } };
 
 // What the mods draw into the game's picture (Game.Ui.Hud.AddUnder): UnderTexture, as large as the picture on the screen, its colors
 // premultiplied. Over the world and the passes above; the HUD, the texts and the black round the spotlight stay as they are.

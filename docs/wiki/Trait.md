@@ -22,12 +22,14 @@ Game.Enemies[EnemyId.Octorok].Spawn(Game.Link.X, Game.Link.Y - 64)?.Traits.Add(g
 
 What is changed on a trait holds at once for the sprites that have it, but for their health, which is given once.
 
-**Reached with** `Game.Traits.Elite`, `Game.Traits.Fire`, `Game.Traits.Flying`
+**Reached with** `Game.Traits.Bursting`, `Game.Traits.Charging`, `Game.Traits.Draining`
 
 **Properties**
 
 | Member | What it does |
 |---|---|
+| `int BurstDamage { get; set; }` | As it dies it bursts and hurts Link this much if he is within [Trait.BurstRange](Trait) (health units, 8 a heart; 0: it doesn't). |
+| `int BurstRange { get; set; }` | How far the burst reaches, pixels. |
 | `Func<uint, uint> Color { get; set; }` | Changes each color of its picture (0xAABBGGRR in and out), whether that is the game's or a look; with several traits one after the other. Null: none. It is asked once for each color, so it must give the same answer each time: give another function to change it. |
 | `double Damage { get; set; }` | What Link loses by its touch, and by what it shoots or throws. |
 | `Action<Sprite, int> Damaged { get; set; }` | Its creature lost health. |
@@ -46,14 +48,33 @@ What is changed on a trait holds at once for the sprites that have it, but for t
 | `Mod Mod { get; }` | The mod that added it; null for a ready one. |
 | `string Name { get; set; }` | A word to show before its creature's name ([Sprite.Title](Sprite)): "Huge". Its id until one is given; empty: none. |
 | `int? PrizePack { get; set; }` | Its prize pack in place of the creature's (0 to 7); null: none in its place. The last trait that gives one counts. |
+| `int RushRange { get; set; }` | From how near it rushes, pixels. |
+| `int RushRest { get; set; }` | How long it rests before the next, frames. |
+| `int RushSpeed { get; set; }` | It rushes at Link when it sees him straight ahead of it or beside it, at this speed (1/16 pixel per frame; 0: it doesn't). It stops at a wall. |
+| `int RushWindup { get; set; }` | How long it gathers itself first, frames: the time to step aside. |
 | `double Scale { get; set; }` | Its size, picture and hit box. All together, 0.25 to 4. |
+| `ShieldSides Shield { get; set; }` | The sides a shield covers, as it faces: a blow from there does nothing. |
+| `BlowKind ShieldBreaks { get; set; }` | What breaks the shield of the one it hits (default: nothing). That blow does no other harm. |
+| `ModImage ShieldPicture { get; set; }` | The picture of the shield in front as it faces down, turned for the other sides; null: a plain one. |
+| `BlowKind ShieldStops { get; set; }` | What the shield stops (default: all but bombs, powder, and the medallions). |
 | `int ShootEvery { get; set; }` | Frames between two shots (60 a second). |
 | `int ShootRange { get; set; }` | No shot when Link is farther, pixels. |
 | `Shot Shoots { get; set; }` | What it shoots at Link, beside its creature's own attacks: a ready shot, or any type; null: nothing. Only when it sees him. |
 | `int ShootSpeed { get; set; }` | How fast they go, 1/16 pixel a frame. |
+| `bool ShowsShield { get; set; }` | A shield is drawn at each side it covers (default: yes; no for one whose picture has one already). |
 | `double Speed { get; set; }` | How fast it goes: 1.5 for half as fast again. All together, 2.55 at the most. |
+| `ICreatureKind SplitsAs { get; set; }` | What it falls into; null: its own kind, tiny. |
+| `int SplitsInto { get; set; }` | As it dies it falls into so many smaller ones, which do not split again (0: it doesn't). |
 | `Action<Sprite> Started { get; set; }` | A creature got it: once set up, or at once. Also when a saved moment comes back with it, so it is for what is not kept there. |
+| `bool SummonedCount { get; set; }` | Those it called count where all enemies must be beaten, for a door or a chest (default: no). They leave no prize then. |
+| `bool SummonedGoWithIt { get; set; }` | Those it called go when it dies (default: yes). |
+| `int SummonEvery { get; set; }` | How often it calls one, frames. |
+| `int SummonMost { get; set; }` | How many of those it called may be there at once. |
+| `int SummonRange { get; set; }` | Only with Link this near, pixels. |
+| `ICreatureKind Summons { get; set; }` | What it calls to its side; null: nothing. |
 | `Abilities Takes { get; set; }` | What its creature can no longer do, as far as the strategies are told. |
+| `int TakesMagic { get; set; }` | Its touch takes so much of Link's magic (0 to 128). |
+| `int TakesRupees { get; set; }` | Its touch takes so many of Link's rupees. |
 | `Action<Sprite> Updated { get; set; }` | Each frame its creature acts, after it did. |
 
 **Methods**
@@ -70,4 +91,4 @@ What is changed on a trait holds at once for the sprites that have it, but for t
 | `override string ToString()` | Its full id. |
 | `static Func<uint, uint> Tint(uint color, double strength = 1)` | For [Trait.Color](Trait): every color turned toward `color` (0xAABBGGRR), dark ones staying dark and light ones light, so that its lines and its shadow still read. `strength`: 0 not at all, 1 altogether. |
 
-**Types used here:** [Abilities](Abilities), [DamageArgs](DamageArgs), [Element](Element), [Mod](Mod), [ModImage](ModImage), [Shot](Shot), [Sprite](Sprite), [StatusEffect](StatusEffect), [Weapon](Weapon)
+**Types used here:** [Abilities](Abilities), [BlowKind](BlowKind), [DamageArgs](DamageArgs), [Element](Element), [ICreatureKind](ICreatureKind), [Mod](Mod), [ModImage](ModImage), [ShieldSides](ShieldSides), [Shot](Shot), [Sprite](Sprite), [StatusEffect](StatusEffect), [Weapon](Weapon)

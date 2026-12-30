@@ -6,6 +6,8 @@ namespace Triforge.RomData;
 /// <summary>The game's compression as the asset tool reads it (util.py, decomp).</summary>
 internal static class Decompress
 {
+    private const int kLongest = 0x20000;   // (far more than any of the game's: a patched ROM may hold something else there)
+
     /// <summary>The data compressed at ea; compLen: how many bytes of the ROM it took.</summary>
     public static byte[] Run(Func<int, byte> rb, int ea, bool offsetIsBe, out int compLen)
     {
@@ -22,6 +24,8 @@ internal static class Decompress
         }
         while (true)
         {
+            if (result.Count > kLongest)
+                throw new System.IO.InvalidDataException("This is no compressed data.");
             int b = Next();
             if (b == 0xff)
             {
@@ -52,7 +56,7 @@ internal static class Decompress
                 if (!offsetIsBe)
                     offs = ((offs >> 8) | (offs << 8)) & 0xffff;
                 while (lx-- > 0)
-                    result.Add(result[offs++]);
+                    result.Add(offs < result.Count ? result[offs++] : throw new System.IO.InvalidDataException("This is no compressed data."));
             }
             else if ((cmd & 0x40) == 0)   // 00x - memset
             {

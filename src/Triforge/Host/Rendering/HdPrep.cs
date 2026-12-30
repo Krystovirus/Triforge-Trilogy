@@ -52,6 +52,9 @@ public sealed class HdPrep
 
     /// <summary>The light map (R glow, G light level in dark rooms, B contact shadows, A HUD / sprite layer).</summary>
     public RenderTarget2D LightMap;
+    /// <summary>The light of a house's windows alone, for a mod's color of it (<see cref="HasWindowMap"/>).</summary>
+    public RenderTarget2D WindowMap;
+    public bool HasWindowMap { get; private set; }
     /// <summary>The water: R mask (1 deep, 0.6 shallow), G shore fade, B distance from the shore.</summary>
     public RenderTarget2D WaterInfo;
     /// <summary>The water's own color around each pixel (alpha: how deep it is around, 0 no water near).</summary>
@@ -61,6 +64,9 @@ public sealed class HdPrep
     /// <summary>The characters mirrored under their feet over the water (alpha = strength).</summary>
     public RenderTarget2D WaterReflection;
 
+    /// <summary>The ice of the room (R: how much the floor mirrors, G: a wall that shines, B: what is in front of it), and what the floor mirrors.</summary>
+    public RenderTarget2D IceMap, IceReflection;
+    public bool HasIce { get; private set; }
     public bool HasLightMap { get; private set; }
     public bool HasWater { get; private set; }
     /// <summary>The deep's and the shallows' colors apart are made (<see cref="WaterDeep"/>, <see cref="WaterShallow"/>).</summary>
@@ -70,11 +76,12 @@ public sealed class HdPrep
     /// The maps of the picture just drawn (<paramref name="picture"/>, <paramref name="scale"/> times its size), for
     /// the scene <see cref="HdScene.Update"/> made of it.
     /// </summary>
-    public void Run(Texture2D picture, int scale, bool lights, bool water, bool depths = false)
+    public void Run(Texture2D picture, int scale, bool lights, bool water, bool ice, bool depths = false)
     {
         HasLightMap = false;
         HasWater = false;
-        if (!lights && !water || !Load())
+        HasIce = false;
+        if (!lights && !water && !ice || !Load())
             return;
         int w = HdScene.Width, h = HdScene.Height;
         long pt = Triforge.Diagnostics.Profiler.Begin();
@@ -95,6 +102,13 @@ public sealed class HdPrep
             RunWater(w, h);
             HasWater = true;
             Triforge.Diagnostics.Profiler.End("HD maps: water", pt);
+        }
+        if (ice && HdScene.HasIce)
+        {
+            Pass("IceMap", Target(ref IceMap, w, h, SurfaceFormat.Color));
+            SetMirrors();
+            Pass("IceReflection", Target(ref IceReflection, w, h, SurfaceFormat.Color), IceMap);
+            HasIce = true;
         }
         WindowPicture.Set(_gd);
     }
@@ -273,7 +287,10 @@ public sealed class HdPrep
             _windows[i] = new Vector4(HdScene.Windows[i].X, HdScene.Windows[i].Y, HdScene.Windows[i].Dx, HdScene.Windows[i].Dy);
         p["Windows"]?.SetValue(_windows);
         for (int i = 0; i < _glass.Length; i++)
-            _glass[i] = new Vector4(i < HdScene.Glass.Count ? HdScene.Glass[i] : -1, 0, 0, 0);
+        {
+            var (share, dx, dy) = i < HdScene.WindowShares.Count ? HdScene.WindowShares[i] : (1, 0, 0);
+            _glass[i] = new Vector4(i < HdScene.Glass.Count ? HdScene.Glass[i] : -1, share, dx, dy);
+        }
         p["Glass"]?.SetValue(_glass);
         p["WindowCount"]?.SetValue((float)HdScene.Windows.Count);
         p["SunLight"]?.SetValue(HdScene.WindowLight);
@@ -288,6 +305,9 @@ public sealed class HdPrep
         p["Shadows"]?.SetValue(_shadows);
         p["ShadowCount"]?.SetValue((float)HdScene.Shadows.Count);
         Pass("LightMap", Target(ref LightMap, w, h, SurfaceFormat.Color), a, pb);
+        HasWindowMap = HdScene.WindowColor != null && HdScene.Windows.Count > 0 && !HdScene.StormNight;
+        if (HasWindowMap)
+            Pass("WindowMap", Target(ref WindowMap, w, h, SurfaceFormat.Color), a, pb);
     }
 
     // ---- water
@@ -333,6 +353,14 @@ public sealed class HdPrep
             Pass("DepthRows", _depthRows, mask);
             Pass("DepthTint", Target(ref WaterShallow, w, h, SurfaceFormat.HalfVector4), _depthRows);
         }
+        SetMirrors();
+        Pass("WaterReflection", Target(ref WaterReflection, w, h, SurfaceFormat.Color), WaterInfo);
+    }
+
+    // The characters mirrored under their feet.
+    private void SetMirrors()
+    {
+        var p = _fx.Parameters;
         Array.Clear(_mirrors);
         Array.Clear(_mirrorGaps);
         for (int i = 0; i < HdScene.Mirrors.Count; i++)
@@ -344,7 +372,6 @@ public sealed class HdPrep
         p["Mirrors"]?.SetValue(_mirrors);
         p["MirrorGaps"]?.SetValue(_mirrorGaps);
         p["MirrorCount"]?.SetValue((float)HdScene.Mirrors.Count);
-        Pass("WaterReflection", Target(ref WaterReflection, w, h, SurfaceFormat.Color), WaterInfo);
     }
 
     // ---- drawing

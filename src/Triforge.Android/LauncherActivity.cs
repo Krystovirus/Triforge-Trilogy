@@ -26,6 +26,7 @@ namespace Triforge.Droid;
     LaunchMode = LaunchMode.SingleTop, WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize
                            | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Density)]
+[IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { Intent.CategoryLeanbackLauncher })]   // (among a TV's apps)
 public sealed class LauncherActivity : Activity, ILauncherWindow
 {
     private const string kMessage = "triforge:";
@@ -50,7 +51,9 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         ((TriforgeApp)Application!).PutFiles();
         if (TriforgeApp.Debuggable)
         {
-            Launcher.Model.LaunchArgs.Read(Intent?.GetStringArrayExtra(GameActivity.Arguments) ?? Array.Empty<string>());
+            string[] args = Intent?.GetStringArrayExtra(GameActivity.Arguments) ?? Array.Empty<string>();
+            Launcher.Model.LaunchArgs.Read(args);
+            Triforge.LaunchArgs.Use(args);
             WebView.SetWebContentsDebuggingEnabled(true);
         }
         GameSystem.Current = _system = new AndroidGameSystem(this);
@@ -60,7 +63,17 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         Library.FirstTime();
         _bridge = new Bridge(this);
         Open = this;
+        Page();
+        BackPress.Listen(this, Back);
+        if (TriforgeApp.Debuggable && bundle == null && Intent?.GetStringArrayExtra("game") is { Length: > 0 } game)
+            StartGame(Array.ConvertAll(game, a => a.Replace("\\,", ",")));   // (a trial's own game, at once; `am` leaves the \ of a comma inside a value)
+    }
 
+    private bool _playing;   // the game is over the launcher
+
+    // The page, in a web view of its own.
+    private void Page()
+    {
         _web = new WebView(this);
         var s = _web.Settings;
         s.JavaScriptEnabled = true;
@@ -70,23 +83,42 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         s.AllowFileAccess = s.AllowContentAccess = false;
         _web.SetWebChromeClient(new Chrome(this));
         _web.SetWebViewClient(new Client(this));
-        _web.SetBackgroundColor(Page);
+        _web.SetBackgroundColor(Ground);
         var frame = new FrameLayout(this);
-        frame.SetBackgroundColor(Page);
+        frame.SetBackgroundColor(Ground);
         frame.AddView(_web);
         frame.SetOnApplyWindowInsetsListener(new Room(this));
         SetContentView(frame);
+        if (_system.IsTv)
+            _web.RequestFocus();   // (nobody touches it there: without it the page has no focus of its own, and OK does nothing on Play)
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
             Window!.SetDecorFitsSystemWindows(false);
         if (OperatingSystem.IsAndroidVersionAtLeast(29))
             Window!.NavigationBarContrastEnforced = false;
-        BackPress.Listen(this, Back);
         const string bridge = "<script>Object.defineProperty(window,'external',{value:{sendMessage:m=>{prompt('" + kMessage + "'+m)},receiveMessage:f=>{window.__receive=f}}})</script>";
         string page = Triforge.Launcher.Shell.Assets.Page(phone: true)
             .Replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" + bridge);
         _web.LoadDataWithBaseURL("https://launcher.triforge.invalid/", page, "text/html", "utf-8", null);
-        if (TriforgeApp.Debuggable && bundle == null && Intent?.GetStringArrayExtra("game") is { Length: > 0 } game)
-            StartGame(Array.ConvertAll(game, a => a.Replace("\\,", ",")));   // (a trial's own game, at once; `am` leaves the \ of a comma inside a value)
+    }
+
+    // Behind the game the page is not seen, and its web view takes some 300 MB: with little memory the game gets them,
+    // and the page comes back anew after it.
+    protected override void OnStop()
+    {
+        base.OnStop();
+        if (!_playing || _web == null || !Triforge.Host.DeviceInfo.HasLittleMemory)
+            return;
+        var web = _web;
+        _web = null;
+        (web.Parent as ViewGroup)?.RemoveView(web);
+        web.Destroy();
+    }
+
+    protected override void OnStart()
+    {
+        base.OnStart();
+        if (_web == null && _bridge != null)
+            Page();
     }
 
     private const string kMoved = "moved";
@@ -111,7 +143,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         return true;
     }
 
-    private static Android.Graphics.Color Page => Android.Graphics.Color.Rgb(0x21, 0x19, 0x0f);   // (the page's own background)
+    private static Android.Graphics.Color Ground => Android.Graphics.Color.Rgb(0x21, 0x19, 0x0f);   // (the page's own background)
 
     // The system's bars, a notch and the keyboard: the page stays beside them, but goes on under the bar at the bottom
     // (its own bar there makes room for it).
@@ -144,7 +176,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     {
         _room = string.Create(System.Globalization.CultureInfo.InvariantCulture,
             $"document.documentElement.style.setProperty('--sb','{pixels / Resources!.DisplayMetrics!.Density:0.#}px');document.documentElement.classList.toggle('typing',{(typing ? "true" : "false")});");
-        _web.EvaluateJavascript(_room, null);
+        _web?.EvaluateJavascript(_room, null);
     }
 
     // ---------------------------------------------------------------- the page's messages
@@ -175,7 +207,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         }
     }
 
-    public void Send(string json) => RunOnUiThread(() => _web.EvaluateJavascript("window.__receive&&window.__receive(" + JsonSerializer.Serialize(json) + ")", null));
+    public void Send(string json) => RunOnUiThread(() => _web?.EvaluateJavascript("window.__receive&&window.__receive(" + JsonSerializer.Serialize(json) + ")", null));
 
     // ---------------------------------------------------------------- the window: the whole screen, the system's own
 
@@ -187,7 +219,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     public void Close() { }
 
     // Back closes what the page has open, or shows the page before, then leaves the app to the system.
-    private void Back() => _web.EvaluateJavascript("!!(window.__back&&window.__back())", new Answer(stay =>
+    private void Back() => _web?.EvaluateJavascript("!!(window.__back&&window.__back())", new Answer(stay =>
     {
         if (stay != "true" && SystemClock.ElapsedRealtime() - _backFromGame > kSettle)
             MoveTaskToBack(true);
@@ -234,6 +266,17 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
 
     public string[] OpenFiles(string title, bool several, params (string Name, string[] Patterns)[] kinds)
     {
+        // the launcher works on files: a copy of each, in the app's cache (the ones chosen before go)
+        string folder = Path.Combine(CacheDir!.AbsolutePath, "chosen");
+        if (Directory.Exists(folder))
+            Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        if (_system.IsTv)
+        {
+            var (here, sent) = SentFiles.Ask(this, title, several, kinds.SelectMany(k => k.Patterns), folder);
+            if (!here)
+                return sent;
+        }
         var ask = new Intent(Intent.ActionOpenDocument).AddCategory(Intent.CategoryOpenable)!.SetType("*/*")!.PutExtra(Intent.ExtraAllowMultiple, several);
         var answer = Ask(ask, kOpen);
         var chosen = new List<Android.Net.Uri>();
@@ -244,11 +287,6 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
             chosen.Add(one);
         if (chosen.Count == 0)
             return null;
-        // the launcher works on files: a copy of each, in the app's cache (the ones chosen before go)
-        string folder = Path.Combine(CacheDir!.AbsolutePath, "chosen");
-        if (Directory.Exists(folder))
-            Directory.Delete(folder, true);
-        Directory.CreateDirectory(folder);
         var files = new List<string>();
         foreach (var uri in chosen)
         {
@@ -274,7 +312,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     {
         foreach (char c in Path.GetInvalidFileNameChars())
             name = name.Replace(c, '_');
-        var ask = new Intent(Intent.ActionCreateDocument).AddCategory(Intent.CategoryOpenable)!.SetType("application/zip")!.PutExtra(Intent.ExtraTitle, name);
+        var ask = new Intent(Intent.ActionCreateDocument).AddCategory(Intent.CategoryOpenable)!.SetType(name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? "application/zip" : "text/plain")!.PutExtra(Intent.ExtraTitle, name);
         if (Ask(ask, kSave)?.Data is not { } uri)
             return null;
         string folder = Path.Combine(CacheDir!.AbsolutePath, "saved");
@@ -307,7 +345,10 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     // ---------------------------------------------------------------- the game
 
     internal void StartGame(string[] args) => RunOnUiThread(() =>
-        StartActivityForResult(new Intent(this, typeof(GameActivity)).PutExtra(GameActivity.Arguments, args), kGame));
+    {
+        _playing = true;
+        StartActivityForResult(new Intent(this, typeof(GameActivity)).PutExtra(GameActivity.Arguments, args), kGame);
+    });
 
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent data)
     {
@@ -315,6 +356,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         if (requestCode == kGame)
         {
             _backFromGame = SystemClock.ElapsedRealtime();
+            _playing = false;
             _system.GameOver();
         }
         else

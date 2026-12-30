@@ -73,6 +73,7 @@ two translations as it was published: a patched ROM, a hack or another fan trans
    | Linux (x64), SteamOS | `linux-x64.flatpak`, for any distribution with Flatpak |
    | Linux (x64), SteamOS, nothing to install | `linux-x64.AppImage`, one file to start: Ubuntu 22.04, Debian 12, Fedora 36 or later |
    | Linux, unpacked | `linux-x64.tar.gz`: Ubuntu 24.04, Debian 13, Fedora 39 or later, with WebKitGTK 4.1 |
+   | Linux on a 64-bit ARM processor | `linux-arm64.tar.gz`, on trial: the same systems |
    | Android 8 and later | `android.apk`: the game with touch controls or a controller, and the launcher; the GD Editor is on computers only |
 2. Install it ([how, on each system](docs/wiki/Installing.md)), start it, and give it your ROM of the game when it asks.
 3. Choose a profile and press **Play**.

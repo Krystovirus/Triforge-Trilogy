@@ -33,7 +33,9 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
 - **Touch**: `Triforge.Presentation.Input.TouchPad`, a SNES controller drawn over the game, gone while a real one is
   connected. The player's choices (`EngineSettings.Touch`: when it shows, opacity, size, places, cross or round stick, cross under the thumb,
   vibration, fast-forward) are the TOUCH tab of the options, on Android only (`GameSettings.kOnlyOnTouch`; what means
-  nothing there is in `kNotOnTouch`). The places are moved in `TouchLayoutScreen`.
+  nothing there is in `kNotOnTouch`). The places are moved in `TouchLayoutScreen`, where a button tapped gets something else to do and
+  others are added (`TouchActions`: the controller's buttons, the shortcuts, the mods' controls by `ExtraControl.Key`; `Touch.Changed`,
+  `Touch.Added`). What is not a button of the game has a bit past its twelve, which only `TouchPad.Holds` reads.
 - **Held upright** (`Upright`): the picture along the top, the pad along the foot, the panel between them. `GameActivity`
   asks the system for the orientation the player chose (`Display.ScreensChosen`); the picture takes its new shape when
   the window did (`Display.Turned`).
@@ -80,11 +82,22 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   column, nothing scrolls sideways: the four pages in a bar at the foot (at the left when the screen is wider than high), a
   page opened from another has its way back at the top (`phOpen`, `phBack`: the phone's Back too), a choice comes up from the
   bottom (`phSheet`). The app gives the page the system bar's height (`--sb`).
-- **The files, for the player**: `FilesProvider` shows the profiles, and nothing else, in the phone's Files app.
+- **The files, for the player**: `FilesProvider` shows the profiles, and nothing else, in the phone's Files app. `zelda_debug.log`, which is not in them, is saved by a line of the launcher's settings (`log.save`).
 - **Files from the other apps**: `OpenActivity` ("Open with", "Share"; content addresses only) copies them in the app's cache and
   leaves them to the launcher, brought in front as the icon does it: a game being played stays on top and takes them itself
   (docs/dev/launcher.md, "Files opened with Triforge"). In the game, `Game.Ui.Files` shows the phone's own screens
   (`GameActivity.Files`).
+- **A TV** (`TriforgeApp.IsTv`: no touch screen, or the system's TV feature): its remote's arrows, OK and Back come as a keyboard's; Rewind, Fast-forward and Menu
+  are taken in `GameActivity.DispatchKeyEvent` (`Presentation.Input.TvRemote`: the options' tabs, the pause menu). No buttons are drawn over the game there, unless the
+  player asks for them. The launcher's page takes the focus and chooses Play. `Resources/drawable-xhdpi/banner.png` is its picture among the TV's apps.
+  To try it: `--TF_TVREMOTE` with `--TF_TOUCH=2` on this PC, or in the launcher's `args` in the emulator.
+- **A file asked for on a TV** (`Shell/SentFiles`, called by `LauncherActivity.OpenFiles`: every choice of a file goes through it): sent by the network, many
+  TVs having no screen of files a remote can use. The launcher listens on port 8080 (or one of the next nine) while the question is shown, no longer, and gives one page
+  (`ui/send.html`) that posts the file with the four digits the TV shows, in a header no other site can set; twenty wrong codes and nothing is taken any more. The file is kept
+  under a name made safe, then read as any chosen file. The address is drawn by `Shell/QrCode` (one size of code, 42 characters). The self test plays all of it on
+  `127.0.0.1` (`SelfTestSend`). In the emulator: `adb forward tcp:18080 tcp:8080`, then `http://127.0.0.1:18080/`.
+- **Little memory** (`DeviceInfo.HasLittleMemory`: 3 GB or less; `--TF_SMALLMEMORY` says so for a trial): the launcher's web view is destroyed while the game is over it
+  (`LauncherActivity.OnStop`, some 290 MB) and its page made anew after; the drawn world map is half as fine; the speed test leaves the heavy sets out.
 - **The icon**: `python tools/scripts/make_android_icon.py` (an adaptive icon: background, foreground, monochrome).
 - **Leaving**: a game has no window to close there. `TriforgeEngine.Ended` closes the screen once everything is saved.
 - Not there: the GD Editor, the server, the dev panel, the filmed title screens and the options' live pictures (both

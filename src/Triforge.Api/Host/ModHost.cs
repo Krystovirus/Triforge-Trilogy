@@ -444,6 +444,7 @@ internal sealed class ModMenuHost : IMenuHost
     public IModItemHost ModItems { get; set; }
     public bool HideHudKeyIcon { get; set; }
     public bool HideMenuBigKey { get; set; }
+    public bool PrizesTogether { get; set; }
     public int MenuStep { get; set; }
     public int HeartBeep { get; set; } = -1;
     public bool? LRSwapItems { get; set; }
@@ -548,6 +549,8 @@ internal sealed class ModGameEvents : IGameEvents
     public void OnFileCopied(int from, int to) => FileCopied?.Invoke(from, to);
     public Action<int> FileErased;
     public void OnFileErased(int file) => FileErased?.Invoke(file);
+    public Action<int> FileMade;
+    public void OnFileMade(int file) => FileMade?.Invoke(file);
     public Func<int, byte, byte> FileChoosing;
     public byte ChooseFileButtons(int file, byte buttons) => FileChoosing?.Invoke(file, buttons) ?? buttons;
     public Action<int, int> FileSelectLink;

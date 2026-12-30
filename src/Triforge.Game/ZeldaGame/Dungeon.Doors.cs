@@ -538,7 +538,10 @@ public static partial class Dungeon
                 continue;
 
             int mask = DoorBit(j, j);
-            if (dung_flag_trapdoors_down == 0)
+            bool down = DoorOrders.IsDown(j);   // port: a mod may move one by itself
+            if (door_animation_step_indicator == 8)
+                door_open_closed_counter = (byte)(down ? 0 : 4);
+            if (!down)
             {
                 if (DoorInclOpen(mask))
                     continue;

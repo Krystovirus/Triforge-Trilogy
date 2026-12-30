@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Triforge.RomData\Triforge.RomData.csproj" />
     <InternalsVisibleTo Include="Triforge" />
+    <PackageReference Include="SharpCompress" Version="1.0.0" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\Triforge.Launcher\Model\**\*.cs" LinkBase="Model" />

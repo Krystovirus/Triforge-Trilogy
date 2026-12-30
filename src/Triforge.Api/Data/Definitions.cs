@@ -339,6 +339,16 @@ internal static class Definitions
         t.Color = o["tint"] is { } c ? Trait.Tint(Color(c), Number(o["tintStrength"], 0.75)) : null;
         t.Shoots = o["shoots"] is { } s ? ShotOf(f, (string)s) : null;
         (t.ShootEvery, t.ShootSpeed, t.ShootRange) = (Int(o["shootEvery"], 120), Int(o["shootSpeed"], 24), Int(o["shootRange"], 160));
+        (t.RushSpeed, t.RushRange, t.RushWindup, t.RushRest) = (Int(o["rushSpeed"], 0), Int(o["rushRange"], 112), Int(o["rushWindup"], 18), Int(o["rushRest"], 90));
+        t.Shield = FlagsOf<ShieldSides>(o["shield"], default);
+        t.ShieldStops = FlagsOf(o["shieldStops"], new Trait(null, "x").ShieldStops);
+        t.ShieldBreaks = FlagsOf<BlowKind>(o["shieldBreaks"], default);
+        t.ShowsShield = (bool?)o["showsShield"] ?? true;
+        t.Summons = o["summons"] is { } summons ? KindOf(f, (string)summons) : null;
+        (t.SummonEvery, t.SummonMost, t.SummonRange) = (Int(o["summonEvery"], 240), Int(o["summonMost"], 3), Int(o["summonRange"], 160));
+        (t.SummonedGoWithIt, t.SummonedCount) = ((bool?)o["summonedGoWithIt"] ?? true, (bool?)o["summonedCount"] ?? false);
+        (t.SplitsInto, t.SplitsAs) = (Int(o["splitsInto"], 0), o["splitsAs"] is { } parts ? KindOf(f, (string)parts) : null);
+        (t.BurstDamage, t.BurstRange, t.TakesMagic, t.TakesRupees) = (Int(o["burstDamage"], 0), Int(o["burstRange"], 40), Int(o["takesMagic"], 0), Int(o["takesRupees"], 0));
         Array.Clear(t.Resists);
         t.ForgetEffects();
         foreach (var (effect, frames) in o["inflicts"] as JsonObject ?? new JsonObject())
@@ -356,6 +366,15 @@ internal static class Definitions
         t.Includes.Clear();
         foreach (var other in TraitsOf(f, o["includes"]))
             t.Includes.Add(other);
+    }
+
+    // "Front", ["Front", "Back"]
+    private static T FlagsOf<T>(JsonNode v, T otherwise) where T : struct, Enum
+    {
+        if (v == null)
+            return otherwise;
+        string text = v is JsonArray list ? string.Join(",", list.Select(x => (string)x)) : (string)v;
+        return Enum.TryParse<T>(text, true, out var flags) ? flags : throw new FormatException($"\"{text}\" is no {typeof(T).Name}: {string.Join(", ", Enum.GetNames<T>())}");
     }
 
     private static readonly Dictionary<(string Mod, string Id), StatusEffect> s_statuses = new();

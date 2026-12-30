@@ -88,6 +88,14 @@ Its chests are then the game's: opened in one, open in the other. The same goes 
 the events and the items' sources name the game's room, so a randomizer or a tracker works in it with nothing to change. `Game.World.LoadedRoom` is the mod's.
 Keep its chests, its sprites and its first four doors in the order of the game's room.
 
+To share only what mods put there, and none of the chests, keys, doors and saves, link it instead:
+
+```csharp
+Game.World.Rooms[(RoomId)0x240].ShowsWhatIsPutIn = RoomId.KakarikoTavernAndInn;
+```
+
+Tiles, looks, pictures, Tiled maps, spots and puzzles that any mod puts in that room are in yours too, at the same places. `StandsFor` does this by itself.
+
 ## Hidden traps
 
 Falling floors, Wallmasters, cannon balls, Stalfos that rise around Link: the game keeps eight places for them, `Game.World.Traps`.
@@ -154,6 +162,101 @@ for (int y = 0; y < 4; y++)
 
 What Link meets there is the tile's own, as anywhere. `Game.World.Tiles.SetLook` gives a look to tiles that are there already, in the
 game's world or in a mod's, and `null` takes it back.
+
+### Any tiles anywhere
+
+A `TileLook` is where a tile's drawing and its colors come from: an area, a room, or a tile set and a palette by number. The drawing may be one place's and the colors another's:
+
+```csharp
+var ice = TileLook.Of(RoomId.IcePalace1FEntrance);
+var lake = TileLook.Of(AreaId.LakeHylia);
+var iceColors = TileLook.Here.WithColorsOf(ice);        // the place's own tiles in the Ice Palace's colors
+var byNumber = TileLook.Dungeon(tileSet: 10, palette: 3, mainSet: 7);
+var night = ice.WithColors(c => Recolor.Rgb(Recolor.Red(c) / 2, Recolor.Green(c) / 2, Recolor.Blue(c)));    // your own
+```
+
+A part of a room, or of the overworld, gets a look with one call. `null` takes it back:
+
+```csharp
+var tiles = Game.World.Tiles;
+var iceColors = TileLook.Here.WithColorsOf(TileLook.Of(RoomId.IcePalace1FEntrance));
+tiles.SetLookInRoom(RoomId.Sanctuary, x: 0, y: 0, width: 256, height: 512, iceColors);      // pixels of the room
+tiles.SetLook(null, Game.Link.X, Game.Link.Y, 160, 96, iceColors);                                             // world pixels, outdoors
+```
+
+Single pieces of a room take one too: a chest, a pot, a door, a pushable block, a torch, the floors, the walls.
+
+```csharp
+var ice = TileLook.Of(RoomId.IcePalace1FEntrance);
+var room = new RoomDefinition { Layout = RoomLayout.OneRoom, Floor1 = 0, Floor1Look = TileLook.Of(RoomId.Sanctuary), LayoutLook = ice };
+room.Objects[0].Add(RoomObject.Pot(20, 24) with { Look = TileLook.Here.WithColorsOf(ice) });
+room.Blocks.Add(new RoomBlock(26, 24) { Look = ice });
+room.Torches.Add(new RoomTorch(32, 20) { Look = ice });
+```
+
+A `TilePatch` is a piece of ground made of such tiles, cut out of an area or a room, or laid tile by tile. It goes anywhere:
+
+```csharp
+var tiles = Game.World.Tiles;
+var pond = TilePatch.OfArea(AreaId.LakeHylia, x: 18, y: 15, width: 14, height: 13);      // map tiles, 16 pixels each
+tiles.SetPatchInRoom(RoomId.Sanctuary, 64, 208, pond);
+
+var hall = TilePatch.OfRoom(RoomId.Sanctuary, x: 21, y: 10, width: 23, height: 24);      // tiles of 8 pixels
+tiles.SetPatch(null, Game.Link.X, Game.Link.Y, hall);
+```
+
+- The ground does what the tiles do where they come from: the pond is deep, the hall's walls stop Link. `behaves: false` leaves the ground as it was. In a room this holds from the next time Link enters.
+- Bushes, grass, rocks, signs, pegs and pots in a patch stay what they are, in a room as outdoors: Link cuts, lifts and throws them, and they are back when he comes again.
+- A chest, a pushable block or a torch cut out this way is only a picture. To bring a piece of a room with all of them real, use `Bring`, below.
+- What moves in the game, water and the like, moves in a patch as well. Fades and colors that mods give the scenery reach it too.
+- A palette is made for certain tiles. With another place's colors, a few of them may come out odd: `look.Sheet(palette)` draws all 512 tiles of a look, to see beforehand.
+- `look.ToString()` and `TileLook.Parse` keep a look as text ("dungeon 0a 03 07", "area 35"), for a mod's own files.
+
+A part of one room goes into another with everything in it: its chests with what they hold, its torches, blocks and pots work, and keep their look.
+
+```csharp
+Game.World.Rooms[RoomId.Sanctuary].Bring(RoomId.IcePalace1FEntrance, x: 20, y: 20, width: 16, height: 12, toX: 24, toY: 40);      // tiles of 8 pixels
+```
+
+A room keeps six chests at the most.
+
+Any tiles can be made such a thing, and hide something:
+
+```csharp
+var patch = new TilePatch(TileLook.Of(AreaId.Kakariko), 2, 2).Lay(0, 0, OverworldTile.Bush);
+patch.Hide(0, 0, RoomSecretKind.Heart);
+var crate = TilePatch.OfPicture(ModImage.Load(context.PathOf("Content/crate.png")));      // 16 x 16, drawn by you
+crate.SetLoose(0, 0, LooseKind.Pot);                                                      // lifted and broken as a pot
+```
+
+### Changing a tile, or making a new one
+
+```csharp
+var tiles = Game.World.Tiles;
+
+// everywhere: every bush of the game in the Dark World's colors
+tiles.SetTile(OverworldTile.Bush, TilePatch.OfTile(AreaId.Pyramid, OverworldTile.Bush));
+
+// in every room with this tile set: one tile in other colors, its picture as it is
+var look = TileLook.Of(RoomId.Sanctuary);
+int word = Game.Graphics.RoomDrawing(RoomId.Sanctuary).TileAt(24, 30);
+tiles.SetTileInRooms(Game.World.Rooms[RoomId.Sanctuary].Definition.TileSet, word & 0x3ff, look.WithTileColors(word, c => c ^ 0x00202020));
+
+// a copy, to change while the first stays as it is
+var pixels = look.TilePicture(word).GetPixels();
+pixels[27] = Recolor.Rgb(224, 32, 32);
+var mine = look.WithTile(TileLook.FirstFreeTile, new ModImage(8, 8, pixels), TileBehavior.Floor);
+var patch = new TilePatch(mine, 1, 1);
+patch[0, 0] = TileLook.FirstFreeTile;
+
+// tiles all your own, of any size and in any colors; with several frames they move
+var flowers = TilePatch.OfPicture(ModImage.Load(context.PathOf("Content/flowers.png"), 16, 16), frameTime: 14);
+```
+
+- `SetTile` changes a map tile everywhere, or in one `area`. To change only some places, put a patch there. `null` gives the game's tile back.
+- A look has 512 numbers free for new tiles, from `TileLook.FirstFreeTile`. `OfPicture` numbers them by itself.
+- See-through pixels show the ground behind.
+- There is no limit to the palettes on one screen: every tile may have a look of its own.
 
 `Game.World.Tiles.BehaviorAt(x, y)` says what the tile at a world pixel does, the game's or a mod's, and `ShownAt(x, y)` what it shows.
 `Game.World.Tiles.Recolor` gives the game's own tiles other colors: see [Graphics](Graphics#the-scenery-in-other-colors).

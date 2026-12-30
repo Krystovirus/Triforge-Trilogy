@@ -183,9 +183,10 @@ internal sealed class Bridge
             return false;
         try
         {
-            GameData.Recognise(File.ReadAllBytes(w.Path));
+            GameData.Recognise(File.ReadAllBytes(w.Path), w.Name);
             return true;
         }
+        catch (GameData.SeveralPatchesException) { return true; }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { return false; }
     }
 
@@ -226,25 +227,56 @@ internal sealed class Bridge
             // ------------------------------------------------------------ a profile's ROM (GameData)
             case "files.go" or "files.done":
                 return PageFiles.Receive(what, a);
+            case "send.here" or "send.cancel":
+                return SentFiles.Receive(what);
             case "rom.pick":
             {
-                return Chosen(_window.OpenFiles(Language.Say("Your ROM"), false, (Language.Say("SNES or NES ROM, or a patch"), new[] { "*.sfc", "*.smc", "*.nes", "*.ips", "*.ups", "*.zip" })));
+                return Chosen(_window.OpenFiles(Language.Say("Your ROM"), false, (Language.Say("SNES or NES ROM, or a patch"), s_romExtensions.Select(x => "*" + x).ToArray())));
             }
-            case "rom.add":
-            {
-                var p = Str(a, "profile") is { Length: > 0 } ? ProfileOf(a) : null;
-                return UseRom(p, File.ReadAllBytes(ChosenFile(a, MaxRom, s_romExtensions)));
-            }
+            case "patch.pick":
+                return Chosen(_window.OpenFiles(Language.Say("A patch of A Link to the Past"), false, (Language.Say("Patch"), GameData.PatchExtensions.Select(x => "*" + x).ToArray())));
+            // a ROM or a patch, chosen (file) or dropped (data, its name); a patch given to a profile goes in its list
             case "rom.recognise":
             {
-                byte[] bytes = Str(a, "file") is { Length: > 0 } ? File.ReadAllBytes(ChosenFile(a, MaxRom, s_romExtensions)) : FromBase64(Str(a, "data"));
-                var (name, label, language) = GameData.Recognise(bytes);
-                return new { name, label, language, game = GameData.GameOf(bytes) };
+                var p = Str(a, "profile") is { Length: > 0 } ? ProfileOf(a) : null;
+                var (bytes, fileName) = RomGiven(a);
+                try
+                {
+                    var (name, label, language) = GameData.Recognise(bytes, fileName, Str(a, "pick"), ForItsPatches(p, bytes, a) ? p : null);
+                    return new { name, label, language, game = GameData.GameOf(bytes) };
+                }
+                catch (GameData.SeveralPatchesException several) { return new { several = several.Names }; }
             }
-            case "rom.drop":
+            case "rom.add" or "rom.drop":
             {
                 var p = Str(a, "profile") is { Length: > 0 } ? ProfileOf(a) : null;
-                return UseRom(p, FromBase64(Str(a, "data")));
+                var (bytes, fileName) = RomGiven(a);
+                return ForItsPatches(p, bytes, a) ? AddPatch(p, bytes, fileName, Str(a, "pick")) : UseRom(p, bytes, fileName, Str(a, "pick"));
+            }
+            // a profile's list of patches (GameData.PatchList)
+            case "patch.set" or "patch.move" or "patch.remove" or "patch.rename":
+            {
+                var p = ProfileOf(a);
+                NotWhilePlayingProfile(p);
+                string id = Str(a, "id");
+                ClashTold clash = null;
+                switch (what)
+                {
+                    case "patch.set":
+                        clash = Clash(() => GameData.Turn(p, id, a["on"]?.GetValue<bool>() == true, a["alone"]?.GetValue<bool>() == true));
+                        break;
+                    case "patch.move":
+                        clash = Clash(() => GameData.MovePatch(p, id, a["by"]?.GetValue<int>() ?? 0));
+                        break;
+                    case "patch.remove":
+                        GameData.RemovePatch(p, id);
+                        break;
+                    default:
+                        GameData.RenamePatch(p, id, Str(a, "name"));
+                        break;
+                }
+                ProfileStore.Reload();
+                return new { state = State.Of(_playing, true), clash };
             }
             case "data.rename":
                 GameData.Rename(Str(a, "sha1"), Str(a, "name"));
@@ -252,7 +284,7 @@ internal sealed class Bridge
             case "data.remove":
             {
                 string sha = Str(a, "sha1");
-                if (_game is { HasExited: false } && _playing != null && string.Equals(_playing.Rom, sha, StringComparison.OrdinalIgnoreCase))
+                if (_game is { HasExited: false } && _playing != null && string.Equals(_playing.RomBefore ?? _playing.Rom, sha, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Close the game before taking its data away.");
                 GameData.Remove(sha);
                 return State.Of(_playing, true);
@@ -270,8 +302,7 @@ internal sealed class Bridge
                 var p = ProfileOf(a);
                 var e = GameData.Find(Str(a, "sha1")) ?? throw new InvalidOperationException("This ROM is no longer there.");
                 NotWhilePlayingProfile(p);
-                p.Rom = e.Sha1;
-                p.Save();
+                GameData.Choose(p, e);
                 ProfileStore.Reload();
                 return State.Of(_playing, true);
             }
@@ -551,6 +582,7 @@ internal sealed class Bridge
                 var p = ProfileOf(a);
                 ProfileStore.Delete(p);
                 ProfileStore.Reload();
+                GameData.TakeUnusedAway();
                 if (ProfileStore.Selected?.Id == p.Id || ProfileStore.Selected == null)
                     ProfileStore.Select(ProfileStore.All.FirstOrDefault());
                 return State.Of(_playing, true);
@@ -771,6 +803,20 @@ internal sealed class Bridge
                 ProfileStore.TellOthers(p, changed: true);
                 return State.Of(_playing, true);
             }
+            case "log.save":
+            {
+                string log = Path.Combine(PlayerFolder.For(GameInstall.Folder), "zelda_debug.log");
+                if (!File.Exists(log))
+                    throw new InvalidOperationException("The game has not written a log yet.");
+                string to = _window.SaveFile(Language.Say("Save the game's log"), "zelda_debug.txt", (Language.Say("Text"), new[] { "*.txt" }));
+                if (string.IsNullOrEmpty(to))
+                    return null;
+                using (var from = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var fs = File.Create(to))
+                    from.CopyTo(fs);
+                _window.Saved(to);
+                return Path.GetFileName(to);
+            }
             case "saves.export":
             {
                 var p = ProfileOf(a);
@@ -873,14 +919,37 @@ internal sealed class Bridge
     /// A ROM the player chose: read, its data made (its progress told to the page), and the profile's when one is given.
     /// The state, the data's SHA-1 and whether it was there already.
     /// </summary>
-    private object UseRom(Profile p, byte[] bytes)
+    // The file given to add: its bytes, its name, the game data a patch is put on (null: the version it is made for).
+    private (byte[] Bytes, string Name) RomGiven(JsonObject a)
     {
-        if (p != null)
-            NotWhilePlayingProfile(p);
-        // its steps for the player: the ROM read, the world, the pictures and the text, then the title filmed
+        string file = Str(a, "file") is { Length: > 0 } ? ChosenFile(a, MaxRom, s_romExtensions) : null;
+        return (file != null ? File.ReadAllBytes(file) : FromBase64(Str(a, "data")), file ?? Str(a, "name"));
+    }
+
+    private static bool ForItsPatches(Profile p, byte[] bytes, JsonObject a) => p != null && (a["patch"]?.GetValue<bool>() == true || GameData.HoldsPatch(bytes));
+
+    private sealed record ClashTold(string Id, string Name, string Label, bool Places, object[] With);
+
+    // What a change to the patches could not do, for the page: the patches that cannot be on together (null: done).
+    private static ClashTold Clash(Action change)
+    {
+        try
+        {
+            change();
+            return null;
+        }
+        catch (GameData.PatchClashException ex)
+        {
+            return new ClashTold(ex.Patch.Id, ex.Patch.Name, ex.Patch.Label, ex.Places, ex.With.Select(w => (object)new { id = w.Id, name = w.Name, label = w.Label }).ToArray());
+        }
+    }
+
+    // The steps told to the page: how much is done, what is being made.
+    private Action<double, string> ToldSteps()
+    {
         double last = -1;
         string lastStep = null;
-        void Told(double f, string step)
+        return (f, step) =>
         {
             if (f - last >= 0.02 || f >= 1 || step != lastStep)
             {
@@ -888,18 +957,43 @@ internal sealed class Bridge
                 lastStep = step;
                 Tell("rom.progress", new { f, step });
             }
-        }
+        };
+    }
+
+    /// <summary>
+    /// A patch the player gave to a profile: in its list, on. The state, the patch's id; <c>clash</c>: it is in the list, off, these ones being on.
+    /// </summary>
+    private object AddPatch(Profile p, byte[] bytes, string name, string pick)
+    {
+        NotWhilePlayingProfile(p);
+        var told = ToldSteps();
+        told(0, "rom");
+        GameData.PatchItem item = null;
+        GameData.Entry hack = null;
+        bool existed = false;
+        var clash = Clash(() => item = GameData.AddPatch(p, bytes, name, pick, out hack, out existed, (f, _) => told(f * 0.8, "pictures")));
+        told(0.8, "loading");
+        if (hack != null && !File.Exists(hack.TitleClipPath))
+            GameInstall.FilmTitle(hack, f => told(0.8 + f * 0.2, "loading"));
+        told(1, "loading");
+        ProfileStore.Reload();
+        return new { state = State.Of(_playing, true), patched = true, id = item?.Id ?? clash?.Id, existed, name = item?.Name ?? hack?.Shown ?? clash?.Name, hack = hack != null, clash };
+    }
+
+    private object UseRom(Profile p, byte[] bytes, string name, string pick)
+    {
+        if (p != null)
+            NotWhilePlayingProfile(p);
+        // its steps for the player: the ROM read, the world, the pictures and the text, then the title filmed
+        var Told = ToldSteps();
         Told(0, "rom");
         var e = GameData.Add(bytes, (f, what) =>
-            Told(f * 0.8, what is "overworld" or "dungeons" or "music" ? "world" : what == null ? "rom" : "pictures"), out bool existed);
+            Told(f * 0.8, what is "overworld" or "dungeons" or "music" ? "world" : what == null ? "rom" : "pictures"), out bool existed, name, pick);
         Told(0.8, "loading");
         GameInstall.FilmTitle(e, f => Told(0.8 + f * 0.2, "loading"));
         Told(1, "loading");
         if (p != null)
-        {
-            p.Rom = e.Sha1;
-            p.Save();
-        }
+            GameData.Choose(p, e);
         ProfileStore.Reload();
         return new { state = State.Of(_playing, true), sha1 = e.Sha1, existed, name = e.Shown };
     }

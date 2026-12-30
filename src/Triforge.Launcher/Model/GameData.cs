@@ -19,7 +19,7 @@ namespace Triforge.Launcher.Model;
 /// and the mods read it as they read the original). It has an id of its own in place of a ROM's SHA-1, no ROM, and is
 /// never made again from a ROM (that would undo its changes).
 /// </summary>
-public static class GameData
+public static partial class GameData
 {
     /// <summary>A ROM added: the game's data made from it.</summary>
     public sealed class Entry
@@ -41,6 +41,11 @@ public static class GameData
         /// <summary>The game data it was made from (its id), for a tool's.</summary>
         public string Base { get; set; }
         public DateTime Added { get; set; }
+        /// <summary>The patches the player put on the game to make it (GameData.Patches); null: none.</summary>
+        public PatchInfo Patch { get; set; }
+
+        /// <summary>Made for a profile from its list of patches (GameData.PatchList): not one of the player's own game data.</summary>
+        public bool Own { get; set; }
 
         /// <summary>The own folder in a profile's saves of a hack or of another game (their game files are not the game's); null: A Link to the Past itself.</summary>
         internal string OwnSaves => IsNes ? NesRom.OwnSavesOf(Enum.TryParse<ZeldaGameId>(Game, out var id) ? id : default) : Hack?.OwnSaves;
@@ -50,6 +55,10 @@ public static class GameData
         [System.Text.Json.Serialization.JsonIgnore] public bool IsNes => Game != null;
         internal string DataPath => IsNes ? RomPath : Path.Combine(Folder, GameDataBuilder.FileName);
         internal string RomPath => Path.Combine(Folder, IsNes ? "rom.nes" : "rom.sfc");
+        /// <summary>The ROM its patches were put on, kept with it.</summary>
+        internal string OriginalPath => Path.Combine(Folder, "original.sfc");
+        /// <summary>Its data is as Triforge makes it now (a tool's is never made again).</summary>
+        internal bool Current => Edited || IsNes || (Patch != null ? Builder == GameDataBuilder.PatchedVersion : GameDataBuilder.IsCurrent(Builder, Language));
         internal long Bytes => File.Exists(DataPath) ? new FileInfo(DataPath).Length : 0;
         internal string Shown => string.IsNullOrWhiteSpace(Name) ? IsNes && Enum.TryParse<ZeldaGameId>(Game, out var game) ? DefaultName(game, Label) : DefaultName(Label) : Name;
         /// <summary>Its title screen filmed when it was added (GameInstall.FilmTitle): the picture of the profiles
@@ -68,7 +77,13 @@ public static class GameData
     private static readonly object s_lock = new();
 
     /// <summary>Every ROM added (those whose data can be had), the newest first.</summary>
-    public static IReadOnlyList<Entry> All()
+    public static IReadOnlyList<Entry> All() => Entries().Where(e => !e.Own).ToList();
+
+    /// <summary>How many were made for the profiles' patches.</summary>
+    internal static int OwnCount => Entries().Count(e => e.Own);
+
+    // The same with those made for the profiles' patches.
+    private static List<Entry> Entries()
     {
         var list = new List<Entry>();
         if (!Directory.Exists(RomsFolder))
@@ -82,7 +97,7 @@ public static class GameData
         return list.OrderByDescending(e => e.Added).ToList();
     }
 
-    public static Entry Find(string sha1) => string.IsNullOrEmpty(sha1) ? null : All().FirstOrDefault(e => string.Equals(e.Sha1, sha1, StringComparison.OrdinalIgnoreCase));
+    public static Entry Find(string sha1) => string.IsNullOrEmpty(sha1) ? null : Entries().FirstOrDefault(e => string.Equals(e.Sha1, sha1, StringComparison.OrdinalIgnoreCase));
 
     private static Entry Read(string sha1)
     {
@@ -95,7 +110,7 @@ public static class GameData
     }
 
     /// <summary>The ROM a profile plays, or null when it has none yet.</summary>
-    public static Entry Of(Profile p) => Find(p.Rom);
+    public static Entry Of(Profile p) => Find(p.Rom) ?? MadeAgain(p);
 
     /// <summary>
     /// The data the game reads for that profile, made again first when Triforge now makes it another way; null when
@@ -104,17 +119,7 @@ public static class GameData
     public static string DataFor(Profile p)
     {
         var e = Of(p);
-        if (e == null)
-            return null;
-        lock (s_lock)
-        {
-            if (File.Exists(e.DataPath) && (e.Edited || e.IsNes || GameDataBuilder.IsCurrent(e.Builder, e.Language)))
-                return e.DataPath;   // (a tool's: as it is, never made again)
-            if (!File.Exists(e.RomPath))
-                return null;
-            Make(File.ReadAllBytes(e.RomPath), null);
-            return File.Exists(e.DataPath) ? e.DataPath : null;
-        }
+        return e == null ? null : DataOf(e);
     }
 
     /// <summary>
@@ -125,7 +130,7 @@ public static class GameData
     {
         if (Of(p) is not { Game: nameof(ZeldaGameId.Zelda1), Moved: false } rom)
             return null;
-        var playable = All().Where(e => !e.IsNes && !e.Edited && e.Hack == null).ToList();
+        var playable = All().Where(e => !e.IsNes && !e.Edited && e.Hack == null && e.Patch == null).ToList();
         return playable.Find(e => e.Language == rom.Language) ?? playable.FirstOrDefault();
     }
 
@@ -134,11 +139,13 @@ public static class GameData
     {
         lock (s_lock)
         {
-            if (File.Exists(e.DataPath) && (e.Edited || e.IsNes || GameDataBuilder.IsCurrent(e.Builder, e.Language)))
+            if (File.Exists(e.DataPath) && e.Current)
                 return e.DataPath;
-            if (!File.Exists(e.RomPath))
+            if (e.Own)
+                return ProfileStore.All.FirstOrDefault(p => p.Rom == e.Sha1) is { } its && MadeAgain(its) is { } made ? made.DataPath : null;
+            if (!File.Exists(e.RomPath) || e.Patch != null && !File.Exists(e.OriginalPath))
                 return null;
-            Make(File.ReadAllBytes(e.RomPath), null);
+            Make(e.Patch == null ? new Given(File.ReadAllBytes(e.RomPath)) : new Given(File.ReadAllBytes(e.RomPath), File.ReadAllBytes(e.OriginalPath), e.Patch.Names), null);
             return File.Exists(e.DataPath) ? e.DataPath : null;
         }
     }
@@ -163,7 +170,7 @@ public static class GameData
             var e = new Entry
             {
                 Sha1 = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(20)),
-                Name = free, Label = b.Label, Language = b.Language, Builder = b.Edited ? b.Builder : GameDataBuilder.VersionOf(b.Language),
+                Name = free, Label = b.Label, Language = b.Language, Builder = b.Edited || b.Patch != null ? b.Builder : GameDataBuilder.VersionOf(b.Language),
                 Added = DateTime.Now, Edited = true, Base = b.Sha1,
             };
             Directory.CreateDirectory(e.Folder);
@@ -317,84 +324,45 @@ public static class GameData
     /// </summary>
     public static Entry Add(byte[] file, Action<double, string> progress) => Add(file, progress, out _);
 
-    /// <summary>The same; <paramref name="existed"/>: this ROM had been added already (its data is made again).</summary>
-    public static Entry Add(byte[] file, Action<double, string> progress, out bool existed)
+    /// <summary>
+    /// The same; <paramref name="existed"/>: this ROM had been added already (its data is made again). <paramref name="name"/>: the
+    /// file's, for a patch's; <paramref name="pick"/>: the one chosen in a .zip with several patches.
+    /// </summary>
+    public static Entry Add(byte[] file, Action<double, string> progress, out bool existed, string name = null, string pick = null)
     {
         lock (s_lock)
         {
             if (NesRom.Is(file))
                 return AddNes(file, out existed);
-            file = RomOf(file);
-            string sha = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(
-                (file.Length & 0x7fff) == 0x200 ? file.AsSpan(0x200) : file.AsSpan()));
-            existed = Find(sha) != null;
-            return Make(file, progress);
+            var given = RomOf(file, name, pick);
+            existed = Find(new Rom(given.Rom).Sha1) != null;
+            return Make(given, progress);
         }
     }
 
     /// <summary>
     /// Which version a file is, before its data is made (the name it will get, its version, its language); throws
-    /// InvalidDataException with what to tell the player when it is not a ROM Triforge plays.
+    /// InvalidDataException with what to tell the player when it is not a ROM Triforge plays. <paramref name="on"/>: the profile a patch is for.
     /// </summary>
-    public static (string Name, string Label, string Language) Recognise(byte[] file)
+    public static (string Name, string Label, string Language) Recognise(byte[] file, string name = null, string pick = null, Profile on = null)
     {
         if (NesRom.Is(file))
         {
             var (version, id, _) = NesVersionOf(file);
             return (Find(id)?.Shown ?? DefaultName(version.Game, version.Label), version.Label, version.Language);
         }
-        file = RomOf(file);
-        var v = VersionOf(file);
-        string sha = new Rom(file).Sha1;
-        return (Find(sha)?.Shown ?? DefaultName(v.Label), v.Label, v.Language);
-    }
-
-    /// <summary>The kinds of files a hack is given as: its patch, or the .zip it was downloaded in.</summary>
-    public static readonly string[] PatchExtensions = [.. Rom.PatchExtensions, ".zip"];
-
-    private const int kLargestPatch = 0x800000;
-
-    // The ROM a file stands for: itself; or a hack's patch (alone or in the .zip it was downloaded in) put on the
-    // player's own USA ROM, added before. InvalidDataException with what to tell the player.
-    private static byte[] RomOf(byte[] file)
-    {
-        var patches = Rom.IsPatch(file) ? new List<byte[]> { file } : file.AsSpan().StartsWith("PK\x3\x4"u8) ? PatchesIn(file) : null;
-        if (patches == null)
-            return file;
-        if (Find(RomVersions.UsaSha1) is not { Edited: false } usa || !File.Exists(usa.RomPath))
-            throw new InvalidDataException("This is a patch: it changes the USA version of A Link to the Past. Add your USA ROM first, then this file.");
-        var original = new Rom(File.ReadAllBytes(usa.RomPath));
-        foreach (byte[] patch in patches)
+        if (on != null && PatchOf(on, file, name, pick) is { Item: { } item })
+            return (item.Name, item.Label, item.Language ?? RomVersions.All.FirstOrDefault(v => v.Sha1 == item.Rom)?.Language);
+        var given = RomOf(file, name, pick);
+        var rom = new Rom(given.Rom);
+        if (given.Original != null)
         {
-            Rom hack;
-            try { hack = Rom.Patched(original, patch); }
-            catch (InvalidDataException) { continue; }
-            if (hack.Version is { Hack: not null, Supported: true })
-                return hack.ToArray();
+            var original = new Rom(given.Original);
+            string language = PatchedGame.LanguageOf(original, rom);
+            return (Find(rom.Sha1)?.Shown ?? DefaultName(given.Patches, language, original.Version), LabelOf(original.Version, given.Patches), language);
         }
-        throw new InvalidDataException($"This patch is not one Triforge knows, or it is damaged. Triforge plays: {Listed(Hacks)}.");
-    }
-
-    private static List<byte[]> PatchesIn(byte[] file)
-    {
-        var found = new List<byte[]>();
-        try
-        {
-            using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(file));
-            foreach (var e in zip.Entries.Where(e => Rom.PatchExtensions.Any(x => e.Name.EndsWith(x, StringComparison.OrdinalIgnoreCase))).Take(8))
-            {
-                if (e.Length > kLargestPatch)
-                    continue;
-                using var from = e.Open();
-                byte[] patch = new byte[e.Length];   // (never more than it said)
-                from.ReadExactly(patch);
-                found.Add(patch);
-            }
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException) { throw new InvalidDataException("This .zip could not be read: it may be damaged. Download it again."); }
-        if (found.Count == 0)
-            throw new InvalidDataException("There is no patch (.ips or .ups) in this .zip. If your ROM is in it, take it out first.");
-        return found;
+        var v = VersionOf(given.Rom);
+        return (Find(rom.Sha1)?.Shown ?? DefaultName(v.Label), v.Label, v.Language);
     }
 
     private static RomVersion VersionOf(byte[] file)
@@ -405,7 +373,9 @@ public static class GameData
             throw new InvalidDataException("This file is not a ROM of a game Triforge plays.");
         var v = new Rom(file).Version;
         if (v == null)
-            throw new InvalidDataException($"This ROM is not one Triforge knows. It needs an unmodified A Link to the Past: {PlayableText}.");
+            throw new InvalidDataException(Originals(null).Count == 0
+                ? $"This ROM is not one Triforge knows: an unmodified A Link to the Past is needed first ({PlayableText}). A changed one can be added after the version it was made from."
+                : $"This ROM is not one Triforge knows. It needs an unmodified A Link to the Past: {PlayableText}.");
         if (!v.Supported)
             throw new InvalidDataException($"This is A Link to the Past ({v.Label}). Triforge cannot play this version yet: choose {PlayableText}.");
         return v;
@@ -467,8 +437,11 @@ public static class GameData
 
     private static string Listed(string[] p) => p.Length == 1 ? p[0] : string.Join(", ", p[..^1]) + " or " + p[^1];
 
-    private static Entry Make(byte[] file, Action<double, string> progress)
+    private static Entry Make(Given given, Action<double, string> progress)
     {
+        if (given.Original != null)
+            return MakePatched(given, progress);
+        byte[] file = given.Rom;
         var v = VersionOf(file);
         var rom = new Rom(file);
         byte[] data, tables;
@@ -484,7 +457,15 @@ public static class GameData
         var before = Read(rom.Sha1);
         var e = new Entry { Sha1 = rom.Sha1, Name = before?.Name, Label = v.Label, Language = v.Language, Builder = GameDataBuilder.VersionOf(v.Language), Added = before?.Added ?? DateTime.Now };
         Directory.CreateDirectory(e.Folder);
-        File.WriteAllBytes(e.RomPath, file);
+        Write(e, file, data, tables);
+        return e;
+    }
+
+    // A game data's files, in its folder.
+    private static void Write(Entry e, byte[] rom, byte[] data, byte[] tables)
+    {
+        if (rom != null)
+            File.WriteAllBytes(e.RomPath, rom);
         string tmp = e.DataPath + ".new";
         File.WriteAllBytes(tmp, data);
         File.Move(tmp, e.DataPath, true);
@@ -494,6 +475,5 @@ public static class GameData
         else if (File.Exists(tablesPath))
             File.Delete(tablesPath);
         e.Save();
-        return e;
     }
 }

@@ -25,6 +25,7 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 | `AreaRegistry Areas { get; }` | The overworld's areas, by number. |
 | `BigRoom BigRoom { get; }` | The big room Link is in (several rooms played as one: [RoomRegistry.SetBigRoom](RoomRegistry)), null when he is in none. |
 | `Biome Biome { get; }` | The kind of land Link is in ([Biome](Biome): a forest, a lake, a village...); None indoors. |
+| `IReadOnlyList<Blow> Blows { get; }` | What strikes now: the swing of the sword, arrows in flight, a bomb going off... ([Blow](Blow)). |
 | `Dungeon CurrentDungeon { get; }` | The dungeon Link is in now, or null. |
 | `DungeonRegistry Dungeons { get; }` | The game's dungeons ([DungeonId](DungeonId)), their prizes and keys, and the mods' dungeons. |
 | `EntranceRegistry Entrances { get; }` | The entrances (the game's 0x00-0x84 and the mods'): where each leads, adding and leading doors elsewhere. |
@@ -50,11 +51,13 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 | `string Name { get; }` | The world's name: "Light World", "Dark World" or the mod's world's name. |
 | `OverworldMap Overworld { get; }` | The overworld's map: its areas' tiles, its sprites. |
 | `AreaId OverworldArea { get; }` | The overworld area the game keeps while Link is indoors too: the one he comes out in (in [WorldEvents.CameOutdoors](EventHub.WorldEvents), before [WorldRegistry.Area](WorldRegistry) is set). |
+| `PuzzleRegistry Puzzles { get; }` | The puzzles of rooms: what they ask for, and what they do once solved. |
 | `RoomId? Room { get; }` | The room Link is in (a building's, a cave's, a dungeon's); null outdoors. In a mod's room that is one of the game's ([Room.StandsFor](Room)), that one: [WorldRegistry.LoadedRoom](WorldRegistry) tells the mod's. |
 | `RoomRegistry Rooms { get; }` | The rooms, by number (the game's 0x000-0x127 and the mods' new ones): read, change and add them. |
 | `SafeZoneRegistry SafeZones { get; }` | Places where no fight should start. |
 | `SecretRegistry Secrets { get; }` | The overworld's secrets and the rooms' bombable walls. |
 | `(int, int, int, int) ShownView { get; }` | The same in the picture being drawn: with motion smoothing, a picture between two of the game's frames has the view part of the way. For a drawing at the window's size ([HudDrawings](HudDrawings)); elsewhere the same as [WorldRegistry.View](WorldRegistry). |
+| `SpotRegistry Spots { get; }` | The things of the mods that answer to Link: plates, switches... ([SpotKind](SpotKind)). |
 | `TileRegistry Tiles { get; }` | The mods' tiles: behaviors and pictures. |
 | `TrapRegistry Traps { get; }` | The hidden traps where Link is: floors that fall away, Wallmasters, cannon balls... |
 | `(int, int, int, int) View { get; }` | The part of the world on the screen now (world pixels), the wide sides included. With a mod's own zoom ([GameCamera.ZoomTo](GameCamera)) the part the game draws: more than shows when the camera is nearer, a little more when it is farther away. |
@@ -71,4 +74,4 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 | `bool IsOnScreen(int x, int y, int width, int height)` | Whether a rectangle of the world (world pixels) shows on the screen now, even in part. |
 | `Vector2 PointOn(UiPainter painter, float x, float y)` | Where a point of the world (world pixels) is in the window, on the picture `painter` draws over: the wide camera, motion smoothing and a mod's own zoom ([GameCamera.ZoomTo](GameCamera)) counted. Off the view, it is out of the game's picture. An actor's point: [Actor.ShownAt](Actor); sizes: [UiPainter.GameScale](UiPainter). On the game's map: [GameMap.PointOn](GameMap). `using Triforge.Presentation.Ui; Game.Ui.Hud.AddFixed(p => { foreach (var enemy in Game.Actors.Enemies) // a glow on each enemy { var (x, y) = enemy.ShownAt; p.Glow(Game.World.PointOn(p, x + 8, y + 8), 20 * p.GameScale, 20 * p.GameScale, UiTheme.Gold * 0.5f); } });` |
 
-**Types used here:** [AreaId](AreaId), [AreaRegistry](AreaRegistry), [BigRoom](BigRoom), [Biome](Biome), [Box](Box), [Dungeon](Dungeon), [DungeonRegistry](DungeonRegistry), [EntranceId](EntranceId), [EntranceRegistry](EntranceRegistry), [ExitRegistry](ExitRegistry), [GameMap](GameMap), [GameModule](GameModule), [GraveRegistry](GraveRegistry), [IPlace](IPlace), [LightRegistry](LightRegistry), [ModWorld](ModWorld), [ModWorldRegistry](ModWorldRegistry), [OverworldMap](OverworldMap), [RoomId](RoomId), [RoomRegistry](RoomRegistry), [SafeZoneRegistry](SafeZoneRegistry), [SecretRegistry](SecretRegistry), [Terrain](Terrain), [TileRegistry](TileRegistry), [TrapRegistry](TrapRegistry), [UiPainter](UiPainter), [Way](Way), [WorldKind](WorldKind)
+**Types used here:** [AreaId](AreaId), [AreaRegistry](AreaRegistry), [BigRoom](BigRoom), [Biome](Biome), [Blow](Blow), [Box](Box), [Dungeon](Dungeon), [DungeonRegistry](DungeonRegistry), [EntranceId](EntranceId), [EntranceRegistry](EntranceRegistry), [ExitRegistry](ExitRegistry), [GameMap](GameMap), [GameModule](GameModule), [GraveRegistry](GraveRegistry), [IPlace](IPlace), [LightRegistry](LightRegistry), [ModWorld](ModWorld), [ModWorldRegistry](ModWorldRegistry), [OverworldMap](OverworldMap), [PuzzleRegistry](PuzzleRegistry), [RoomId](RoomId), [RoomRegistry](RoomRegistry), [SafeZoneRegistry](SafeZoneRegistry), [SecretRegistry](SecretRegistry), [SpotRegistry](SpotRegistry), [Terrain](Terrain), [TileRegistry](TileRegistry), [TrapRegistry](TrapRegistry), [UiPainter](UiPainter), [Way](Way), [WorldKind](WorldKind)

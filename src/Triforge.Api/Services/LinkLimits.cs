@@ -154,7 +154,8 @@ public sealed partial class LinkLimits
     private ModImage[] HeartImages()
     {
         var ppu = ZeldaRtl.Env.ppu;
-        int key = ppu.bgLayer[2].tileAdr ^ ppu.cgram[5] ^ ppu.cgram[6] << 5 ^ ppu.cgram[7] << 10;
+        ushort inside = HeartColors.Chosen is >= 0 and var chosen ? (ushort)chosen : ppu.cgram[HeartColors.Inside];
+        int key = ppu.bgLayer[2].tileAdr ^ inside ^ ppu.cgram[6] << 5 ^ ppu.cgram[7] << 10;
         if (s_hearts != null && key == s_heartsKey)
             return s_hearts;
         s_heartsKey = key;
@@ -171,7 +172,7 @@ public sealed partial class LinkLimits
                     int c = ((w >> (7 - x)) & 1) | ((w >> (15 - x)) & 1) << 1;
                     if (c == 0)
                         continue;
-                    ushort bgr = ppu.cgram[4 + c];
+                    ushort bgr = 4 + c == HeartColors.Inside ? inside : ppu.cgram[4 + c];
                     px[y * 8 + x] = 0xff000000u | (uint)((bgr >> 10) & 31) << 19 | (uint)((bgr >> 5) & 31) << 11 | (uint)(bgr & 31) << 3;
                 }
             }

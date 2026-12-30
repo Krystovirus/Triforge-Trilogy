@@ -51,6 +51,7 @@ public class Config
     public bool EnhancedMode7;
     public int WorldMap = 2;   // port: [Graphics] WorldMap, the world map (X, the flute): 0 original, 1 original HD (drawn at 4x), 2 real world, 3 parchment (Host/Rendering/WorldMapArt)
     public static readonly string[] kWorldMapNames = { "original", "hd", "real", "parchment" };   // [Graphics] WorldMap's values
+    public int MirroredWorlds;   // port: [Features] MirroredWorlds, what is seen as in a mirror (Extensions/MirrorWorld: 1 the Light World, 2 the Dark World, 4 the dungeons)
     public bool NewRenderer;
     public bool IgnoreAspectRatio;
     public byte Fullscreen;
@@ -996,6 +997,20 @@ public class Config
                 return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_AutomaticTranslation);
             else if (Util.StringEqualsNoCase(key, "LeftHanded"))
                 return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_LeftHanded);
+            else if (Util.StringEqualsNoCase(key, "MirrorAfterAgahnim"))
+                return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_MirrorAfterAgahnim);
+            else if (Util.StringEqualsNoCase(key, "SwordCutsWide"))
+                return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_SwordCutsWide);
+            else if (Util.StringEqualsNoCase(key, "KeepBetterItems"))
+                return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_KeepBetterItems);
+            else if (Util.StringEqualsNoCase(key, "MirroredWorlds"))
+                return int.TryParse(value, out g_config.MirroredWorlds);
+            else if (Util.StringEqualsNoCase(key, "SeriesNames"))
+                return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_SeriesNames);
+            else if (Util.StringEqualsNoCase(key, "MailsInOrder"))
+                return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_MailsInOrder);
+            else if (Util.StringEqualsNoCase(key, "BirdOnSpectacleRock"))
+                return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_BirdOnSpectacleRock);
         }
         else if (section == 6)
         {

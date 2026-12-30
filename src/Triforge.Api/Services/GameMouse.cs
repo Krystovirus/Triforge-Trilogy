@@ -127,7 +127,7 @@ public sealed class GameMouse
         _wheelAt = (_wheelAt ?? m.ScrollWheelValue) + steps * 120;
         var at = HudPlaces.InGame(m.Position);
         static short Kept(float v) => (short)Math.Clamp(MathF.Round(v * kPart), short.MinValue, short.MaxValue);
-        return new PointerInput(Kept(at.X), Kept(at.Y), (byte)((_waits || !over ? Held(down) : down) | (over ? 128 : 0)), (sbyte)(over ? steps : 0));
+        return new PointerInput(Kept(at.X), Kept(at.Y), (byte)((_waits || !over ? Held(down) : down) | (over ? 128 : 0) | (MirrorWorld.World ? 64 : 0)), (sbyte)(over ? steps : 0));
     }
 
     // off the picture a button is not pressed anew; the ones already held stay so (something dragged out of it)
@@ -144,7 +144,8 @@ public sealed class GameMouse
         _middle.Frame((_now.Buttons & 4) != 0);
         // in the world: as the last frame's picture shows it (the wide camera moves the world in it, never the HUD)
         ZeldaRtl.ComputeSideSpace(false, out _, out _, out _, out int shiftX, out int shiftY);
-        _x = (int)MathF.Floor(_now.X / kPart) + GameCamera.Instance.X + shiftX;
+        float across = (_now.Buttons & 64) != 0 ? 256 - _now.X / kPart : _now.X / kPart;   // (the world mirrored)
+        _x = (int)MathF.Floor(across) + GameCamera.Instance.X + shiftX;
         _y = (int)MathF.Floor(_now.Y / kPart) + GameCamera.Instance.Y - shiftY;
     }
 }

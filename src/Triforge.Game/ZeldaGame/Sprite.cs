@@ -3468,7 +3468,7 @@ public static partial class Sprite
     {
         byte a = sprite_graphics[k];
         if (a != 0) { Ram.g_ram[0xB9C] = a; Sprite_SpawnSecret(k); Ram.g_ram[0xB9C] = 0; }
-        a = (byte)(player_is_indoors != 0 ? 0 : sprite_C[k]);
+        a = (byte)(LooseThings.IsIndoors(k) ? 0 : sprite_C[k]);   // port: a thing brought from elsewhere sounds as it does there
         sound_effect_1 = 0; Misc.SpriteSfx_QueueSfx2WithPan(k, kSprite_Func21_Sfx[a]); Sprite_ScheduleForBreakage(k);
     }
     public static void Sprite_SpawnLeapingFish(int k)
@@ -3654,6 +3654,8 @@ public static partial class Sprite
             garnish_floor[j] = sprite_floor[k];
             garnish_countdown[j] = 31;
             garnish_sprite[j] = sprite_C[k];
+            if (sprite_C[k] is 2 or 4 && LooseThings.IsIndoors(k) != (player_is_indoors != 0))
+                garnish_sprite[j] = (byte)(player_is_indoors != 0 ? 3 : 1);   // port: a bush in a room is leaves (rooms have those of cut grass), a pot outdoors shards
         }
     }
     public static void Sprite_DoTheDeath(int k)
@@ -4074,6 +4076,7 @@ public static partial class Sprite
             if ((Ram.g_ram[0xB9C] & 0x80) != 0) { sprite_graphics[kk] = (byte)(Ram.g_ram[0xB9C] & 0x7f); Ram.g_ram[0xB9C] = 0; }
             Sprite_SpawnSecret(kk);
         }
+        LooseThings.Here?.Lifted(kk);   // port: with the look it had
         return kk;
     }
     public static void Sprite_Func18_stub(int k, byte new_type) { Sprite_Func18(k, new_type); }

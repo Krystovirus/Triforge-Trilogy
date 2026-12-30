@@ -51,6 +51,10 @@ internal static class Assets
             .Replace("__LOGO__", logo);
     }
 
+    /// <summary>The page a file is sent from, to a TV (<see cref="SentFiles"/>), its texts still to be put in.</summary>
+    public static string SendPage() =>
+        Text("send.html").Replace("{{logo}}", "data:image/png;base64," + Convert.ToBase64String(Bytes("img/logo.png") ?? Array.Empty<byte>()));
+
     private static string TypeOf(string name) => Path.GetExtension(name).ToLowerInvariant() switch
     {
         ".png" => "image/png", ".ttf" => "font/ttf", ".jpg" => "image/jpeg", ".webp" => "image/webp", _ => "application/octet-stream",

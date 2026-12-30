@@ -55,7 +55,21 @@ public sealed class TileRecolor
     public void Remove() => TileRegistry.Instance.Remove(this);
 
     /// <summary>A tile's place is one it may be meant for: quick, before the tile is read.</summary>
-    internal bool IsNear(int x, int y) => IsMeantFor != null ? IsMeantFor(x, y) : !HasPlace || x + ShownTile.Size > Left && x < Right && y + ShownTile.Size > Top && y < Bottom;
+    internal bool IsNear(int x, int y)
+    {
+        if (IsMeantFor != null) return IsMeantFor(x, y);
+        if (!HasPlace) return true;
+        (x, y) = AsPut(x, y);
+        return x + ShownTile.Size > Left && x < Right && y + ShownTile.Size > Top && y < Bottom;
+    }
+
+    // A place as it would be in the room it was made for, when another room shows it now (RoomLinks).
+    private (int X, int Y) AsPut(int x, int y)
+    {
+        if (Room < 0 || RoomLinks.Played(Room) is var played && played == Room) return (x, y);
+        var rooms = RoomRegistry.Instance;
+        return (x - rooms.WorldX(played, 0) + rooms.WorldX(Room, 0), y - rooms.WorldY(played, 0) + rooms.WorldY(Room, 0));
+    }
 
     /// <summary>Changes the tile's colors when it is one of those meant. A mod's function that throws switches it off.</summary>
     internal void Apply(ShownTile tile)
@@ -63,7 +77,7 @@ public sealed class TileRecolor
         if (tile.IsOverlay && !Overlays)
             return;
         if (HasPlace && (!IsNear(tile.X, tile.Y)
-                         || (Room >= 0 ? (int?)tile.Room != Room : tile.Room != null || tile.World != World || tile.IsDarkWorld != IsDark)))
+                         || (Room >= 0 ? tile.Room is not { } r || !RoomLinks.IsIn(Room, (int)r) : tile.Room != null || tile.World != World || tile.IsDarkWorld != IsDark)))
             return;
         try
         {
@@ -77,10 +91,11 @@ public sealed class TileRecolor
             var pixels = tile.Read.Wanted;
             ushort behind = tile.BehindColor, behindThen = behind == 0 ? (ushort)0 : Answer(behind);
             ulong behindAt = 0;
+            var (tileX, tileY) = HasPlace ? AsPut(tile.X, tile.Y) : (tile.X, tile.Y);
             for (int i = 0; i < pixels.Length; i++)
             {
                 ushort now = pixels[i];
-                int x = tile.X + i % ShownTile.Size, y = tile.Y + i / ShownTile.Size;
+                int x = tileX + i % ShownTile.Size, y = tileY + i / ShownTile.Size;
                 if (HasPlace && (x < Left || x >= Right || y < Top || y >= Bottom))
                     continue;
                 if ((now & 0x8000) == 0)

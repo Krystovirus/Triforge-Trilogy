@@ -50,6 +50,7 @@ internal sealed class AndroidGameSystem(LauncherActivity launcher) : GameSystem
     }
 
     public override string Name => "android";
+    public override bool IsTv => TriforgeApp.IsTv(launcher) || Triforge.Launcher.Model.LaunchArgs.Get("TF_TVREMOTE") != null;
     public override bool HasGame(string folder) => string.Equals(Path.TrimEndingDirectorySeparator(folder), Path.TrimEndingDirectorySeparator(TriforgeApp.Folder), StringComparison.Ordinal);
     public override Version ApiVersion(string folder) => typeof(Api.Mod).Assembly.GetName().Version;
     public override bool FilmsTitles => false;   // (a second game, hidden: none here; the profiles keep the launcher's picture until they have clips)

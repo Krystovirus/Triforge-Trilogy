@@ -17,6 +17,7 @@ Start with the [Player guide](Player-Guide).
 | [First start and your ROM](First-Start-and-Your-ROM) | What the launcher asks for, which files it accepts, what it does with your ROM. |
 | [Supported game versions](Supported-Game-Versions) | The versions of the game that can be played. |
 | [Parallel Worlds](Parallel-Worlds) | A whole new adventure made by fans, played from your own ROM and its authors' patch. |
+| [Patches](Patches) | The game in your language, with other pictures or other maps: how to put a patch on it, step by step, and what works. |
 | [Profiles](Profiles) | Separate ways of playing, each with its own mods, saves and settings. |
 | [Game data](Game-Data) | The game data made from your ROMs, projects and shared games. |
 | [Installing and updating mods](Installing-Mods) | The `.tfmod` file, the library, the catalogue. |

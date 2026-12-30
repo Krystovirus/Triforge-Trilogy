@@ -107,8 +107,9 @@ internal static class SceneStage
     private static Rectangle Seen(UiPainter p)
     {
         var g = p.GameView;
-        if (!p.Under || Presentation.Hd.Lens.View is not { } v)
+        if (!p.Under || Presentation.Hd.Lens.View == null)
             return g;
+        var v = Presentation.Hd.Lens.Part;
         int left = g.X + (int)Math.Floor(v.X * g.Width), top = g.Y + (int)Math.Floor(v.Y * g.Height);
         return new Rectangle(left, top, g.X + (int)Math.Ceiling((v.X + v.Z) * g.Width) - left, g.Y + (int)Math.Ceiling((v.Y + v.W) * g.Height) - top);
     }

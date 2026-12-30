@@ -9,6 +9,8 @@ public interface ICreatureKind
 
 What can be put in the world as a creature: a type ([CreatureType](CreatureType): the game's Octorok, a mod's Slime) or one made of a type and traits ([Breed](Breed)). For what takes either.
 
+**Reached with** `Game.Traits.Bursting.SplitsAs`, `Game.Traits.Bursting.Summons`
+
 **Properties**
 
 | Member | What it does |

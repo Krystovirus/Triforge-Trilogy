@@ -16,7 +16,7 @@ namespace Triforge.Host.DevTools;
 /// TF_OPTIONSTOUR=DIR (with TF_OPEN=options): each line of the options that has a live preview is chosen in turn, with each of
 /// its choices. What the preview shows is saved as DIR/KEY_CHOICE.png, and DIR/tour.txt says how much of the picture each
 /// choice changes; "NOT SEEN" is a setting its own preview does not show. The lines with no preview are told too. The game
-/// quits at the end.
+/// quits at the end. "DIR;KEY,KEY...": only these lines.
 /// </summary>
 internal sealed class OptionsTour
 {
@@ -35,7 +35,14 @@ internal sealed class OptionsTour
     private Queue<int> _choices;
     private int _was, _choice, _drawn, _waited;
 
-    private OptionsTour(string folder) => Directory.CreateDirectory(_folder = folder);
+    private readonly string[] _only;
+
+    private OptionsTour(string asked)
+    {
+        var parts = asked.Split(';');
+        Directory.CreateDirectory(_folder = parts[0]);
+        _only = parts.Length > 1 ? parts[1].Split(',') : null;
+    }
 
     /// <summary>The tour asked for this run, or null.</summary>
     public static OptionsTour Asked() => LaunchArgs.Get("TF_OPTIONSTOUR") is { Length: > 0 } f ? s_running = new OptionsTour(f) : null;
@@ -53,7 +60,7 @@ internal sealed class OptionsTour
         if (_lines == null)
         {
             _lines = new(Enumerable.Range(0, GameSettings.Tabs.Length).SelectMany(t => GameSettings.InTab(t).Select(s => (t, s)))
-                .Where(l => EffectPreviews.Of(l.s.Key) != null).OrderBy(l => l.s.Cards));   // (the presets change the others: the last)
+                .Where(l => EffectPreviews.Of(l.s.Key) != null && (_only == null || _only.Contains(l.s.Key))).OrderBy(l => l.s.Cards));   // (the presets change the others: the last)
             _said.Add("without a preview: " + string.Join(", ", Enumerable.Range(0, GameSettings.Tabs.Length).SelectMany(t => GameSettings.InTab(t))
                 .Where(s => EffectPreviews.Of(s.Key) == null && s.Key != "Reset").Select(s => s.Key).Distinct()));
             return !NextLine(options);

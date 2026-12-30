@@ -152,7 +152,7 @@ Game.Ui.Hud.SetPart(HudPart.Rupees, dx: 0, dy: 0, hidden: true);     // the game
 
 Pictures in the game's pixels are drawn with `Game.Graphics.DrawHud` ([Graphics](Graphics)).
 
-The player can move all of it (the options' Video tab: Spread the HUD, Move the HUD), a mod's drawings like the game's own, and
+The player can move all of it (the options' Video tab: HUD layout, Spread the HUD, Move the HUD), a mod's drawings like the game's own, and
 the mod has nothing to do: it draws at the same place as ever. A picture drawn with `DrawHud` on a part of the game's HUD goes
 with that part; the others, those that touch taken together, and each drawing given to `Game.Ui.Hud.Add` are parts of their own
 under the mod's name. A drawing that covers the picture, or that follows something in the world, is not one.

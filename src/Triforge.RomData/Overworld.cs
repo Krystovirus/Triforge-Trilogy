@@ -87,7 +87,7 @@ internal static class Overworld
         };
         void Music(Dictionary<string, string> d, bool ambient)
         {
-            string Fn(int x) => ambient ? Names.AmbientSoundNames[x >> 4] : Names.MusicNames[x & 0xf];
+            string Fn(int x) => ambient ? NameOf(rom, Names.AmbientSoundNames, x >> 4) : NameOf(rom, Names.MusicNames, x & 0xf);
             // a version with no song list (its code chooses the music by rules: RomLayout.OwMusicSets 0): none
             int Get(int ea) => L.OwMusicSets == 0 ? 0 : rom.GetByte(ea);
             if (area < 64)
@@ -112,25 +112,17 @@ internal static class Overworld
             y.Holes = h;
         y.Exits = exits.GetValueOrDefault(area) ?? new List<Exit>();
         if (area < 128)
-        {
-            int ea = 0x9b0000 | rom.GetWord(L.OwSecretsOffs + area * 2);
-            while (rom.GetWord(ea) != 0xffff)
-            {
-                int pos = rom.GetWord(ea);
-                if (pos % 2 != 0)
-                    throw new InvalidDataException("overworld secret");
-                y.Items.Add((pos / 2 % 64, pos / 2 / 64, Names.SecretNames[rom.GetByte(ea + 2)]));
-                ea += 3;
-            }
-        }
+            y.Items.AddRange(Hidden(rom, 0x9b0000 | rom.GetWord(L.OwSecretsOffs + area * 2)));
         List<(int, int, string)> DecodeSprites(int baseAddr)
         {
             var r = new List<(int, int, string)>();
             int ea = 0x890000 + rom.GetWord(baseAddr + area * 2);
+            if (rom.Base != null && !IsList(rom, ea, 1, 3))
+                return r;
             while (rom.GetByte(ea) != 0xff)
             {
                 int yy = rom.GetByte(ea), xx = rom.GetByte(ea + 1), w = rom.GetByte(ea + 2);
-                r.Add((xx, yy, Names.SpriteNames[w]));
+                r.Add((xx, yy, NameOf(rom, Names.SpriteNames, w)));
                 ea += 3;
             }
             return r;
@@ -315,7 +307,7 @@ internal static class Overworld
         var music = Add("uint8", "kOwMusicSets", 256);
         var music2 = Add("uint8", "kOwMusicSets2", 96);
 
-        int MusicByte(Area h, string tag) => musicRev[h.Music[tag]] | ambientRev[h.Ambient[tag]] << 4;
+        int MusicByte(Area h, string tag) => NumberOf(musicRev, h.Music[tag]) | NumberOf(ambientRev, h.Ambient[tag]) << 4;
         void AWrite(List<int?> arr, int area, int key, int value)
         {
             arr[key] = value;
@@ -498,7 +490,7 @@ internal static class Overworld
                 foreach (var e in y.Items)
                 {
                     int pos = e.X << 1 | e.Y << 7;
-                    int item = secretRev[e.Name];
+                    int item = NumberOf(secretRev, e.Name);
                     secrets.Add(pos & 0xff);
                     secrets.Add(pos >> 8);
                     secrets.Add(item);
@@ -536,7 +528,7 @@ internal static class Overworld
                     {
                         sprites.Add(e.Y);
                         sprites.Add(e.X);
-                        sprites.Add(spriteRev[e.Name]);
+                        sprites.Add(NumberOf(spriteRev, e.Name));
                     }
                     sprites.Add(0xff);
                 }
@@ -554,7 +546,7 @@ internal static class Overworld
                 {
                     sprites.Add(e.Y);
                     sprites.Add(e.X);
-                    sprites.Add(spriteRev[e.Name]);
+                    sprites.Add(NumberOf(spriteRev, e.Name));
                 }
                 if (first.Sprites.Count > 0) sprites.Add(0xff);
             }
@@ -591,6 +583,58 @@ internal static class Overworld
         }
         assets.Uint8("kMap8DataToTileAttr", rom.GetBytes(L.Map8DataToTileAttr, 512));
         assets.Uint8("kSomeTileAttr", rom.GetBytes(L.SomeTileAttr, 3824));
+    }
+
+    /// <summary>What a number is called; one the game has no name for (a hack's own): the number itself, after a #.</summary>
+    internal static string NameOf(Rom rom, string[] names, int number) => number < names.Length ? names[number] : Odd(rom, $"{number:X2}-#{number}");
+    internal static string NameOf(Rom rom, Dictionary<int, string> names, int number) => names.TryGetValue(number, out string name) ? name : Odd(rom, $"#{number}");
+    private static string Odd(Rom rom, string name)
+    {
+        rom.Odd++;
+        return name;
+    }
+
+    /// <summary>The number of a name of <see cref="NameOf(Rom, string[], int)"/>.</summary>
+    internal static int NumberOf(Dictionary<string, int> numbers, string name) =>
+        numbers.TryGetValue(name, out int number) ? number : name.IndexOf('#') is >= 0 and var at ? int.Parse(name[(at + 1)..]) : throw new KeyNotFoundException(name);
+
+    /// <summary>A place's list is one: entries of <paramref name="size"/> bytes, then 0xFF (<paramref name="end"/> bytes of it). A hack leaves
+    /// anything at all in the places it does not use, which nobody enters: those have none.</summary>
+    internal static bool IsList(Rom rom, int ea, int end, int size)
+    {
+        rom.Odd++;
+        for (int k = 0; k < 64; k++, ea += size)
+        {
+            if ((ea & 0x8000) == 0 || (ea & 0xffff) > 0x10000 - size - end || rom.Offset(ea) + size + end > rom.Length)
+                return false;
+            if (rom.GetByte(ea) == 0xff && (end == 1 || rom.GetByte(ea + 1) == 0xff))
+            {
+                rom.Odd--;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>What is hidden in a place, under its pots or bushes: where (tiles), what.</summary>
+    internal static List<(int, int, string)> Hidden(Rom rom, int ea)
+    {
+        var r = new List<(int, int, string)>();
+        if (rom.Base != null && !IsList(rom, ea, 2, 3))
+            return r;
+        for (; rom.GetWord(ea) != 0xffff; ea += 3)
+        {
+            int pos = rom.GetWord(ea);
+            if (pos % 2 != 0)
+            {
+                if (rom.Base == null)
+                    throw new InvalidDataException("secret");
+                rom.Odd++;
+                return [];
+            }
+            r.Add((pos / 2 % 64, pos / 2 / 64, NameOf(rom, Names.SecretNames, rom.GetByte(ea + 2))));
+        }
+        return r;
     }
 
     /// <summary>A list's names to their index (the tool's invert_list: a name twice is its last index).</summary>

@@ -48,6 +48,13 @@ public sealed class TraitRegistry : IEnumerable<Trait>
             t.HurtingLink = (_, e) => Game.Link.Magic = Math.Max(0, Game.Link.Magic - 16);
             t.Damaged = (s, _) => TraitRunner.Blink(s);
         });
+        Charging = Ready("charging", "Charging", t => t.RushSpeed = 44);
+        Shielded = Ready("shielded", "Shielded", t => (t.Shield, t.ShieldBreaks) = (ShieldSides.Front, BlowKind.Hammer));
+        Summoning = Ready("summoning", "Summoning", t => t.Summons = Game.Enemies[EnemyId.Keese]);
+        Splitting = Ready("splitting", "Splitting", t => t.SplitsInto = 2);
+        Bursting = Ready("bursting", "Bursting", t => t.BurstDamage = 8);
+        Thieving = Ready("thieving", "Thieving", t => t.TakesRupees = 10);
+        Draining = Ready("draining", "Draining", t => t.TakesMagic = 16);
         (Fire.Element, Ice.Element, Magic.Element, Elite.Icon) = (ElementRegistry.Instance.Fire, ElementRegistry.Instance.Ice, ElementRegistry.Instance.Magic, FightIcons.Crown);
     }
 
@@ -73,6 +80,21 @@ public sealed class TraitRegistry : IEnumerable<Trait>
     public Trait Ice { get; }
     /// <summary>It works magic: its touch takes magic from Link too, and when hurt it is suddenly elsewhere.</summary>
     public Trait Magic { get; }
+
+    /// <summary>It gathers itself and rushes at Link when it sees him in a line with it.</summary>
+    public Trait Charging { get; }
+    /// <summary>A shield before it stops what comes from there; the hammer breaks it.</summary>
+    public Trait Shielded { get; }
+    /// <summary>It calls Keese to its side, three at most; they go when it dies. Another creature: a trait of your own with <see cref="Trait.Summons"/>.</summary>
+    public Trait Summoning { get; }
+    /// <summary>As it dies it falls into two small ones.</summary>
+    public Trait Splitting { get; }
+    /// <summary>As it dies it bursts: keep away from it.</summary>
+    public Trait Bursting { get; }
+    /// <summary>Its touch takes ten rupees.</summary>
+    public Trait Thieving { get; }
+    /// <summary>Its touch takes magic.</summary>
+    public Trait Draining { get; }
 
     /// <summary>A trait by its full id ("MyMod.ghostly", "huge"), capitals or not; null: there is none.</summary>
     public Trait Find(string id) => _all.FirstOrDefault(t => string.Equals(t.FullId, id, StringComparison.OrdinalIgnoreCase));

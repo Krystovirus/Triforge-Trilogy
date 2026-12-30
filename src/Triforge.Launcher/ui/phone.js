@@ -136,7 +136,7 @@ function phFrame() {
 }
 function phThePage() {
   const p = S.page === 'profile' ? profileById(S.profile) : null;
-  if (p) return ({ mods: phProfileMods, achievements: phAchievements, options: phOptions, files: phFiles, notes: phNotes, copies: phCopies, picture: phPicture }[S.ptab] || phProfile)(p);
+  if (p) return ({ mods: phProfileMods, patches: phPatches, achievements: phAchievements, options: phOptions, files: phFiles, notes: phNotes, copies: phCopies, picture: phPicture }[S.ptab] || phProfile)(p);
   switch (S.page) {
     case 'mods': return phMods();
     case 'browse': return phBrowse();
@@ -179,7 +179,7 @@ function phHome() {
 // ---- a profile: its picture, Play, then one line for each thing it holds
 function phProfile(p) {
   const A = p.achievements, on = onMods(p).length, off = p.mods.length - on, updates = p.mods.filter(m => m.update).length;
-  const rom = p.rom ? S.data.roms.find(r => r.sha1 === p.rom.sha1) : null;
+  const rom = p.rom, patched = p.patches.filter(i => i.on);
   const files = filesOf(p), note = (p.notes || '').split('\n').map(l => l.trim()).find(l => l);
   const bad = p.mods.some(m => !m.off && m.loads === false);
   const stats = [p.frames > 0 ? T(`${time(p.frames)} played`) : null, playedAt(p) ? T(`last played ${when(playedAt(p))}`) : T('never played')].filter(Boolean).join(' · ');
@@ -193,6 +193,7 @@ function phProfile(p) {
         phLine({ act: 'dataPick', icon: I.data, title: 'Game data', sub: rom ? gameOf(p) : 'Choose the game it plays', badge: rom ? flag(rom.language) : '<span class="chip gold">Choose</span>' }),
         p.canRemake ? phLine({ act: 'remake', icon: I.settings, title: 'How it plays', sub: p.remake ? 'Its first quest, on A Link to the Past\'s engine' : 'The game itself, both quests', badge: `<span class="chip">${p.remake ? 'Remake' : 'Original'}</span>` }) : '',
         open('mods', { icon: I.mods, title: 'Mods', sub: p.mods.length ? T(`${on} on`) + (off ? ' · ' + T(`${off} off`) : '') : 'None: the original game', badge: bad ? '<span class="chip warn">One will not load</span>' : updates ? `<span class="chip gold">${plural(updates, 'update')}</span>` : '' }),
+        open('patches', { icon: I.patch, title: 'Patches', sub: patched.length ? patched.map(i => esc(i.name)).join(', ') : p.patches.length ? 'None is on' : 'A translation, another look for Link…' }),
         open('options', { icon: I.settings, title: 'Game options', sub: 'Touch screen, picture, sound, controls' }))}</div>
       <div>${phSec('Your adventure')}${phLines(
         open('files', { icon: I.saves, title: 'Game files', sub: files.length ? files.map(f => esc(fileName(f))).join(', ') : 'None yet' }),
@@ -233,6 +234,17 @@ function phProfileMods(p) {
   return phPage('Mods', p.mods.length ? `${warn}${updates ? `<button class="btn gold wide" data-act="modsUpdateAll">Update ${updates === 1 ? esc(p.mods.find(m => m.update).name) : `all (${updates})`}</button>` : ''}<div class="m-lines">${rows}</div>
       <button class="btn wide" data-act="findMods">${PI.plus} Add mods</button>`
     : `<div class="m-none"><h2>No mod in this profile</h2><p class="muted">It plays the original game, as it was.</p><button class="btn gold" data-act="findMods">Add mods</button></div>`, { sub: phOf(p) });
+}
+
+// ---- its patches: each with its switch; a touch on one says what it changes and what can be done
+function phPatches(p) {
+  const no = noPatchHere(p), guide = phLine({ act: 'url', data: `data-u="${PATCH_GUIDE}"`, icon: I.log, title: 'What works, and what does not' });
+  const rows = p.patches.map(i => `<div class="m-line mod ${i.on ? '' : 'off'}" data-act="patchMore" data-k="${esc(i.id)}"><span class="ic noic pic">${patchIcon(i)}</span>
+      <span class="tx" role="button" tabindex="0"><b>${esc(i.name)}</b><small>${esc(i.label)} · ${esc(partsOf(i.changed))}</small>${i.on ? patchNotes(i).map(t => `<small class="pn">${esc(t)}</small>`).join('') : ''}</span>
+      <button class="tgl ${i.on ? 'on' : ''}" role="switch" aria-checked="${i.on}" aria-label="${esc(i.name)}" data-act="patch.toggle" data-k="${esc(i.id)}"></button></div>`).join('');
+  const add = no ? `<p class="muted m-say">${no}</p>` : `<button class="btn wide" data-act="dataPatch">${PI.plus} Add a patch…</button>`;
+  return phPage('Patches', p.patches.length ? `<div class="m-lines">${rows}</div>${p.patches.length > 1 ? `<p class="muted m-say">${PATCH_ORDER}</p>` : ''}${add}${phLines(guide)}`
+    : `<div class="m-none"><h2>No patch in this profile</h2><p class="muted">A patch is a file made by fans that changes the game: a translation, another look for Link, other maps. Add several if you like, and turn each one on or off. Your ROM is never changed.</p>${no ? add : '<button class="btn gold" data-act="dataPatch">Add a patch…</button>'}</div>${phLines(guide)}`, { sub: phOf(p) });
 }
 
 // ---- a profile's achievements
@@ -400,6 +412,7 @@ function phSettings() {
       ${phSec('Removed profiles and mods')}<div class="m-sets"><button class="m-set" data-act="emptyDeleted" ${L.deletedCount ? '' : 'disabled'}><span class="lab"><b>${L.deletedCount ? 'Delete for good…' : 'None'}</b>${L.deletedCount ? `<small>${plural(L.deletedCount, 'item')}, ${size(L.deletedBytes)}</small>` : ''}</span></button></div></div>
     <div>${phSec('About')}<div class="m-about"><img src="${LOGO}" alt="Triforge"><div><b>Triforge ${esc(L.version || '')}${trialMark()}</b><small class="muted">${S.update ? '' : S.news !== null ? 'No newer version announced' : ''}</small></div></div>${updateLine()}
       ${phLines(web(I.file, 'Guides', L.links.wiki), web(I.browse, 'Project page', L.links.github),
+        phLine({ act: 'saveLog', icon: I.log, title: 'Save the game\'s log…', sub: 'What the game wrote of its last run, to send with a report', next: '' }),
         L.license ? phLine({ act: 'license', data: 'data-text="license"', icon: I.log, title: 'License' }) : '', L.notices ? phLine({ act: 'license', data: 'data-text="notices"', icon: I.log, title: 'Other licenses' }) : '')}</div></div>`);
 }
 
@@ -410,6 +423,7 @@ const PHONE_ACTS = {
   profile(el) { phOpen({ page: 'profile', profile: el.dataset.p, ptab: 'overview' }); },
   part(el) { phOpen({ ptab: el.dataset.t, optTab: null }); },
   optOpen(el) { phOpen({ optTab: el.dataset.t }); },
+  async saveLog() { const f = await run('log.save', {}); if (f) toast(`Saved as ${f}`); },
   optAbout(el) { const s = phOpt(el.dataset.k); if (s) phSetting(s); },
   versions() { phOpen({ modTab: 'versions' }); },
   allProfiles() { PH.all = true; S.keepScroll = true; render(); },
@@ -431,12 +445,18 @@ const PHONE_ACTS = {
     const v = await phSheet({ title: 'Game data', text: 'The game this profile plays.', lines: [...roms.map(r => ({ v: r.sha1, title: r.name, sub: dataKind(r), icon: flag(r.language), on: !!p.rom && p.rom.sha1 === r.sha1 })),
       { gap: true }, { v: '+', title: 'Add game data…', icon: PI.plus }, { v: '*', title: 'Add a shared game…', icon: PI.take }] });
     if (v === '+') ACTS.dataAdd(); else if (v === '*') ACTS.dataShared();
-    else if (v && !(p.rom && p.rom.sha1 === v)) { S.keepScroll = true; setState(await run('rom.use', { profile: p.id, sha1: v })); }
+    else if (v && !(p.rom && p.rom.sha1 === v)) { S.keepScroll = true; await useRom(p, v); }
   },
   async dataMore(el) {
     const r = S.data.roms.find(x => x.sha1 === el.dataset.r);
     const v = await phSheet({ title: r.name, lines: [{ v: 'dataRename', title: 'Rename', icon: I.pen }, { v: 'dataRemove', title: 'Remove…', icon: I.trash, red: true }] });
     if (v) ACTS[v](el);
+  },
+  async patchMore(el) {
+    const list = profileById(S.profile).patches, n = list.findIndex(x => x.id === el.dataset.k), i = list[n];
+    const v = await phSheet({ title: i.name, text: partsOf(i.changed), lines: [n > 0 ? { v: 'patch.up', title: 'Higher', icon: I.up } : null, n < list.length - 1 ? { v: 'patch.down', title: 'Lower', icon: I.down } : null,
+      { v: 'patch.name', title: 'Rename', icon: I.pen }, { v: 'patch.remove', title: 'Remove from this profile…', icon: I.trash, red: true }].filter(Boolean) });
+    if (v) await ACTS[v](el);
   },
   async modMore(el) {
     const m = profileById(S.profile).mods.find(x => x.folder === el.dataset.m);

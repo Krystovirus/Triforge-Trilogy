@@ -148,6 +148,7 @@ public sealed class GameActivity : AndroidGameActivity
     // vibration, and the system's own gestures kept off them (a thumb sliding on the cross would go Back).
     private void Fingers(View view)
     {
+        Presentation.Input.TvRemote.IsTv |= TriforgeApp.IsTv(this);
         var pad = Resources!.DisplayMetrics!;
         Presentation.Input.TouchPad.Density = pad.Density;
         if (OperatingSystem.IsAndroidVersionAtLeast(28))
@@ -409,9 +410,21 @@ public sealed class GameActivity : AndroidGameActivity
         return taken;
     }
 
-    // Back is the menu's button, not the way out.
+    // Back is the menu's button, not the way out; a TV's remote has a few more keys (Presentation.Input.TvRemote).
     public override bool DispatchKeyEvent(KeyEvent e)
     {
+        if (e?.KeyCode is Keycode.MediaRewind or Keycode.MediaFastForward)
+        {
+            if (e.Action == KeyEventActions.Down && e.RepeatCount == 0)
+                Presentation.Input.TvRemote.PressTab(e.KeyCode == Keycode.MediaRewind ? -1 : 1);
+            return true;
+        }
+        if (e?.KeyCode == Keycode.Menu)
+        {
+            if (e.Action == KeyEventActions.Down && e.RepeatCount == 0)
+                Presentation.Input.TouchPad.PressMenu();
+            return true;
+        }
         if (e?.KeyCode == Keycode.Back && (e.Source & InputSourceType.Gamepad) != InputSourceType.Gamepad)
         {
             if (e.Action == KeyEventActions.Down && e.RepeatCount == 0)

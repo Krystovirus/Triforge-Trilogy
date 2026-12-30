@@ -32,6 +32,14 @@ msgid "{0} game files"
 msgstr "сохранений: {0}"
 
 #. the launcher
+msgid "{0} patch"
+msgstr "{0} патч"
+
+#. the launcher
+msgid "{0} patches"
+msgstr "патчей: {0}"
+
+#. the launcher
 msgid "{0} copy"
 msgstr "{0} копия"
 
@@ -227,7 +235,35 @@ msgstr "Карта"
 msgid "Cancel"
 msgstr "Отмена"
 
-#. the launcher; the game; the pause menu
+#. the launcher
+msgid "A file on this TV…"
+msgstr "Файл на этом телевизоре…"
+
+#. the launcher
+msgid "On your phone or your computer, on the same Wi-Fi, open this address (or point the phone’s camera at the square):"
+msgstr "На телефоне или компьютере в той же сети Wi-Fi откройте этот адрес (или наведите камеру телефона на квадрат):"
+
+#. the launcher
+msgid "On your phone or your computer, on the same Wi-Fi, open this address:"
+msgstr "На телефоне или компьютере в той же сети Wi-Fi откройте этот адрес:"
+
+#. the launcher
+msgid "Write this code there:"
+msgstr "Введите там этот код:"
+
+#. the launcher
+msgid "Choose your file there: it comes to this TV."
+msgstr "Выберите там файл: он придёт на этот телевизор."
+
+#. the launcher
+msgid "Waiting for your file…"
+msgstr "Ожидание файла…"
+
+#. the launcher
+msgid "Receiving “{0}”…"
+msgstr "Приём файла «{0}»…"
+
+#. the launcher; the game; the pause menu; a button of the touch screen, very short: saves a state
 msgid "Save"
 msgstr "Сохранить"
 
@@ -235,7 +271,7 @@ msgstr "Сохранить"
 msgid "Choose this folder"
 msgstr "Выбрать эту папку"
 
-#. the launcher; the game; the keys' help; a mod's page: a settings button; the options, tab VIDEO, "Move the HUD"; the options, tab CONTROLS, "Change buttons"
+#. the launcher; the game; the keys' help; a mod's page: a settings button; the options, tab GAME FILE, "New game with what you won"
 msgid "Open"
 msgstr "Открыть"
 
@@ -284,8 +320,28 @@ msgid "Zelda II: The Adventure of Link"
 msgstr "Zelda II: The Adventure of Link"
 
 #. the launcher
-msgid "Or a patch of the USA version, .ips, .ups or .zip"
-msgstr "Или патч для американской версии в формате .ips, .ups или .zip"
+msgid ".ips, .ups, .bps, .zip, .rar, .7z"
+msgstr ".ips, .ups, .bps, .zip, .rar, .7z"
+
+#. the launcher
+msgid "Or a patch for one of your games: a translation, other pictures, other maps"
+msgstr "Или патч для одной из ваших игр: перевод, другая графика, другие карты"
+
+#. the launcher
+msgid "Which patch?"
+msgstr "Какой патч?"
+
+#. the launcher
+msgid "There are several patches in this file."
+msgstr "В этом файле несколько патчей."
+
+#. the launcher
+msgid "Put it on"
+msgstr "Поставить"
+
+#. the launcher
+msgid "Your ROM, sent from your phone or your computer"
+msgstr "Ваш ROM, отправленный с телефона или компьютера"
 
 #. the launcher
 msgid "Your ROM, a file on this phone"
@@ -664,6 +720,26 @@ msgid "Loading data"
 msgstr "Загрузка данных"
 
 #. the launcher
+msgid "Add a patch"
+msgstr "Добавить патч"
+
+#. the launcher
+msgid "A patch is a file that changes the game: a translation, other pictures, other maps. Only “{0}” will play it."
+msgstr "Патч – это файл, который меняет игру: перевод, другая графика, другие карты. С ним будет играть только профиль «{0}»."
+
+#. the launcher
+msgid "The patch, sent from your phone or your computer"
+msgstr "Патч, отправленный с телефона или компьютера"
+
+#. the launcher
+msgid "The patch, a file on this phone"
+msgstr "Патч: файл на этом телефоне"
+
+#. the launcher
+msgid "Drop the patch here"
+msgstr "Перетащите сюда патч"
+
+#. the launcher
 msgid "Welcome"
 msgstr "Добро пожаловать"
 
@@ -682,6 +758,78 @@ msgstr "Создание данных игры"
 #. the launcher
 msgid "Recognised"
 msgstr "Распознано"
+
+#. the launcher; the options: the header of a group
+msgid "The world"
+msgstr "Мир"
+
+#. the launcher
+msgid "The dungeons"
+msgstr "Подземелья"
+
+#. the launcher
+msgid "The texts"
+msgstr "Тексты"
+
+#. the launcher
+msgid "The music"
+msgstr "Музыка"
+
+#. the launcher
+msgid "The pictures"
+msgstr "Графика"
+
+#. the launcher
+msgid "The colors"
+msgstr "Цвета"
+
+#. the launcher
+msgid "The strength of weapons and enemies"
+msgstr "Сила оружия и врагов"
+
+#. the launcher
+msgid "Link’s look"
+msgstr "Внешний вид Линка"
+
+#. the launcher
+msgid "The maps and the title"
+msgstr "Карты и заставка"
+
+#. the launcher
+msgid "The menus"
+msgstr "Меню"
+
+#. the launcher
+msgid "The words of the ending"
+msgstr "Тексты концовки"
+
+#. the launcher
+msgid "This patch is made for another version of the game than the one this profile played"
+msgstr "Этот патч сделан не для той версии игры, в которую играл этот профиль"
+
+#. the launcher
+msgid "This patch changes"
+msgstr "Этот патч меняет"
+
+#. the launcher
+msgid "Triforge could not read these parts: they stay as in the original game"
+msgstr "Triforge не удалось прочитать эти части: они остаются как в оригинале"
+
+#. the launcher
+msgid "It also changes a lot of how the game works"
+msgstr "Ещё он сильно меняет работу самой игры"
+
+#. the launcher
+msgid "Triforge does not play that part: you may get stuck somewhere."
+msgstr "Эту часть Triforge не воспроизводит: где-то можно застрять."
+
+#. the launcher
+msgid "It also changes how the game works a little"
+msgstr "Ещё он немного меняет работу самой игры"
+
+#. the launcher
+msgid "Triforge does not play that part."
+msgstr "Эту часть Triforge не воспроизводит."
 
 #. the launcher
 msgid "Ready to play"
@@ -710,6 +858,14 @@ msgstr "Каждый профиль сам выбирает данные игр�
 #. the launcher
 msgid "button."
 msgstr "."
+
+#. the launcher
+msgid "✓ “{0}” is on."
+msgstr "✓ «{0}» включён."
+
+#. the launcher
+msgid "“{0}” now plays “{1}”."
+msgstr "Теперь профиль «{0}» играет в «{1}»."
 
 #. the launcher; the player's files: their own folder
 msgid "Home"
@@ -1088,6 +1244,10 @@ msgid "+ Add game data…"
 msgstr "+ Добавить данные игры…"
 
 #. the launcher
+msgid "Patches…"
+msgstr "Патчи…"
+
+#. the launcher
 msgid "The game this profile plays, made from your ROM"
 msgstr "Игра этого профиля, созданная из вашего ROM"
 
@@ -1103,7 +1263,7 @@ msgstr "Сама игра с обоими квестами или её перв�
 msgid "How it plays"
 msgstr "Во что играть"
 
-#. the launcher; the color picker's buttons; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's clothes"
+#. the launcher; the color picker's buttons; the options, tab VIDEO, "HUD layout"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"
 msgid "Original"
 msgstr "Оригинал"
 
@@ -1252,6 +1412,82 @@ msgid "Update all ({0})"
 msgstr "Обновить все ({0})"
 
 #. the launcher
+msgid "Not played, “{0}” is above it: {1}"
+msgstr "Не применяется, выше стоит «{0}»: {1}"
+
+#. the launcher
+msgid "It also changes a lot of how the game works: Triforge does not play that part."
+msgstr "Ещё он сильно меняет работу самой игры: эту часть Triforge не воспроизводит."
+
+#. the launcher
+msgid "As in the original game: {0}"
+msgstr "Как в оригинале: {0}"
+
+#. the launcher
+msgid "This game was changed with the GD Editor: a patch cannot be put on it."
+msgstr "Эта игра изменена в GD Editor: патч на неё не поставить."
+
+#. the launcher
+msgid "Patches are for A Link to the Past: this profile plays another game."
+msgstr "Патчи — для A Link to the Past, а этот профиль играет в другую игру."
+
+#. the launcher
+msgid "Where two patches change the same thing, the higher one is played."
+msgstr "Если два патча меняют одно и то же, действует тот, что выше."
+
+#. the launcher
+msgid "No patch in this profile."
+msgstr "В этом профиле нет патчей."
+
+#. the launcher
+msgid "A patch is a file made by fans that changes the game: a translation, another look for Link, other maps. Add several if you like, and turn each one on or off. Your ROM is never changed."
+msgstr "Патч – это сделанный фанатами файл, который меняет игру: перевод, другой внешний вид Линка, другие карты. Можно добавить несколько и включать или выключать каждый отдельно. Ваш ROM никогда не изменяется."
+
+#. the launcher
+msgid "What works, and what does not"
+msgstr "Что работает, а что нет"
+
+#. the launcher
+msgid "+ Add a patch…"
+msgstr "+ Добавить патч…"
+
+#. the launcher
+msgid "The version of the game it is made for"
+msgstr "Версия игры, для которой он сделан"
+
+#. the launcher
+msgid "Higher"
+msgstr "Выше"
+
+#. the launcher
+msgid "Lower"
+msgstr "Ниже"
+
+#. the launcher
+msgid "They cannot be on together"
+msgstr "Их нельзя включить вместе"
+
+#. the launcher
+msgid "Turn the others off"
+msgstr "Выключить остальные"
+
+#. the launcher
+msgid "Turn off “{0}”"
+msgstr "Выключить «{0}»"
+
+#. the launcher
+msgid "“{0}” and {1} change the same places of the game."
+msgstr "«{0}» и {1} меняют одни и те же места игры."
+
+#. the launcher
+msgid "“{0}” is made for this version of the game: {1}. For {2}, it is: {3}."
+msgstr "«{0}» сделан для этой версии игры: {1}. А {2} – для этой: {3}."
+
+#. the launcher
+msgid "Turned off, not made for this version of the game: {0}"
+msgstr "Выключены, так как сделаны не для этой версии игры: {0}"
+
+#. the launcher
 msgid "Open the folder"
 msgstr "Открыть папку"
 
@@ -1318,6 +1554,10 @@ msgstr "Ещё"
 #. the launcher
 msgid "Overview"
 msgstr "Обзор"
+
+#. the launcher
+msgid "Patches"
+msgstr "Патчи"
 
 #. the launcher
 msgid "Game options"
@@ -1907,7 +2147,7 @@ msgstr "✓ Обновлено: {0}"
 msgid "Opening the GD Editor…"
 msgstr "Открывается GD Editor…"
 
-#. the launcher
+#. the launcher; the touch screen's buttons (options, Touch)
 msgid "Not shown"
 msgstr "Не показано"
 
@@ -1930,6 +2170,18 @@ msgstr "Сначала добавьте ваш ROM A Link to the Past (разд�
 #. the launcher
 msgid "Tool"
 msgstr "Инструмент"
+
+#. the launcher
+msgid "Rename this patch"
+msgstr "Переименовать патч"
+
+#. the launcher
+msgid "Remove {0}?"
+msgstr "Убрать {0}?"
+
+#. the launcher
+msgid "It leaves this profile."
+msgstr "Мод уйдёт из этого профиля."
 
 #. the launcher
 msgid "Add your ROM first"
@@ -2248,14 +2500,6 @@ msgid "Deleted"
 msgstr "Удалено"
 
 #. the launcher
-msgid "Remove {0}?"
-msgstr "Убрать {0}?"
-
-#. the launcher
-msgid "It leaves this profile."
-msgstr "Мод уйдёт из этого профиля."
-
-#. the launcher
 msgid "Copy made"
 msgstr "Копия сделана"
 
@@ -2318,6 +2562,10 @@ msgstr "Некоторые файлы не удалось добавить"
 #. the launcher
 msgid "Files"
 msgstr "Файлы"
+
+#. the launcher
+msgid "This file is not a patch (.ips, .ups, .bps, .zip, .rar or .7z)."
+msgstr "Этот файл не патч (.ips, .ups, .bps, .zip, .rar или .7z)."
 
 #. the launcher
 msgid "{0}: this file is too big to be a mod."
@@ -2540,6 +2788,14 @@ msgid "One will not load"
 msgstr "Один не загрузится"
 
 #. the launcher
+msgid "None is on"
+msgstr "Ни один не включён"
+
+#. the launcher
+msgid "A translation, another look for Link…"
+msgstr "Перевод, другой внешний вид Линка…"
+
+#. the launcher
 msgid "Touch screen, picture, sound, controls"
 msgstr "Сенсорный экран, картинка, звук, управление"
 
@@ -2614,6 +2870,14 @@ msgstr "В этом профиле нет модов"
 #. the launcher
 msgid "It plays the original game, as it was."
 msgstr "Он запускает оригинальную игру, какой она была."
+
+#. the launcher
+msgid "Add a patch…"
+msgstr "Добавить патч…"
+
+#. the launcher
+msgid "No patch in this profile"
+msgstr "В этом профиле нет патчей"
 
 #. the launcher
 msgid "No achievement yet"
@@ -2784,6 +3048,18 @@ msgid "No newer version announced"
 msgstr "Новых версий нет"
 
 #. the launcher
+msgid "Save the game's log…"
+msgstr "Сохранить журнал игры…"
+
+#. the launcher
+msgid "What the game wrote of its last run, to send with a report"
+msgstr "Что игра записала при последнем запуске: приложите к сообщению об ошибке"
+
+#. the launcher
+msgid "Saved as {0}"
+msgstr "Сохранено: {0}"
+
+#. the launcher
 msgid "Browse the catalogue"
 msgstr "Открыть каталог"
 
@@ -2908,6 +3184,66 @@ msgid "{0} will not load with this version of Triforge. Press Play to choose wha
 msgstr "{0} не загрузится с этой версией Triforge. Нажмите «Играть», чтобы выбрать, что делать."
 
 #. the launcher
+msgid "These patches cannot be on together."
+msgstr "Эти патчи нельзя включить вместе."
+
+#. the launcher
+msgid "This patch is not in the profile."
+msgstr "Этого патча нет в профиле."
+
+#. the launcher
+msgid "“{0}” is no longer in this profile: add it again."
+msgstr "«{0}» больше нет в этом профиле: добавьте его снова."
+
+#. the launcher
+msgid "This file is a ROM, not a patch: add it with “Add game data”."
+msgstr "Этот файл – ROM, а не патч: добавьте его через «Добавить данные игры»."
+
+#. the launcher
+msgid "This patch is no longer there."
+msgstr "Этого патча больше нет."
+
+#. the launcher
+msgid "“{0}” is made for the {1} version of A Link to the Past: add that ROM first."
+msgstr "«{0}» сделан для версии A Link to the Past «{1}»: сначала добавьте этот ROM."
+
+#. the launcher
+msgid "The game without its patch is no longer there: add your ROM again."
+msgstr "Игры без патча больше нет: добавьте свой ROM снова."
+
+#. the launcher
+msgid "There are several patches in this file: choose one."
+msgstr "В этом файле несколько патчей: выберите один."
+
+#. the launcher
+msgid "This is a patch: it changes A Link to the Past. Add your own ROM first, the version the patch is made for, then this file."
+msgstr "Это патч: он меняет A Link to the Past. Сначала добавьте свой ROM той версии, для которой сделан патч, а затем этот файл."
+
+#. the launcher
+msgid "This patch is for another game, or it is damaged."
+msgstr "Этот патч для другой игры или повреждён."
+
+#. the launcher
+msgid "This patch changes nothing in this version of A Link to the Past."
+msgstr "Этот патч ничего не меняет в этой версии A Link to the Past."
+
+#. the launcher
+msgid "This is a music pack, not a patch of the game."
+msgstr "Это набор музыки, а не патч для игры."
+
+#. the launcher
+msgid "This is a file with a password: unpack it yourself, then give the patch that is in it."
+msgstr "Этот файл защищён паролем: распакуйте его сами и дайте патч, который лежит внутри."
+
+#. the launcher
+msgid "This file could not be read: it may be damaged. Download it again."
+msgstr "Не удалось прочитать этот файл: возможно, он повреждён. Скачайте его ещё раз."
+
+#. the launcher
+msgid "There is no patch (.ips, .ups or .bps) in this file. If your ROM is in it, take it out first."
+msgstr "В этом файле нет патча (.ips, .ups или .bps). Если внутри лежит ваш ROM, сначала достаньте его."
+
+#. the launcher
 msgid "This game data is no longer there."
 msgstr "Этих данных игры больше нет."
 
@@ -2924,24 +3260,12 @@ msgid "The game data of your ROM could not be made."
 msgstr "Не удалось создать данные игры из вашего ROM."
 
 #. the launcher
-msgid "This is a patch: it changes the USA version of A Link to the Past. Add your USA ROM first, then this file."
-msgstr "Этот патч изменяет американскую версию A Link to the Past. Сначала добавьте ROM этой версии, а затем сам патч."
-
-#. the launcher
-msgid "This patch is not one Triforge knows, or it is damaged. Triforge plays: {0}."
-msgstr "Этот патч не поддерживается или повреждён. Triforge поддерживает {0}."
-
-#. the launcher
-msgid "This .zip could not be read: it may be damaged. Download it again."
-msgstr "Не удалось прочитать ZIP-архив. Возможно, он повреждён. Скачайте его заново."
-
-#. the launcher
-msgid "There is no patch (.ips or .ups) in this .zip. If your ROM is in it, take it out first."
-msgstr "В этом ZIP-архиве нет патча .ips или .ups. Если в нём лежит ROM, сначала извлеките его."
-
-#. the launcher
 msgid "This file is empty: it holds no game."
 msgstr "Этот файл пуст: в нём нет игры."
+
+#. the launcher
+msgid "This ROM is not one Triforge knows: an unmodified A Link to the Past is needed first ({0}). A changed one can be added after the version it was made from."
+msgstr "Triforge не знает этот ROM: сначала нужна неизменённая A Link to the Past ({0}). Изменённую можно добавить после версии, из которой она сделана."
 
 #. the launcher
 msgid "This ROM is not one Triforge knows. It needs an unmodified A Link to the Past: {0}."
@@ -3156,6 +3480,14 @@ msgid "SNES or NES ROM, or a patch"
 msgstr "ROM для SNES или NES, или патч"
 
 #. the launcher
+msgid "A patch of A Link to the Past"
+msgstr "Патч для A Link to the Past"
+
+#. the launcher
+msgid "Patch"
+msgstr "Патч"
+
+#. the launcher
 msgid "A game shared with the GD Editor"
 msgstr "Игра, сделанная в GD Editor"
 
@@ -3182,6 +3514,14 @@ msgstr "Добавить моды в библиотеку"
 #. the launcher
 msgid "Triforge mod"
 msgstr "Мод Triforge"
+
+#. the launcher
+msgid "Save the game's log"
+msgstr "Сохранить журнал игры"
+
+#. the launcher
+msgid "Text"
+msgstr "Текст"
 
 #. the launcher
 msgid "Export the game files"
@@ -3272,6 +3612,10 @@ msgid "This copy is no longer there."
 msgstr "Этой копии больше нет."
 
 #. the launcher
+msgid "The game has not written a log yet."
+msgstr "Игра ещё не вела журнал."
+
+#. the launcher
 msgid "Unknown request: {0}"
 msgstr "Неизвестный запрос: {0}"
 
@@ -3354,6 +3698,38 @@ msgstr "Эту папку не удаётся прочитать."
 #. the launcher
 msgid "A file put in this folder would be lost: choose the Downloads folder."
 msgstr "Файл в этой папке потеряется: выберите папку «Загрузки»."
+
+#. the launcher
+msgid "This is not the code your TV shows."
+msgstr "На телевизоре показан другой код."
+
+#. the launcher
+msgid "“{0}” is not the kind of file asked for."
+msgstr "«{0}» – не тот тип файла, который нужен."
+
+#. the launcher
+msgid "The TV could not keep this file: it may have no room left."
+msgstr "Телевизор не смог сохранить этот файл: возможно, на нём не осталось места."
+
+#. the launcher
+msgid "The code your TV shows"
+msgstr "Код, показанный на телевизоре"
+
+#. the launcher
+msgid "Your TV is not waiting for a file any more. Choose the file there once more, then try again."
+msgstr "Телевизор больше не ждёт файл. Выберите файл на нём ещё раз и попробуйте снова."
+
+#. the launcher
+msgid "Sending “{0}”…"
+msgstr "Отправка файла «{0}»…"
+
+#. the launcher
+msgid "Done! Look at your TV."
+msgstr "Готово! Посмотрите на телевизор."
+
+#. the launcher
+msgid "Send another file"
+msgstr "Отправить ещё файл"
 
 #. the launcher
 msgid "Open the Files app: Triforge is in its menu."
@@ -4831,6 +5207,10 @@ msgstr "Готовые цвета"
 msgid "OK"
 msgstr "OK"
 
+#. the color picker's buttons: the game's own color put back
+msgid "Restore default"
+msgstr "Вернуть исходный"
+
 #. the hair color picker's title
 msgid "Link's hair"
 msgstr "Волосы Линка"
@@ -4842,6 +5222,10 @@ msgstr "Только цвета, которые умеет показывать 
 #. the hair color picker
 msgid "Link's graphics in use have their own colors: his hair keeps them."
 msgstr "У выбранной графики Линка свои цвета: волосы останутся прежними."
+
+#. the heart color picker's title; the options, tab VIDEO, "Heart color"
+msgid "Heart color"
+msgstr "Цвет сердец"
 
 #. the colors of his clothes: the title; the options, tab VIDEO, "Link's clothes"
 msgid "Link's clothes"
@@ -4896,8 +5280,8 @@ msgid "Return to title screen"
 msgstr "На титульный экран"
 
 #. the pause menu
-msgid "Quit the game"
-msgstr "Выйти из игры"
+msgid "Quit to desktop"
+msgstr "Выйти на рабочий стол"
 
 #. the pause menu, once saved
 msgid "Saved"
@@ -4936,14 +5320,14 @@ msgid "Return to the title screen?"
 msgstr "Вернуться на титульный экран?"
 
 #. the pause menu's question
-msgid "Quit the game?"
-msgstr "Выйти из игры?"
+msgid "Quit to desktop?"
+msgstr "Выйти на рабочий стол?"
 
 #. the pause menu: its title
 msgid "Paused"
 msgstr "Пауза"
 
-#. the pause menu: the game file played ({0}: 1, 2 or 3)
+#. the pause menu: the game file played ({0}: 1, 2 or 3); a new game file made from the one played: {0} its number
 msgid "Game file {0}"
 msgstr "Сохранение {0}"
 
@@ -5575,6 +5959,14 @@ msgstr "HD-вода"
 msgid "Torches and lamps light"
 msgstr "Свет факелов и ламп"
 
+#. a benchmark's results, the render weight: a step of a frame or of its picture; the options, tab HD EFFECTS, "Shining ice"
+msgid "Shining ice"
+msgstr "Сияющий лёд"
+
+#. a benchmark's results, the render weight: a step of a frame or of its picture; the options, tab HD EFFECTS, "Soft glow"
+msgid "Soft glow"
+msgstr "Мягкое свечение"
+
 #. a benchmark's results, the render weight: a step of a frame or of its picture
 msgid "Atmosphere and shadows"
 msgstr "Атмосфера и тени"
@@ -5691,6 +6083,10 @@ msgstr "Работает только с картами «Реальный ми�
 msgid "Parallel Worlds always does this."
 msgstr "В Parallel Worlds эта функция всегда включена."
 
+#. the options' help: HUD layout, that Parallel Worlds does not take from there
+msgid "Parallel Worlds has its own."
+msgstr "У Parallel Worlds он свой."
+
 #. the options' help: Wide camera
 msgid "Works only with a wide or taller screen."
 msgstr "Работает только с широким или высоким экраном."
@@ -5739,13 +6135,37 @@ msgstr "Добавить, обновить, выключить или убрат
 msgid "No game file is played: these are the options a new game file starts with."
 msgstr "Игра не загружена: это настройки, с которыми начнётся новое сохранение."
 
-#. the touch screen's buttons moved (options, Touch); the options, tab TOUCH, "Move the buttons"
-msgid "Move the buttons"
-msgstr "Передвинуть кнопки"
+#. the touch screen's buttons moved (options, Touch)
+msgid "Your buttons"
+msgstr "Ваши кнопки"
 
 #. the touch screen's buttons moved (options, Touch)
-msgid "Drag each group where your thumbs want it."
-msgstr "Перетащите каждую группу туда, где удобно большим пальцам."
+msgid "Drag each group where your thumbs want it. Tap a button to choose what it does."
+msgstr "Перетащите каждую группу туда, где удобно пальцам. Нажмите на кнопку, чтобы выбрать, что она делает."
+
+#. the touch screen's buttons (options, Touch)
+msgid "Add a button"
+msgstr "Добавить кнопку"
+
+#. the touch screen's buttons (options, Touch)
+msgid "Take this button away"
+msgstr "Убрать эту кнопку"
+
+#. a button of the touch screen, very short: loads the state saved
+msgid "Load"
+msgstr "Загр."
+
+#. a button of the touch screen, very short: a picture of the screen
+msgid "Photo"
+msgstr "Фото"
+
+#. a button of the touch screen, very short: saves the game and quits
+msgid "Quit"
+msgstr "Выход"
+
+#. a button of the touch screen, very short: marks a moment for a bug report
+msgid "Bug"
+msgstr "Баг"
 
 #. the options, Video: the picture's presets
 msgid "As on the console"
@@ -5875,9 +6295,9 @@ msgstr "Говорить"
 msgid "Pull"
 msgstr "Тащить"
 
-#. the lower screen: the game's item menu there: what Link can do; the inspector
-msgid "Run"
-msgstr "Пуск"
+#. the lower screen: the game's item menu there: what Link can do
+msgid "Dash"
+msgstr "Бежать"
 
 #. the lower screen: the game's item menu there: what Link can do
 msgid "Swim"
@@ -6018,6 +6438,78 @@ msgstr "{0} занята: {1}. Выберите другую кнопку."
 #. the buttons (options, Controls, Change buttons)
 msgid "{0}: {1}. {2} gets {3} instead."
 msgstr "{0}: {1}. {2} получает {3}."
+
+#. a new game file made from the one played: its window's title; the options, tab GAME FILE, "New game with what you won"
+msgid "New game with what you won"
+msgstr "Новая игра с вашими находками"
+
+#. the option Names of the later games: why it cannot be used with this game
+msgid "Only for the game in English."
+msgstr "Только для игры на английском."
+
+#. the option New game with what you won: why it cannot be used now
+msgid "Open the options while you play a game file."
+msgstr "Откройте настройки во время игры."
+
+#. a new game file made from the one played: a line
+msgid "The story"
+msgstr "Сюжет"
+
+#. a new game file made from the one played: the story goes on from the same point (one of two choices)
+msgid "Goes on"
+msgstr "Продолжается"
+
+#. a new game file made from the one played: the story begins again (one of two choices)
+msgid "Begins again"
+msgstr "Начинается заново"
+
+#. a new game file made from the one played: what Goes on does
+msgid "The same adventure at the same point: your items, your hearts, the story, and every place as it is now. Only the mods begin as in a new game file: for a mod that asks for one."
+msgstr "То же приключение с того же места: ваши предметы, сердца, сюжет и все места такие, как сейчас. Только моды начинаются как в новом сохранении: для модов, которым оно нужно."
+
+#. a new game file made from the one played: what Begins again does
+msgid "Link wakes up in his house with your items, your hearts, your upgrades and your rupees. The story, the dungeons, the world and the mods begin again. The option Keep the better item is turned on."
+msgstr "Линк просыпается у себя дома с вашими предметами, сердцами, улучшениями и рупиями. Сюжет, подземелья, мир и моды начинаются заново. Включается настройка «Оставлять лучший предмет»."
+
+#. a new game file made from the one played: the line of the game file it is written in
+msgid "Written in"
+msgstr "Куда записать"
+
+#. a new game file made from the one played: {0} its number
+msgid "Game file {0} (empty)"
+msgstr "Сохранение {0} (пусто)"
+
+#. a new game file made from the one played: {0} its number, {1} the time played on it
+msgid "Game file {0}: {1} played"
+msgstr "Сохранение {0}: сыграно {1}"
+
+#. a new game file made from the one played
+msgid "The game file you are playing stays as it is. Your achievements and your options come along."
+msgstr "Сохранение, в которое вы играете, останется как есть. Ваши достижения и настройки перейдут в новое."
+
+#. a new game file made from the one played: its button
+msgid "Make this new game"
+msgstr "Создать новую игру"
+
+#. a new game file made from the one played: {0} the number of a game file that has a game
+msgid "Replace game file {0}?"
+msgstr "Заменить сохранение {0}?"
+
+#. a new game file made from the one played: the file chosen has a game
+msgid "There is a game in this file: it will be erased for good, with its achievements."
+msgstr "Здесь уже есть игра: она будет стёрта навсегда вместе с достижениями."
+
+#. a new game file made from the one played: the answer that erases the game there
+msgid "Replace it"
+msgstr "Заменить"
+
+#. a new game file made from the one played: done, {0} its number
+msgid "Game file {0} is ready"
+msgstr "Сохранение {0} готово"
+
+#. a new game file made from the one played: done, {0} its number
+msgid "To play it: save, return to the title screen, then choose file {0}."
+msgstr "Чтобы сыграть в него: сохранитесь, вернитесь на титульный экран и выберите сохранение {0}."
 
 #. the question where the controller's buttons are
 msgid "Your controller's buttons"
@@ -6314,6 +6806,10 @@ msgstr "Данные"
 #. the inspector
 msgid "Network"
 msgstr "Сеть"
+
+#. the inspector
+msgid "Run"
+msgstr "Пуск"
 
 #. the inspector
 msgid "Step"
@@ -6884,8 +7380,12 @@ msgid "Mirror to the Dark World"
 msgstr "Зеркало в Тёмный мир"
 
 #. the options, tab GAME FILE, "Mirror to the Dark World"
-msgid "The Magic Mirror can also warp Link from the Light World to the Dark World. In the original game, it only works from the Dark World back to the Light World."
-msgstr "Магическое зеркало переносит Линка и из Светлого мира в Тёмный. В оригинале оно работает только из Тёмного мира обратно в Светлый."
+msgid "The Magic Mirror can also warp Link from the Light World to the Dark World: always, or only once Agahnim is beaten in the castle's tower. In the original game, it only works from the Dark World back to the Light World."
+msgstr "Волшебное зеркало может переносить Линка и из Светлого мира в Тёмный: всегда или только после победы над Агахнимом в башне замка. В оригинале оно работает только из Тёмного мира в Светлый."
+
+#. the options, tab GAME FILE, "Mirror to the Dark World"
+msgid "After Agahnim"
+msgstr "После Агахнима"
 
 #. the options, tab GAME FILE, "Sword picks up items"
 msgid "Sword picks up items"
@@ -6910,6 +7410,70 @@ msgstr "И первый меч тоже"
 #. the options, tab GAME FILE, "The first sword too"
 msgid "With Sword breaks pots turned on, the first sword of the game breaks the pots too."
 msgstr "Если включено «Меч бьёт горшки», первый меч игры тоже их разбивает."
+
+#. the options, tab GAME FILE, "Wide sword cut"
+msgid "Wide sword cut"
+msgstr "Широкий взмах меча"
+
+#. the options, tab GAME FILE, "Wide sword cut"
+msgid "A sword swing cuts three tiles of grass and bushes at once: the one in front of Link and the one on each side of it. The pots too, with Sword breaks pots turned on."
+msgstr "Взмах меча срезает сразу три клетки травы и кустов: перед Линком и по бокам от неё. Горшки тоже, если включено «Меч бьёт горшки»."
+
+#. the options, tab GAME FILE, "Keep the better item"
+msgid "Keep the better item"
+msgstr "Оставлять лучший предмет"
+
+#. the options, tab GAME FILE, "Keep the better item"
+msgid "A chest or a gift never takes a better item away from Link: no wooden bow in place of the silver arrows, no shovel in place of the flute. In the original game, the last one found always replaces the other."
+msgstr "Сундук или подарок никогда не отнимет у Линка предмет получше: деревянный лук не заменит серебряные стрелы, а лопата – флейту. В оригинале последняя находка всегда заменяет прежнюю."
+
+#. the options, tab GAME FILE, "Blue Mail first"
+msgid "Blue Mail first"
+msgstr "Сначала синий доспех"
+
+#. the options, tab GAME FILE, "Blue Mail first"
+msgid "Whichever mail Link finds first is the Blue Mail, and the second one the Red Mail. In the original game, the Red Mail can be found first: the Blue Mail then gives nothing more."
+msgstr "Какой бы доспех Линк ни нашёл первым, это будет синий, а вторым – красный. В оригинале можно сначала найти красный доспех, и тогда синий уже ничего не даёт."
+
+#. the options, tab GAME FILE, "Flute to Spectacle Rock"
+msgid "Flute to Spectacle Rock"
+msgstr "Флейта к Очковой скале"
+
+#. the options, tab GAME FILE, "Flute to Spectacle Rock"
+msgid "Place 1 of the flute's map is the top of Spectacle Rock, below the Tower of Hera. In the original game, it is the foot of the mountain."
+msgstr "Место 1 на карте флейты – вершина Очковой скалы под Башней Геры. В оригинале это подножие горы."
+
+#. the options, tab GAME FILE, "Names of the later games"
+msgid "Names of the later games"
+msgstr "Названия из поздних игр"
+
+#. the options, tab GAME FILE, "Names of the later games"
+msgid "The English game's texts and item names as the later Zelda games have them: the ocarina, the fairies, the golden bee, the Pegasus Boots, the sages, the potions, the blue Pendant of Wisdom and the red Pendant of Power."
+msgstr "Тексты и названия предметов английской версии такие, как в поздних играх Zelda: окарина, феи, золотая пчела, сапоги Пегаса, мудрецы, зелья, синий Кулон Мудрости и красный Кулон Силы."
+
+#. the options, tab GAME FILE, "Mirrored Light World"
+msgid "Mirrored Light World"
+msgstr "Зеркальный Светлый мир"
+
+#. the options, tab GAME FILE, "Mirrored Light World"
+msgid "The Light World, its houses, its caves and its map as in a mirror: what was on the left is on the right. The texts are read as ever."
+msgstr "Светлый мир, его дома, пещеры и карта как в зеркале: что было слева, теперь справа. Тексты читаются как обычно."
+
+#. the options, tab GAME FILE, "Mirrored Dark World"
+msgid "Mirrored Dark World"
+msgstr "Зеркальный Тёмный мир"
+
+#. the options, tab GAME FILE, "Mirrored Dark World"
+msgid "The Dark World, its houses, its caves and its map as in a mirror: what was on the left is on the right. The texts are read as ever."
+msgstr "Тёмный мир, его дома, пещеры и карта как в зеркале: что было слева, теперь справа. Тексты читаются как обычно."
+
+#. the options, tab GAME FILE, "Mirrored dungeons"
+msgid "Mirrored dungeons"
+msgstr "Зеркальные подземелья"
+
+#. the options, tab GAME FILE, "Mirrored dungeons"
+msgid "The dungeons of both worlds and their maps as in a mirror: what was on the left is on the right. The texts are read as ever."
+msgstr "Подземелья обоих миров и их карты как в зеркале: что было слева, теперь справа. Тексты читаются как обычно."
 
 #. the options, tab GAME FILE, "No low health beep"
 msgid "No low health beep"
@@ -7011,6 +7575,10 @@ msgstr "Линк всегда держит меч и предметы в лев�
 msgid "Achievements are unlocked as this game file is played: the game's own and those of the mods. Each game file has its own. Off, nothing is unlocked and nothing pops up. They are listed in the pause menu."
 msgstr "Достижения открываются по ходу этого сохранения: и самой игры, и модов. У каждого сохранения они свои. Если выключить, ничего не открывается и не всплывает. Список есть в меню паузы."
 
+#. the options, tab GAME FILE, "New game with what you won"
+msgid "Makes another game file with your items, your hearts and your achievements. The story goes on from the same point, for a mod that asks for a new game file, or begins again from Link's house."
+msgstr "Создаёт ещё одно сохранение с вашими предметами, сердцами и достижениями. Сюжет продолжается с того же места (для мода, которому нужно новое сохранение) или начинается заново в доме Линка."
+
 #. the options, tab GAME FILE, "Bug fixes"; the options: the header of a group
 msgid "Bug fixes"
 msgstr "Исправление ошибок"
@@ -7031,7 +7599,7 @@ msgstr "Исправляет более глубокие ошибки ориги
 msgid "UHD 3D"
 msgstr "UHD 3D"
 
-#. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's clothes"
+#. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's clothes"
 msgid "Custom"
 msgstr "Своё"
 
@@ -7483,6 +8051,22 @@ msgstr "Враги как на консоли"
 msgid "With a wide or taller screen, the enemies wake up and move only once they are where the original 4:3 picture would show them, for those who know the game's timing by heart. Some then appear inside the picture instead of walking in from its edge."
 msgstr "С широким или высоким экраном враги просыпаются и двигаются, только когда попадают в границы оригинальной картинки 4:3. Для тех, кто помнит игру наизусть. Некоторые враги тогда появляются прямо в кадре, а не выходят из-за края."
 
+#. the options, tab VIDEO, "HUD layout"
+msgid "HUD layout"
+msgstr "Расположение HUD"
+
+#. the options, tab VIDEO, "HUD layout"
+msgid "\"Hearts on the left\" puts the hearts at the top left with the magic lying under them, the counters in the middle and the item at the right, as in A Link to the Past Redux. \"Counters at the bottom\" is the same with the counters at the bottom left, as in Parallel Worlds and in later Zelda games. What you moved yourself with Move the HUD stays where you put it."
+msgstr "«Сердца слева»: сердца вверху слева, магия под ними, счётчики посередине, предмет справа, как в A Link to the Past Redux. «Счётчики внизу»: то же самое, но счётчики внизу слева, как в Parallel Worlds и поздних играх Zelda. Всё, что вы сами передвинули через «Передвинуть HUD», остаётся на месте."
+
+#. the options, tab VIDEO, "HUD layout"
+msgid "Hearts on the left"
+msgstr "Сердца слева"
+
+#. the options, tab VIDEO, "HUD layout"
+msgid "Counters at the bottom"
+msgstr "Счётчики внизу"
+
 #. the options, tab VIDEO, "HUD size"
 msgid "HUD size"
 msgstr "Размер HUD"
@@ -7510,6 +8094,10 @@ msgstr "С широким экраном магия и предмет стоят
 #. the options, tab VIDEO, "Move the HUD"
 msgid "Put each part of the game's display where you want it: the hearts, the magic, the item, the counters, the keys, and what your mods add. With the controller, the keyboard, the mouse or a finger."
 msgstr "Поставьте каждую часть индикаторов игры, куда хочется: сердца, магию, предмет, счётчики, ключи и то, что добавляют моды. Геймпадом, клавиатурой, мышью или пальцем."
+
+#. the options, tab VIDEO, "Heart color"
+msgid "The color inside Link's hearts, at the top of the screen, on the file select and on the second screen. Picked among the colors the Super Nintendo can show. Original is the game's own red."
+msgstr "Цвет сердец Линка вверху экрана, при выборе сохранения и на втором экране. Выбирается из цветов, которые умеет показывать Super Nintendo. «Оригинал» – красный цвет самой игры."
 
 #. the options, tab VIDEO, "Hair color"
 msgid "Hair color"
@@ -7779,6 +8367,22 @@ msgstr "Атмосфера комнат"
 msgid "Enhancement. With HD lights, the lit rooms are in a dim light: their torches glow, Link's lamp lights around him, and the more torches burn, the brighter the room. The dark rooms stay as the game has them."
 msgstr "Улучшение. С HD-светом освещённые комнаты погружены в полумрак: факелы светятся, лампа Линка освещает всё вокруг него, и чем больше факелов горит, тем светлее. Тёмные комнаты остаются как в игре."
 
+#. the options, tab HD EFFECTS, "Soft glow"
+msgid "Enhancement. What is bright spreads a soft light around it: flames, magic, the sun on the water, a pale wall in full day. The pixels stay sharp."
+msgstr "Улучшение. Всё яркое мягко светится вокруг: пламя, магия, солнце на воде, светлая стена в ясный день. Пиксели остаются чёткими."
+
+#. the options, tab HD EFFECTS, "Soft glow"
+msgid "Soft"
+msgstr "Мягкое"
+
+#. the options, tab HD EFFECTS, "Soft glow"
+msgid "Strong"
+msgstr "Сильное"
+
+#. the options, tab HD EFFECTS, "Shining ice"
+msgid "Enhancement. The ice of the Ice Palace shines: the floor mirrors the walls, Link and the enemies, and its light slides as he walks. The slippery floors of the other places too."
+msgstr "Улучшение. Лёд Ледяного дворца сияет: пол отражает стены, Линка и врагов, а блики скользят, когда он идёт. Скользкие полы в других местах тоже."
+
 #. the options, tab HD EFFECTS, "Cloud shadows"
 msgid "Cloud shadows"
 msgstr "Тени облаков"
@@ -8020,16 +8624,16 @@ msgid "Quit to the launcher"
 msgstr "Выйти в лаунчер"
 
 #. the pause menu
-msgid "Quit to desktop"
-msgstr "Выйти на рабочий стол"
+msgid "Quit the game"
+msgstr "Выйти из игры"
 
 #. the pause menu's question
 msgid "Quit to the launcher?"
 msgstr "Выйти в лаунчер?"
 
 #. the pause menu's question
-msgid "Quit to desktop?"
-msgstr "Выйти на рабочий стол?"
+msgid "Quit the game?"
+msgstr "Выйти из игры?"
 
 #. the options: the header of a group
 msgid "This game file"
@@ -8040,8 +8644,8 @@ msgid "Items and buttons"
 msgstr "Предметы и кнопки"
 
 #. the options: the header of a group
-msgid "The world"
-msgstr "Мир"
+msgid "A mirrored world"
+msgstr "Зеркальный мир"
 
 #. the options: the header of a group
 msgid "On the screen"
@@ -9611,9 +10215,13 @@ msgstr "Размер кнопок"
 msgid "How big the buttons are."
 msgstr "Насколько большие кнопки."
 
-#. the options, tab TOUCH, "Move the buttons"
-msgid "Drag the cross and each group of buttons where your thumbs want them."
-msgstr "Перетащите крестовину и каждую группу кнопок туда, где удобно большим пальцам."
+#. the options, tab TOUCH, "Move, change, add buttons"
+msgid "Move, change, add buttons"
+msgstr "Передвинуть, изменить, добавить кнопки"
+
+#. the options, tab TOUCH, "Move, change, add buttons"
+msgid "Drag the cross and each group of buttons where your thumbs want them. Tap a button to choose what it does: another button of the game, a state saved or loaded, a picture, or a control of one of your mods. You can add up to six buttons more."
+msgstr "Перетащите крестовину и каждую группу кнопок туда, где удобно пальцам. Нажмите на кнопку, чтобы выбрать, что она делает: другая кнопка игры, сохранение или загрузка состояния, снимок экрана или действие одного из ваших модов. Можно добавить ещё до шести кнопок."
 
 #. the options, tab TOUCH, "Move Link with"
 msgid "Move Link with"

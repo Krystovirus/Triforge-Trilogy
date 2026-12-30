@@ -130,7 +130,7 @@ public static class WorldMapZoom
         int first = Ram.BG2VOFS_copy2 + 1;   // (the console shows its line 1 first: the ground's top line is one further than its scroll)
         float left = Ram.BG2HOFS_copy2 - ppu.extraLeftRight + ppu.viewShiftX, top = first - ppu.viewShiftY;   // (the wide camera shifts the view)
         // (with a mod's own zoom, the part that shows)
-        var v = Presentation.Hd.Lens.View ?? new Vector4(0, 0, 1, 1);
+        var v = Presentation.Hd.Lens.Part;   // (the map is mirrored once it is drawn)
         GameView = new Vector4(left + v.X * width, top + v.Y * height, width * v.Z, height * v.W) / WorldMapArt.WorldSize;
         KeepLink(Ram.BG2HOFS_copy2, first);
         s_hasStill = true;

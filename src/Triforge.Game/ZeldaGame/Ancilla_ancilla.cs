@@ -4917,7 +4917,7 @@ public static partial class Ancilla
         byte flags = 2;
         if (submodule_index == 0)
         {
-            if (current_item_y != 13)
+            if (current_item_y != 13 && !Player.ByrnaOnButton)   // port: or on X, L, R
                 goto kill_me;
             if (!GameHost.Items.ByrnaNoProtection)   // port: Game.ItemFunctions
                 link_disable_sprite_damage = 1;
@@ -4946,7 +4946,7 @@ public static partial class Ancilla
                     link_magic_power = r0;
                 }
                 }
-                if ((filtered_joypad_H & 0x40) != 0)
+                if ((filtered_joypad_H & 0x40) != 0 || Player.ByrnaButtonPressed)
                     goto kill_me;
             }
             if (ancilla_step[k] != 3)

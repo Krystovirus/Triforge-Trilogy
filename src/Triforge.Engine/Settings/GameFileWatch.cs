@@ -24,7 +24,11 @@ public static class GameFileWatch
         if (module == s_module)
             return;
         if (s_module == 0x04)
+        {
             s_namedFile = Ram.srm_var1 >> 1;   // naming done: the file select shows the new file, played next
+            if (module == 0x01 && s_namedFile is >= 1 and <= 3 && !ZeldaRtl.ForeignGame && Play.WonGame.IsUsed(s_namedFile))
+                SettingsStore.FileNamed(s_namedFile);
+        }
         if (module == 0x05 && s_module is >= 0 and <= 0x04)
         {
             int file = Ram.srm_var1 >> 1;
@@ -159,6 +163,8 @@ public sealed class GameFileEvents : IGameEvents
         Play.ExploredPlaces.EraseFile(file);
         _inner.OnFileErased(file);
     }
+
+    public void OnFileMade(int file) => _inner.OnFileMade(file);
 
     public byte ChooseFileButtons(int file, byte buttons) => _inner.ChooseFileButtons(file, buttons);
     public void OnFileSelectLinkDrawn(int file, int oam) => _inner.OnFileSelectLinkDrawn(file, oam);

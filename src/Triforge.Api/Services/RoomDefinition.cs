@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Triforge.Api;
 
@@ -107,6 +108,17 @@ public readonly record struct RoomObject
 
     private RoomObject(RoomObject o) : this(o.B0, o.B1, o.B2) { }
 
+    /// <summary>
+    /// The look it has: any area's or room's graphics and colors instead of the room's (null: the room's). It is drawn with that look's tiles
+    /// of the same numbers, and they do there what they do in their own room (a wall, water, ice...).
+    /// <code>
+    /// // a floor of the Ice Palace in a room of another palace
+    /// var room = new RoomDefinition();
+    /// room.Objects[0].Add(new RoomObject(RoomObjectId.FloorLR, 20, 20, 3, 3) { Look = TileLook.Of(RoomId.IcePalace1FEntrance) });
+    /// </code>
+    /// </summary>
+    public TileLook Look { get; init; }
+
     /// <summary>Which of the three families it is: stretchable, single piece or special.</summary>
     public RoomObjectFamily Family => B0 >= 0xfc ? RoomObjectFamily.Single
         : B2 >= 0xf8 ? RoomObjectFamily.Special : RoomObjectFamily.Stretchable;
@@ -163,6 +175,9 @@ public readonly record struct RoomDoor
 
     /// <summary>A door from the 2 bytes the game stores it as (the game's own data read by a tool).</summary>
     public static RoomDoor FromStored(byte lo, byte type) => new(lo, type);
+
+    /// <summary>The look it has: any room's graphics and colors instead of its own room's (null: the room's), open and shut.</summary>
+    public TileLook Look { get; init; }
 
     /// <summary>The wall it is in (Up the top wall, Down the bottom one, Left, Right).</summary>
     public Facing Side => (Facing)(Lo & 3);
@@ -270,11 +285,13 @@ public readonly record struct RoomSecret
 /// not. Pushed into a pit it falls to the room under the hole (RoomDefinition.HoleDestination) and stays there.
 /// </summary>
 /// <param name="X">Its place, x (8-pixel tiles, 0-63).</param>
-/// <param name="Y">Its place, y.</param>
+/// <param name="Y">Its place, y; 64 more (64-127) on the lower one of a room's two levels.</param>
 /// <param name="IsUpper">On the upper layer.</param>
 public readonly record struct RoomBlock(int X, int Y, bool IsUpper = false)
 {
-    internal ushort Tile => (ushort)((Y & 63) * 128 + (X & 63) * 2 | (IsUpper ? 0x4000 : 0));
+    /// <summary>The look it has, at rest, pushed and in its new place: any room's or area's graphics and colors (null: the room's).</summary>
+    public TileLook Look { get; init; }
+    internal ushort Tile => (ushort)(RoomLevels.Row(Y) * 128 + (X & 63) * 2 | (IsUpper ? 0x4000 : 0));
     /// <summary>A block from the game's word for it (its tile, bit 14 the upper layer).</summary>
     public static RoomBlock FromStored(ushort t) => new((t & 0x3fff) / 2 % 64, (t & 0x3fff) / 128, (t & 0x4000) != 0);
 }
@@ -283,9 +300,17 @@ public readonly record struct RoomBlock(int X, int Y, bool IsUpper = false)
 /// <param name="IsLit">Lit from the start.</param>
 public readonly record struct RoomTorch(int X, int Y, bool IsLit = false, bool IsUpper = false)
 {
-    internal ushort Tile => (ushort)((Y & 63) * 128 + (X & 63) * 2 | (IsUpper ? 0x4000 : 0) | (IsLit ? 0x8000 : 0));
+    /// <summary>The look it has, burning or not: any room's or area's graphics and colors (null: the room's).</summary>
+    public TileLook Look { get; init; }
+    internal ushort Tile => (ushort)(RoomLevels.Row(Y) * 128 + (X & 63) * 2 | (IsUpper ? 0x4000 : 0) | (IsLit ? 0x8000 : 0));
     /// <summary>A torch from the game's word for it (its tile, bit 14 the upper layer, bit 15 lit).</summary>
     public static RoomTorch FromStored(ushort t) => new((t & 0x3fff) / 2 % 64, (t & 0x3fff) / 128, (t & 0x8000) != 0, (t & 0x4000) != 0);
+}
+
+internal static class RoomLevels
+{
+    // Rows 64 to 127 are the lower level's of a room with two (as the game's own words have them).
+    public static int Row(int y) => y is >= 64 and < 128 ? y : y & 63;
 }
 
 /// <summary>A rectangle of a room, in room pixels (0-511).</summary>
@@ -363,6 +388,12 @@ public sealed class RoomDefinition
     public int Floor1 { get; set; }
     /// <summary>The floor's pattern of the second layer (0-15).</summary>
     public int Floor2 { get; set; }
+    /// <summary>The look of the main layer's floor: any room's or area's graphics and colors (null: the room's).</summary>
+    public TileLook Floor1Look { get; set; }
+    /// <summary>The look of the second layer's floor (null: the room's).</summary>
+    public TileLook Floor2Look { get; set; }
+    /// <summary>The look of the walls its <see cref="Layout"/> gives it (null: the room's).</summary>
+    public TileLook LayoutLook { get; set; }
     /// <summary>The room's layout: how its walls cut it into parts.</summary>
     public RoomLayout Layout { get; set; }
     /// <summary>The quadrant Link starts in.</summary>
@@ -460,7 +491,7 @@ public sealed class RoomDefinition
     {
         var c = new RoomDefinition
         {
-            Floor1 = Floor1, Floor2 = Floor2, Layout = Layout, StartQuadrant = StartQuadrant, SpriteSort = SpriteSort,
+            Floor1 = Floor1, Floor2 = Floor2, Floor1Look = Floor1Look, Floor2Look = Floor2Look, LayoutLook = LayoutLook, Layout = Layout, StartQuadrant = StartQuadrant, SpriteSort = SpriteSort,
             Telepathy = Telepathy, PitsHurt = PitsHurt, Bounds = Bounds, ArrivalQuadrant = ArrivalQuadrant,
         };
         c.Portals.AddRange(Portals);
@@ -523,7 +554,8 @@ public sealed class RoomDefinition
     /// <param name="openSides">Sides opened into the rest of a big room (1 left, 2 right, 4 top, 8 bottom): floor
     /// (object 0xDB, the lower layer's floor) over the layout's walls there, 64 pixels deep, before the room's own
     /// objects.</param>
-    internal byte[] EncodeData(out int doorOffs, int openSides = 0)
+    /// <param name="looks">Filled with the pieces that have a look of their own, by where they are in the data (RoomPieces).</param>
+    internal byte[] EncodeData(out int doorOffs, int openSides = 0, Dictionary<int, TileLook> looks = null)
     {
         var o = new List<byte> { (byte)(Floor1 & 15 | (Floor2 & 15) << 4), (byte)(((int)Layout & 63) << 2 | StartQuadrant & 3) };
         doorOffs = -1;
@@ -536,12 +568,12 @@ public sealed class RoomDefinition
                 if ((openSides & side) != 0) { o.Add(ob.B0); o.Add(ob.B1); o.Add(ob.B2); }
         for (int l = 0; l < 3; l++)
         {
-            foreach (var ob in Objects[l]) { o.Add(ob.B0); o.Add(ob.B1); o.Add(ob.B2); }
+            foreach (var ob in Objects[l]) { if (looks != null && ob.Look is { } look) looks[o.Count] = look; o.Add(ob.B0); o.Add(ob.B1); o.Add(ob.B2); }
             if (Doors[l].Count != 0 || l == 2)   // the game's rooms always end with a (maybe empty) door list
             {
                 o.Add(0xf0); o.Add(0xff);
                 doorOffs = o.Count;
-                foreach (var dr in Doors[l]) { o.Add(dr.Lo); o.Add(dr.Type); }
+                foreach (var dr in Doors[l]) { if (looks != null && dr.Look is { } look) looks[o.Count] = look; o.Add(dr.Lo); o.Add(dr.Type); }
             }
             o.Add(0xff); o.Add(0xff);
         }
@@ -549,6 +581,10 @@ public sealed class RoomDefinition
             doorOffs = o.Count - 2;
         return o.ToArray();
     }
+
+    /// <summary>A piece of it has a look of its own.</summary>
+    internal bool HasLooks => Blocks.Exists(b => b.Look != null) || Torches.Exists(t => t.Look != null) || Floor1Look != null || Floor2Look != null || LayoutLook != null
+        || Objects.Any(l => l.Any(o => o.Look != null)) || Doors.Any(l => l.Any(d => d.Look != null));
 
     internal byte[] EncodeSprites()
     {

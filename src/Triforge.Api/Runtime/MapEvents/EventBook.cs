@@ -172,6 +172,14 @@ public enum EventTrigger
     Call,
     /// <summary>One of the game's story scenes happens (<see cref="EventPage.Scene"/>: a StoryEvent's name): the page writes the story instead of the game.</summary>
     Scene,
+    /// <summary>A weapon hits it (<see cref="EventPage.HitBy"/>): it runs beside the game, Link free; hit again meanwhile it is not started twice.</summary>
+    Hit,
+    /// <summary>Link steps off it. It runs beside the game.</summary>
+    SteppedOff,
+    /// <summary>A block, of the room or of the Cane of Somaria, comes to rest on it. It runs beside the game.</summary>
+    BlockOn,
+    /// <summary>The last enemy of the map is beaten while Link is in it. It runs beside the game.</summary>
+    EnemiesBeaten,
 }
 
 /// <summary>How an event's look moves.</summary>
@@ -236,6 +244,9 @@ public sealed class EventPage
     /// <summary>The game's scene that starts it (<see cref="EventTrigger.Scene"/>: a StoryEvent's name; GameScenes).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string Scene { get; set; }
+    /// <summary>What must hit it (<see cref="EventTrigger.Hit"/>); null: anything.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BlowKind? HitBy { get; set; }
     /// <summary>Its commands, run first to last.</summary>
     public List<EventCommand> Commands { get; set; } = new();
 }

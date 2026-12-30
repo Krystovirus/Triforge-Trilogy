@@ -114,8 +114,17 @@ public static class SettingsStore
             s_files[file] = General.NewGameDefaults.Copy();
             Write(FilePath(file), s_files[file]);
         }
+        else if (FileOptions(file).NotPlayed)
+            ChangeFile(file, o => o.NotPlayed = false);
         CurrentFile = file;
         ApplyCurrent();
+    }
+
+    /// <summary>The file select has a new game file: the defaults for it, kept until it is played (<see cref="GameFileOptions.NotPlayed"/>).</summary>
+    internal static void FileNamed(int file)
+    {
+        s_files[file] = General.NewGameDefaults.Copy();
+        ChangeFile(file, o => o.NotPlayed = true);
     }
 
     /// <summary>Back to the title: no game file is played.</summary>
@@ -134,6 +143,13 @@ public static class SettingsStore
             return;
         s_files[to] = FileOptions(from).Copy();
         Write(FilePath(to), s_files[to]);
+    }
+
+    /// <summary>The options of a game file changed and written (one that is not played).</summary>
+    internal static void ChangeFile(int file, Action<GameFileOptions> change)
+    {
+        change(FileOptions(file));
+        Write(FilePath(file), s_files[file]);
     }
 
     /// <summary>The file select erased a game file: its options go with it.</summary>

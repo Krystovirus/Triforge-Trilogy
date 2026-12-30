@@ -27,15 +27,15 @@ game data of that profile.
 
 | What | Accepted |
 |---|---|
-| Extension | `.sfc` or `.smc`; `.nes` for [the two NES games](Supported-Game-Versions#the-legend-of-zelda-and-zelda-ii). The patch of [Parallel Worlds](Parallel-Worlds) has its own: `.ips`, `.ups` or `.zip`. |
+| Extension | `.sfc` or `.smc`; `.nes` for [the two NES games](Supported-Game-Versions#the-legend-of-zelda-and-zelda-ii). A [patch](Patches) has its own: `.ips`, `.ups` or `.bps`, or the `.zip`, `.rar` or `.7z` it came in. |
 | Size | From 512 KB to 8 MB. |
 | Copier header | A 512-byte header at the start of the file (common in `.smc` files) is removed before the ROM is read. |
 | Version | An unmodified ROM of one of the versions listed in [Supported game versions](Supported-Game-Versions). |
 
 The launcher identifies a ROM by its SHA-1, a fingerprint computed from the file's contents (without the copier
-header). The file's name does not matter. A ROM that was patched or changed in any way has another SHA-1 and is not
-recognised. One adventure made by fans is played too, from your USA ROM and its authors' patch: see
-[Parallel Worlds](Parallel-Worlds).
+header). The file's name does not matter. A ROM that was patched or changed in any way has another SHA-1: it can
+be added only after the unmodified ROM it was made from, which Triforge needs to see what was changed. Translations and other
+patches made by fans are put on the game by the launcher itself: see [Patches](Patches).
 
 A ROM inside an archive (a `.zip`, for example) must be unpacked first.
 
@@ -68,7 +68,7 @@ message is the list of playable versions.
 | "This file is empty: it holds no game." | The file has no contents. |
 | "This file is not a ROM of A Link to the Past." | The file is too small or too big to be the game, or a dropped file does not end in `.sfc` or `.smc`. |
 | "This ROM is not one Triforge knows. It needs an unmodified A Link to the Past: USA, Germany, France, Canada (French), Europe, Chinese translation, Russian translation, Japan 1.0, Japan 1.1 or Japan 1.2." | The ROM's SHA-1 is not one in Triforge's list: another game, a patched or changed ROM, or a damaged file. |
-| "This is A Link to the Past (Spanish translation). Triforge cannot play this version yet: choose USA, …" | The ROM is recognised, but it is a version Triforge cannot make game data from. The name in brackets is the version found. |
+| "This ROM is not one Triforge knows: an unmodified A Link to the Past is needed first (…). A changed one can be added after the version it was made from." | The same, or this one was made with a patch: add first the unmodified ROM it was made from. |
 | "The game's data could not be made from this ROM: …" | The ROM is a playable version, but making its data failed; the reason follows. |
 | "This file is no longer there." | The file chosen was moved or deleted before it was read. |
 | "This file could not be read." | The dropped file did not reach the launcher whole. Drop it again, or use **Choose the file…**. |

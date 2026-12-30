@@ -142,10 +142,16 @@ internal static class Dungeon
             int A = rom.GetByte(p) | rom.GetByte(p + 1) << 8;
             if (A == 0xffff)
                 return (p + 2, objs, doors);
-            doors.Add(new Door { Type = rom.GetByte(p + 1), Pos = rom.GetByte(p) >> 4, Dir = A & 3 });
+            doors.Add(new Door { Type = OneWay(rom.GetByte(p + 1), A & 3), Pos = rom.GetByte(p) >> 4, Dir = A & 3 });
             p += 2;
         }
     }
+
+    // The doors that shut behind Link (0x48 and 0x4A). In a top or bottom wall the ROM's code opens the side the C keeps shut (01:AD6E and
+    // 01:ADDD against RoomDraw_HighRangeDoor_North and RoomDraw_OneSidedLowerShutters_South); in the side walls both do the same. The game
+    // has them in side walls only; Parallel Worlds has one in a top wall (the church's back room): each is written as the other there, so
+    // that the game's code, which follows the C, opens the ROM's side.
+    private static int OneWay(int type, int wall) => wall > 1 ? type : type switch { 0x48 => 0x4A, 0x4A => 0x48, _ => type };
 
     private static Dictionary<int, List<(int, bool)>> ChestInfo(Rom rom, RomLayout L)
     {
@@ -178,12 +184,12 @@ internal static class Dungeon
             PlayerXy = new[] { playerX, playerY },
             CameraXy = new[] { rom.GetWord(T.CameraX + i * 2), rom.GetWord(T.CameraY + i * 2) },
             Blockset = rom.GetByte(T.Blockset + i),
-            Music = Names.MusicNames[rom.GetByte(T.Music + i)],
-            Palace = Names.PalaceNames[(rom.GetInt8(T.Palace + i) + 2) >> 1],
+            Music = Overworld.NameOf(rom, Names.MusicNames, rom.GetByte(T.Music + i)),
+            Palace = (rom.GetInt8(T.Palace + i) + 2) >> 1 is >= 0 and var palace && palace < Names.PalaceNames.Length ? Names.PalaceNames[palace] : $"#{rom.GetInt8(T.Palace + i)}",
             DoorwayOrientation = set == 0 ? rom.GetInt8(T.DoorwayOrientation + i) : 0,
             Plane = rom.GetByte(T.StartingBg + i) & 0xf,
             LadderLevel = rom.GetByte(T.StartingBg + i) >> 4,
-            Quadrants = new[] { (q & 0x20) != 0 ? "double_x" : "single_x", (q & 0x2) != 0 ? "double_y" : "single_y", kQuadrantNames[rom.GetByte(T.Quadrant2 + i)] },
+            Quadrants = new[] { (q & 0x20) != 0 ? "double_x" : "single_x", (q & 0x2) != 0 ? "double_y" : "single_y", Overworld.NameOf(rom, kQuadrantNames, rom.GetByte(T.Quadrant2 + i)) },
             Floor = rom.GetInt8(T.Floor + i),
         };
         // get_se
@@ -258,19 +264,20 @@ internal static class Dungeon
                 Stair2Dest = (rom.GetByte(p + 12), p7 >> 6 & 3),
                 Stair3Dest = (rom.GetByte(p + 13), p8 & 3),
                 TeleMsg = Text.MessageId(rom.GetWord(L.RoomTeleMsg + roomIndex * 2), L),
-                SortSprites = rom.GetByte(sprEa),
+                SortSprites = (sprEa & 0x8000) == 0 ? 0 : rom.GetByte(sprEa),
                 PitsHurtPlayer = pits.Contains(roomIndex),
             },
         };
 
         // get_sprites
         int ea = sprEa + 1;
-        while (rom.GetByte(ea) != 0xff)
+        bool noSprites = rom.Base != null && !Overworld.IsList(rom, ea, 1, 3);
+        while (!noSprites && rom.GetByte(ea) != 0xff)
         {
             int y = rom.GetByte(ea), x = rom.GetByte(ea + 1), type = rom.GetByte(ea + 2);
             if (type == 0xe4)
             {
-                if (y == 0xfe || y == 0xfd)
+                if (y is 0xfe or 0xfd && room.Sprites.Count > 0)
                 {
                     var last = room.Sprites[^1];
                     room.Sprites[^1] = (last.X, last.Y, last.Floor, last.Name, y == 0xfe ? "drop_key" : "drop_big_key");
@@ -280,7 +287,7 @@ internal static class Dungeon
             }
             else if (x >= 0xe0)
             {
-                room.Sprites.Add((x & 0x1f, y & 0x1f, (y >> 7) != 0 ? "lower" : "upper", Names.SpriteNames[type + 0x100], null));
+                room.Sprites.Add((x & 0x1f, y & 0x1f, (y >> 7) != 0 ? "lower" : "upper", Overworld.NameOf(rom, Names.SpriteNames, type + 0x100), null));
                 ea += 3;
                 continue;
             }
@@ -290,7 +297,7 @@ internal static class Dungeon
             {
                 int k = name.IndexOf('-');
                 if (k < 0)
-                    throw new InvalidDataException($"sprite {name}");
+                    (name, k) = ($"{type:X2}-#{type}", 2);
                 name = name.Substring(0, k) + "." + subtype + name.Substring(k);
             }
             room.Sprites.Add((x & 0x1f, y & 0x1f, (y >> 7) != 0 ? "lower" : "upper", name, null));
@@ -298,15 +305,7 @@ internal static class Dungeon
         }
 
         // get_secrets
-        ea = 0x810000 | rom.GetWord(L.RoomSecrets + roomIndex * 2);
-        while (rom.GetWord(ea) != 0xffff)
-        {
-            int pos = rom.GetWord(ea);
-            if (pos % 2 != 0)
-                throw new InvalidDataException("room secret");
-            room.Secrets.Add((pos / 2 % 64, pos / 2 / 64, Names.SecretNames[rom.GetByte(ea + 2)]));
-            ea += 3;
-        }
+        room.Secrets.AddRange(Overworld.Hidden(rom, 0x810000 | rom.GetWord(L.RoomSecrets + roomIndex * 2)));
 
         if (chestInfo.TryGetValue(roomIndex, out var chests))
             room.Chests.AddRange(chests);
@@ -486,11 +485,13 @@ internal static class Dungeon
             }
             int Palace(string a)
             {
+                if (a[0] == '#')
+                    return int.Parse(a[1..]);
                 int i = Array.IndexOf(Names.PalaceNames, a);
                 return i == 0 ? -1 : (i - 1) * 2;
             }
             int Quadrant1(string[] a) => Array.IndexOf(new[] { "single_x", "double_x" }, a[0]) * 0x20 + Array.IndexOf(new[] { "single_y", "double_y" }, a[1]) * 0x2;
-            int Quadrant2(string[] a) => a[2] switch { "upper_left" => 0, "lower_left" => 2, "upper_right" => 16, "lower_right" => 18, _ => throw new InvalidDataException("quadrant") };
+            int Quadrant2(string[] a) => a[2] switch { "upper_left" => 0, "lower_left" => 2, "upper_right" => 16, "lower_right" => 18, ['#', .. var number] => int.Parse(number), _ => throw new InvalidDataException("quadrant") };
             int ExitDoor((string Kind, int X, int Y) a)
             {
                 if (a.Kind == "none") return 0;
@@ -517,7 +518,7 @@ internal static class Dungeon
             assets.Uint16(prefix + "doorSettings", es.Select(a => ExitDoor(a.HouseExitDoor)));
             if (prefix == "kStartingPoint_")
                 assets.Uint8(prefix + "entrance", es.Select(a => a.AssociatedEntranceIndex));
-            assets.Uint8(prefix + "musicTrack", es.Select(a => musicRev[a.Music]));
+            assets.Uint8(prefix + "musicTrack", es.Select(a => Overworld.NumberOf(musicRev, a.Music)));
         }
 
         assets.Uint8("kDungeonRoom", data);
@@ -577,7 +578,7 @@ internal static class Dungeon
                     int pos = (s.X + s.Y * 64) * 2;
                     result.Add(pos & 0xff);
                     result.Add(pos >> 8);
-                    result.Add(secretRev[s.Name]);
+                    result.Add(Overworld.NumberOf(secretRev, s.Name));
                 }
                 result.Add(0xff);
                 result.Add(0xff);
@@ -621,7 +622,7 @@ internal static class Dungeon
                     ss = int.Parse(name.Substring(3, j - 3));
                     name = name.Substring(0, 2) + name.Substring(j);
                 }
-                int idx = name2Idx[name];
+                int idx = Overworld.NumberOf(name2Idx, name);
                 if (idx >= 0x100)
                 {
                     data.Add(f << 7 | 0 << 5 | yy);

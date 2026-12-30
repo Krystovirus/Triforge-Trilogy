@@ -26,17 +26,18 @@ namespace Triforge.Host;
 /// </summary>
 internal sealed class PreviewScenes
 {
-    /// <summary>A scene: the place (TF_TESTHERE's way of saying it; null: no place, the opening), what Link carries
+    /// <summary>A scene: the place (TF_TESTHERE's way of saying it, in tiles of 16 pixels; null: no place, the opening), what Link carries
     /// (TF_TESTKIT) and what happens there (<see cref="SceneMaker"/>: TF_PREVIEWSHOW).</summary>
     private sealed record Scene(EffectPreviews.Kind Kind, string Place, string Kit = null, string Show = null);
 
     private static readonly Scene[] kScenes =
     {
         new(EffectPreviews.Water, "a:35:31:10:1"),                       // Lake Hylia's north shore, Link in the shallow water: his reflection
-        new(EffectPreviews.Lights, "r:0C9:30:40:1"),                     // the Eastern Palace's hall, its torches
+        new(EffectPreviews.Lights, "r:0C9:16:25:1"),                     // the Eastern Palace's hall, its torches
         new(EffectPreviews.Outdoors, "a:18:20:20:1"),                    // Kakariko Village by day, its houses and trees
         new(EffectPreviews.Woods, "a:00:6:52:1", "mastersword=1"),       // the Lost Woods without the game's own fog
         new(EffectPreviews.Sand, "r:075:8:8:1", null, "sand"),           // the Desert Palace, enemies out of the sand
+        new(EffectPreviews.Ice, "r:00E:23:24:1"),                        // the Ice Palace, between its two statues
         new(EffectPreviews.DarkWorld, "a:6A:16:14:2", "pearl=1"),        // the Haunted Grove, Agahnim beaten
         new(EffectPreviews.Hud, "a:18:20:20:1", "hearts=12;magic=88;rupees=347;bombs=18;arrows=26;items=Bow:2"),
         new(EffectPreviews.Crowd, "a:1B:32:44:1", null, "crowd"),        // the castle's courtyard, a row of soldiers

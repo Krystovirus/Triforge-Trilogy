@@ -91,7 +91,7 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | Event | It gives | When |
 |---|---|---|
 | `FileCopied` | [FileCopiedArgs](FileCopiedArgs) | A game file was copied over another one. |
-| `FileCreated` | [FileArgs](FileArgs) | A new game file was named (1-3): it starts when the player picks it. |
+| `FileCreated` | [FileArgs](FileArgs) | A new game file (1-3): named on the file select, or made with what was won in the one being played (the options, "New game with what you won"). It starts when the player picks it. |
 | `FileErased` | [FileArgs](FileArgs) | A game file was erased. |
 | `Opened` | [FrameArgs](FrameArgs) | The file select shows (from the title, after the copy, erase or naming screens). |
 
@@ -151,7 +151,7 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | `Healed` | [HealthArgs](HealthArgs) | Link got health back. |
 | `ItemGiving` | [ItemGivingArgs](ItemGivingArgs) | Raised at once (during the frame) when the game is about to give Link an item (a chest, a person, a heart piece, a boss's heart, a prize...): [ItemGivingArgs.Source](ItemGivingArgs) tells where from, and [ItemGivingArgs.Item](ItemGivingArgs) may be changed to give another one (shown over his head, with its text). |
 | `ItemReceived` | [ItemArgs](ItemArgs) | Link received an item (chest, gift, pick-up shown over his head). |
-| `ItemUsing` | [ItemUsingArgs](ItemUsingArgs) | Raised before the frame when the player presses Y to use the item on Y, Link free to use it (playing, not already using one): set [ItemUsingArgs.Cancel](ItemUsingArgs) and the game does not see Y this frame. |
+| `ItemUsing` | [ItemUsingArgs](ItemUsingArgs) | Raised before the frame when the player presses Y to use the item on Y, or X, L, R for the ones put there in the item menu, Link free to use it (playing, not already using one): set [ItemUsingArgs.Cancel](ItemUsingArgs) and the game does not see that button this frame. |
 | `MagicChanged` | [ValueChangedArgs](ValueChangedArgs) | The magic meter changed. |
 | `PushedBack` | [PushBackArgs](PushBackArgs) | Raised at once when a sprite pushes Link back (its touch, a bumper...): change the push ([PushBackArgs.VelocityX](PushBackArgs), Y, Z; 0 none) before he flies. |
 | `Reviving` | [RevivingArgs](RevivingArgs) | Raised at once as the fairy of a bottle is about to bring Link, dead, back to life: with [RevivingArgs.Cancel](RevivingArgs) she stays in it, and the next bottle's fairy is asked, if any. |
@@ -250,6 +250,8 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | Event | It gives | When |
 |---|---|---|
 | `AreaEntered` | [AreaArgs](AreaArgs) | Link entered an overworld area (also when coming out of a building or dungeon). |
+| `BlockPushed` | [BlockArgs](BlockArgs) | Link starts to push a block. |
+| `BlockRested` | [BlockArgs](BlockArgs) | A block Link pushed has come to rest, or falls into a hole. |
 | `CameOutdoors` | [AreaArgs](AreaArgs) | Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into a bunny in the dark world without the Moon Pearl): the area he comes out in. |
 | `ChestOpened` | [ChestArgs](ChestArgs) | A chest was opened (a room's, the chest game's): which one and the item it gave (the item's own way: [PlayerEvents.ItemGiving](EventHub.PlayerEvents), at once, may change it). |
 | `DoorTaken` | [DoorArgs](DoorArgs) | Link entered an overworld door (its place in the game's door table). |
@@ -258,8 +260,11 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | `EntranceEntering` | [EntranceArgs](EntranceArgs) | Raised at once when Link is about to go in through an overworld door: set [EntranceArgs.Message](EntranceArgs) (a game or mod text) to keep the door shut and show that text, once, as the game does when Link may not take someone in; or [EntranceArgs.WarpTo](EntranceArgs) elsewhere. |
 | `FightScored` | [ScoreArgs](ScoreArgs) | A fight that was scored is over ([Scoring](Scoring)), any mod's: its results. |
 | `GroundDug` | [DigArgs](DigArgs) | Raised at once when Link's shovel turns the earth over (a stone or a floor: nothing): where. |
+| `GroupChanged` | [GroupArgs](GroupArgs) | One of the spots that share a name went on or off ([SpotGroup](SpotGroup)). |
 | `MapOpening` | [MapOpeningArgs](MapOpeningArgs) | Raised at once when the player presses X for the map outdoors, before the game's map (or a mod world's own map screen) opens: set [MapOpeningArgs.Cancel](MapOpeningArgs) to keep it from opening and show something else instead (a mod's screen, another map...). |
 | `PegPounded` | [PegArgs](PegArgs) | Raised at once when a peg is driven in, by Link's hammer or by a [Tool](Tool): where. |
+| `PuzzleSolved` | [PuzzleArgs](PuzzleArgs) | A puzzle ([PuzzleRegistry](PuzzleRegistry)) is solved. |
+| `PuzzleUndone` | [PuzzleArgs](PuzzleArgs) | A puzzle that was solved no longer is. |
 | `RoomChanged` | [RoomArgs](RoomArgs) | The room Link is in is another one: raised with [WorldEvents.RoomEntered](EventHub.WorldEvents), and when he walks from a part to another of rooms joined into one ([RoomRegistry.SetBigRoom](RoomRegistry)), which are one room to enter. |
 | `RoomDrawn` | [RoomArgs](RoomArgs) | A room has just been drawn, before the game works out where Link can walk from its tiles ([Room.SetDrawnTile](Room)). |
 | `RoomEntered` | [RoomArgs](RoomArgs) | Link entered a room of a building or dungeon. |
@@ -269,10 +274,14 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | `RoomWon` | [RoomPlayArgs](RoomPlayArgs) | A room with room types is won. |
 | `SignReading` | [SignArgs](SignArgs) | Raised at once when Link reads a sign outdoors, before its text shows: set [SignArgs.Message](SignArgs) to have another read (an area has one message for all its signs; a large one tells which quarter Link is in). |
 | `StartingPointLoading` | [StartingPointArgs](StartingPointArgs) | A starting point is loaded (a death, a save and quit, the spawn menu): which one. |
+| `Stepped` | [SteppedArgs](SteppedArgs) | Link stepped off a tile of the ground and onto another. |
+| `Struck` | [StruckArgs](StruckArgs) | A blow struck something: Link's sword and items, a mod's tool or weapon, a companion. Raised once a blow for each 16 x 16 tile of the ground, each sprite and each [Spot](Spot) it touches, whether it did anything to it or not ([SpriteEvents.Damaged](EventHub.SpriteEvents), [WorldEvents.TerrainBroken](EventHub.WorldEvents) tell that). |
 | `TerrainBroken` | [TerrainArgs](TerrainArgs) | Raised at once when something of the ground is broken: Link cuts grass or a bush, lifts a bush or a rock, breaks or lifts a pot, or a mod's attack breaks them ([WorldRegistry.Break](WorldRegistry)). To gather something there, for instance. |
 | `ToolDid` | [ToolDidArgs](ToolDidArgs) | Raised at once for each thing a [Tool](Tool) did something to. |
 | `ToolUsing` | [ToolUsingArgs](ToolUsingArgs) | Raised before a [Tool](Tool) is used by a mod: change what it does, or cancel it. Not for the items in Link's hand. |
 | `TorchChanged` | [TorchArgs](TorchArgs) | Raised at once when one of a room's torches is lit or goes out, whoever did it or by itself. |
+| `Traced` | [TraceEntry](TraceEntry) | Something was asked to start: it did, or why not ([SpotRegistry.Trace](SpotRegistry)). |
+| `Unlocking` | [UnlockingArgs](UnlockingArgs) | Link pushes against a lock of a room: a mod may keep it shut. |
 | `WaveCleared` | [WaveArgs](WaveArgs) | A wave of a fight is beaten. |
 | `WaveStarted` | [WaveArgs](WaveArgs) | A wave of a fight starts ([WaveSet](WaveSet)), any mod's. |
 | `WavesCleared` | [WaveArgs](WaveArgs) | The last wave of a fight is beaten. |

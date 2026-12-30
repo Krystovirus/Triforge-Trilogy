@@ -76,10 +76,11 @@ internal sealed class DungeonMapScreen : ModScreen
             int areaX = x0 + 64, areaY = 40, areaW = 256 - 64 - 20, areaH = h - 40 - 44;
             int cell = Math.Clamp(Math.Min(areaW / (maxX - minX + 1), areaH / (maxY - minY + 1)), 6, 24);
             int ox = areaX + (areaW - cell * (maxX - minX + 1)) / 2, oy = areaY + (areaH - cell * (maxY - minY + 1)) / 2;
-            bool blink = (_time / 16 & 1) == 0;
+            bool blink = (_time / 16 & 1) == 0, mirrored = MirrorWorld.Here;
+            int Across(int x, int width) => mirrored ? 2 * ox + cell * (maxX - minX + 1) - x - width : x;
             foreach (int r in rooms)
             {
-                int rx = ox + (Gx(r) - minX) * cell, ry = oy + (Gy(r) - minY) * cell;
+                int rx = Across(ox + (Gx(r) - minX) * cell, cell), ry = oy + (Gy(r) - minY) * cell;
                 c.FillRect(rx, ry, cell, cell, Wall);
                 c.FillRect(rx + 1, ry + 1, cell - 2, cell - 2, _d.WasVisited(r) || r == dungeon_room_index ? Visited : Known);
                 if (_d.HasCompass && r == _d.BossRoomNumber && blink)
@@ -93,7 +94,7 @@ internal sealed class DungeonMapScreen : ModScreen
                 int r = dungeon_room_index;
                 int lx = ox + (Gx(r) - minX) * cell + (link_x_coord & 0x1ff) * cell / 512;
                 int ly = oy + (Gy(r) - minY) * cell + (link_y_coord & 0x1ff) * cell / 512;
-                c.FillRect(lx - 1, ly - 1, 4, 4, Canvas.Green);
+                c.FillRect(Across(lx - 1, 4), ly - 1, 4, 4, Canvas.Green);
             }
         }
 

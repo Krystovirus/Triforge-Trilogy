@@ -151,6 +151,8 @@ public static class RoomStore
 
     // Where each of them comes from: the room and the tile of its definition (kNoRoom: a block its mod took away).
     private static readonly List<(ushort room, ushort tile)> s_blockHomes = new();
+    /// <summary>Where a mod's room's block comes from (its place in <see cref="Blocks"/>).</summary>
+    public static (int Room, int Tile) BlockHome(int e) => e < s_blockHomes.Count ? s_blockHomes[e] : e < Blocks.Count ? Blocks[e] : default;
     private static readonly Dictionary<int, ushort[]> s_torchHomes = new();
     private static readonly HashSet<int> s_notYet = new();   // rooms a state speaks of that no mod has defined yet
     private const ushort kNoRoom = 0xffff;

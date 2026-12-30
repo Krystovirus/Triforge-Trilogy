@@ -27,9 +27,9 @@ internal static class State
         game = GameInstall.Folder != null,
             roms = GameData.All().Select(e => new
             {
-                sha1 = e.Sha1, name = e.Shown, label = e.Label, language = e.Language, hack = e.Hack != null, added = e.Added, bytes = e.Bytes,
+                sha1 = e.Sha1, name = e.Shown, label = e.Label, language = e.Patch?.Language ?? e.Language, hack = e.Hack != null, patch = e.Patch, added = e.Added, bytes = e.Bytes,
                 edited = e.Edited, nes = e.IsNes, game = e.Game, baseName = e.Edited ? GameData.Find(e.Base)?.Shown : null, project = e.Edited ? GameData.ProjectKind(e) : null,
-                usedBy = ProfileStore.All.Where(p => string.Equals(p.Rom, e.Sha1, StringComparison.OrdinalIgnoreCase)).Select(p => p.Name).ToArray(),
+                usedBy = ProfileStore.All.Where(p => string.Equals(p.RomBefore ?? p.Rom, e.Sha1, StringComparison.OrdinalIgnoreCase)).Select(p => p.Name).ToArray(),
             }).ToArray(),
         playable = GameData.Playable,
         hacks = GameData.Hacks,
@@ -61,7 +61,7 @@ internal static class State
             whilePlaying = s.WhilePlaying, copyBeforeGame = s.CopyBeforeGame, copiesKept = s.CopiesKept, startPage = s.StartPage, reduceMotion = s.ReduceMotion,
             copiesChoices = LauncherSettings.CopiesChoices,
             version = News.OwnVersion, trial = News.Trial, updated = ProgramUpdate.JustDone, updateTold = LauncherSettings.Current.UpdateTold,
-            system = GameSystem.Current.Name,
+            system = GameSystem.Current.Name, tv = GameSystem.Current.IsTv,
             gameApi = GameApi.Version?.ToString(2),
             links = new { github = Links.GitHub, wiki = Links.Wiki, catalog = Links.CatalogRepository },
             license = Bridge.LicenseFile("license") != null, notices = Bridge.LicenseFile("notices") != null,
@@ -69,6 +69,27 @@ internal static class State
             profilesShared = ProfileStore.IsShared, profilesMissing = ProfileStore.IsMissing, profilesComing = ProfileStore.Coming,
             deletedCount = count, deletedBytes = bytes,
         };
+    }
+
+    // The game data a profile plays, for the page: the one the player chose (sha1); with patches on it, the name and the language of what they make.
+    private static object RomOf(Profile p)
+    {
+        if (GameData.Of(p) is not { } r)
+            return null;
+        var chosen = GameData.ChosenOf(p) ?? r;
+        return new { sha1 = chosen.Sha1, name = r.Shown, label = r.Label, language = r.Patch?.Language ?? r.Language, chosen = chosen.Shown };
+    }
+
+    private static object[] PatchesOf(Profile p)
+    {
+        if (p.Patches is not { Count: > 0 } list)
+            return [];
+        var hidden = GameData.Of(p)?.Patch?.Hidden ?? [];
+        return list.Select(i => (object)new
+        {
+            id = i.Id, name = i.Name, on = i.On, label = i.Label, language = i.Translates ? i.Language : null, changed = i.Changed, notRead = i.NotRead, program = i.Program,
+            hidden = hidden.Where(h => i.On && h.Of == i.Id).Select(h => new { what = h.What, by = list.Find(b => b.Id == h.By)?.Name }).ToArray(),
+        }).ToArray();
     }
 
     private static object Profile(Profile p, bool inline) => Profile(p, inline, Library.All());
@@ -79,7 +100,9 @@ internal static class State
         name = p.Name,
         notes = p.Notes,
         confirms = p.Confirms,
-        rom = GameData.Of(p) is { } r ? new { sha1 = r.Sha1, name = r.Shown, label = r.Label } : null,
+        rom = RomOf(p),
+        // its patches, the first one above the others; hidden: what of one is not played, another above it (by) changing it too
+        patches = PatchesOf(p),
         remake = p.PlaysRemake, canRemake = GameData.ForRemake(p) != null,
         lastPlayed = p.LastPlayed,
         frames = p.Frames,

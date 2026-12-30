@@ -151,6 +151,17 @@ public static partial class DungBigRoom
         s_pushed.Add(was);
     }
 
+    /// <summary>What a block that was pushed there lies on, at a place of the part Link is in (null: no such block).</summary>
+    internal static byte? CoveredAt(int place)
+    {
+        if (s_active)
+            foreach (var b in s_pushed)
+                for (int n = 0; n < 4 && b[0] == s_cur && b[2] == dungeon_room_index; n++)
+                    if ((b[3] + kSquare[n] & 0x1fff) == place)
+                        return (byte)b[8 + n];
+        return null;
+    }
+
     /// <summary>The floor falls away at a world place (its 2 x 2 tiles): what it was is kept.</summary>
     internal static void FloorFalls(int wx, int wy)
     {

@@ -30,7 +30,7 @@ The files accepted and the answers to a refused ROM are the same as at the first
 [First start and your ROM](First-Start-and-Your-ROM#which-files-are-accepted).
 
 [Parallel Worlds](Parallel-Worlds), a whole new adventure made by fans, is added the same way: its authors' patch in place of the ROM,
-once your USA ROM is there.
+once your USA ROM is there. Other patches made by fans, translations first, are added the same way: see [Patches](Patches).
 
 Giving a ROM that was added already adds nothing: the launcher says "Already there:" with its name.
 
@@ -89,6 +89,7 @@ The **Version** column tells them apart:
 | Version column | What it is |
 |---|---|
 | A version's name, such as "USA" | A game data made from a ROM. |
+| "USA + …" | That version with a [patch](Patches), whose name follows. |
 | "Project · empty game" | A project that began as an empty game. |
 | "Project · the real game (USA)" | A project that began as the whole game, here the USA version. |
 | "Changed · from …" | A game data changed with a tool, and the one it came from. |

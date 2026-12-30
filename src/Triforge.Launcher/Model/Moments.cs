@@ -30,7 +30,7 @@ public static class Moments
             ? Directory.GetFiles(dir, "*.tfclip").Select(f => new Clip(Path.GetFileNameWithoutExtension(f), File.GetLastWriteTime(f), f))
                 .Where(c => c.Scene != TitleScene).OrderByDescending(c => c.At).ToList()
             : new List<Clip>();
-        if (Title(GameData.Of(p) ?? GameData.All().FirstOrDefault()) is { } title)
+        if ((GameData.Of(p) is { } its ? Title(its) ?? Title(GameData.ChosenOf(p)) : Title(GameData.All().FirstOrDefault())) is { } title)
             own.Add(title);
         return own;
     }

@@ -38,6 +38,8 @@ public interface IGameEvents
     void OnFileCopied(int from, int to);
     /// <summary>The file select erased game file (1-3).</summary>
     void OnFileErased(int file);
+    /// <summary>A new game file (1-3) was made while another is played, with what was won in it.</summary>
+    void OnFileMade(int file) { }
     /// <summary>
     /// The file select is about to act on these pressed buttons with the cursor on game file 1-3 (it holds a save):
     /// the buttons to act on instead (0 holds the choice back, to ask first).

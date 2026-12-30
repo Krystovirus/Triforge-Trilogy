@@ -172,6 +172,7 @@ internal sealed class ReplayControls : UiScreen
             Close();
             return;
         }
+        ReportBug.There();
         if (BenchmarkMaker.Making)
         {
             if (input.Back)

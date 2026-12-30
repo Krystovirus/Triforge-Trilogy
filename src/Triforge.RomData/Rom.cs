@@ -16,7 +16,7 @@ public sealed class Rom
     public string Sha1 { get; }
 
     /// <summary>Which version of the game it is; null when it is none the tool knows.</summary>
-    public RomVersion Version { get; }
+    public RomVersion Version { get; internal set; }
 
     /// <summary>The ROM's size, without a copier's header.</summary>
     public int Length => _rom.Length;
@@ -25,14 +25,35 @@ public sealed class Rom
     public Rom Base { get; private init; }
 
     /// <summary>The file is a patch <see cref="Patched"/> can put on a ROM.</summary>
-    public static bool IsPatch(ReadOnlySpan<byte> file) => Ips.Is(file) || Ups.Is(file);
+    public static bool IsPatch(ReadOnlySpan<byte> file) => Ips.Is(file) || Ups.Is(file) || Bps.Is(file);
 
     /// <summary>The ends of these files' names.</summary>
-    public static readonly string[] PatchExtensions = { ".ips", ".ups" };
+    public static readonly string[] PatchExtensions = { ".ips", ".ups", ".bps" };
 
-    /// <summary>A hack of the game: <paramref name="original"/> with its patch (IPS or UPS) put on it, in memory.</summary>
+    /// <summary>A hack of the game: <paramref name="original"/> with its patch (IPS, UPS or BPS) put on it, in memory.</summary>
     public static Rom Patched(Rom original, byte[] patch) =>
-        new(Ups.Is(patch) ? Ups.Apply(original._rom, patch) : Ips.Apply(original._rom, patch)) { Base = original };
+        new(Apply(original._rom, patch)) { Base = original };
+
+    internal static byte[] Apply(byte[] file, byte[] patch) =>
+        Ups.Is(patch) ? Ups.Apply(file, patch) : Bps.Is(patch) ? Bps.Apply(file, patch) : Ips.Apply(file, patch);
+
+    /// <summary>A ROM made from another, its version to be said by who made it (<see cref="PatchedGame"/>).</summary>
+    internal static Rom From(byte[] rom, Rom original) => new(rom) { Base = original };
+
+    // Which part of the game each byte is read for, while its data is made (null: not looked at).
+    private GameParts[] _readFor;
+
+    /// <summary>What is being read now (GameDataBuilder says it).</summary>
+    internal GameParts Reading { get; set; }
+
+    /// <summary>What each byte of the ROM is read for while <paramref name="make"/> makes the game's data.</summary>
+    internal GameParts[] ReadFor(Action make)
+    {
+        var seen = _readFor = new GameParts[_rom.Length];
+        try { make(); }
+        finally { _readFor = null; }
+        return seen;
+    }
 
     /// <summary>Its bytes, without a copier's header.</summary>
     public byte[] ToArray() => (byte[])_rom.Clone();
@@ -55,13 +76,27 @@ public sealed class Rom
 
     public static Rom Load(string path) => new(File.ReadAllBytes(path));
 
+    /// <summary>The parts read from the ROM the patch was put on, in place of this one (what of it cannot be read).</summary>
+    internal GameParts FromBase { get; set; }
+
+    /// <summary>How many things of a changed game were read that the game itself never holds: a few in the places a hack does not use,
+    /// a great many when its patch was made for another version.</summary>
+    internal int Odd { get; set; }
+
+    /// <summary>Where an address is in the ROM's bytes.</summary>
+    internal int Offset(int ea) => ((ea >> 16) & 0x7f) * 0x8000 + (ea & 0x7fff);
+
     public byte GetByte(int ea)
     {
+        if ((FromBase & Reading) != 0)
+            return Base.GetByte(ea);
         if ((ea & 0x8000) == 0)
             throw new InvalidDataException($"Not a ROM address: 0x{ea:x}");
-        int i = ((ea >> 16) & 0x7f) * 0x8000 + (ea & 0x7fff);
+        int i = Offset(ea);
         if ((uint)i >= (uint)_rom.Length)
             throw new InvalidDataException($"Address 0x{ea:x} is past the end of the ROM.");
+        if (_readFor != null)
+            _readFor[i] |= Reading;
         return _rom[i];
     }
 

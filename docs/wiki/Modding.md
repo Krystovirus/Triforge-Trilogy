@@ -50,6 +50,7 @@ With no mod, the game plays as the original does. What mods add exists only for 
 | [The world](The-World) | Rooms, areas, tiles, entrances, dungeons, worlds of your own. |
 | [Tiled and Aseprite](Tiled-and-Aseprite) | Maps drawn in Tiled and characters drawn in Aseprite, used as they were saved. |
 | [Joined rooms](Joined-Rooms) | Several rooms played as one: what each does by itself, reading and changing them while Link plays. |
+| [Puzzles and switches](Puzzles-and-Switches) | Torches, plates, blocks and switches, single doors, what strikes, why something didn't start. |
 | [Items and the game file](Items-and-the-Game-File) | Link's items, new items, the saved game's values, shops. |
 | [Story and cutscenes](Story-and-Cutscenes) | The main story's rules, starting points, the ending, cutscenes, the camera. |
 | [Events with commands](Events-with-Commands) | Switches, variables and command lists, as the GD Editor writes them. |

@@ -11,6 +11,9 @@ namespace Triforge.Presentation.Input;
 /// </summary>
 internal sealed class ExtraControl
 {
+    /// <summary>Its name in the settings of the touch screen's buttons ("LivingWorld.weather").</summary>
+    public string Key { get; init; }
+
     /// <summary>Whose it is (the mod's name), its name and what it does, as shown.</summary>
     public string Owner { get; init; }
     public string Name { get; init; }
@@ -35,8 +38,8 @@ internal sealed class ExtraControl
         return own.Length == 1 && ExtraControls.HasOtherUse(own[0], this) ? Array.Empty<InputBinding>() : own;
     }
 
-    /// <summary>Its inputs are held now, all of them on one side (not on another player's controller).</summary>
-    public bool Held(KeyboardState kb) => InputBindings.AllHeld(Inputs(true), kb) || InputBindings.AllHeld(Inputs(false), kb, link: true);
+    /// <summary>Its inputs are held now, all of them on one side (not on another player's controller), or the touch screen's button the player gave it.</summary>
+    public bool Held(KeyboardState kb) => InputBindings.AllHeld(Inputs(true), kb) || InputBindings.AllHeld(Inputs(false), kb, link: true) || TouchPad.Holds(Key);
 }
 
 /// <summary>The mods' own controls, in the order they were added.</summary>

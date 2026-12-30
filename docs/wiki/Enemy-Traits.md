@@ -21,6 +21,13 @@ In [Game.Traits](TraitRegistry). They are made like any mod's, so you may change
 | `Fire` | A harder touch that sets Link on fire, and it spits fireballs. Fire does nothing to it, ice twice as much. |
 | `Ice` | Half as much again of health, and the sword does half. Its touch slows Link. Ice does nothing to it; fire and the hammer do twice as much. |
 | `Magic` | Its touch takes magic from Link too, and when hurt it is suddenly elsewhere. |
+| `Charging` | Gathers itself, then rushes at Link when it sees him in a line with it. |
+| `Shielded` | A shield before it stops what comes from there. The hammer breaks it. |
+| `Summoning` | Calls Keese to its side, three at most. They go when it dies. |
+| `Splitting` | Falls into two small ones as it dies. |
+| `Bursting` | Bursts as it dies, and hurts Link if he is near. |
+| `Thieving` | Its touch takes ten rupees. |
+| `Draining` | Its touch takes magic. |
 
 With several, the numbers multiply, the abilities add up, the colors are laid one over the other in the order given, and each does what it does.
 
@@ -63,6 +70,12 @@ splitting.Died = me =>                                            // beaten, it 
 | `Hover` | It flies this many pixels up. |
 | `PrizePack` | What it leaves, in place of the creature's. |
 | `Shoots`, `ShootEvery`, `ShootSpeed`, `ShootRange` | What it shoots at Link when it sees him, beside its own attacks. |
+| `RushSpeed`, `RushRange`, `RushWindup`, `RushRest` | How it charges at Link. |
+| `Shield`, `ShieldStops`, `ShieldBreaks`, `ShieldPicture`, `ShowsShield` | The sides a shield covers, what it stops, what breaks it. |
+| `Summons`, `SummonEvery`, `SummonMost`, `SummonRange`, `SummonedGoWithIt`, `SummonedCount` | Whom it calls, how often, how many. |
+| `SplitsInto`, `SplitsAs` | What it falls into as it dies. |
+| `BurstDamage`, `BurstRange` | The harm it does as it dies, and how far. |
+| `TakesMagic`, `TakesRupees` | What its touch takes. |
 | `Against`, `AgainstSword`, `AgainstHammer`, `AgainstThrown` | 0: no harm at all; 2: twice. `Against` takes a weapon, or an [element or effect](Elements-and-Effects). |
 | `Inflict` | What it hurts gets an [effect](Elements-and-Effects): burning, slowed... |
 | `Color` | A change of each color of its picture; `Trait.Tint` makes one. |
@@ -73,6 +86,16 @@ splitting.Died = me =>                                            // beaten, it 
 | `HurtingLink` | It, or what it shot, is about to hurt Link: the same. |
 
 Another mod's trait: `Game.Traits.Find("TheirMod.splitting")`, null when that mod is not there.
+
+The ready ones are made of the same parts, so a knight whose shield only bombs break is three lines:
+
+```csharp
+var knight = context.AddTrait("knight");
+(knight.Shield, knight.ShieldBreaks) = (ShieldSides.Front | ShieldSides.Left, BlowKind.Bomb);
+knight.ShieldStops = BlowKind.AnySword | BlowKind.AnyShot;
+```
+
+A soldier with a sword still parries on its own: his sword stops the hammer before it reaches the shield.
 
 ## In a file
 

@@ -44,6 +44,12 @@ public interface IHostServices
     /// <summary>The counters' numbers are drawn larger, with a line around them (<see cref="HudDigits"/>).</summary>
     bool HudLargeNumbers => false;
 
+    /// <summary>The color inside Link's hearts (BGR555) the player chose, -1 for the game's own (<see cref="HeartColors"/>).</summary>
+    int HudHeartColor => -1;
+
+    /// <summary>The hearts lead the HUD: the magic's bar lies on its side under them, and the word over them is left out.</summary>
+    bool HudBarLies => false;
+
     /// <summary>Where a piece of the HUD shows.</summary>
     HudSpot HudPlace(HudPiece piece);
 

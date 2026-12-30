@@ -28,6 +28,12 @@ internal sealed class TextLanguage
     public int EscapeCharacter { get; init; }
     /// <summary>The 'new' encoder (more bytes left for characters), else the original one.</summary>
     public bool NewEncoder { get; init; }
+    /// <summary>Where a patched ROM keeps its letters and their widths (<see cref="PatchedGame"/>); 0: where its version does.</summary>
+    public int Letters { get; init; }
+    public int Widths { get; init; }
+    /// <summary>The language a patched ROM's text is read as, when its translation has codes of its own the asset tool knows; null: the
+    /// USA's codes, its messages taken as they are.</summary>
+    public string ReadAs { get; init; }
 }
 
 /// <summary>The dialogue: read from a ROM, written compressed (text_compression.py).</summary>
@@ -104,12 +110,16 @@ internal static class Text
     }
 
     /// <summary>The dictionary's words of a ROM: each from its pointer up to the next one's, in the language's letters.</summary>
-    private static string[] ReadDictionary(Rom rom, TextLanguage info)
+    private static string[] ReadDictionary(Rom rom, TextLanguage info) =>
+        ReadRawDictionary(rom, info).Select(w => string.Concat(w.Select(c => info.Alphabet[c]))).ToArray();
+
+    /// <summary>The same words, in the codes the ROM has them in.</summary>
+    public static List<byte[]> ReadRawDictionary(Rom rom, TextLanguage info)
     {
         int bank = info.DictionaryPointers & 0xff0000;
         int At(int i) => bank | rom.GetWord(info.DictionaryPointers + i * 2);
-        return Enumerable.Range(0, info.DictionaryCount)
-            .Select(i => string.Concat(rom.GetBytes(At(i), At(i + 1) - At(i)).Select(c => info.Alphabet[c]))).ToArray();
+        return Enumerable.Range(0, info.DictionaryCount).Select(i => At(i + 1) >= At(i) ? rom.GetBytes(At(i), At(i + 1) - At(i))
+            : throw new InvalidDataException("The dictionary of its text is kept another way.")).ToList();
     }
 
     /// <summary>
@@ -126,7 +136,7 @@ internal static class Text
     /// </summary>
     public static List<byte[]> ReadRawMessages(Rom rom, string lang)
     {
-        var info = TextLanguages.All[lang];
+        var info = rom.Version?.Text ?? TextLanguages.All[lang];
         int p = info.RomAddrs[0], romIdx = 1;
         var result = new List<byte[]>();
         var m = new List<byte>();
@@ -193,7 +203,7 @@ internal static class Text
     /// </summary>
     public static byte[] MessagePointers(Rom rom, string lang)
     {
-        var info = TextLanguages.All[lang];
+        var info = rom.Version?.Text ?? TextLanguages.All[lang];
         var result = new byte[398 * 3];
         int p = info.RomAddrs[0], n = 0;
         void Put(int at)
@@ -218,6 +228,8 @@ internal static class Text
             }
             else if (c == info.SwitchBank)
             {
+                if (p > info.RomAddrs[1] && p < (info.RomAddrs[1] | 0xffff) || n >= 398)   // (it goes on once: no text of the game's)
+                    throw new InvalidDataException("The messages are kept another way.");
                 p = info.RomAddrs[1];
                 n--;
                 Put(p);

@@ -946,6 +946,8 @@ public static partial class Dungeon
 
                 byte door_type = (byte)(Get_door_type_and_slot(k) & 0xfe);
                 bool has_key_for_door = false;
+                if (door_type >= kDoorType_SmallKeyDoor && door_type < 0x2c && DoorOrders.MayUnlock is { } may && !may(k))
+                    goto after_door;   // port: a mod keeps the lock shut
                 if (door_type == kDoorType_BreakableWall)
                 {
                     if (link_is_running != 0 && link_dash_ctr < 63 && !Player.BonksInVain)
@@ -1274,6 +1276,8 @@ public static partial class Dungeon
     // C: dungeon.c:5170 - Full bomb destructible check (3x3 tile scan)
     public static void Bomb_CheckForDestructibles(ushort x, ushort y, byte r14)
     {
+        if (LooseThings.Here != null)
+            LooseThings.Blast(x, y);   // port: tiles a mod brought
         if (main_module_index != 7)
         {
             Overworld.Overworld_BombTiles32x32(x, y);

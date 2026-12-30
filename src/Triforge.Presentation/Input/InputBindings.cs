@@ -238,7 +238,7 @@ internal static class InputBindings
         return false;
     }
 
-    public static bool MarkHeld(KeyboardState kb) => AllHeld(MarkInputs(true), kb) || AllHeld(MarkInputs(false), kb);
+    public static bool MarkHeld(KeyboardState kb) => AllHeld(MarkInputs(true), kb) || AllHeld(MarkInputs(false), kb) || TouchPad.Holds(TouchActions.Mark);
 
     /// <summary>Sets the inputs that mark a moment on one side (none: nothing) and saves.</summary>
     public static void SetMark(bool keyboard, params InputBinding[] inputs)
@@ -271,7 +271,7 @@ internal static class InputBindings
     }
 
     /// <summary>The inputs that save and go back to the game files are held now, all of them.</summary>
-    public static bool QuitHeld(KeyboardState kb) => AllHeld(QuitInputs(true), kb) || AllHeld(QuitInputs(false), kb);
+    public static bool QuitHeld(KeyboardState kb) => AllHeld(QuitInputs(true), kb) || AllHeld(QuitInputs(false), kb) || TouchPad.Holds(TouchActions.Quit);
 
     /// <summary>The game's buttons (joypad bits) among those inputs: Start and Select are not for the game while the others are held.</summary>
     public static int QuitBits
@@ -310,7 +310,8 @@ internal static class InputBindings
 
     /// <summary>The shortcut's inputs are held now (on one side, all of them).</summary>
     public static bool ShortcutHeld(Shortcut s, KeyboardState kb) =>
-        AllHeld(ShortcutInputs(s, true), kb) || AllHeld(ShortcutInputs(s, false), kb) || s == Shortcut.Turbo && TurboHasItsKey && TurboKey.IsHeld();
+        AllHeld(ShortcutInputs(s, true), kb) || AllHeld(ShortcutInputs(s, false), kb) || s == Shortcut.Turbo && TurboHasItsKey && TurboKey.IsHeld()
+        || TouchPad.Holds(s.ToString());
 
     /// <summary>Sets a shortcut's inputs on one side (empty: none) and saves.</summary>
     public static void SetShortcut(Shortcut s, bool keyboard, InputBinding[] inputs)

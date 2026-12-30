@@ -13,7 +13,7 @@ What a creature shoots ([Fighter.Shoot](Fighter), [Behaviors.ShootAhead](Behavio
 Game.Enemies[EnemyId.Ropa].Behavior = new Squad(Tactics.KeepBack(88, 120, 18, Behaviors.ShootAhead(Shot.Fireball, 80, 32)));
 ```
 
-**Reached with** `Game.Traits.Elite.Shoots`
+**Reached with** `Game.Traits.Bursting.Shoots`
 
 **Constructors**
 

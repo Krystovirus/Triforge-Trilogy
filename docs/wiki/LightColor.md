@@ -9,6 +9,8 @@ public struct LightColor : IEquatable<LightColor>
 
 A light's color: the lit picture's colors multiplied by it (1, 1, 1: white light, above 1 brighter). `Red`: Red, 0 .. 1 (and over: brighter). `Green`: Green. `Blue`: Blue.
 
+**Reached with** `Game.Graphics.HouseWindows.Color`
+
 **Constructors**
 
 | Member | What it does |

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Triforge</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 20px 16px; background: #1a130b; color: #f3e6d0; font: 17px/1.45 system-ui, sans-serif; }
+main { width: 100%; max-width: 420px; background: #231b11; border: 2px solid #5c452a; padding: 24px 20px 26px; text-align: center; }
+img { width: 170px; max-width: 70%; }
+h1 { font-size: 21px; margin: 14px 0 4px; }
+p { color: #c9b594; font-size: 15px; }
+label { display: block; margin-top: 18px; font-weight: 600; }
+input#code { width: 6.5em; margin-top: 8px; padding: 10px; font: 600 26px/1 ui-monospace, monospace; letter-spacing: .2em; text-align: center; color: inherit; background: #120d07; border: 2px solid #5c452a; border-radius: 0; }
+button { width: 100%; margin-top: 20px; padding: 15px 12px; font: 600 18px/1.2 system-ui, sans-serif; color: #231503; background: #f2a52b; border: 0; cursor: pointer; }
+button:disabled { opacity: .45; }
+button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#file { display: none; }
+#bar { height: 14px; margin-top: 20px; background: #120d07; border: 1px solid #5c452a; }
+#bar i { display: block; height: 100%; width: 0; background: #f2a52b; }
+#say { margin-top: 14px; font-size: 16px; color: #f3e6d0; overflow-wrap: anywhere; }
+#say.bad { color: #ffb59a; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<img src="{{logo}}" alt="Triforge">
+<h1>{{title}}</h1>
+<p>{{kinds}}</p>
+<label id="ask">{{codeLabel}}<br><input id="code" inputmode="numeric" autocomplete="off" maxlength="4"></label>
+<button id="go">{{choose}}</button>
+<input id="file" type="file" {{multiple}}>
+<div id="bar" hidden><i></i></div>
+<div id="say" role="status" aria-live="polite"></div>
+</main>
+<script>
+const T = {{texts}}, endings = {{endings}};
+const $ = id => document.getElementById(id), code = $('code'), go = $('go'), file = $('file'), bar = $('bar');
+const tell = (text, bad) => { $('say').textContent = text; $('say').className = bad ? 'bad' : ''; };
+// (the code is asked about as soon as it is whole: a phone opens its screen of files only in the very moment of a press)
+async function check() {
+  go.disabled = true;
+  tell('');
+  const typed = code.value;
+  if (!/^\d{4}$/.test(typed)) return;
+  let ok;
+  try { ok = (await fetch('/code', { headers: { 'X-Code': typed } })).ok; } catch (e) { return tell(T.gone, true); }
+  if (typed !== code.value) return;
+  $('ask').hidden = ok;
+  go.disabled = !ok;
+  if (!ok) { tell(T.wrong, true); code.select(); }
+}
+code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, ''); check(); });
+const asked = location.search.slice(1);
+if (/^\d{4}$/.test(asked)) { code.value = asked; $('ask').hidden = true; history.replaceState(null, '', '/'); }
+check();
+go.addEventListener('click', () => { tell(''); file.value = ''; file.click(); });
+const send = (f, left) => new Promise((done, failed) => {
+  const x = new XMLHttpRequest();
+  x.open('POST', '/file?name=' + encodeURIComponent(f.name) + '&left=' + left);
+  x.setRequestHeader('X-Code', code.value);
+  x.setRequestHeader('Content-Type', 'application/octet-stream');
+  x.upload.onprogress = e => { if (e.lengthComputable) bar.firstChild.style.width = 100 * e.loaded / e.total + '%'; };
+  x.onload = () => x.status === 200 ? done() : failed(x.responseText || T.gone);
+  x.onerror = () => failed(T.gone);
+  x.send(f);
+});
+file.addEventListener('change', async () => {
+  const files = [...file.files];
+  if (!files.length) return;
+  const other = files.find(f => !endings.some(e => f.name.toLowerCase().endsWith(e)));
+  if (other) return tell(T.kind.replace('{0}', other.name), true);
+  go.hidden = true;
+  bar.hidden = false;
+  try {
+    for (const [i, f] of files.entries()) {
+      bar.firstChild.style.width = 0;
+      tell(T.sending.replace('{0}', f.name));
+      await send(f, files.length - 1 - i);
+    }
+    tell(T.done);
+    go.textContent = T.again;
+  } catch (e) { tell(e, true); }
+  bar.hidden = true;
+  go.hidden = false;
+});
+</script>
+</body>
+</html>

@@ -226,7 +226,7 @@ float SunLight;
 // each window, on the floor, the moon's cold light with the shadow of its trellis, moving with the water that runs down
 // the panes; a strike comes in the same way.
 float Storm, StormTime, StormFlash;
-float4 Glass[MAX_WINDOWS];   // x: the color of each window's glass, by its place in CGRAM (HdScene.Glass)
+float4 Glass[MAX_WINDOWS];   // x: the color of each window's glass, by its place in CGRAM (HdScene.Glass); y: its share of the light; z, w: the way straight into the room, when the light leans
 
 // The light that comes through the water running down a pane, at p on the floor: a net of bright threads that moves and
 // closes up again, as at the bottom of a pool (0 to 1, about 0.4 in all).
@@ -244,6 +244,7 @@ float ThroughWater(float2 p, float t)
 float Daylight(float2 p)
 {
     float sum = 0;
+    float room = 1;   // (a leaning light stops at the walls that have windows)
     float water = Storm > 0.5 ? ThroughWater(p + WorldLeftTop, StormTime) : 0;
     for (int i = 0; i < MAX_WINDOWS; i++)
     {
@@ -257,6 +258,7 @@ float Daylight(float2 p)
             float in0 = max(along, 0);
             float halfW = 10.0 + in0 * 0.30;
             float shaft = along > -6 ? saturate(1.0 - abs(side) / halfW) : 0;
+            room *= saturate((dot(v, Glass[i].zw) + 14.0) / 8.0);
             shaft = smoothstep(0.0, 0.6, shaft) * exp(-in0 / (Storm > 0.5 ? lerp(52.0, 80.0, StormFlash) : 70.0));
             float glow = exp(-dot(v, v) / (2.0 * 15.0 * 15.0));
             if (Storm > 0.5)
@@ -270,10 +272,10 @@ float Daylight(float2 p)
                 // and the water on the glass: its bright threads across the light, sharper in a strike, melting far from it
                 shaft *= lerp(1.0, 0.62 + (0.85 + 0.35 * StormFlash) * water, exp(-in0 / 75.0));
             }
-            sum += shaft * 1.25 + glow * 0.6;
+            sum += (shaft * 1.25 + glow * 0.6) * Glass[i].y;
         }
     }
-    return min(sum, 1.3) * SunLight;
+    return min(sum, 1.3) * room * SunLight;
 }
 
 // The panes of the windows in the stormy night: 0 off them; on one (behind where its light comes in: 7 to 16 pixels, 14
@@ -781,9 +783,64 @@ float4 WaterReflectionPS(QuadOutput input) : COLOR
     return found;
 }
 
+// ---------------------------------------------------------------- Ice (the tiles' B: 1 the Ice Palace's floor, 2 a slippery floor, 3 the
+// palace's walls, the lower background's then, 4 times as much, the upper one's)
+
+float IceKind(float2 p)
+{
+    float layer = LayerAt(p);
+    if (layer > 1.5 && layer != 5)
+        return 0;
+    float k = floor(TileAt(RowAt(p.y) + float2(p.x, 0)).b * 255.0 + 0.5);
+    float upper = floor(k / 4.0), lower = fmod(k, 4.0);
+    return layer < 0.5 ? upper : layer < 1.5 ? lower : min(upper, lower);   // (0: BG1, the upper one; 5: neither, a floor that moves shows there)
+}
+
+// How blue a pixel is: the ice is, what is laid on it (stone, wood, gold) and the grey past the walls are not.
+float Blue(float3 c) { return smoothstep(0.04, 0.14, c.b - max(c.r, c.g)); }
+
+float4 IceMapPS(QuadOutput input) : COLOR
+{
+    float2 p = Here(input);
+    float layer = LayerAt(p), kind = IceKind(p), blue = Blue(Picture(p));
+    float ground = kind == 2 ? 1.0 : kind == 1 ? 0.35 + 0.3 * blue : 0.0;
+    return float4(ground, kind == 3 ? blue : 0.0, layer == 2 ? 1.0 : layer >= 4 && layer != 5 ? 0.5 : 0.0, 1.0);
+}
+
+// What the floor mirrors (Work0 = IceMap): the characters under their feet, else the wall above it, upside down from its foot.
+#define ICE_REACH 26
+float4 IceReflectionPS(QuadOutput input) : COLOR
+{
+    float2 p = Here(input);
+    if (W0(p).r == 0)
+        return float4(0, 0, 0, 0);
+    float4 who = WaterReflectionPS(input);
+    if (who.a > 0)
+        return who;
+    float foot = -1;
+    [unroll] for (int k = 1; k <= ICE_REACH; k++)
+    {
+        float2 q = p - float2(0, k);
+        float4 m = W0(q);
+        if (foot < 0 && q.y >= 0 && m.r == 0 && m.b == 0)
+            foot = k;
+    }
+    if (foot < 0)
+        return float4(0, 0, 0, 0);
+    float2 s = p - float2(0, 2 * foot - 1);
+    if (s.y < 0 || W0(s).b > 0 || W0(s).r > 0)
+        return float4(0, 0, 0, 0);
+    return float4(Picture(s), 0.8 * (1 - (foot - 1) / ICE_REACH));
+}
+
+technique IceMap { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL IceMapPS(); } };
+technique IceReflection { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL IceReflectionPS(); } };
 technique CellSmooth { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL CellSmoothPS(); } };
 technique FireCells { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL FireCellsPS(); } };
 technique CellBlur { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL CellBlurPS(); } };
+// The windows' light alone, as LightMap has it in the room's: for a mod's color of it.
+float4 WindowMapPS(QuadOutput input) : COLOR { return float4(Byte(min(Daylight(Here(input)) * 0.8, 1.5) / 1.5), 0, 0, 1); }
+technique WindowMap { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WindowMapPS(); } };
 technique LightMap { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL LightMapPS(); } };
 technique WaterMask { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterMaskPS(); } };
 technique ShoreStep { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL ShoreStepPS(); } };
