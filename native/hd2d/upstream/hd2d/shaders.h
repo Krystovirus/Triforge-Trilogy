@@ -141,7 +141,11 @@ vec2 toySlope = vec2(0); float toyLawn = 1.0;
 vec4 toyMap(vec2 p, vec4 limit) {
   vec2 q = clamp(p, limit.xy + 0.5, limit.zw - 0.5) / vec2(textureSize(uMap, 0));
   vec4 r = texture(uRelief, q); toySlope = (r.xy - 128.0 / 255.0) * 0.5, toyLawn = r.z;
-  return texture(uPaint, q);
+  if (r.w > 0.999) return texture(uPaint, q);
+  // Not painted yet: the drawing itself for now.
+  vec4 raw = texelFetch(uMap, clamp(ivec2(floor(p)), ivec2(limit.xy), ivec2(limit.zw) - 1), 0);
+  toySlope = vec2(0), toyLawn = raw.a < 0.5 || all(lessThan(abs(raw.rgb - uGrass), vec3(0.03))) ? 0.0 : 1.0;
+  return vec4(mix(uGrass, raw.rgb, raw.a), raw.a);
 }
 // A figure: its own pixels with their edges cut finer, a little softer, and rounded towards its outline.
 vec4 toyFigure(vec2 p, vec4 limit) {
@@ -167,7 +171,9 @@ vec4 toyFigure(vec2 p, vec4 limit) {
 // Without filters every screen pixel shows exactly one texel, nothing is mixed.
 // With filters texel edges are softened over one screen pixel.
 vec4 pixelArtIn(sampler2D t, vec2 p, vec2 wide, vec4 limit) {
+#ifndef TOY
   if (uRefine > 0) return refine(t, p, limit);
+#endif
   if (uFilters < 0.5) return texelFetch(t, clamp(ivec2(floor(p)), ivec2(limit.xy), ivec2(limit.zw) - 1), 0);
   vec2 w = max(wide, vec2(1e-4));
   vec2 b = floor(p - 0.5), f = clamp((fract(p - 0.5) - 0.5) / min(w, vec2(1)) + 0.5, 0.0, 1.0);
@@ -355,7 +361,7 @@ void main() {
     }
 #ifdef TOY
     ivec2 raw_at = clamp(ivec2(floor(seen)), ivec2(limit.xy), ivec2(limit.zw) - 1);
-    t = mat > 3.5 ? vec4(0) : toyMap(seen, limit);
+    t = mat > 3.5 ? vec4(0) : mat > 0.1 && mat < 0.4 ? pixelArtIn(uMap, seen, (abs(uvX) + abs(uvY)), limit) : toyMap(seen, limit);  // (the pattern around a room is drawn again and again from one place)
 #else
     t = mat > 3.5 ? vec4(0) : pixelArtIn(uMap, seen, (abs(uvX) + abs(uvY)), limit);
 #endif
@@ -398,7 +404,7 @@ void main() {
         if (spot.y < uFarSky.w) t = vec4(t.rgb / max(t.a, 0.01), 1);  // the edge of the pyramid, the rest was left out above
       }
 #ifdef TOY
-      if (mat > 3.5) t.rgb = grass;
+      if (mat > 3.5 || (mat > 0.1 && mat < 0.4)) t.rgb = t.rgb + grass * (1.0 - t.a);
       else if (uCoverBehind > 0.5) t.rgb = mix(grass, t.rgb, clamp(t.a, 0.0, 1.0));
 #else
       t.rgb = t.rgb + grass * (1.0 - t.a);
@@ -639,16 +645,18 @@ void main() {
   }
 #ifdef TOY
   bool figure = mat > 1.5 && mat < 2.1, sky = mat > 0.1 && mat < 0.4;
-  vec3 view = normalize(uEye - world); float shine = 0.22, rough = 28.0;
+  vec3 view = normalize(uEye - world); float shine = 0.20, rough = 28.0;
   // The slope of the painting, turned into the scene: what one texel to the right and one down is in the world.
   float det = uvX.x * uvY.y - uvX.y * uvY.x;
   if (!sky && !pool && abs(det) > 1e-7) {
     if (figure) n = normalize(vec3(0.0, 0.55, 0.85) + vec3(-toySlope.x, toySlope.y, 0.0) * 1.9);
     else {
       vec3 tu = (worldX * uvY.y - worldY * uvX.y) / det, tv = (worldY * uvX.x - worldX * uvY.x) / det;
+      if (dot(tu, tu) < 6.0 && dot(tv, tv) < 6.0)  // (where one line of the drawing is drawn out over a whole face there is no slope)
       n = normalize(n - (tu * toySlope.x + tv * toySlope.y) * 3.2);
     }
   }
+  float bulge = figure ? 1.0 : smoothstep(0.04, 0.40, length(n - flat_n));
   if (!figure && !sky && !pool) {
     vec3 at = vec3(world.x, world.y / 1.22, world.z); vec2 q = abs(flat_n.y) > 0.6 ? at.xz : abs(flat_n.x) > 0.6 ? at.zy : at.xy;
     float leafy = smoothstep(0.06, 0.18, green), lies = flat_n.y > 0.9 && mat < 0.01 ? 1.0 : 0.0, felt = leafy * lies;
@@ -660,7 +668,7 @@ void main() {
     albedo = mix(on_stone, mix(on_leaves, on_grass, lies), leafy);
     vec2 bump = mix((g.rg - 0.5) * mix(0.45, 0.75, lies), (a.rg - 0.5) * 1.1 * lies, leafy);
     n = normalize(n + (abs(flat_n.y) > 0.6 ? vec3(bump.x, 0, bump.y) : abs(flat_n.x) > 0.6 ? vec3(0, bump.y, bump.x) : vec3(bump, 0)));
-    shine = mix(mix(0.28, 0.08, lies), mix(0.26, 0.07, lies), leafy);
+    shine = mix(mix(0.36, 0.10, lies), mix(0.30, 0.08, lies), leafy);
   }
   float grey_ = dot(albedo, vec3(0.30, 0.59, 0.11)); albedo = max(mix(vec3(grey_), albedo, 1.18), vec3(0)) * 1.12;
   float ndl = clamp((dot(n, uSunDir) + 0.18) / 1.18, 0.0, 1.0);
@@ -668,7 +676,8 @@ void main() {
   float s = sky ? 1.0 : mix(0.72, shadow(), uSunPower);
   vec3 light = uSunColor * vec3(1.06, 1.0, 0.90) * ndl * s + mix(uBounceColor, uSkyColor, n.y * 0.5 + 0.5) * 1.08;
   if (lamplit || (mat > 2.06 && mat < 2.1)) light = vec3(1.25) * (lamplit ? 0.72 + 0.34 * ndl : 1.0);
-  float spec = sky || pool ? 0.0 : pow(max(dot(n, normalize(view + uSunDir)), 0.0), rough) * shine * (0.25 + 0.75 * s) * (figure ? 1.3 : 1.0);
+  vec3 half_ = normalize(view + uSunDir);  // what bulges shines, not a whole face that happens to lie just so
+  float spec = sky || pool ? 0.0 : pow(max(dot(n, half_), 0.0), rough) * bulge * shine * (0.25 + 0.75 * s) * (figure ? 1.3 : 1.0);
   float rim_ = sky || pool ? 0.0 : pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.16;
   float seen_ = clamp(max(t.r, max(t.g, t.b)) * 3.0, 0.0, 1.0);  // a picture that fades to black takes its glints along
   vec3 c = albedo * light * ambient + glow * 1.15 + gloss * uSunColor * (0.3 + 0.7 * s) + (spec * uSunColor + rim_ * uSkyColor) * ambient * (lamplit ? 0.4 : 1.0) * seen_;

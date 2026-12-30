@@ -2057,7 +2057,7 @@ bool Renderer::Draw(GLuint flat_tex, int flat_w, int flat_h, GLuint target, int 
       toy_sh_ = new Shader(kSceneVs, (std::string(kFirst) + "\n#define TOY\n" + (kSceneFs + strlen(kFirst))).c_str());
     }
     scene_sh_ = toy_sh_;
-    const float sight[4] = { seen.x0 - 48, seen.y0 - 48, seen.x1 + 48, seen.y1 + 48 };
+    const float sight[4] = { seen.x0 - s.x0 - 48, seen.y0 - s.y0 - 48, seen.x1 - s.x0 + 48, seen.y1 - s.y0 + 48 };  // on the drawing
     painted_.Update(map_.tex(), map_.w(), map_.h(), map_.rows(), map_.stale(), sight, grass);
     const GLuint felt = grounds_.grass(), grain = grounds_.grain();
     BindTex(6, painted_.paint()), BindTex(7, painted_.relief()), BindTex(8, felt), BindTex(9, grain);

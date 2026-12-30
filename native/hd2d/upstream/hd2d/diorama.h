@@ -125,15 +125,18 @@ public:
       }
       const GLenum both[2] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
       glDrawBuffers(2, both);
+      const float none[4] = {};
+      glClearBufferfv(GL_COLOR, 0, none), glClearBufferfv(GL_COLOR, 1, none);  // nothing painted: the scene shows the drawing itself there
       std::fill(stale->begin(), stale->end(), 1);
     }
     if (grass.x != grass_.x || grass.y != grass_.y || grass.z != grass_.z) grass_ = grass, std::fill(stale->begin(), stale->end(), 1);
     corners_.clear();
     int later = kLater;
+    from_ = (from_ + kLater) % (w * rows);
     const int x0 = (int)std::floor(seen[0] / 8), y0 = (int)std::floor(seen[1] / 8), x1 = (int)std::floor(seen[2] / 8), y1 = (int)std::floor(seen[3] / 8);
-    for (int y = 0; y < rows; y++)
-      for (int x = 0; x < w; x++) {
-        uint8_t &s = (*stale)[y * w + x];
+    for (int k = 0; k < w * rows; k++) {
+        const int at = (k + from_) % (w * rows), x = at % w, y = at / w;  // (each time from another cell on: moving water must not keep the others waiting)
+        uint8_t &s = (*stale)[at];
         if (!s) continue;
         if (y < h && (x < x0 || x > x1 || y < y0 || y > y1) && later-- <= 0) continue;
         s = 0;
@@ -147,10 +150,10 @@ public:
     glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(corners_.size() / 2));
   }
 private:
-  static constexpr int kFine = 2, kLater = 160;  // finer than the drawing by; cells out of sight for each picture
+  static constexpr int kFine = 2, kLater = 512;  // finer than the drawing by; cells out of sight for each picture
   Shader *sh_ = nullptr;
   GLuint fbo_ = 0, vao_ = 0, vbo_ = 0, tex_[2] = {};
-  int w_ = 0, rows_ = 0;
+  int w_ = 0, rows_ = 0, from_ = 0;
   Vec3 grass_{ -1, -1, -1 };
   std::vector<float> corners_;
 };
