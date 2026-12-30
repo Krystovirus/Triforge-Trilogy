@@ -42,7 +42,7 @@ unsigned hd_ticks(void) { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return
 char *hd_getenv(const char *) { return nullptr; }     // (its switches for checks)
 }
 
-extern "C" int hd_diorama, hd_round_figures; int hd_diorama, hd_round_figures;
+extern "C" int hd_diorama, hd_round_figures; int hd_diorama, hd_round_figures = 1;
 namespace {
 std::string g_error;
 bool g_open, g_loaded, g_broken, g_no_hud;

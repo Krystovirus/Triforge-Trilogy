@@ -2313,7 +2313,13 @@ void Terrain::BuildOneRoom(const Hd2dScene &s, const Hd2dRoom &room) {
             }
             if (!is_in(x, y) && d > full[j]) q[k].nx = 0, q[k].ny = 0.37f, q[k].nz = 0.93f;
           }
-        if (t != cell(x, y)) clip(q, u, v, u + kCell, v + kCell);
+        // Triforge: beside a thing too, whose drawing would show as a fine line where the filter looks across.
+        bool beside = false;
+        for (int k = 0; k < 9 && !beside && is_in(x, y) && !slant; k++) {
+          const int nx = x + k % 3 - 1, ny = y + k / 3 - 1;
+          beside = is_in(nx, ny) && floor_cell(nx, ny) != cell(nx, ny);
+        }
+        if (t != cell(x, y) || beside) clip(q, u, v, u + kCell, v + kCell);
         const bool bottomless = is_in(x, y) && open_abyss[i] && a == abyss_level && b == a;  // nothing is there to cast a shadow on
         for (Vertex &p : q) p.material = bottomless ? kMatAbyss : kind_[t] == kWater ? kMatWater : !is_in(x, y) && !ramps[i] ? kMatSouth : kMatGround;
         // At a corner that points into the room it ends where the wall beside it begins. The drawing there

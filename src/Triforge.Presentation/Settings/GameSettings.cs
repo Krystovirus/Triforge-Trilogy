@@ -587,7 +587,7 @@ internal static class GameSettings
             "The Legend of Zelda and Zelda II are drawn anew, with cliffs, grass and shaded characters like those of A Link to the Past. On, they have the pictures they had in 1986 and 1987."),
         Toggle("HD EFFECTS", "World3D", "3D world", () => G.Effects.World3D, v => G.Effects.World3D = v,
             "A Link to the Past in the UHD 3D style is a real world in three dimensions: cliffs, houses and trees with their shadows, seen from a tilted camera. Made from promptnpray's Zelda 3 HD-2D. Off: the relief on the flat picture. If the game slows down, choose a lower render resolution."),
-        Toggle("HD EFFECTS", "RoundFigures", "Rounded characters", () => G.Effects.RoundFigures, v => G.Effects.RoundFigures = v,
+        Toggle("HD EFFECTS", "RoundFigures", "Rounded characters", () => !G.Effects.FlatFigures, v => G.Effects.FlatFigures = !v,
             "In the Diorama style, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."),
         Toggle("HD EFFECTS", "DayAndNight", "Day and night", () => G.Effects.DayAndNight, v => G.Effects.DayAndNight = v,
             "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play."),

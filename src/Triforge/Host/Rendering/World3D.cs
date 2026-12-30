@@ -208,7 +208,7 @@ public sealed unsafe class World3D
         }
         var e = SettingsStore.General.Effects;
         hd_set((int)Option.Diorama, e.Diorama ? 1 : 0);
-        hd_set((int)Option.RoundFigures, e.RoundFigures ? 1 : 0);
+        hd_set((int)Option.RoundFigures, e.FlatFigures ? 0 : 1);
         hd_set((int)Option.Bloom, e.Diorama || e.DioramaFocus > 0 ? 1 : 0);
         hd_set((int)Option.Daytime, e.DayAndNight ? 1 : 0);
         // (a phone draws it a little less finely unless the player says how)

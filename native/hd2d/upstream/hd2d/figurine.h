@@ -38,16 +38,16 @@ struct Figurine {
     }
     const float limit = std::min(0.18f, 0.24f * most);  // darker than that is a line
     // Every fine pixel belongs to the colour that weighs most around it.
-    float weight[kFine][5];
+    float weight[kFine][3];
     for (int f = 0; f < kFine; f++)
-      for (int k = 0; k < 5; k++) { const float d = k - 2 + 0.5f - (f + 0.5f) / kFine; weight[f][k] = std::exp(-d * d / (2 * 0.40f * 0.40f)); }
+      for (int k = 0; k < 3; k++) { const float d = k - 1 + 0.5f - (f + 0.5f) / kFine; weight[f][k] = std::exp(-d * d / (2 * 0.40f * 0.40f)); }
     const int cw = w / kCoarse, ch = h / kCoarse;
     std::vector<float> whole(cw * ch, 0), parts(cw * ch, 0), pull(cw * ch, 0), sum(n, 0);
     std::vector<uint8_t> inside(cw * ch, 0);
     paint.assign(w * h, 0), shape.assign(w * h, 0x00008080u);
     for (int Y = 0; Y < H; Y++)
       for (int X = 0; X < W; X++) {
-        const int y0 = std::max(Y - 2, 0), y1 = std::min(Y + 2, H - 1), x0 = std::max(X - 2, 0), x1 = std::min(X + 2, W - 1), own = at[Y * W + X];
+        const int y0 = std::max(Y - 1, 0), y1 = std::min(Y + 1, H - 1), x0 = std::max(X - 1, 0), x1 = std::min(X + 1, W - 1), own = at[Y * W + X];
         bool alike = true;
         for (int v = y0; v <= y1 && alike; v++) for (int u = x0; u <= x1 && alike; u++) alike = at[v * W + u] == own;
         if (alike && !own) continue;
@@ -57,12 +57,12 @@ struct Figurine {
             float R, G, B, in, dark;
             if (alike) R = r[own], G = g[own], B = b[own], in = 1, dark = bright[own] < limit ? 1.0f : 0.0f;
             else {
-              int kinds[25], count = 0;
+              int kinds[9], count = 0;
               for (int v = y0; v <= y1; v++)
                 for (int u = x0; u <= x1; u++) {
                   const int k = at[v * W + u];
                   if (sum[k] == 0) kinds[count++] = k;
-                  sum[k] += weight[fy][v - Y + 2] * weight[fx][u - X + 2];
+                  sum[k] += weight[fy][v - Y + 1] * weight[fx][u - X + 1];
                 }
               float top = 0, total = 0, none = 0;
               for (int j = 0; j < count; j++) top = std::max(top, sum[kinds[j]]);
@@ -87,7 +87,7 @@ struct Figurine {
           }
       }
     // The cushion: two of them, over the whole figure and between the lines.
-    for (int step = 0; step < 60; step++)
+    for (int step = 0; step < 40; step++)
       for (int yy = 1; yy + 1 < ch; yy++) {
         const bool back = step & 1;  // there and back, so that it spreads fast
         const int y = back ? ch - 1 - yy : yy;
