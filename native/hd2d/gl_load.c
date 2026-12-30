@@ -44,6 +44,7 @@ static void (*r_TexImage3D)(GLenum, GLint, GLint, GLsizei, GLsizei, GLsizei, GLi
 static void (*r_DrawBuffers)(GLsizei, const GLenum *);
 static void (*r_BeginQuery)(GLenum, GLuint);
 static void (*r_EndQuery)(GLenum);
+static void (*r_Enable)(GLenum);
 static void (*r_LinkProgram)(GLuint);
 static void (*r_ShaderSource)(GLuint, GLsizei, const GLchar *const *, const GLint *);
 #define ANY_SAMPLES 0x8C2F
@@ -59,6 +60,7 @@ static void Fit(GLint inside, GLenum *format, GLenum *type) {
 }
 static void e_TexImage2D(GLenum t, GLint l, GLint in, GLsizei w, GLsizei h, GLint b, GLenum f, GLenum ty, const void *p) { Fit(in, &f, &ty), r_TexImage2D(t, l, in, w, h, b, f, ty, p); }
 static void e_TexImage3D(GLenum t, GLint l, GLint in, GLsizei w, GLsizei h, GLsizei d, GLint b, GLenum f, GLenum ty, const void *p) { Fit(in, &f, &ty), r_TexImage3D(t, l, in, w, h, d, b, f, ty, p); }
+static void e_Enable(GLenum c) { if (c != 0x8642) r_Enable(c); }  // (the size of points, always on there)
 static void e_DrawBuffer(GLenum b) { r_DrawBuffers(1, &b); }
 static void e_BeginQuery(GLenum t, GLuint q) { r_BeginQuery(t == GL_SAMPLES_PASSED ? ANY_SAMPLES : t, q); }
 static void e_EndQuery(GLenum t) { r_EndQuery(t == GL_SAMPLES_PASSED ? ANY_SAMPLES : t); }
@@ -94,6 +96,7 @@ int hd_gl_load(void) {
     r_BeginQuery = (void *)_ptrc_glBeginQuery, _ptrc_glBeginQuery = (void *)e_BeginQuery;
     r_EndQuery = (void *)_ptrc_glEndQuery, _ptrc_glEndQuery = (void *)e_EndQuery;
     r_ShaderSource = (void *)_ptrc_glShaderSource, _ptrc_glShaderSource = (void *)e_ShaderSource;
+    r_Enable = (void *)_ptrc_glEnable, _ptrc_glEnable = (void *)e_Enable;
     r_LinkProgram = (void *)_ptrc_glLinkProgram, _ptrc_glLinkProgram = (void *)e_LinkProgram;
   }
   return _ptrc_glColorMaski && _ptrc_glEnablei && _ptrc_glTexImage3D && _ptrc_glGenVertexArrays && _ptrc_glClearBufferfv;

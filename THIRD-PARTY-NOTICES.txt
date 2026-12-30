@@ -37,6 +37,9 @@ a C# port of loz, by Aldo J. Nunez - https://github.com/aldonunez/Loz
 Apache License 2.0: its text in src/Triforge.Zelda1/LICENSE.txt, its notice in src/Triforge.Zelda1/NOTICE.txt. Changed for
 Triforge: its window, drawing, sound, settings and files taken away or written anew, the wide picture and the panel added.
 
+Zelda 3 HD-2D by promptnpray - https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster - MIT License (the text above;
+Copyright (c) 2022 snesrev, Copyright (c) 2021 elzo_d). The world of A Link to the Past in three dimensions: native/hd2d.
+
 Link to the First, Copyright (c) 2026 cloudhaacker - https://github.com/cloudhaacker/Link-to-the-First - MIT License (its text in
 src/Triforge/Host/FirstQuest/LICENSE):
 - the NES's sound (src/Triforge.Classic/Processor.cs, NesSound.cs). Changed for Triforge: played as the game goes.

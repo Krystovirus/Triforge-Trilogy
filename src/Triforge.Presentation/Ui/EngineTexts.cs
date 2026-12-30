@@ -833,8 +833,8 @@ internal static class EngineTexts
     public static readonly EngineText SpawnMountain = Add("spawn.mountain", "Mountain cave", "the four-place start menu (Story.SpawnMenuNames left null)");
 
     // the loading screen
-    public static readonly EngineText LoadingAuthor = Add("loading.author", "by Lejiww", "the loading screen");
-    public static readonly EngineText LoadingSign = Add("loading.sign", "LEJIWW  •  TRIFORGE", "the loading screen");
+    public static readonly EngineText LoadingAuthor = Add("loading.author", "by Krystovirus  •  based on Triforge by Lejiww", "the loading screen");
+    public static readonly EngineText LoadingSign = Add("loading.sign", "KRYSTOVIRUS  •  TRIFORGE TRILOGY", "the loading screen");
     public static readonly EngineText LoadingModsTitle = Add("loading.modstitle", "Mods", "the loading screen");
     public static readonly EngineText LoadingNoMods = Add("loading.nomods", "No mods: the original game", "the loading screen");
     public static readonly EngineText LoadingCount = Add("loading.count", "{0} / {1} mods {2}", "the loading screen ({0} ready, {1} in all, {2} how far)");

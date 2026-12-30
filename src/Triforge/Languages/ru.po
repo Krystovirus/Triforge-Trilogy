@@ -1412,6 +1412,14 @@ msgid "Update all ({0})"
 msgstr "Обновить все ({0})"
 
 #. the launcher
+msgid "by Krystovirus"
+msgstr "Автор: Krystovirus"
+
+#. the launcher
+msgid "Based on Triforge by Lejiww"
+msgstr "На основе Triforge от Lejiww"
+
+#. the launcher
 msgid "Not played, “{0}” is above it: {1}"
 msgstr "Не применяется, выше стоит «{0}»: {1}"
 
@@ -1984,8 +1992,8 @@ msgid "Delete for good…"
 msgstr "Удалить навсегда…"
 
 #. the launcher
-msgid "Triforge {0}{1}"
-msgstr "Triforge {0}{1}"
+msgid "Triforge Trilogy {0}{1}"
+msgstr "Triforge Trilogy {0}{1}"
 
 #. the launcher
 msgid "Guides"
@@ -7148,12 +7156,12 @@ msgid "Mountain cave"
 msgstr "Горная пещера"
 
 #. the loading screen
-msgid "by Lejiww"
-msgstr "автор: Lejiww"
+msgid "by Krystovirus  •  based on Triforge by Lejiww"
+msgstr "Автор: Krystovirus  •  на основе Triforge от Lejiww"
 
 #. the loading screen
-msgid "LEJIWW  •  TRIFORGE"
-msgstr "LEJIWW  •  TRIFORGE"
+msgid "KRYSTOVIRUS  •  TRIFORGE TRILOGY"
+msgstr "KRYSTOVIRUS  •  TRIFORGE TRILOGY"
 
 #. the loading screen
 msgid "No mods: the original game"
@@ -8298,6 +8306,22 @@ msgstr "Старая графика"
 #. the options, tab HD EFFECTS, "Original pictures"
 msgid "The Legend of Zelda and Zelda II are drawn anew, with cliffs, grass and shaded characters like those of A Link to the Past. On, they have the pictures they had in 1986 and 1987."
 msgstr "The Legend of Zelda и Zelda II нарисованы заново: скалы, трава и объёмные персонажи, как в A Link to the Past. Если включить, они выглядят так, как в 1986 и 1987 годах."
+
+#. the options, tab HD EFFECTS, "3D world"
+msgid "3D world"
+msgstr "3D-мир"
+
+#. the options, tab HD EFFECTS, "3D world"
+msgid "A Link to the Past in the UHD 3D style is a real world in three dimensions: cliffs, houses and trees with their shadows, seen from a tilted camera. Made from promptnpray's Zelda 3 HD-2D. Off: the relief on the flat picture. If the game slows down, choose a lower render resolution."
+msgstr "A Link to the Past в стиле UHD 3D становится настоящим трёхмерным миром: скалы, дома и деревья с тенями под наклонной камерой. Сделано на основе Zelda 3 HD-2D от promptnpray. Выключено: рельеф на плоской картинке. Если игра тормозит, уменьшите разрешение отрисовки."
+
+#. the options, tab HD EFFECTS, "Day and night"
+msgid "Day and night"
+msgstr "День и ночь"
+
+#. the options, tab HD EFFECTS, "Day and night"
+msgid "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play."
+msgstr "С 3D-миром свет на улице меняется от утра к вечеру и ночи. Сутки длятся час игры."
 
 #. the options, tab HD EFFECTS, "3D relief"
 msgid "3D relief"

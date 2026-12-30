@@ -109,6 +109,7 @@ public sealed unsafe class World3D
         fixed (ushort* vram = p.vram, cgram = p.cgram, oam = p.oam)
         fixed (short* m = _marks)
         {
+            hd_set((int)Option.Hud, SidePanel.HasHud ? 0 : 1);
             hd_keep_link(cape, ext, World3DFeed.CapeFirst);
             hd_frame(ram, vram, cgram, oam, &r, owners, m, marks / 6);
         }
@@ -129,7 +130,7 @@ public sealed unsafe class World3D
     public bool Draw(Texture2D flat, Rectangle dest, RenderTarget2D output)
     {
         Shown = false;
-        if (!_fed || !Wanted || dest.Width < 64 || dest.Height < 64)
+        if (!_fed || !Wanted || WorldMapArt.Drawn || dest.Width < 64 || dest.Height < 64)
             return false;
         long began = Profiler.Begin();
         if (_picture == null || _picture.IsDisposed || _picture.Width != dest.Width || _picture.Height != dest.Height)
@@ -140,8 +141,9 @@ public sealed unsafe class World3D
         var e = SettingsStore.General.Effects;
         hd_set((int)Option.Bloom, e.DioramaFocus > 0 ? 1 : 0);
         hd_set((int)Option.Daytime, e.DayAndNight ? 1 : 0);
+        // (a phone draws it a little less finely unless the player says how)
         int lines = SettingsStore.General.Display.RenderLines;
-        hd_set((int)Option.Sharp, lines <= 0 || lines >= dest.Height ? 100 : Math.Max(25, lines * 100 / dest.Height));
+        hd_set((int)Option.Sharp, lines <= 0 ? OperatingSystem.IsAndroid() ? 75 : 100 : lines >= dest.Height ? 100 : Math.Max(25, lines * 100 / dest.Height));
         int drawn = hd_draw_texture(Number(flat), flat.Width, flat.Height, Number(_picture), dest.Width, dest.Height);
         if (drawn < 0)
         {

@@ -743,7 +743,7 @@ const ONB_STEPS = [['rom', 'Reading the ROM'], ['world', 'The world, the dungeon
 
 function onbCard() {
   const o = S.onb || { phase: 'pick' };
-  const logo = `<img class="onb-logo" src="${LOGO}" alt="Triforge">`;
+  const logo = `<img class="onb-logo" src="${LOGO}" alt="Triforge Trilogy">`;
   if (o.phase === 'pick' && o.patch)
     return `<div class="onb-card">${logo}<h1>Add a patch</h1><p class="muted">A patch is a file that changes the game: a translation, other pictures, other maps. Only “${esc(profileById(o.patch)?.name)}” will play it.</p>
       <div class="onb-drop"><div class="big">${onTv() ? 'The patch, sent from your phone or your computer' : onPhone() ? 'The patch, a file on this phone' : 'Drop the patch here'}</div><div class="muted" style="font-size:12.5px">.ips, .ups, .bps, .zip, .rar, .7z · ${txt('made for the version of the game you have: its page says which')}</div>
@@ -940,7 +940,7 @@ function render() {
   const item = ([k, l, ic]) => `<button data-go="${k}" class="${!locked && menuKey === k ? 'on' : ''}" ${!locked && menuKey === k ? 'aria-current="page"' : ''} ${locked}>${ic}<span>${l}</span></button>`;
   app.innerHTML = phone ? phFrame() : `<div class="titlebar" id="titlebar"><div class="grow"></div>
       <div class="wc"><button data-w="minimize" title="Minimize" aria-label="Minimize">${I.min}</button><button data-w="maximize" title="Maximize" aria-label="Maximize">${I.max}</button><button class="x" data-w="close" title="Close" aria-label="Close">${I.close}</button></div></div>
-    <div class="body"><nav class="nav ${locked ? 'locked' : ''}" aria-label="Pages"><img class="nlogo" src="${LOGO}" alt="Triforge">${MENU.map(item).join('')}
+    <div class="body"><nav class="nav ${locked ? 'locked' : ''}" aria-label="Pages"><img class="nlogo" src="${LOGO}" alt="Triforge Trilogy">${MENU.map(item).join('')}
       <div class="grow"></div>${item(['settings', 'Settings', I.settings])}</nav>
     <main class="main" tabindex="-1">${page()}</main></div>${onbOverlay()}`;
   // an icon alone is named by its tip; the pictures inside buttons say nothing more
@@ -1269,6 +1269,8 @@ function modsTab(p) {
 }
 
 // ---- a profile's patches: each with its switch, the first one above the others
+// Who makes this fork, and whose work it stands on.
+const CREDIT = `<small>by Krystovirus</small><small>Based on Triforge by Lejiww</small>`;
 const PATCH_GUIDE = 'https://github.com/Lejiww/Triforge/wiki/Patches';
 const partsOf = list => list.map(x => PARTS[x]).filter(Boolean).map(T).join(' · ');
 const coveredBy = (by, hidden) => T(`Not played, “${by}” is above it: ${partsOf(hidden.map(h => h.what))}`);
@@ -1676,7 +1678,7 @@ function launcherSettings() {
         <div class="lrow"><div><div class="lt">${L.deletedCount ? `${plural(L.deletedCount, 'item')}, ${size(L.deletedBytes)}` : 'None'}</div></div>
           <button class="btn" data-act="emptyDeleted" ${L.deletedCount ? '' : 'disabled'}>Delete for good…</button></div></div>
       <div class="panel"><h3 class="sec" aria-level="2">About</h3>
-        <div class="lrow"><div><div class="lt">Triforge ${esc(L.version || '')}${trialMark()}</div>${S.update ? '' : S.news !== null ? '<small>No newer version announced.</small>' : ''}</div></div>
+        <div class="lrow"><div><div class="lt">Triforge Trilogy ${esc(L.version || '')}${trialMark()}</div>${CREDIT}${S.update ? '' : S.news !== null ? '<small>No newer version announced.</small>' : ''}</div></div>
         ${updateLine(true)}
         <div class="about-l"><button class="btn" data-act="url" data-u="${esc(L.links.wiki)}">Guides</button><button class="btn" data-act="url" data-u="${esc(L.links.github)}">Project page</button>
           ${L.license ? '<button class="btn" data-act="license" data-text="license">License</button>' : ''}${L.notices ? '<button class="btn" data-act="license" data-text="notices">Other licenses</button>' : ''}</div>

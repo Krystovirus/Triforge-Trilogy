@@ -4,7 +4,7 @@ import glob, os, subprocess, sys, concurrent.futures as cf
 H = os.path.dirname(os.path.abspath(__file__)); os.chdir(H)
 what = sys.argv[1]; out = os.path.join(sys.argv[2] if len(sys.argv) > 2 else H + '/out', what); os.makedirs(out + '/o', exist_ok=True)
 D = ['-DSDL_GL_GetProcAddress=hd_gl_proc', '-DSDL_GetTicks=hd_ticks', '-DSYSTEM_VOLUME_MIXER_AVAILABLE=0', '-DNDEBUG']
-F = ['-O2', '-g0', '-fPIC', '-fvisibility=hidden', '-ffunction-sections', '-fdata-sections', '-fno-strict-aliasing', '-w', '-I.', '-Iupstream', '-Icompat', '-include', 'compat/hd.h'] + D
+F = ['-O2', '-g0', '-fPIC', '-fvisibility=hidden', '-ffunction-sections', '-fdata-sections', '-fno-strict-aliasing', '-fsigned-char', '-ffp-contract=off', '-w', '-I.', '-Iupstream', '-Icompat', '-include', 'compat/hd.h'] + D
 if what == 'android':
     cc = [sys.executable, '-m', 'ziglang', 'cc', '-target', 'aarch64-linux-android.26', '-mcpu=generic+v8a']; cxx = cc[:3] + ['c++'] + cc[4:]
 else:

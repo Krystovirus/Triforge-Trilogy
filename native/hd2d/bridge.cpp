@@ -43,7 +43,7 @@ char *hd_getenv(const char *) { return nullptr; }     // (its switches for check
 
 namespace {
 std::string g_error;
-bool g_open, g_loaded, g_broken;
+bool g_open, g_loaded, g_broken, g_no_hud;
 uint8 g_sram[8192];
 
 // Everything the view changes, as it was: Triforge's library keeps account of it.
@@ -92,7 +92,7 @@ int hd_version(void) { return HD_VERSION; }
 const char *hd_error(void) { return g_error.c_str(); }
 
 int hd_open(const uint8_t *data, int size) {
-  static const char kSig[] = { kAssets_Sig };
+  static const uint8 kSig[] = { kAssets_Sig };
   const uint32 length = size;
   if (length < 88 + kNumberOfAssets * 4 || memcmp(data, kSig, 48) != 0 || *(const uint32 *)(data + 80) != kNumberOfAssets) return g_error = "not the data this view knows", -1;
   uint32 offset = 88 + kNumberOfAssets * 4 + *(const uint32 *)(data + 84);
@@ -130,6 +130,8 @@ void hd_frame(const uint8_t *ram, const uint16_t *vram, const uint16_t *cgram, c
   p->extraLeftRight = r->extra_left_right;
   p->window1left = r->window1_left, p->window1right = r->window1_right, p->window2left = r->window2_left, p->window2right = r->window2_right, p->windowsel = r->window_sel;
   p->m7largeField = r->m7_large, p->m7charFill = r->m7_char_fill, p->m7xFlip = r->m7_flip_x, p->m7yFlip = r->m7_flip_y;
+  // the hearts and the counters are on the lower screen: not here too (their rows of the text layer, not the texts below them)
+  if (g_no_hud && r->mode == 1 && !r->layer[2].v_scroll) for (int i = 0x40; i < 0x100; i++) p->vram[(r->layer[2].tilemap + i) & 0x7fff] = 0x207f;
   for (int i = 0; i < 128 && owners; i++) if (owners[2 * i]) Hd2d_SetOwner(i, owners[2 * i], owners[2 * i + 1]);
   for (int i = 0; i < num_marks; i++, marks += 6) {
     const uint16 x = link_x_coord_spexit, y = link_y_coord_spexit;
@@ -179,6 +181,7 @@ void hd_set(int what, int v) {
     case HD_ANGLE: g_hd2d_prefs.angle = v - kHd2dAngle_Usual; break;
     case HD_SOFT: g_hd2d_prefs.soft = v; break;
     case HD_BOSS_CAMERA: g_hd2d_prefs.camera = v; break;
+    case HD_HUD: g_no_hud = !v; break;
     case HD_DAYTIME: hd2d::ClockSet(v != 0); break;
   }
 }

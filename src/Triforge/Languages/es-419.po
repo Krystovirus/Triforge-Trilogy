@@ -1412,6 +1412,14 @@ msgid "Update all ({0})"
 msgstr "Actualizar todos ({0})"
 
 #. the launcher
+msgid "by Krystovirus"
+msgstr ""
+
+#. the launcher
+msgid "Based on Triforge by Lejiww"
+msgstr ""
+
+#. the launcher
 msgid "Not played, “{0}” is above it: {1}"
 msgstr ""
 
@@ -1984,8 +1992,8 @@ msgid "Delete for good…"
 msgstr "Eliminar para siempre…"
 
 #. the launcher
-msgid "Triforge {0}{1}"
-msgstr "Triforge {0}{1}"
+msgid "Triforge Trilogy {0}{1}"
+msgstr ""
 
 #. the launcher
 msgid "Guides"
@@ -7148,12 +7156,12 @@ msgid "Mountain cave"
 msgstr "Cueva de la montaña"
 
 #. the loading screen
-msgid "by Lejiww"
-msgstr "por Lejiww"
+msgid "by Krystovirus  •  based on Triforge by Lejiww"
+msgstr ""
 
 #. the loading screen
-msgid "LEJIWW  •  TRIFORGE"
-msgstr "LEJIWW  •  TRIFORGE"
+msgid "KRYSTOVIRUS  •  TRIFORGE TRILOGY"
+msgstr ""
 
 #. the loading screen
 msgid "No mods: the original game"
@@ -8297,6 +8305,22 @@ msgstr ""
 
 #. the options, tab HD EFFECTS, "Original pictures"
 msgid "The Legend of Zelda and Zelda II are drawn anew, with cliffs, grass and shaded characters like those of A Link to the Past. On, they have the pictures they had in 1986 and 1987."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D world"
+msgid "3D world"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D world"
+msgid "A Link to the Past in the UHD 3D style is a real world in three dimensions: cliffs, houses and trees with their shadows, seen from a tilted camera. Made from promptnpray's Zelda 3 HD-2D. Off: the relief on the flat picture. If the game slows down, choose a lower render resolution."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Day and night"
+msgid "Day and night"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Day and night"
+msgid "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play."
 msgstr ""
 
 #. the options, tab HD EFFECTS, "3D relief"

@@ -93,4 +93,8 @@
     <Copy SourceFiles="$(AheadFolder)%(AheadFile.Processor)/%(AheadFile.Filename).dll" DestinationFiles="%(AheadFile.FullPath)" />
     <Message Importance="high" Text="Compiled ahead: @(AheadFile->Count()) assemblies" />
   </Target>
+  <!-- the world in three dimensions (native/hd2d: build.py android) -->
+  <ItemGroup>
+    <AndroidNativeLibrary Include="../../native/hd2d/out/android/libhd2d.so" Abi="arm64-v8a" Condition="Exists('../../native/hd2d/out/android/libhd2d.so')" />
+  </ItemGroup>
 </Project>

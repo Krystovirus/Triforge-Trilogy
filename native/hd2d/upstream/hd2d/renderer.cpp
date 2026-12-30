@@ -22,6 +22,7 @@
 #include "hd2d/shaders.h"
 #include "hd2d/stage.h"
 #include "hd2d/terrain.h"
+#include "gl_load.h"
 
 namespace hd2d {
 namespace {
@@ -377,6 +378,7 @@ private:
   void DrawGeometry(const Shader &sh);
   void DrawFront(const Shader &sh, const GLint *first, const GLsizei *count);
   void LookForLink(const Shader &sh);
+  void LookForPieces(const Shader &sh);
   void DrawRain(const Mat4 &vp, const Vec3 &at, float time, int rw, int rh);
   void DrawMotes(const Mat4 &vp, const Vec3 &at, float time, int rh);
   void DrawSpray(const Hd2dScene &s, const Mat4 &vp, float time, int rw, int rh);
@@ -1510,8 +1512,40 @@ void Renderer::DrawFront(const Shader &sh, const GLint *first, const GLsizei *co
   sh.Set("uFront", 0.0f);
 }
 
+// Triforge: OpenGL ES only tells whether anything was seen, not how much. So each 8 x 8 or 16 x 16 piece of him is asked about.
+void Renderer::LookForPieces(const Shader &sh) {
+  enum { kMost = 32 };
+  static GLuint piece[kMost];
+  static int asked;
+  if (!piece[0]) glGenQueries(kMost, piece);
+  if (asked) {
+    GLuint done = 0;
+    glGetQueryObjectuiv(piece[asked - 1], GL_QUERY_RESULT_AVAILABLE, &done);
+    if (done) {
+      int unseen = 0;
+      for (int k = 0; k < asked; k++) { GLuint any = 0; glGetQueryObjectuiv(piece[k], GL_QUERY_RESULT, &any), unseen += !any; }
+      if (!grand_ && haze_ <= 0) hidden_ = unseen > asked * (hidden_ ? 0.12f : 0.25f), asked = 0;
+    }
+  }
+  if (in_mouth_) hidden_ = false, reveal_ = 0;
+  reveal_ = std::min(std::max(reveal_ + (hidden_ ? 0.1f : -0.1f), 0.0f), 1.0f);
+  if (asked) return;
+  if (link_first_.empty()) { hidden_ = false; return; }
+  const GLboolean stencil = glIsEnabled(GL_STENCIL_TEST);
+  glDisable(GL_STENCIL_TEST), glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE), glDepthMask(GL_FALSE);
+  glBindVertexArray(spr_vao_), sh.Set("uNudge", 0.0012f), glDepthFunc(GL_LEQUAL);
+  for (size_t i = 0; i < link_first_.size(); i++)
+    for (int from = 0; from + 6 <= link_count_[i] && asked < kMost; from += 6) {
+      glBeginQuery(GL_SAMPLES_PASSED, piece[asked]), glDrawArrays(GL_TRIANGLES, link_first_[i] + from, 6), glEndQuery(GL_SAMPLES_PASSED);
+      asked++;
+    }
+  sh.Set("uNudge", 0.0f), glDepthMask(GL_TRUE), glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+  if (stencil) glEnable(GL_STENCIL_TEST);
+}
+
 // Counts how much of Link is hidden. The answer comes a picture or two later.
 void Renderer::LookForLink(const Shader &sh) {
+  if (hd_es) { LookForPieces(sh); return; }  // Triforge
   if (!seen_[0]) glGenQueries(2, seen_);
   if (asked_) {
     GLuint done = 0, all = 0, below = 0;
