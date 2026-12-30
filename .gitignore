@@ -40,3 +40,4 @@ saves-*/
 *.nes
 *.sav
 *.keystore
+native/hd2d/out/

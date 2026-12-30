@@ -57,6 +57,7 @@ public sealed class TriforgeEngine : Game
     private HdLayers _hd;
     private FrameRenderer _renderer;
     private ShaderPipeline _shaders;
+    private World3D _world3D;   // A Link to the Past in three dimensions (the UHD 3D style)
     private Overlays _overlays;
     private ModStartup _mods;
     private bool _exitConfirmed;
@@ -139,6 +140,7 @@ public sealed class TriforgeEngine : Game
         _renderer = new FrameRenderer(GraphicsDevice, _hd);
         _renderer.Create(_display.SnesWidth, _display.SnesHeight, _runner.RenderFlags);
         _shaders = new ShaderPipeline(GraphicsDevice, Content, _spriteBatch, _hd);
+        _world3D = new World3D(GraphicsDevice, _spriteBatch);
         _overlays = new Overlays(GraphicsDevice, _spriteBatch, _pixel);
 
         _audio.Start(Config.Instance);
@@ -509,7 +511,9 @@ public sealed class TriforgeEngine : Game
     {
         CrashReport.Frame(_runner.FrameCount);
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
+        _world3D.BeforeFrame();
         _runner.RunFrame(inputs);
+        _world3D.AfterFrame();
         SpeedTest.Running?.FrameRun(began);
         BenchmarkRun.Running?.FrameRun(began);
         _renderer.NewGameFrame();
@@ -557,7 +561,11 @@ public sealed class TriforgeEngine : Game
             _previews.Look(_grab, noPicture);
             _moments.Look(_grab, _runner.FrameCount, noPicture);
             var kept = _shaders.Output = _grab.Target(GraphicsDevice);
-            try { _shaders.Draw(_renderer.Picture, picture, _runner.FrameCount, w, h, _renderer.Hud); }
+            try
+            {
+                if (!_world3D.Draw(_renderer.Picture, picture, kept))
+                    _shaders.Draw(_renderer.Picture, picture, _runner.FrameCount, w, h, _renderer.Hud);
+            }
             finally { _shaders.Output = null; }
             long pg = Profiler.Begin();   // (each step of it told on its own)
             if (kept != null)

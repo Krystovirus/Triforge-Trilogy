@@ -19,6 +19,9 @@ public static class Assets
     // Raw asset data kept alive for pointer references
     private static byte[] _assetData;
 
+    /// <summary>The whole file, as it was read (the world in 3D reads the game's maps in it).</summary>
+    public static byte[] Data => _assetData;
+
     public static void LoadAssets(string assetsPath = "zelda3_assets.dat", string romPath = "zelda3.sfc")
     {
         byte[] data = null;

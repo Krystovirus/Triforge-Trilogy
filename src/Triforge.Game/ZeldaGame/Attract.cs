@@ -144,9 +144,11 @@ public static partial class Attract
     private static void Attract_DrawSpriteSet2(AttractOamInfo[] p, int startIdx, int n)
     {
         int oam = Oam.oam_buf + (attract_oam_idx + 64) * 4;
+        World3DFeed.Begin(World3DFeed.Story, attract_oam_idx);   // port
         attract_oam_idx = (byte)(attract_oam_idx + n);
         for (; n-- != 0; oam += 4)
             Oam.SetOamPlain(oam, (byte)(attract_x_base + p[startIdx + n].x), (byte)(attract_y_base + p[startIdx + n].y), p[startIdx + n].c, p[startIdx + n].f, p[startIdx + n].e);
+        World3DFeed.End();   // port
     }
 
     // Overload for starting at index 0
@@ -259,8 +261,10 @@ public static partial class Attract
         int oam = Oam.oam_buf + (64 + attract_oam_idx) * 4;
         byte ext = (byte)(attract_x_base_hi != 0 ? 3 : 2);
         int j = (attract_var1 >> 3) & 1;
+        World3DFeed.Begin(World3DFeed.Story, attract_oam_idx);   // port
         Oam.SetOamPlain(oam + 0 * 4, attract_x_base, (byte)(attract_y_base + j), 6, 0x3d, ext);
         Oam.SetOamPlain(oam + 1 * 4, attract_x_base, (byte)(attract_y_base + 10), (byte)(j != 0 ? 10 : 8), 0x3d, ext);
+        World3DFeed.End();   // port
         attract_oam_idx += 2;
     }
 
@@ -1199,8 +1203,10 @@ public static partial class Attract
     public static void Attract_DrawZelda()  // 8cf9e8
     {
         int oam = Oam.oam_buf + (64 + attract_oam_idx) * 4;
+        World3DFeed.Begin(World3DFeed.Story, attract_oam_idx);   // port
         Oam.SetOamPlain(oam + 0 * 4, 0x60, attract_x_base, 0x28, 0x29, 2);
         Oam.SetOamPlain(oam + 1 * 4, 0x60, (byte)(attract_x_base + 10), 0x2a, 0x29, 2);
+        World3DFeed.End();   // port
         attract_oam_idx += 2;
     }
 
@@ -1225,7 +1231,9 @@ public static partial class Attract
         int oam_idx2 = k * 8;
         oam_cur_ptr = (ushort)(0x800 + oam_idx2 * 4);
         oam_ext_cur_ptr = (ushort)(0xa20 + oam_idx2);
+        World3DFeed.Begin(World3DFeed.Story, 24 + k);   // port (the other figures have fewer than 24 pieces before them)
         SpriteMain.Guard_HandleAllAnimation(k);
+        World3DFeed.End();   // port
     }
 
 }

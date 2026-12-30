@@ -122,6 +122,10 @@ public sealed class EffectSettings
     public bool OriginalPictures { get; set; }
     /// <summary>What is drawn stands out, lit from the side and by the torches: 0 no, 1 a little, 2 more, 3 deep.</summary>
     public int UhdRelief { get; set; }
+    /// <summary>A Link to the Past in the UHD 3D style: a world in three dimensions (off: the relief on its picture).</summary>
+    public bool World3D { get; set; } = true;
+    /// <summary>With it: the light outside goes from morning to night, a day in an hour of play.</summary>
+    public bool DayAndNight { get; set; } = true;
     /// <summary>1: a glow around what shines; 2: the picture's top and bottom out of focus, as a small model seen from near; 3: both.</summary>
     public int DioramaFocus { get; set; }
     /// <summary>The map of the NES games on the lower screen: clouds over what Link has not seen.</summary>

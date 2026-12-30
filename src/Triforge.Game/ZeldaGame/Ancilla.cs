@@ -267,9 +267,11 @@ public static partial class Ancilla
                 OamOwners.Begin();   // port: which object writes each OAM entry (motion smoothing)
                 FarObjects.Begin(Ram.Get_ancilla_x_lo(i) | Ram.Get_ancilla_x_hi(i) << 8, Ram.Get_ancilla_y_lo(i) | Ram.Get_ancilla_y_hi(i) << 8);   // port
                 OamOverflow.Begin(17 + i);   // port
+                World3DFeed.Begin(World3DFeed.Ancilla, i);   // port
                 try { Ancilla_ExecuteOne(Ram.ancilla_type[i], i); }
                 finally
                 {
+                    World3DFeed.End();   // port
                     OamOverflow.End();   // port
                     FarObjects.End();    // port
                 }

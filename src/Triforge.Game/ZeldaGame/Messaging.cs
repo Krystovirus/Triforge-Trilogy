@@ -1794,6 +1794,7 @@ public static partial class Messaging
         }
         if ((enhanced_features0 & Features.kFeatures0_ExtendScreen64) != 0)
             big |= (x >> 8 & 1);
+        World3DFeed.Mark(spr, big, flags, ch);   // port
         if (MirrorWorld.Map)
             flags ^= 0x40;   // port: its number is read as ever on the mirrored map
         Oam.SetOamPlain(Oam.oam_buf + spr * 4, (byte)x, (byte)y, (byte)ch, (byte)flags, (byte)big);

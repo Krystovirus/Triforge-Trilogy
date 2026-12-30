@@ -64,6 +64,7 @@ public static partial class Overlord
             Set_sprite_floor(j, 0);
             Set_sprite_D(j, 0);
             Set_sprite_z(j, 0);
+            World3DFeed.Boulder(j);   // port
         }
     }
 

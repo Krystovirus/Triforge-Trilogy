@@ -672,7 +672,9 @@ public static partial class Tagalong
     {
         OamOwners.Begin();   // port: the OAM entries the follower writes are its (motion smoothing)
         OamOverflow.Begin(OamOwners.Follower);   // port
+        World3DFeed.Begin(World3DFeed.Follower, 0);   // port
         Follower_AnimateMovement_preservedBody(ain, xin, yin);
+        World3DFeed.End();   // port
         OamOverflow.End();   // port
         OamOwners.End(OamOwners.Follower);   // port
         OamOwners.FollowerAt(xin, yin);      // port

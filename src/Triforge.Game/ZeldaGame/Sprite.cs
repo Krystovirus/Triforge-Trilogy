@@ -817,7 +817,9 @@ public static partial class Sprite
         {
             cur_object_index = (byte)i;
             OamOwners.Begin();   // port
+            World3DFeed.Begin(World3DFeed.Sprite, i);   // port
             ExecuteWithBank(i);
+            World3DFeed.End();   // port
             OamOwners.End(1 + i);   // port
         }
         // Port: the extra slots of the mods' sprites (none in the original game), after the game's own.
@@ -1986,7 +1988,11 @@ public static partial class Sprite
         if (garnish_active != 0)
         {
             for (int i = 29; i >= 15; i--)
+            {
+                World3DFeed.Begin(World3DFeed.Garnish, i);   // port: whose pieces they are (the world in 3D)
                 Garnish_ExecuteSingle(i);
+                World3DFeed.End();
+            }
             // port: the extra garnish slots a mod allowed (Game.Limits.MaxGarnish), drawn into the extended OAM
             for (int i = ExtAncillaSlots.Garnish.First; i < ExtAncillaSlots.Garnish.End; i++)
             {
@@ -2004,7 +2010,11 @@ public static partial class Sprite
         if (garnish_active != 0)
         {
             for (int i = 14; i >= 0; i--)
+            {
+                World3DFeed.Begin(World3DFeed.Garnish, i);   // port
                 Garnish_ExecuteSingle(i);
+                World3DFeed.End();
+            }
         }
     }
 

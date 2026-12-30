@@ -46,6 +46,7 @@ internal static class ProgramRun
                 GameFolders.OwnSaves = RomData.NesRom.RemakeSaves;
                 Engine.Settings.PicturePresets.NewPictures = true;
                 MirrorWorld.Never = true;
+                Rendering.World3D.Possible = false;   // (another land than the one the 3D view knows)
                 Presentation.Settings.GameSettings.Without = new HashSet<string> { "MirroredLightWorld", "MirroredDarkWorld", "MirroredDungeons", "BirdOnSpectacleRock", "SeriesNames", "WonGame" };
                 Modding.ModLoader.FirstQuest = new FirstQuest.WorldLifecycle(new FirstQuest.WorldSession(File.ReadAllBytes(romPath)));
             }

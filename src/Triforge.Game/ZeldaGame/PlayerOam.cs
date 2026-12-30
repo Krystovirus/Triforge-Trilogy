@@ -569,9 +569,11 @@ public static partial class PlayerOam
         LinkTinted.Begin();   // port: a mod's effect on his colors
         FarObjects.Begin(link_x_coord, link_y_coord);   // port
         OamOverflow.Begin(0);   // port
+        World3DFeed.Begin(World3DFeed.Link, 0);   // port
         try { LinkOam_MainBody(); }
         finally
         {
+            World3DFeed.End();   // port
             OamOverflow.End();   // port
             FarObjects.End();    // port
         }
@@ -1029,6 +1031,9 @@ public static partial class PlayerOam
                 unseen = true;
                 int shadow_oam_pos2 = (!hide_shadow && link_visibility_status != 12) ?
                     (scratch_0_var != 0 ? kShadow_oam_indexes_1 : kShadow_oam_indexes_0)[r4loc] >> 2 : -10;
+
+                if (link_cape_mode != 0 && link_visibility_status != 12)
+                    World3DFeed.KeepLink((int)(sort_sprites_offset_into_oam_buffer >> 2));   // port: in 3D he shows as if made of glass
 
                 if ((Ram.enhanced_features0 & Features.kFeatures0_WidescreenVisualFixes) != 0)
                 {
