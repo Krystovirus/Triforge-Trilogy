@@ -657,6 +657,7 @@ public sealed class TriforgeEngine : Game
 
     protected override void OnExiting(object sender, ExitingEventArgs args)
     {
+        _world3D?.Close();
         // Closing the window (its button, Alt+F4) while playing asks first, as Quit game in the pause menu does
         // (closing again while it asks quits).
         if (!_exitConfirmed && _saves.Read && !_testRun.Active && Presentation.Ui.UiScreens.TopName != nameof(Presentation.Ui.PauseScreen))

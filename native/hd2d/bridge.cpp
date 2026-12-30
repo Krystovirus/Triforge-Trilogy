@@ -24,6 +24,7 @@ extern "C" {
 #include "hd2d/drama.h"
 #include "hd2d/hd2d.h"
 #include "hd2d/settings.h"
+#include "journal.h"
 void Hd2d_SetOwner(int piece, int kind, int index);
 void Hd2d_SetCape(const uint8_t *oam, const uint8_t *ext, int first);
 
@@ -41,6 +42,7 @@ unsigned hd_ticks(void) { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return
 char *hd_getenv(const char *) { return nullptr; }     // (its switches for checks)
 }
 
+extern "C" int hd_diorama; int hd_diorama;
 namespace {
 std::string g_error;
 bool g_open, g_loaded, g_broken, g_no_hud;
@@ -92,6 +94,8 @@ int hd_version(void) { return HD_VERSION; }
 const char *hd_error(void) { return g_error.c_str(); }
 
 int hd_open(const uint8_t *data, int size) {
+  HdInside inside;
+  hd_step("the game's data");
   static const uint8 kSig[] = { kAssets_Sig };
   const uint32 length = size;
   if (length < 88 + kNumberOfAssets * 4 || memcmp(data, kSig, 48) != 0 || *(const uint32 *)(data + 80) != kNumberOfAssets) return g_error = "not the data this view knows", -1;
@@ -113,7 +117,10 @@ int hd_open(const uint8_t *data, int size) {
 }
 
 void hd_frame(const uint8_t *ram, const uint16_t *vram, const uint16_t *cgram, const uint16_t *oam, const HdRegs *r, const uint8_t *owners, const int16_t *marks, int num_marks) {
-  if (!g_open) return;
+  if (!g_open || g_broken) return;
+  HdInside inside;
+  hd_step("a frame of the game");
+  try {
   Ppu *p = g_zenv.ppu;
   Hd2d_BeginFrame();
   memcpy(g_ram, ram, 0x20000), memcpy(p->vram, vram, sizeof(p->vram)), memcpy(p->cgram, cgram, sizeof(p->cgram)), memcpy(p->oam, oam, sizeof(p->oam));
@@ -140,6 +147,7 @@ void hd_frame(const uint8_t *ram, const uint16_t *vram, const uint16_t *cgram, c
     link_x_coord_spexit = x, link_y_coord_spexit = y;
   }
   Hd2dDrama_Frame();
+  } catch (const std::string &e) { g_error = e, g_broken = true; }
 }
 
 void hd_keep_link(const uint8_t *oam, const uint8_t *ext, int first) { Hd2d_SetCape(oam, ext, first); }
@@ -149,11 +157,15 @@ int hd_available(void) { return g_open && Hd2dScene_Available(); }
 
 static int Draw(unsigned flat_tex, int flat_w, int flat_h, unsigned target, unsigned texture, int width, int height) {
   if (!g_open || g_broken) return -1;
+  HdInside inside;
   try {
     if (!g_loaded) {
+      hd_step("OpenGL");
       if (!hd_gl_load()) return g_broken = true, g_error = "OpenGL 3.3 or OpenGL ES 3.2 is needed", -1;
       g_loaded = true;
+      for (GLenum k : { GL_VERSION, GL_RENDERER, GL_VENDOR }) { const char *s = (const char *)glGetString(k); hd_step(s ? s : "?"); }
     }
+    hd_step("the state");
     Kept kept;
     if (texture) {
       static GLuint fbo;
@@ -162,7 +174,10 @@ static int Draw(unsigned flat_tex, int flat_w, int flat_h, unsigned target, unsi
       if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) return g_error = "the picture's texture cannot be drawn into", -1;
       target = fbo;
     }
-    return Hd2d_Draw(flat_tex, flat_w, flat_h, target, width, height) ? 1 : 0;
+    hd_step("the picture");
+    const int drawn = Hd2d_Draw(flat_tex, flat_w, flat_h, target, width, height) ? 1 : 0;
+    hd_step(drawn ? "drawn" : "nothing to draw");
+    return drawn;
   } catch (const std::string &e) { g_error = e; }
   catch (const std::exception &e) { g_error = e.what(); }
   g_broken = true;
@@ -182,6 +197,7 @@ void hd_set(int what, int v) {
     case HD_SOFT: g_hd2d_prefs.soft = v; break;
     case HD_BOSS_CAMERA: g_hd2d_prefs.camera = v; break;
     case HD_HUD: g_no_hud = !v; break;
+    case HD_DIORAMA: hd_diorama = v; break;  // (with HD_BLOOM)
     case HD_DAYTIME: hd2d::ClockSet(v != 0); break;
   }
 }

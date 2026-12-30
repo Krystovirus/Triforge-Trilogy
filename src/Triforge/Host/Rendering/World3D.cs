@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
@@ -18,8 +19,8 @@ namespace Triforge.Host.Rendering;
 public sealed unsafe class World3D
 {
     private const string kLib = "hd2d";   // (libhd2d.so, hd2d.dll: beside the program, or among an app's own libraries)
-    private const int kVersion = 1;
-    private enum Option { Bloom, Effects, EffectsOff, Sharp, Angle, Soft, BossCamera, Daytime, Hud }
+    private const int kVersion = 2;
+    private enum Option { Bloom, Effects, EffectsOff, Sharp, Angle, Soft, BossCamera, Daytime, Hud, Diorama }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Layer
@@ -44,14 +45,81 @@ public sealed unsafe class World3D
         public byte M7Large, M7CharFill, M7FlipX, M7FlipY;
     }
 
-    [DllImport(kLib)] private static extern int hd_version();
-    [DllImport(kLib)] private static extern int hd_open(byte* assets, int size);
-    [DllImport(kLib)] private static extern void hd_frame(byte* ram, ushort* vram, ushort* cgram, ushort* oam, Regs* regs, byte* owners, short* marks, int numMarks);
-    [DllImport(kLib)] private static extern void hd_keep_link(byte* oam, byte* ext, int first);
-    [DllImport(kLib)] private static extern void hd_boulder(int sprite);
-    [DllImport(kLib)] private static extern int hd_draw_texture(uint flat, int flatWidth, int flatHeight, uint texture, int width, int height);
-    [DllImport(kLib)] private static extern void hd_set(int what, int value);
-    [DllImport(kLib)] private static extern IntPtr hd_error();
+    // Its functions, asked for by name from the library opened by its path: an app's own loader need not know of it.
+    private static delegate* unmanaged<int> hd_version;
+    private static delegate* unmanaged<byte*, int, int> hd_open;
+    private static delegate* unmanaged<byte*, ushort*, ushort*, ushort*, Regs*, byte*, short*, int, void> hd_frame;
+    private static delegate* unmanaged<byte*, byte*, int, void> hd_keep_link;
+    private static delegate* unmanaged<int, void> hd_boulder;
+    private static delegate* unmanaged<uint, int, int, uint, int, int, int> hd_draw_texture;
+    private static delegate* unmanaged<int, int, void> hd_set;
+    private static delegate* unmanaged<IntPtr> hd_error;
+    private static delegate* unmanaged<byte*, void> hd_journal;
+
+    /// <summary>The folder of the app's own libraries, where that is not the program's (Android).</summary>
+    public static string Folder { get; set; }
+
+    private static void Load()
+    {
+        IntPtr lib = Folder != null ? NativeLibrary.Load(Path.Combine(Folder, "lib" + kLib + ".so")) : NativeLibrary.Load(kLib, typeof(World3D).Assembly, null);
+        IntPtr Of(string name) => NativeLibrary.GetExport(lib, name);
+        hd_version = (delegate* unmanaged<int>)Of("hd_version");
+        hd_open = (delegate* unmanaged<byte*, int, int>)Of("hd_open");
+        hd_frame = (delegate* unmanaged<byte*, ushort*, ushort*, ushort*, Regs*, byte*, short*, int, void>)Of("hd_frame");
+        hd_keep_link = (delegate* unmanaged<byte*, byte*, int, void>)Of("hd_keep_link");
+        hd_boulder = (delegate* unmanaged<int, void>)Of("hd_boulder");
+        hd_draw_texture = (delegate* unmanaged<uint, int, int, uint, int, int, int>)Of("hd_draw_texture");
+        hd_set = (delegate* unmanaged<int, int, void>)Of("hd_set");
+        hd_error = (delegate* unmanaged<IntPtr>)Of("hd_error");
+        hd_journal = (delegate* unmanaged<byte*, void>)Of("hd_journal");
+    }
+
+    // The first pictures are written down step by step (world3d.log): a graphics driver that cannot bear them ends the whole
+    // program. The next start finds what it left, tells it, and goes on without the 3D world until the player turns it on again.
+    private const string kJournal = "world3d.log";
+    private const int kTrial = 120;   // pictures
+    private int _trial;
+
+    private static string Journal => Path.Combine(GameFolders.Profile, kJournal);
+
+    private bool StoppedBefore()
+    {
+        try
+        {
+            if (!File.Exists(Journal))
+                return false;
+            string left = File.ReadAllText(Journal);
+            File.Delete(Journal);
+            if (!left.Contains("stopped: signal") && !left.StartsWith(kAgain + kAgain))   // (the player, or the system, may have closed it: twice more)
+            {
+                _again = (left.StartsWith(kAgain) ? kAgain : "") + kAgain;
+                return false;
+            }
+            SettingsStore.General.Effects.World3D = false;
+            SettingsStore.Save();
+            CrashReport.Write(new InvalidOperationException("The 3D world stopped the game at its start, so it is off now (HD EFFECTS, 3D world). What it was doing:\n" + left));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private const string kAgain = "again\n";
+    private string _again = "";
+
+    /// <summary>The game ends as it should.</summary>
+    public void Close()
+    {
+        if (_trial > 0)
+            TrialOver();
+        _trial = 0;
+    }
+
+    private void TrialOver()
+    {
+        hd_journal(null);
+        try { File.Delete(Journal); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
 
     // MonoGame's own number of a texture: the library draws into it, and reads the game's picture from another
     private static readonly FieldInfo s_number = typeof(Texture).GetField("glTexture", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -150,6 +218,8 @@ public sealed unsafe class World3D
             Fail(Marshal.PtrToStringUTF8(hd_error()));
             return false;
         }
+        if (_trial > 0 && --_trial == 0)
+            TrialOver();
         Profiler.End("world in 3D", began);
         GpuTimes.Mark("world in 3D");
         if (drawn == 0)
@@ -173,8 +243,16 @@ public sealed unsafe class World3D
         {
             if (s_number == null)
                 return Fail("this MonoGame keeps its textures' numbers elsewhere");
+            if (StoppedBefore())
+                return Fail("it stopped the game at the last start");
+            Load();
             if (hd_version() != kVersion)
                 return Fail("the library is of another version");
+            Directory.CreateDirectory(GameFolders.Profile);
+            File.WriteAllText(Journal, _again);   // (the library goes on in it)
+            fixed (byte* name = System.Text.Encoding.UTF8.GetBytes(Journal + "\0"))
+                hd_journal(name);
+            _trial = kTrial;
             var data = Assets.Data;
             _data = GCHandle.Alloc(data, GCHandleType.Pinned);
             if (hd_open((byte*)_data.AddrOfPinnedObject(), data.Length) != 0)

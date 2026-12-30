@@ -9,7 +9,7 @@ if what == 'android':
     cc = [sys.executable, '-m', 'ziglang', 'cc', '-target', 'aarch64-linux-android.26', '-mcpu=generic+v8a']; cxx = cc[:3] + ['c++'] + cc[4:]
 else:
     cc, cxx = ['gcc'], ['g++']
-src = ['gl_load.c', 'bridge.cpp', 'upstream/third_party/gl_core/gl_core_3_1.c'] + sorted(glob.glob('upstream/hd2d/*.c*') + glob.glob('upstream/src/*.c') + glob.glob('upstream/snes/*.c'))
+src = ['gl_load.c', 'bridge.cpp', 'journal.cpp', 'upstream/third_party/gl_core/gl_core_3_1.c'] + sorted(glob.glob('upstream/hd2d/*.c*') + glob.glob('upstream/src/*.c') + glob.glob('upstream/snes/*.c'))
 def one(f):
     o = out + '/o/' + f.replace('/', '_') + '.o'
     if os.path.exists(o) and all(os.path.getmtime(o) > os.path.getmtime(x) for x in [f] + HEAD): return o

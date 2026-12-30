@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 #define HD_API __attribute__((visibility("default")))
-enum { HD_VERSION = 1 };
+enum { HD_VERSION = 2 };
 
 typedef struct HdLayer { uint16_t h_scroll, v_scroll, tilemap, tiles; uint8_t wider, higher, pad[2]; } HdLayer;
 
@@ -35,12 +35,14 @@ HD_API void hd_forget(void);                       // another saved state
 HD_API int hd_draw(unsigned flat_tex, int flat_w, int flat_h, unsigned target, int width, int height);
 HD_API int hd_draw_texture(unsigned flat_tex, int flat_w, int flat_h, unsigned texture, int width, int height);  // the same into a texture (its first row is the lowest)
 HD_API int hd_available(void);
-enum { HD_BLOOM, HD_EFFECTS, HD_EFFECTS_OFF, HD_SHARP, HD_ANGLE, HD_SOFT, HD_BOSS_CAMERA, HD_DAYTIME, HD_HUD };
+enum { HD_BLOOM, HD_EFFECTS, HD_EFFECTS_OFF, HD_SHARP, HD_ANGLE, HD_SOFT, HD_BOSS_CAMERA, HD_DAYTIME, HD_HUD, HD_DIORAMA };
 HD_API void hd_set(int what, int value);
 HD_API float hd_hour(void);
 HD_API void hd_set_hour(float hour);
 HD_API const char *hd_error(void);
 HD_API int hd_version(void);
+// From now on each step is written into that file, and where the view stopped the program; 0: no longer. For the first pictures only.
+HD_API void hd_journal(const char *path);
 #ifdef __cplusplus
 }
 #endif

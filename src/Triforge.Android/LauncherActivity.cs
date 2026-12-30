@@ -60,6 +60,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         if (bundle == null)
             ProgramUpdate.AfterStart();   // (what the last update left)
         ProfileStore.Load();
+        ExitReasons.Tell(this);
         Library.FirstTime();
         _bridge = new Bridge(this);
         Open = this;
