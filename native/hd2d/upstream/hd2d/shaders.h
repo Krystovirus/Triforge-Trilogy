@@ -131,6 +131,39 @@ float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
 }
+#ifdef TOY  // Triforge: the diorama look (diorama.h), the same scene without the pixels
+#define WHOLE(v) (v)
+#define STEPS(v, n) (v)
+#define speck(p) noise((p) * 0.7)
+uniform sampler2D uPaint, uRelief, uFelt, uGrain;
+vec2 toySlope = vec2(0); float toyLawn = 1.0;
+// The painted map at this place: its colours lie over the lawn already, only the cover is left in a.
+vec4 toyMap(vec2 p, vec4 limit) {
+  vec2 q = clamp(p, limit.xy + 0.5, limit.zw - 0.5) / vec2(textureSize(uMap, 0));
+  vec4 r = texture(uRelief, q); toySlope = (r.xy - 128.0 / 255.0) * 0.5, toyLawn = r.z;
+  return texture(uPaint, q);
+}
+// A figure: its own pixels with their edges cut finer, a little softer, and rounded towards its outline.
+vec4 toyFigure(vec2 p, vec4 limit) {
+  ivec2 lo = ivec2(limit.xy), hi = ivec2(limit.zw) - 1; vec2 b = floor(p);
+  vec4 mid = refine(uSprites, p, limit); vec3 own = mid.rgb / max(mid.a, 0.01);
+  vec4 sum = vec4(0); float all_ = 0.0, wide = 0.0, cover = 0.0; vec2 g = vec2(0), gd = vec2(0);
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    vec2 c = b + vec2(x, y) + 0.5, d = c - p;
+    vec4 q = texelFetch(uSprites, clamp(ivec2(floor(c)), lo, hi), 0);
+    float e = max(1.0 - dot(d, d) / 6.2, 0.0), w = exp(-dot(d, d) * 0.9); e *= e;
+    cover += e * q.a, wide += e, g += e * q.a * d, gd += e * d;
+    vec3 off = q.rgb - own; w *= q.a * exp(-dot(off, off) * 40.0);
+    sum += vec4(q.rgb, 1) * w;
+  }
+  toySlope = (g - gd * cover / wide) / wide;
+  return vec4(mix(own, sum.rgb / max(sum.a, 1e-3), 0.6) * mid.a, mid.a);
+}
+#else
+#define WHOLE(v) floor(v)
+#define STEPS(v, n) (floor((v) * n + 0.5) / n)
+#define speck(p) hash(p)
+#endif
 // Without filters every screen pixel shows exactly one texel, nothing is mixed.
 // With filters texel edges are softened over one screen pixel.
 vec4 pixelArtIn(sampler2D t, vec2 p, vec2 wide, vec4 limit) {
@@ -199,6 +232,9 @@ float unshaded(vec3 p, vec3 from, int which) {
   return 1.0;
 }
 vec3 texelMiddle(bool figure) {
+#ifdef TOY
+  return vec3(world.x, world.y / 1.22, world.z);
+#endif
   vec3 p = world;
   vec2 a = uvX, b = uvY, d = floor(uv) + 0.5 - uv;
   float det = abs(mat - 1.1) < 0.01 ? 0.0 : a.x * b.y - a.y * b.x;  // leaves: next to their holes the neighbours are not to be trusted
@@ -211,7 +247,11 @@ float dots(vec3 p) {
     vec3 d = p - uDot[k].xyz;
     if (abs(d.y) > 5.0) continue;
     float r = length(d.xz * vec2(1.0, 1.25)) / uDot[k].w;
+    #ifdef TOY
+    dark = max(dark, 0.62 * smoothstep(1.25, 0.35, r));
+#else
     if (r < 1.0) dark = max(dark, r < 0.72 ? 0.52 : 0.30);  // two steps, in whole pixels
+#endif
   }
   return dark;
 }
@@ -300,38 +340,69 @@ void main() {
   if (spot.y < uFarSky.w && (mat < 0.5 || mat > 2.5) && texelFetch(uMap, ivec2(floor(uv)), 0).a < 0.5) discard;
   vec4 t; vec3 n = dot(normal, normal) > 1e-8 ? normalize(normal) : vec3(0, 1, 0); float gloss = 0.0;
   if (mat > 1.5 && mat < 2.5) {
+#ifdef TOY
+    t = toyFigure(uv, limit);
+#else
     t = pixelArt(uSprites, uv);
+#endif
     if (t.a < 0.5) discard;
     t.rgb /= t.a;
   } else {
     vec2 seen = uv;
     if (uAir > 0.5 && mat < 0.01) {  // the air over the hot sand shimmers, the more the further away: whole pixels move
-      float far = smoothstep(50.0, 190.0, uLinkAt.y + uLinkAt.z - world.z), row = floor(world.z - world.y / 1.22);
-      seen.x += floor(0.5 + far * 1.5 * sin(row * 0.42 + uTime * 4.2) * sin(row * 0.13 - uTime * 1.7));
+      float far = smoothstep(50.0, 190.0, uLinkAt.y + uLinkAt.z - world.z), row = WHOLE(world.z - world.y / 1.22);
+      seen.x += WHOLE(0.5 + far * 1.5 * sin(row * 0.42 + uTime * 4.2) * sin(row * 0.13 - uTime * 1.7));
     }
+#ifdef TOY
+    ivec2 raw_at = clamp(ivec2(floor(seen)), ivec2(limit.xy), ivec2(limit.zw) - 1);
+    t = mat > 3.5 ? vec4(0) : toyMap(seen, limit);
+#else
     t = mat > 3.5 ? vec4(0) : pixelArtIn(uMap, seen, (abs(uvX) + abs(uvY)), limit);
+#endif
     if (uFloorMoves > 0.5) {  // what looks like the floor at this place slides along
       ivec2 here = ivec2(floor(uv)), from = ivec2(uFloor.xy);
+#ifdef TOY
+      vec4 slid = toyMap(uFloor.xy + mod(uv + uFloor.zw - uFloor.xy, 32.0), vec4(uFloor.xy - 8.0, uFloor.xy + 40.0));
+#else
       vec4 slid = pixelArtIn(uMap, uFloor.xy + mod(uv + uFloor.zw - uFloor.xy, 32.0), (abs(uvX) + abs(uvY)), vec4(uFloor.xy - 8.0, uFloor.xy + 40.0));
+#endif
       if (mat < 0.01 && n.y > 0.9 && texelFetch(uMap, here, 0) == texelFetch(uMap, from + ((here - from) & 31), 0)) t = slid;
     }
     if (mat > 0.5 && mat < 1.5) {
       if (t.a < 0.5) discard;
+#ifdef TOY
+      if (card > 0.5 && toyLawn < 0.5) discard;
+#else
       t.rgb /= t.a;
       if (card > 0.5 && all(lessThan(abs(t.rgb - uGrass), vec3(0.03)))) discard;  // lawn painted around a bush
+#endif
     } else {
-      if (mat < 0.03 && t.a > 0.9 && t.a < 0.998) discard;  // beyond a diagonal wall
+#ifdef TOY
+      float whole = mat > 3.5 ? 0.0 : texelFetch(uMap, raw_at, 0).a;
+#else
+      float whole = t.a;
+#endif
+      if (mat < 0.03 && whole > 0.9 && whole < 0.998) discard;  // beyond a diagonal wall
       // Bare grass is a single colour in the original. Give it some pixel sized life.
       vec2 g = floor(world.xz);
       float v = 0.90 + 0.13 * hash(g) + 0.24 * (noise(world.xz / 23.0) - 0.5) + 0.12 * (noise(world.xz / 6.0) - 0.5);
       float blade = step(0.965, hash(floor(world.xz / vec2(1.0, 3.0)) + 7.0));
+#ifdef TOY
+      vec3 grass = uGrass;
+#else
       vec3 grass = uFilters > 0.5 ? uGrass * v * (1.0 + 0.16 * blade) : uGrass;
+#endif
       if (uCoverBehind > 0.5 && t.a < 0.99) {
         vec4 below = texelFetch(uCover, ivec2(floor(spot + 0.01) + uCoverAt) & 511, 0);
         grass = min(uGrass + (below.a > 0.5 ? below.rgb : uCoverFixed), vec3(1));
         if (spot.y < uFarSky.w) t = vec4(t.rgb / max(t.a, 0.01), 1);  // the edge of the pyramid, the rest was left out above
       }
+#ifdef TOY
+      if (mat > 3.5) t.rgb = grass;
+      else if (uCoverBehind > 0.5) t.rgb = mix(grass, t.rgb, clamp(t.a, 0.0, 1.0));
+#else
       t.rgb = t.rgb + grass * (1.0 - t.a);
+#endif
     }
   }
   // Over the southern walls the pattern fades in smoothly from their upper edge downwards. Around Link both are nearly gone.
@@ -358,7 +429,7 @@ void main() {
   bool lid = mat > 0.14 && mat < 0.16;  // water and fog are inside of the room
   float mirror = 0.0;  // how much this place reflects, see kMirrorFs
   if (uWet > 0.0 && mat < 0.01 && n.y > 0.98) {  // the rain leaves puddles, in whole pixels of the ground
-    vec2 q = floor(vec2(world.x, world.z - world.y / 1.22) + 0.01);
+    vec2 q = WHOLE(vec2(world.x, world.z - world.y / 1.22) + 0.01);
     vec2 bent = q + 16.0 * vec2(noise(q / 13.0 + 3.0), noise(q / 13.0 + 57.0));  // no straight edges
     float deep = 0.80 * noise(bent / vec2(31.0, 19.0) + 11.0) + 0.20 * noise(q / 7.0) - (1.0 - 0.33 * uWet);
     if (deep > 0.0) {  // the grey sky lies in them, lightest at the edge that faces away
@@ -389,17 +460,17 @@ void main() {
   if (uMeadow > 0.0 && (mat < 1.5 || mat > 2.5)) {
     bool lies = mat < 0.01 && n.y > 0.9;
     if (t.g > t.r + 0.10 && t.g > t.b + 0.10 && (lies || (mat > 1.2 && mat < 1.3))) {
-      vec2 q = floor(vec2(world.x, world.z - world.y / 1.22) + 0.01);
+      vec2 q = WHOLE(vec2(world.x, world.z - world.y / 1.22) + 0.01);
       float wave = noise(vec2(q.x * 0.020 - uTime * 0.95, q.y * 0.034 - uTime * 0.22)) * 0.72 + noise(q * vec2(0.075, 0.11) - vec2(uTime * 1.9, 0.0)) * 0.28;
-      float crest = floor(smoothstep(0.50, 0.74, wave) * 3.0 + 0.5) / 3.0, blade = step(0.45, hash(floor(q / vec2(1.0, 2.0))));
+      float crest = STEPS(smoothstep(0.50, 0.74, wave), 3.0), blade = step(0.45, speck(WHOLE(q / vec2(1.0, 2.0))));
       t.rgb = min(t.rgb * (1.0 + uMeadow * (0.10 + 0.16 * blade) * crest * vec3(1.35, 1.0, 0.7)), vec3(1));
     } else if (!lies && t.g > t.b && ((t.b - t.r > 0.08) || (t.r > 0.6 && t.g > t.r + 0.08 && t.b > t.r - 0.01))) {  // the pale stone
-      vec2 q = floor(uv);
+      vec2 q = WHOLE(uv);
       float moss = 0.62 * noise(q / 9.0) + 0.38 * noise(q / 3.0) + (n.y > 0.6 ? 0.07 : 0.0), dim = dot(t.rgb, vec3(0.30, 0.59, 0.11));
       float c = floor(q.x / 9.0), stem = abs(q.x - c * 9.0 - 4.0 - floor(1.9 * sin(q.y * 0.45 + c * 2.0) + 0.5));
-      bool vine = n.y < 0.6 && hash(vec2(c, floor(q.y / 48.0))) > 0.62 && (stem < 0.5 || (stem < 1.5 && hash(q) > 0.55));
-      if (vine) t.rgb = mix(t.rgb, (hash(q + 3.0) > 0.5 ? vec3(0.24, 0.46, 0.13) : vec3(0.15, 0.33, 0.10)), uMeadow);
-      else if (moss > 0.60) t.rgb = mix(t.rgb, vec3(0.44, 0.66, 0.20) * (0.35 + 0.95 * dim) * (hash(q) > 0.7 ? 0.82 : 1.0), uMeadow * (moss > 0.65 ? 1.0 : 0.55));
+      bool vine = n.y < 0.6 && hash(vec2(c, floor(q.y / 48.0))) > 0.62 && (stem < 0.5 || (stem < 1.5 && speck(q) > 0.55));
+      if (vine) t.rgb = mix(t.rgb, (speck(q + 3.0) > 0.5 ? vec3(0.24, 0.46, 0.13) : vec3(0.15, 0.33, 0.10)), uMeadow);
+      else if (moss > 0.60) t.rgb = mix(t.rgb, vec3(0.44, 0.66, 0.20) * (0.35 + 0.95 * dim) * (speck(q) > 0.7 ? 0.82 : 1.0), uMeadow * (moss > 0.65 ? 1.0 : 0.55));
     }
   }
   if (uAir != 0.0) {
@@ -408,9 +479,9 @@ void main() {
     if (uAir < 0.0) t.rgb = mix(t.rgb, mix(vec3(dot(t.rgb, vec3(0.30, 0.59, 0.11))), t.rgb, 0.74) * vec3(0.88, 0.95, 0.80), much);
     else {
       if (mat < 0.01 && n.y > 0.9 && t.r > 0.45 && t.g > 0.40 && t.r - t.b > 0.18) {  // veils of sand run over the ground
-        vec2 q = floor(vec2(world.x, world.z - world.y / 1.22) + 0.01);
+        vec2 q = WHOLE(vec2(world.x, world.z - world.y / 1.22) + 0.01);
         float bend = 9.0 * noise(q / 47.0), veil = noise(vec2(q.x * 0.021 - uTime * 1.5, (q.y + bend) * 0.17)) * 0.62 + noise(vec2(q.x * 0.06 - uTime * 3.4, (q.y + bend) * 0.43)) * 0.38;
-        float a = floor(smoothstep(0.55, 0.80, veil) * 3.0 + 0.5) / 3.0;
+        float a = STEPS(smoothstep(0.55, 0.80, veil), 3.0);
         t.rgb = mix(t.rgb, vec3(0.86, 0.77, 0.47), a * (0.16 + 0.50 * uGust) * uAir);
       }
       t.rgb = min(t.rgb * mix(vec3(1), vec3(1.09, 1.02, 0.90), much), vec3(1));
@@ -418,10 +489,10 @@ void main() {
   }
   if (uPeak != 0.0) {
     bool figure = mat > 1.5 && mat < 2.5;
-    vec2 q = floor(vec2(world.x, world.z - world.y / 1.22) + 0.01);
+    vec2 q = WHOLE(vec2(world.x, world.z - world.y / 1.22) + 0.01);
     if (uPeak > 0.0) {
       float cloud = 0.65 * noise((q + vec2(-uTime * 13.0, -uTime * 4.0)) / vec2(120.0, 84.0)) + 0.35 * noise((q + vec2(-uTime * 13.0, -uTime * 4.0)) / 38.0);
-      t.rgb *= 1.0 - uPeak * vec3(0.34, 0.29, 0.20) * floor(smoothstep(0.50, 0.66, cloud) * 4.0 + 0.5) / 4.0;
+      t.rgb *= 1.0 - uPeak * vec3(0.34, 0.29, 0.20) * STEPS(smoothstep(0.50, 0.66, cloud), 4.0);
     } else {
       t.rgb *= mix(vec3(1), vec3(0.92, 0.76, 0.80), -uPeak * (figure ? 0.4 : 1.0));
       t.rgb = min(t.rgb * (1.0 + uFlash * vec3(0.20, 0.18, 0.34)), vec3(1));
@@ -429,9 +500,9 @@ void main() {
   }
   if (uRealm > 0.5) {
     bool figure = mat > 1.5 && mat < 2.5;
-    vec2 q = floor(vec2(world.x, world.z - world.y / 1.22) + 0.01);
+    vec2 q = WHOLE(vec2(world.x, world.z - world.y / 1.22) + 0.01);
     float much = uRealmMix * (figure ? 0.5 : 1.0), grey = dot(t.rgb, vec3(0.30, 0.59, 0.11));
-    float far = floor(smoothstep(50.0, 220.0, length(world.xz - vec2(uLinkAt.x, uLinkAt.y + uLinkAt.z))) * 10.0 + 0.5) / 10.0;
+    float far = STEPS(smoothstep(50.0, 220.0, length(world.xz - vec2(uLinkAt.x, uLinkAt.y + uLinkAt.z))), 10.0);
     if (uRealm > 3.5 && uRealm < 4.5 && (mat < 0.01 || (mat > 2.5 && mat < 3.5)) && n.y > 0.8) {  // deep water is plain to see. The rain darkens everything, so ask the map itself
       vec3 raw = texelFetch(uMap, ivec2(floor(uv)), 0).rgb;
       if (raw.r < 0.02 && raw.g > 0.28 && raw.g < 0.355 && raw.b < 0.18) t.rgb *= mix(vec3(1), vec3(0.6, 0.62, 0.86), min(uRealmMix * 2.2, 1.0));
@@ -443,7 +514,7 @@ void main() {
     else if (uRealm < 5.5) {
       if (!figure && mat < 0.01 && n.y > 0.9 && t.r > t.b + 0.04 && t.r > 0.2) {  // frost on the land, thick close to the palace
         float close = 1.0 - smoothstep(260.0, 620.0, distance(q, vec2(3264.0, 3520.0)));
-        float f = 0.55 * noise(q / 26.0) + 0.30 * noise(q / 8.0) + 0.15 * hash(q) + 0.30 * close;
+        float f = 0.55 * noise(q / 26.0) + 0.30 * noise(q / 8.0) + 0.15 * speck(q) + 0.30 * close;
         t.rgb = mix(t.rgb, vec3(0.93, 0.93, 0.90) * (0.74 + 0.42 * grey), much * (f > 0.80 ? 0.85 : f > 0.70 ? 0.45 : f > 0.63 ? 0.18 : 0.0));
       }
       t.rgb = mix(t.rgb, min(mix(vec3(grey), t.rgb, 0.80) * vec3(0.84, 0.94, 1.10), vec3(1)), much);
@@ -451,7 +522,7 @@ void main() {
     if ((uRealm > 1.5 && uRealm < 3.5) || uRealm > 5.5) {  // slow, dark clouds
       vec2 c = q + vec2(-uTime * 7.0, -uTime * 2.2);
       float cloud = 0.65 * noise(c / vec2(130.0, 90.0)) + 0.35 * noise(c / 40.0);
-      t.rgb *= 1.0 - uRealmMix * vec3(0.38, 0.42, 0.28) * floor(smoothstep(0.48, 0.66, cloud) * 4.0 + 0.5) / 4.0;
+      t.rgb *= 1.0 - uRealmMix * vec3(0.38, 0.42, 0.28) * STEPS(smoothstep(0.48, 0.66, cloud), 4.0);
       if (uRealm < 3.5) t.rgb = min(t.rgb * (1.0 + uFlash * vec3(0.18, 0.15, 0.34)), vec3(1));
     }
   }
@@ -459,7 +530,7 @@ void main() {
     bool figure = mat > 1.5 && mat < 2.5;
     float far = smoothstep(40.0, 210.0, length(world.xz - vec2(uLinkAt.x, uLinkAt.y + uLinkAt.z)));
     float wood = clamp((t.r - t.b) * 5.0, 0.0, 1.0) * step(t.g, t.r);  // wood and earth stay brown
-    vec3 dusk = mix(vec3(dot(t.rgb, vec3(0.30, 0.59, 0.11))), t.rgb, mix(0.68, 1.0, wood)) * mix(vec3(0.56, 0.72, 0.88), vec3(0.72, 0.68, 0.74), wood) * mix(1.0, 0.66, floor(far * 10.0 + 0.5) / 10.0);
+    vec3 dusk = mix(vec3(dot(t.rgb, vec3(0.30, 0.59, 0.11))), t.rgb, mix(0.68, 1.0, wood)) * mix(vec3(0.56, 0.72, 0.88), vec3(0.72, 0.68, 0.74), wood) * mix(1.0, 0.66, STEPS(far, 10.0));
     t.rgb = mix(t.rgb, dusk, uGloom * (figure ? 0.55 : 1.0));
   }
   vec3 lit_up = vec3(0), ambient = uAmbient;
@@ -479,10 +550,10 @@ void main() {
     if (figure && uKeys > 0) glow += k * rim() * 0.30;
     for (int i = 0; i < uWaves; i++) {
       float past = uWave[i].z - distance(p.xz, uWave[i].xy), band = past < 0.0 ? smoothstep(-5.0, 0.0, past) : exp(-past / 20.0);
-      glow += (mix(own, grey, 0.6) * 2.2 + 0.10) * uWaveColour[i] * uWave[i].w * floor(band * 6.0 + 0.5) / 6.0;
+      glow += (mix(own, grey, 0.6) * 2.2 + 0.10) * uWaveColour[i] * uWave[i].w * STEPS(band, 6.0);
     }
     if (uScorches > 0 && mat < 0.01 && n.y > 0.7 && all(greaterThan(p.xz, uBurnt.xy)) && all(lessThan(p.xz, uBurnt.zw))) {  // burnt ground: glowing cracks that cool down
-      vec2 q = floor(vec2(world.x, world.z - world.y / 1.22) + 0.01);
+      vec2 q = WHOLE(vec2(world.x, world.z - world.y / 1.22) + 0.01);
       float heat = 0.0, burnt = 0.0, frost = 0.0;
       for (int i = 0; i < uScorches; i++) {
         float in_it = 1.0 - length((p.xz - uScorch[i].xy) * vec2(1.0, 1.15)) / uScorch[i].z;
@@ -490,14 +561,14 @@ void main() {
         else if (in_it > 0.0) heat = max(heat, uScorch[i].w * min(in_it * 2.0, 1.0)), burnt = max(burnt, min(in_it * 3.0, 1.0) * min(uScorch[i].w * 2.0, 1.0));
       }
       if (frost > 0.0) {
-        float crystal = max(1.0 - abs(noise(q / 4.0) - 0.5) * 5.0, 0.0) * 0.7 + 0.5 * hash(q);
-        float ice = floor(clamp(frost * 1.5 - 0.75 + crystal * 0.75, 0.0, 1.0) * 4.0 + 0.5) / 4.0;
+        float crystal = max(1.0 - abs(noise(q / 4.0) - 0.5) * 5.0, 0.0) * 0.7 + 0.5 * speck(q);
+        float ice = STEPS(clamp(frost * 1.5 - 0.75 + crystal * 0.75, 0.0, 1.0), 4.0);
         t.rgb = mix(t.rgb, vec3(0.74, 0.90, 1.0), 0.72 * ice), glow += ice * vec3(0.02, 0.05, 0.09);
       }
       if (burnt > 0.0) {
-        float crack = abs(noise(q / 5.0) - 0.5) * 2.0 + 0.25 * hash(q);
-        float hot = floor(clamp((heat * 0.75 - crack) * 2.2, 0.0, 1.0) * 4.0 + 0.5) / 4.0;
-        t.rgb *= 1.0 - 0.55 * floor(burnt * 3.0 + 0.5) / 3.0, glow *= 1.0 - 0.65 * burnt;
+        float crack = abs(noise(q / 5.0) - 0.5) * 2.0 + 0.25 * speck(q);
+        float hot = STEPS(clamp((heat * 0.75 - crack) * 2.2, 0.0, 1.0), 4.0);
+        t.rgb *= 1.0 - 0.55 * STEPS(burnt, 3.0), glow *= 1.0 - 0.65 * burnt;
         glow += hot * mix(vec3(0.55, 0.05, 0.0), vec3(0.95, 0.30, 0.03), hot);
       }
     }
@@ -542,7 +613,7 @@ void main() {
   vec3 flat_n = n;
   if (pool && !(mat > 1.5 && mat < 2.5) && n.y > 0.95) mirror = 1.0;
   if (pool) {  // water moves and glints, with and without filters
-    vec2 q = floor(surface);
+    vec2 q = WHOLE(surface);
     float a = noise(q / 7.0 + vec2(uTime * 0.7, uTime * 0.25)), b = noise(q / 4.0 - vec2(uTime * 0.4, -uTime * 0.5));
     float wave = a * b;
     vec3 ripple = normalize(vec3((a - 0.5) * 0.35, 1.0, (b - 0.5) * 0.35));
@@ -566,12 +637,49 @@ void main() {
     aux = vec4(viewZ, mirror, 0, 1);
     return;
   }
+#ifdef TOY
+  bool figure = mat > 1.5 && mat < 2.1, sky = mat > 0.1 && mat < 0.4;
+  vec3 view = normalize(uEye - world); float shine = 0.22, rough = 28.0;
+  // The slope of the painting, turned into the scene: what one texel to the right and one down is in the world.
+  float det = uvX.x * uvY.y - uvX.y * uvY.x;
+  if (!sky && !pool && abs(det) > 1e-7) {
+    if (figure) n = normalize(vec3(0.0, 0.55, 0.85) + vec3(-toySlope.x, toySlope.y, 0.0) * 1.9);
+    else {
+      vec3 tu = (worldX * uvY.y - worldY * uvX.y) / det, tv = (worldY * uvX.x - worldX * uvY.x) / det;
+      n = normalize(n - (tu * toySlope.x + tv * toySlope.y) * 3.2);
+    }
+  }
+  if (!figure && !sky && !pool) {
+    vec3 at = vec3(world.x, world.y / 1.22, world.z); vec2 q = abs(flat_n.y) > 0.6 ? at.xz : abs(flat_n.x) > 0.6 ? at.zy : at.xy;
+    float leafy = smoothstep(0.06, 0.18, green), lies = flat_n.y > 0.9 && mat < 0.01 ? 1.0 : 0.0, felt = leafy * lies;
+    vec4 a = texture(uFelt, q / 64.0), g = texture(uGrain, q / 64.0); float broad = noise(q / 23.0) * 0.6 + a.a * 0.4;
+    // short, dense grass like felt; leaves; earth and stone with fine grains
+    vec3 on_grass = albedo * (0.62 + 0.72 * a.b) * (0.80 + 0.40 * broad);
+    on_grass = mix(on_grass, on_grass * vec3(1.35, 1.12, 0.55), smoothstep(0.45, 0.8, broad) * 0.55);
+    vec3 on_leaves = albedo * (0.88 + 0.30 * g.a), on_stone = albedo * (0.86 + 0.16 * g.b + 0.16 * g.a);
+    albedo = mix(on_stone, mix(on_leaves, on_grass, lies), leafy);
+    vec2 bump = mix((g.rg - 0.5) * mix(0.45, 0.75, lies), (a.rg - 0.5) * 1.1 * lies, leafy);
+    n = normalize(n + (abs(flat_n.y) > 0.6 ? vec3(bump.x, 0, bump.y) : abs(flat_n.x) > 0.6 ? vec3(0, bump.y, bump.x) : vec3(bump, 0)));
+    shine = mix(mix(0.28, 0.08, lies), mix(0.26, 0.07, lies), leafy);
+  }
+  float grey_ = dot(albedo, vec3(0.30, 0.59, 0.11)); albedo = max(mix(vec3(grey_), albedo, 1.18), vec3(0)) * 1.12;
+  float ndl = clamp((dot(n, uSunDir) + 0.18) / 1.18, 0.0, 1.0);
+  if (figure) ndl = 0.30 + 0.55 * ndl;
+  float s = sky ? 1.0 : mix(0.72, shadow(), uSunPower);
+  vec3 light = uSunColor * vec3(1.06, 1.0, 0.90) * ndl * s + mix(uBounceColor, uSkyColor, n.y * 0.5 + 0.5) * 1.08;
+  if (lamplit || (mat > 2.06 && mat < 2.1)) light = vec3(1.25) * (lamplit ? 0.72 + 0.34 * ndl : 1.0);
+  float spec = sky || pool ? 0.0 : pow(max(dot(n, normalize(view + uSunDir)), 0.0), rough) * shine * (0.25 + 0.75 * s) * (figure ? 1.3 : 1.0);
+  float rim_ = sky || pool ? 0.0 : pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.16;
+  float seen_ = clamp(max(t.r, max(t.g, t.b)) * 3.0, 0.0, 1.0);  // a picture that fades to black takes its glints along
+  vec3 c = albedo * light * ambient + glow * 1.15 + gloss * uSunColor * (0.3 + 0.7 * s) + (spec * uSunColor + rim_ * uSkyColor) * ambient * (lamplit ? 0.4 : 1.0) * seen_;
+#else
   float ndl = max(dot(n, uSunDir), 0.0);
   if (mat > 1.5 && mat < 2.1) ndl = 0.62;     // figures are flat cards: light them evenly
   float s = mat > 0.1 && mat < 0.4 ? 1.0 : mix(0.72, shadow(), uSunPower);  // nothing casts a shadow on the pattern around a room
   vec3 light = uSunColor * ndl * s + mix(uBounceColor, uSkyColor, n.y * 0.5 + 0.5);
   if (lamplit || (mat > 2.06 && mat < 2.1)) light = vec3(1.25);
   vec3 c = albedo * light * ambient + glow * 1.15 + gloss * uSunColor * (0.3 + 0.7 * s);
+#endif
   c = mix(c, uFog, uDark > 0.5 ? 0.0 : smoothstep(uFogStart, uFogEnd, viewZ) * 0.75);
   color = vec4(c * inside, alpha);
   aux = vec4(viewZ, mirror, 0, 1);
@@ -732,10 +840,10 @@ void main() {
 // Depth of field: gathers a disc whose size follows the distance to the focus plane.
 // Runs at half size; alpha says how much of it to use over the sharp picture.
 static const char kDofFs[] = R"(#version 330 core
-in vec2 uv; out vec4 o; uniform sampler2D uTex, uAux, uAo; uniform float uFocus, uAspect, uStrength;
+in vec2 uv; out vec4 o; uniform sampler2D uTex, uAux, uAo; uniform float uFocus, uAspect, uStrength, uToy;
 float coc(float z) {
   float d = (z - uFocus) / uFocus;
-  return clamp((abs(d) - (d < 0.0 ? 0.19 : 0.17)) * (d < 0.0 ? 2.0 : 1.7), 0.0, 1.0);
+  return clamp((abs(d) - (d < 0.0 ? 0.19 : 0.17) + 0.055 * uToy) * (d < 0.0 ? 2.0 : 1.7) * (1.0 + 0.35 * uToy), 0.0, 1.0);
 }
 void main() {
   float z = texture(uAux, uv).r, c = coc(z);

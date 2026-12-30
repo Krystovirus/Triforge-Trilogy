@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "journal.h"  // Triforge
+extern "C" int hd_diorama;
 #include "hd2d/clock.h"
 #include "hd2d/drama.h"
 #include "hd2d/settings.h"
@@ -88,11 +90,13 @@ public:
       GLuint s = glCreateShader(i ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER);
       const char *src = i ? fs : vs;
       glShaderSource(s, 1, &src, nullptr);
+      hd_step(i ? "a shader" : "a vertex shader");
       glCompileShader(s);
       Check(s, false);
       glAttachShader(id_, s);
       glDeleteShader(s);
     }
+    hd_step("link");
     glLinkProgram(id_);
     Check(id_, true);
   }
@@ -197,6 +201,39 @@ class MapTexture {
     return false;
   }
 
+  // Triforge: the wall in the south of a room is glass, seen from behind. Its lamps, drawn for the side towards the room, would
+  // hang in it upside down like reflections: it shows its bare stones there, those of another place in the same kind of wall.
+  // (Only in the picture: their light stays, and so do the drawings the room is built from.)
+  void BareWalls(const Hd2dScene &s) {
+    bare_.assign(w_ * h_, 0);
+    if (!s.indoors) return;
+    auto word = [&](int x, int y) { return s.words[y * w_ + x] & 0xdfff; };  // but for its priority
+    auto is_lamp = [&](int x, int y) { return (word(x, y) & 0xc3ff) == 0x8102 && (word(x + 1, y) & 0xc3ff) == 0xc102 && (word(x, y + 1) & 0xc3ff) == 0x81c6; };
+    auto bare = [&](int x, int y) {  // 4 x 2 cells of stones that repeat
+      for (int k = 0; k < 8; k++) {
+        const int a = word(x + k % 4, y + k / 4);
+        if (!(a & 0x8000) || a != word(x + (k + 2) % 4, y + k / 4) || s.look[(y + k / 4) * w_ + x + k % 4]) return false;
+      }
+      return word(x, y) != word(x, y + 1);
+    };
+    for (int y = 1; y + 2 < h_; y++)
+      for (int x = 1; x + 2 < w_; x++) {
+        if (!is_lamp(x, y) || s.look[y * w_ + x]) continue;
+        const int left = x - 1;
+        int from = -1, best = 1 << 30;  // the nearest one with the same stones below it, so that the joints fit
+        for (int v = 0; v + 2 < h_; v++)
+          for (int u = 0; u + 3 < w_; u++) {
+            const int far = std::abs(u - left) + 4 * std::abs(v - y);
+            if (far >= best || !bare(u, v)) continue;
+            bool fits = true;
+            for (int k = 0; k < 4 && fits; k++) fits = word(u + k, v + 2) == word(left + k, y + 2);
+            if (fits) best = far, from = v * w_ + u;
+          }
+        if (from < 0) continue;
+        for (int k = 0; k < 8; k++) bare_[(y + k / 4) * w_ + left + k % 4] = s.words[from + k / 4 * w_ + k % 4];
+      }
+  }
+
 public:
   // spare: cells below the map, with drawings that are not complete on it
   void Update(const Hd2dScene &s, const std::vector<SpareCell> &spare, const std::vector<std::array<uint8_t, 64>> &painted) {
@@ -204,7 +241,7 @@ public:
     bool all = s.h + spare_h != rows_ || s.w != w_ || s.h != h_ || s.bg_tile_addr != addr_ || s.x0 != x0_ || s.y0 != y0_;
     if (all) {
       rows_ = s.h + spare_h, w_ = s.w, h_ = s.h, addr_ = s.bg_tile_addr, x0_ = s.x0, y0_ = s.y0;
-      pixels_.assign(w_ * rows_ * 64, 0), words_.assign(w_ * rows_, 0), look_.assign(w_ * rows_, 0);
+      pixels_.assign(w_ * rows_ * 64, 0), words_.assign(w_ * rows_, 0), look_.assign(w_ * rows_, 0), stale_.assign(w_ * rows_, 1);
     }
     bool tile_changed[1024], pal_changed[8], any = all;
     for (int i = 0; i < 1024; i++) {
@@ -219,18 +256,19 @@ public:
     memcpy(pal_, s.cgram, sizeof(pal_));
     if (!any && version_ == s.map_version) return;
     version_ = s.map_version;
+    BareWalls(s);
     if (s.falls) ShoreColours(s);
     int lo = rows_, hi = -1;
     for (int y = 0; y < rows_; y++) {
       for (int x = 0; x < w_; x++) {
         int i = y * w_ + x;
         const SpareCell *extra = y >= h_ ? &spare[i - h_ * w_] : nullptr;
-        uint16_t t = extra ? extra->word : s.words[i];
+        uint16_t t = extra ? extra->word : bare_[i] ? bare_[i] : s.words[i];
         if (extra && extra->part == SpareCell::kPainted) {
           bool other = all || t != words_[i];
           for (int k = 0; k < 8; k++) other |= pal_changed[k];
           if (!other) continue;
-          words_[i] = t;
+          words_[i] = t, Stale(x, y);
           for (int k = 0; k < 64; k++) {
             const int c = painted[t - 1][k];
             pixels_[(y * 8 + (k >> 3)) * w_ * 8 + x * 8 + (k & 7)] = c ? Rgba(pal_[c]) : 0;
@@ -243,7 +281,7 @@ public:
         const Hd2dLook *look = look_index ? &s.looks[look_index - 1] : nullptr;
         bool live = !look || (look->moves && (unsigned)((t & 0x3ff) - kHd2dMovingTile) < kHd2dMovingTiles);
         if (!all && t == words_[i] && look_index == look_[i] && !(live && tile_changed[t & 0x3ff]) && !(!look && pal_changed[t >> 10 & 7])) continue;
-        words_[i] = t, look_[i] = look_index;
+        words_[i] = t, look_[i] = look_index, Stale(x, y);
         const uint16_t *colours = look ? look->colours : pal_;
         if (s.falls && !look) colours = shore_pal_[ShoreTile(s, t)];
         DrawCell(x, y, t, live ? chars_ : look->chars, colours);
@@ -314,7 +352,7 @@ public:
             if ((full[p] & 0x7fff) == kShades[k]) index[p] = k, colours[k] = Rgba(now[p]);
         }
         if (!colours[0] || !colours[1] || !colours[2] || !colours[3]) continue;
-        any = true;
+        any = true, Stale(x, y);
         for (int py = 0; py < 8; py++) {
           const int sy = t & 0x8000 ? 7 - py : py;
           for (int px = 0; px < 8; px++) {
@@ -332,8 +370,17 @@ public:
     upload();
   }
   GLuint tex() const { return tex_; }
+  // Triforge: which cells the painted map (diorama.h) has to take over
+  int w() const { return w_; }
+  int h() const { return h_; }
+  int rows() const { return rows_; }
+  std::vector<uint8_t> *stale() { return &stale_; }
   uint32_t CellColour(int cell) const { return pixels_[(cell / w_ * 8 + 1) * w_ * 8 + cell % w_ * 8 + 1]; }
 private:
+  void Stale(int cx, int cy) {  // the paint of the cells around it runs into this one
+    for (int y = std::max(cy - 1, 0); y <= std::min(cy + 1, rows_ - 1); y++)
+      for (int x = std::max(cx - 1, 0); x <= std::min(cx + 1, w_ - 1); x++) stale_[y * w_ + x] = 1;
+  }
   void DrawCell(int cx, int cy, uint16_t t, const uint16_t *chars, const uint16_t *colours) {
     const uint16_t *src = chars + (t & 0x3ff) * 16, *pal = colours + (t >> 10 & 7) * 16;
     for (int y = 0; y < 8; y++) {
@@ -351,13 +398,14 @@ private:
   uint32_t version_ = 0;
   uint16_t chars_[1024 * 16] = {}, pal_[128] = {}, line_[16];
   std::vector<uint32_t> pixels_;
-  std::vector<uint16_t> words_;
-  std::vector<uint8_t> look_;
+  std::vector<uint16_t> words_, bare_;
+  std::vector<uint8_t> look_, stale_;
   int flow_step_ = -1;
   bool drawn_ = false;  // since the last call of Flow
   GLuint tex_ = 0;
 };
 
+#include "hd2d/diorama.h"
 #include "hd2d/effects.h"
 #include "hd2d/stage_draw.h"
 
@@ -406,6 +454,9 @@ private:
   float land_shown_ = 0;
   Shader *shadow_sh_, *scene_sh_, *ao_sh_, *blur_sh_, *bright_sh_, *dof_sh_, *final_sh_, *mote_sh_, *rain_sh_, *sky_sh_, *warp_sh_;
   MapTexture map_;
+  PaintedMap painted_;  // Triforge: for the diorama look
+  Grounds grounds_;
+  Shader *plain_sh_, *toy_sh_ = nullptr;
   Terrain terrain_;
   uint32_t terrain_version_ = 0;
   GLuint empty_vao_, map_vao_, map_vbo_, spr_vao_, spr_vbo_, mote_vao_, mote_vbo_, rain_vao_, rain_vbo_;
@@ -508,7 +559,7 @@ void Renderer::Init() {
   ready_ = true;
   start_ = last_ = std::chrono::steady_clock::now();
   shadow_sh_ = new Shader(kShadowVs, kShadowFs);
-  scene_sh_ = new Shader(kSceneVs, kSceneFs);
+  plain_sh_ = scene_sh_ = new Shader(kSceneVs, kSceneFs);
   ao_sh_ = new Shader(kScreenVs, kAoFs);
   mirror_sh_ = new Shader(kScreenVs, kMirrorFs), mirror_soft_sh_ = new Shader(kScreenVs, kMirrorSoftFs), mirror_mix_sh_ = new Shader(kScreenVs, kMirrorMixFs);
   smoke_sh_ = new Shader(kScreenVs, kSmokeFs);
@@ -1724,6 +1775,7 @@ void Renderer::DrawWarp(const Hd2dScene &s, int rw, int rh, const float (&ring)[
 }
 
 GLuint Renderer::PostEffects(int rw, int rh, float aspect, float link_z) {
+  hd_step("the effects");
   int hw = std::max(rw / 2, 1), hh = std::max(rh / 2, 1);
   int ah = std::min(hh, 400), aw = std::max(hw * ah / hh, 1);
   ao_.Resize(aw, ah, GL_R8), ao2_.Resize(aw, ah, GL_R8), dof_.Resize(hw, hh, GL_RGBA16F);
@@ -1734,7 +1786,7 @@ GLuint Renderer::PostEffects(int rw, int rh, float aspect, float link_z) {
   blur_sh_->Set("uStep", 0.0f, 1.0f / ah), BindTex(0, ao2_.tex), Pass(ao_);
 
   dof_sh_->Use(), dof_sh_->Set("uTex", 0), dof_sh_->Set("uAux", 1), dof_sh_->Set("uAo", 2);
-  dof_sh_->Set("uFocus", link_z), dof_sh_->Set("uAspect", aspect), dof_sh_->Set("uStrength", 1.0f);
+  dof_sh_->Set("uFocus", link_z), dof_sh_->Set("uAspect", aspect), dof_sh_->Set("uStrength", hd_diorama ? 1.2f : 1.0f), dof_sh_->Set("uToy", hd_diorama ? 1.0f : 0.0f);
   BindTex(2, ao_.tex), BindTex(1, scene_aux_), BindTex(0, scene_color_), Pass(dof_);
 
   GLuint src = dof_.tex;
@@ -1827,6 +1879,7 @@ bool Renderer::Draw(GLuint flat_tex, int flat_w, int flat_h, GLuint target, int 
     }
   }
   in_mouth_ = s.in_mouth, warp_ = s.warp, nowhere_ = s.nowhere;
+  hd_step("the map");
   map_.Update(s, terrain_.spare(), terrain_.painted());  // after the terrain, which knows the spare cells
   map_.Flow(s, time);
   UploadHud(s);
@@ -1998,9 +2051,22 @@ bool Renderer::Draw(GLuint flat_tex, int flat_w, int flat_h, GLuint target, int 
   const bool coarse = grand_ && g_hd2d_prefs.sharp > 50 &&
                       (height >= 1400 || (height >= 1000 && std::round(height / (2 * kTanHalfFov * kDistance)) == 2 * std::round(height / 2 / (2 * kTanHalfFov * kDistance))));
   int rh = std::max((filters_ ? std::min(height, 1440) : height) * (coarse ? 50 : g_hd2d_prefs.sharp) / 100, 224), rw = rh == height ? width : (int)(rh * aspect + 0.5f);
+  if (hd_diorama && filters_) {  // Triforge
+    if (!toy_sh_) {
+      const char *kFirst = "#version 330 core";
+      toy_sh_ = new Shader(kSceneVs, (std::string(kFirst) + "\n#define TOY\n" + (kSceneFs + strlen(kFirst))).c_str());
+    }
+    scene_sh_ = toy_sh_;
+    const float sight[4] = { seen.x0 - 48, seen.y0 - 48, seen.x1 + 48, seen.y1 + 48 };
+    painted_.Update(map_.tex(), map_.w(), map_.h(), map_.rows(), map_.stale(), sight, grass);
+    const GLuint felt = grounds_.grass(), grain = grounds_.grain();
+    BindTex(6, painted_.paint()), BindTex(7, painted_.relief()), BindTex(8, felt), BindTex(9, grain);
+    scene_sh_->Use(), scene_sh_->Set("uPaint", 6), scene_sh_->Set("uRelief", 7), scene_sh_->Set("uFelt", 8), scene_sh_->Set("uGrain", 9);
+  } else scene_sh_ = plain_sh_;
   GatherLamps(s, time, dt);
   UploadSprites(s, vp, rw, rh);
 
+  hd_step("shadows");
   // 1. shadow map
   glEnable(GL_DEPTH_TEST), glDepthFunc(GL_LEQUAL), glDepthMask(GL_TRUE);
   glBindFramebuffer(GL_FRAMEBUFFER, shadow_fbo_), glViewport(0, 0, kShadowSize, kShadowSize);
@@ -2009,6 +2075,7 @@ bool Renderer::Draw(GLuint flat_tex, int flat_w, int flat_h, GLuint target, int 
   DrawGeometry(*shadow_sh_);
   DrawKeyShadows();
 
+  hd_step("the scene");
   // 2. scene
   if (rw != scene_w_ || rh != scene_h_) {
     scene_w_ = rw, scene_h_ = rh;
@@ -2060,7 +2127,7 @@ bool Renderer::Draw(GLuint flat_tex, int flat_w, int flat_h, GLuint target, int 
   scene_sh_->Set("uBounceColor", Vec3{ 0.15f, 0.16f, 0.15f });
   scene_sh_->Set("uLean", CardLean()), scene_sh_->Set("uTall", InTheAir()), scene_sh_->Set("uGrass", grass), scene_sh_->Set("uFog", fog);
   scene_sh_->Set("uFogStart", kDistance * 1.35f), scene_sh_->Set("uFogEnd", kDistance * 2.6f);
-  scene_sh_->Set("uRefine", g_hd2d_prefs.refine);
+  scene_sh_->Set("uRefine", scene_sh_ == toy_sh_ ? 8 : g_hd2d_prefs.refine);
   scene_sh_->Set("uFilters", filters_ ? 1.0f : 0.0f), scene_sh_->Set("uArea", shown);
   scene_sh_->Set("uShadow", 2), BindTex(2, shadow_tex_);
   scene_sh_->Set("uCover", 3), scene_sh_->Set("uCoverAt", (float)s.cover_x, (float)s.cover_y);
