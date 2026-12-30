@@ -1,11 +1,22 @@
 {
  "latest": {
-  "version": "1.11.0",
+  "version": "1.11.1",
   "date": "2026-12-30",
   "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
-  "notes": "The first release of Triforge Trilogy: A Link to the Past, The Legend of Zelda and Zelda II in one app, on Triforge 1.11.0."
+  "notes": "Two fixes for Zelda II: its map stays right after a battle, and saving in the middle of a level no longer breaks the level."
  },
  "items": [
+  {
+   "date": "2026-12-30",
+   "kind": "Release",
+   "title": "Triforge Trilogy 1.11.1",
+   "link": "https://github.com/Krystovirus/Triforge-Trilogy",
+   "lead": "Two fixes for Zelda II. Your game files stay as they are.",
+   "fixed": [
+    "Zelda II: after a battle, the map could show water or grass in the middle of woods, roads and mountains.",
+    "Zelda II: Save, chosen in the pause menu in the middle of a level, changed the ground and the pictures of that level until Link left it."
+   ]
+  },
   {
    "date": "2026-12-30",
    "kind": "Release",
