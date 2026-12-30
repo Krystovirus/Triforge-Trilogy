@@ -1412,6 +1412,14 @@ msgid "Update all ({0})"
 msgstr "全部更新（{0}）"
 
 #. the launcher
+msgid "by Krystovirus"
+msgstr ""
+
+#. the launcher
+msgid "Based on Triforge by Lejiww"
+msgstr ""
+
+#. the launcher
 msgid "Not played, “{0}” is above it: {1}"
 msgstr ""
 
@@ -1984,8 +1992,8 @@ msgid "Delete for good…"
 msgstr "永久删除…"
 
 #. the launcher
-msgid "Triforge {0}{1}"
-msgstr "Triforge {0}{1}"
+msgid "Triforge Trilogy {0}{1}"
+msgstr ""
 
 #. the launcher
 msgid "Guides"
@@ -7148,12 +7156,12 @@ msgid "Mountain cave"
 msgstr "山洞"
 
 #. the loading screen
-msgid "by Lejiww"
-msgstr "作者：Lejiww"
+msgid "by Krystovirus  •  based on Triforge by Lejiww"
+msgstr ""
 
 #. the loading screen
-msgid "LEJIWW  •  TRIFORGE"
-msgstr "LEJIWW  •  TRIFORGE"
+msgid "KRYSTOVIRUS  •  TRIFORGE TRILOGY"
+msgstr ""
 
 #. the loading screen
 msgid "No mods: the original game"

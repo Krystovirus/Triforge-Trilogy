@@ -151,7 +151,7 @@ function phThePage() {
 function phHome() {
   const P = selected();
   if (!P)
-    return `<section class="m-page m-home"><div class="m-none"><img class="logo" src="${LOGO}" alt="Triforge"><h1>No profile yet</h1>
+    return `<section class="m-page m-home"><div class="m-none"><img class="logo" src="${LOGO}" alt="Triforge Trilogy"><h1>No profile yet</h1>
       <p class="muted">A profile holds its own mods, game files and options. Make one to play.</p>
       <button class="btn gold" data-act="new">New profile</button><button class="btn" data-act="importProfile">Import a profile</button></div></section>`;
   const stats = [P.frames > 0 ? T(`${time(P.frames)} played`) : null, P.achievements.total ? T(`${P.achievements.done} of ${P.achievements.total} achievements`) : null].filter(Boolean).join(' · ');
@@ -169,7 +169,7 @@ function phHome() {
       + (some.length < list.length ? phLine({ act: 'allNews', title: 'Older news', next: I.down, cls: 'quiet' }) : '');
   return `<section class="m-page m-home">
     <div class="m-first"><div class="m-cover" data-act="profile" data-p="${esc(P.id)}">${phCover(P, 'full')}${clipCanvas(P, 'herobg')}<div class="shade"></div>
-        <img class="logo" src="${LOGO}" alt="Triforge"><div class="on"><span class="hello">${T(greeting())} ✦</span><h1><button data-act="profile" data-p="${esc(P.id)}">${esc(P.name)}${PI.next}</button></h1>${stats ? `<small>${stats}</small>` : ''}</div></div>
+        <img class="logo" src="${LOGO}" alt="Triforge Trilogy"><div class="on"><span class="hello">${T(greeting())} ✦</span><h1><button data-act="profile" data-p="${esc(P.id)}">${esc(P.name)}${PI.next}</button></h1>${stats ? `<small>${stats}</small>` : ''}</div></div>
       <div class="m-go">${playButton(P)}<p class="cont">${continueLine(P)}</p></div></div>
     <div class="m-body m-two"><div>${updateLine()}${phSec('Your profiles')}<div class="m-lines">${rows.join('')}</div>
         <div class="m-duo"><button class="btn" data-act="new">${PI.plus} New profile</button><button class="btn" data-act="importProfile">${PI.take} Import</button></div></div>
@@ -410,7 +410,7 @@ function phSettings() {
   return phPage('Settings', `<div class="m-two"><div>${phSec('Backups')}<div class="m-sets">${toggle('copyBeforeGame', 'Back up before each game')}${value('copiesKept', 'Kept for each profile', String(L.copiesKept))}</div>
       ${phSec('The launcher')}<div class="m-sets">${value('startPage', 'Opens on', (PH_START.find(x => x[0] === L.startPage) || PH_START[0])[1])}${toggle('reduceMotion', 'Reduce motion', 'No animation in the launcher')}${value('language', 'Language', languageName())}</div>
       ${phSec('Removed profiles and mods')}<div class="m-sets"><button class="m-set" data-act="emptyDeleted" ${L.deletedCount ? '' : 'disabled'}><span class="lab"><b>${L.deletedCount ? 'Delete for good…' : 'None'}</b>${L.deletedCount ? `<small>${plural(L.deletedCount, 'item')}, ${size(L.deletedBytes)}</small>` : ''}</span></button></div></div>
-    <div>${phSec('About')}<div class="m-about"><img src="${LOGO}" alt="Triforge"><div><b>Triforge ${esc(L.version || '')}${trialMark()}</b><small class="muted">${S.update ? '' : S.news !== null ? 'No newer version announced' : ''}</small></div></div>${updateLine()}
+    <div>${phSec('About')}<div class="m-about"><img src="${LOGO}" alt="Triforge Trilogy"><div><b>Triforge Trilogy ${esc(L.version || '')}${trialMark()}</b>${CREDIT}<small class="muted">${S.update ? '' : S.news !== null ? 'No newer version announced' : ''}</small></div></div>${updateLine()}
       ${phLines(web(I.file, 'Guides', L.links.wiki), web(I.browse, 'Project page', L.links.github),
         phLine({ act: 'saveLog', icon: I.log, title: 'Save the game\'s log…', sub: 'What the game wrote of its last run, to send with a report', next: '' }),
         L.license ? phLine({ act: 'license', data: 'data-text="license"', icon: I.log, title: 'License' }) : '', L.notices ? phLine({ act: 'license', data: 'data-text="notices"', icon: I.log, title: 'Other licenses' }) : '')}</div></div>`);

@@ -5,7 +5,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Triforge</RootNamespace>
     <!-- Triforge's version: the game's, the launcher's, the editor's (Game.Version for the mods) -->
-    <Version>1.11.2</Version>
+    <Version>1.11.3</Version>
   </PropertyGroup>
   <!--
     Android on a 32-bit system (a Fire TV Cube; HIGHFLIII's work, GitHub #88): .NET's usual runtime does not exist for it, so that one
