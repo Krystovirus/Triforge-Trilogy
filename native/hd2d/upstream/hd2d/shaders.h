@@ -36,10 +36,10 @@ void main() {
 
 static const char kSceneVs[] = R"(#version 330 core
 layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv; layout(location=2) in vec3 aNormal; layout(location=3) in float aMat;
-layout(location=4) in float aLean; layout(location=5) in vec4 aLimit;
+layout(location=4) in float aLean; layout(location=5) in vec4 aLimit; layout(location=6) in vec2 aClay;
 uniform mat4 uViewProj, uLight, uView; uniform float uStretch, uLean, uTall, uSouth, uRoom, uNudge; uniform vec3 uEye, uSunDir;
 uniform float uTime; uniform vec3 uLinkAt;
-flat out vec4 limit; flat out float card; out vec3 world; out vec2 uv, spot; out vec3 normal; flat out float mat; out vec4 lightPos; out float viewZ;
+flat out vec4 limit; flat out float card; flat out vec2 clay; out vec3 world; out vec2 uv, spot; out vec3 normal; flat out float mat; out vec4 lightPos; out float viewZ;
 void main() {
   world = vec3(aPos.x, aPos.y * uStretch, aPos.z);
   uv = aUv; mat = aMat < -4.0 ? 1.1 : max(aMat, 0.0);  // below -4: leaves painted on a surface, with holes
@@ -90,7 +90,7 @@ void main() {
   }
   float pass = aMat > 0.01 && aMat < 0.03 ? 1.0 : aMat > 0.14 && aMat < 0.16 ? (aNormal.x > 0.5 ? 4.0 : 2.0) : uRoom > 0.5 && aMat > 0.24 && aMat < 0.26 ? 3.0 : 0.0;
   if (abs(pass - uSouth) > 0.5) gl_Position = vec4(2, 2, 2, 1);  // drawn in the other pass
-  limit = aLimit; card = aLean != 0.0 ? 1.0 : 0.0;
+  limit = aLimit; card = aLean != 0.0 ? 1.0 : 0.0; clay = aClay;
 }
 )";
 static const char kSceneFs[] = R"(#version 330 core
@@ -135,7 +135,8 @@ float noise(vec2 p) {
 #define WHOLE(v) (v)
 #define STEPS(v, n) (v)
 #define speck(p) noise((p) * 0.7)
-uniform sampler2D uPaint, uRelief, uFelt, uGrain;
+uniform sampler2D uPaint, uRelief, uFelt, uGrain, uClay, uClayShape;
+flat in vec2 clay; vec4 clayShape = vec4(0);  // a figure of clay (figurine.h): where its picture begins, what form it has here
 vec2 toySlope = vec2(0); float toyLawn = 1.0;
 // The painted map at this place: its colours lie over the lawn already, only the cover is left in a.
 vec4 toyMap(vec2 p, vec4 limit) {
@@ -147,8 +148,18 @@ vec4 toyMap(vec2 p, vec4 limit) {
   toySlope = vec2(0), toyLawn = raw.a < 0.5 || all(lessThan(abs(raw.rgb - uGrass), vec3(0.03))) ? 0.0 : 1.0;
   return vec4(mix(uGrass, raw.rgb, raw.a), raw.a);
 }
+// It stands facing the camera, and bulges towards it.
+vec3 clayNormal() {
+  vec2 g = (clayShape.xy - 128.0 / 255.0) * 5.6; vec3 view = normalize(uEye - world);
+  return normalize(view + vec3(-g.x, 0.0, 0.0) + normalize(vec3(0.0, view.z, -view.y)) * g.y);
+}
 // A figure: its own pixels with their edges cut finer, a little softer, and rounded towards its outline.
 vec4 toyFigure(vec2 p, vec4 limit) {
+  if (clay.x > 0.5) {
+    vec2 at = ((p - limit.xy) * 6.0 + clay) / vec2(textureSize(uClay, 0));
+    vec4 c = texture(uClay, at); clayShape = texture(uClayShape, at);
+    return vec4(c.rgb * c.a, c.a);
+  }
   ivec2 lo = ivec2(limit.xy), hi = ivec2(limit.zw) - 1; vec2 b = floor(p);
   vec4 mid = refine(uSprites, p, limit); vec3 own = mid.rgb / max(mid.a, 0.01);
   vec4 sum = vec4(0); float all_ = 0.0, wide = 0.0, cover = 0.0; vec2 g = vec2(0), gd = vec2(0);
@@ -161,7 +172,7 @@ vec4 toyFigure(vec2 p, vec4 limit) {
     sum += vec4(q.rgb, 1) * w;
   }
   toySlope = (g - gd * cover / wide) / wide;
-  return vec4(mix(own, sum.rgb / max(sum.a, 1e-3), 0.6) * mid.a, mid.a);
+  return vec4(mix(own, sum.rgb / max(sum.a, 1e-3), 0.2) * mid.a, mid.a);
 }
 #else
 #define WHOLE(v) floor(v)
@@ -270,6 +281,9 @@ vec3 lamps(vec3 p, vec3 n, bool figure) {
     float a = (1.0 - far) * (1.0 - far);
     if (uLampRoom > 0.5) a *= texture(uLampSeen, (clamp((vec2(p.x, p.z - p.y) - uLampAt[i]) / 8.0, vec2(0.5), vec2(31.5)) + vec2(i * 32, 0)) / vec2(320.0, 32.0)).r;
     if (!figure) a *= clamp(0.50 + 0.70 * dot(n, normalize(to + vec3(0, 6, 0))), 0.0, 1.0);
+#ifdef TOY
+    else if (clay.x > 0.5) a *= clamp(0.62 + 0.62 * dot(n, normalize(to + vec3(0, 6, 8))), 0.0, 1.15);
+#endif
     if (a < 0.01) continue;
     if (!figure && uLampCasts[i] != 0) a *= unshaded(p, uLamp[i].xyz, uLampCasts[i]);
     sum += uLampColour[i] * a;
@@ -348,6 +362,7 @@ void main() {
   if (mat > 1.5 && mat < 2.5) {
 #ifdef TOY
     t = toyFigure(uv, limit);
+    if (clay.x > 0.5) n = clayNormal();
 #else
     t = pixelArt(uSprites, uv);
 #endif
@@ -649,7 +664,8 @@ void main() {
   // The slope of the painting, turned into the scene: what one texel to the right and one down is in the world.
   float det = uvX.x * uvY.y - uvX.y * uvY.x;
   if (!sky && !pool && abs(det) > 1e-7) {
-    if (figure) n = normalize(vec3(0.0, 0.55, 0.85) + vec3(-toySlope.x, toySlope.y, 0.0) * 1.9);
+    if (figure && clay.x > 0.5) n = clayNormal();
+    else if (figure) n = normalize(vec3(0.0, 0.55, 0.85) + vec3(-toySlope.x, toySlope.y, 0.0) * 1.9);
     else {
       vec3 tu = (worldX * uvY.y - worldY * uvX.y) / det, tv = (worldY * uvX.x - worldX * uvY.x) / det;
       if (dot(tu, tu) < 6.0 && dot(tv, tv) < 6.0)  // (where one line of the drawing is drawn out over a whole face there is no slope)
@@ -672,10 +688,12 @@ void main() {
   }
   float grey_ = dot(albedo, vec3(0.30, 0.59, 0.11)); albedo = max(mix(vec3(grey_), albedo, 1.18), vec3(0)) * 1.12;
   float ndl = clamp((dot(n, uSunDir) + 0.18) / 1.18, 0.0, 1.0);
-  if (figure) ndl = 0.30 + 0.55 * ndl;
+  bool form = figure && clay.x > 0.5;
+  if (form) ndl = clamp((dot(n, uSunDir) + 0.35) / 1.35, 0.0, 1.0) * 0.90, shine = 0.13 * step(0.03, max(albedo.r, max(albedo.g, albedo.b))), rough = 40.0;  // (its lines do not shine)
+  else if (figure) ndl = 0.30 + 0.55 * ndl;
   float s = sky ? 1.0 : mix(0.72, shadow(), uSunPower);
   vec3 light = uSunColor * vec3(1.06, 1.0, 0.90) * ndl * s + mix(uBounceColor, uSkyColor, n.y * 0.5 + 0.5) * 1.08;
-  if (lamplit || (mat > 2.06 && mat < 2.1)) light = vec3(1.25) * (lamplit ? 0.72 + 0.34 * ndl : 1.0);
+  if (lamplit || (mat > 2.06 && mat < 2.1)) light = vec3(1.25) * (lamplit ? form ? 0.45 + 0.80 * ndl : 0.72 + 0.34 * ndl : 1.0);
   vec3 half_ = normalize(view + uSunDir);  // what bulges shines, not a whole face that happens to lie just so
   float spec = sky || pool ? 0.0 : pow(max(dot(n, half_), 0.0), rough) * bulge * shine * (0.25 + 0.75 * s) * (figure ? 1.3 : 1.0);
   float rim_ = sky || pool ? 0.0 : pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.16;

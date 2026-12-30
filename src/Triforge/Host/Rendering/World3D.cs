@@ -20,7 +20,7 @@ public sealed unsafe class World3D
 {
     private const string kLib = "hd2d";   // (libhd2d.so, hd2d.dll: beside the program, or among an app's own libraries)
     private const int kVersion = 2;
-    private enum Option { Bloom, Effects, EffectsOff, Sharp, Angle, Soft, BossCamera, Daytime, Hud, Diorama }
+    private enum Option { Bloom, Effects, EffectsOff, Sharp, Angle, Soft, BossCamera, Daytime, Hud, Diorama, RoundFigures }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Layer
@@ -208,6 +208,7 @@ public sealed unsafe class World3D
         }
         var e = SettingsStore.General.Effects;
         hd_set((int)Option.Diorama, e.Diorama ? 1 : 0);
+        hd_set((int)Option.RoundFigures, e.RoundFigures ? 1 : 0);
         hd_set((int)Option.Bloom, e.Diorama || e.DioramaFocus > 0 ? 1 : 0);
         hd_set((int)Option.Daytime, e.DayAndNight ? 1 : 0);
         // (a phone draws it a little less finely unless the player says how)

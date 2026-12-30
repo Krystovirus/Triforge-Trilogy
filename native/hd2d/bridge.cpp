@@ -42,7 +42,7 @@ unsigned hd_ticks(void) { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return
 char *hd_getenv(const char *) { return nullptr; }     // (its switches for checks)
 }
 
-extern "C" int hd_diorama; int hd_diorama;
+extern "C" int hd_diorama, hd_round_figures; int hd_diorama, hd_round_figures;
 namespace {
 std::string g_error;
 bool g_open, g_loaded, g_broken, g_no_hud;
@@ -197,6 +197,7 @@ void hd_set(int what, int v) {
     case HD_SOFT: g_hd2d_prefs.soft = v; break;
     case HD_BOSS_CAMERA: g_hd2d_prefs.camera = v; break;
     case HD_HUD: g_no_hud = !v; break;
+    case HD_ROUND_FIGURES: hd_round_figures = v; break;
     case HD_DIORAMA: hd_diorama = v; break;  // (with HD_BLOOM)
     case HD_DAYTIME: hd2d::ClockSet(v != 0); break;
   }

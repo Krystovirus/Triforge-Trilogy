@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "journal.h"  // Triforge
-extern "C" int hd_diorama;
+extern "C" int hd_diorama, hd_round_figures;
 #include "hd2d/clock.h"
 #include "hd2d/drama.h"
 #include "hd2d/settings.h"
@@ -20,6 +20,7 @@ extern "C" int hd_diorama;
 #include "hd2d/notice.h"
 #include "hd2d/scene.h"
 #define HD2D_FILTERS_CODE
+#include "hd2d/figurine.h"  // Triforge
 #include "hd2d/filters.h"
 #include "hd2d/shaders.h"
 #include "hd2d/stage.h"
@@ -456,6 +457,8 @@ private:
   MapTexture map_;
   PaintedMap painted_;  // Triforge: for the diorama look
   Grounds grounds_;
+  Figurines figurines_;
+  GLuint clay_vbo_ = 0;
   Shader *plain_sh_, *toy_sh_ = nullptr;
   Terrain terrain_;
   uint32_t terrain_version_ = 0;
@@ -694,6 +697,58 @@ void Renderer::UploadSprites(const Hd2dScene &s, const Mat4 &vp, int width, int 
     cast_figure[k] = p.figure, cast_[k][0] = p.foot_x, cast_[k][1] = h, cast_[k][2] = p.foot_y - gap[&p - s.parts] + h, cast_[k][3] = 0;
     return k;
   };
+  // Triforge: the figures of clay. All pieces of one belong together, or each would be a cushion of its own.
+  struct Clay { int figure; float foot_y; float x0, y0; int w, h; bool made; float u, v; };
+  std::vector<Clay> clays;
+  auto clay_part = [&](const Hd2dPart &p) {
+    const int kind = p.figure < 0 ? 0 : p.figure / 32 % 8;
+    return kind && kind != kHd2dOwner_Garnish && p.stone < 0 && !p.flat && !p.glows && !p.lies && !p.ghost && p.whirl <= 0 && !under_cape(p);
+  };
+  std::vector<int> clay_of(s.num_parts, -1);
+  if (scene_sh_ == toy_sh_ && toy_sh_ && hd_round_figures) {
+    figurines_.Begin();
+    for (int i = 0; i < s.num_parts; i++) {
+      const Hd2dPart &p = s.parts[i];
+      if (!clay_part(p)) continue;
+      size_t k = 0;
+      while (k < clays.size() && (clays[k].figure != p.figure || clays[k].foot_y != p.foot_y)) k++;
+      if (k == clays.size()) clays.push_back({ p.figure, p.foot_y, 1e9f, 1e9f, 0, 0, false, 0, 0 });
+      clays[k].x0 = std::min(clays[k].x0, p.x), clays[k].y0 = std::min(clays[k].y0, p.y), clay_of[i] = (int)k;
+    }
+    std::vector<uint32_t> whole;
+    std::vector<uint16_t> index;
+    for (size_t k = 0; k < clays.size(); k++) {
+      Clay &c = clays[k];
+      for (int i = 0; i < s.num_parts; i++)
+        if (clay_of[i] == (int)k) c.w = std::max(c.w, (int)(s.parts[i].x - c.x0) + s.parts[i].size), c.h = std::max(c.h, (int)(s.parts[i].y - c.y0) + s.parts[i].size);
+      if (c.w > 98 || c.h > 98) continue;
+      whole.assign(c.w * c.h, 0), index.assign(c.w * c.h, 0);
+      for (int i = 0; i < s.num_parts; i++) {
+        const Hd2dPart &p = s.parts[i];
+        if (clay_of[i] != (int)k) continue;
+        const int px0 = (int)(p.x - c.x0), py0 = (int)(p.y - c.y0);
+        for (int y = p.hidden; y < p.size; y++) {
+          const int sy = p.flip_y ? p.size - 1 - y : y;
+          for (int x = 0; x < p.size; x++) {
+            uint16_t &d = index[(py0 + y) * c.w + px0 + x];
+            if (d) continue;
+            const int sx = p.flip_x ? p.size - 1 - x : x, tile = (((p.tile >> 4) + (sy >> 3)) & 15) << 4 | ((p.tile + (sx >> 3)) & 15), b = 7 - (sx & 7);
+            const uint16_t *a = &s.vram[(p.addr + tile * 16 + (sy & 7)) & 0x7fff];
+            const int n = (a[0] >> b & 1) | (a[0] >> (b + 8) & 1) << 1 | (a[8] >> b & 1) << 2 | (a[8] >> (b + 8) & 1) << 3;
+            if (n) d = (uint16_t)(p.palette * 16 + n), whole[(py0 + y) * c.w + px0 + x] = Rgba(s.cgram[p.palette * 16 + n]);
+          }
+        }
+      }
+      c.made = figurines_.Place(whole, index, c.w, c.h, c.figure / 32 % 8 == kHd2dOwner_Link, &c.u, &c.v);
+    }
+  }
+  std::vector<float> clay_at;
+  auto of_clay = [&](int i, size_t first) {
+    if (clay_of[i] < 0 || !clays[clay_of[i]].made) return;
+    const Clay &c = clays[clay_of[i]];
+    clay_at.resize(v.size() * 2, 0);
+    for (size_t k = first; k < v.size(); k++) clay_at[k * 2] = c.u + (s.parts[i].x - c.x0) * Figurine::kFine, clay_at[k * 2 + 1] = c.v + (s.parts[i].y - c.y0) * Figurine::kFine;
+  };
   num_casts_ = 1, cast_figure[0] = -1, cast_[0][0] = cast_[0][1] = cast_[0][2] = -1e6f;  // the first one is always Link
   auto mine = [&](const Hd2dPart &p, int count = 6) {
     if (p.figure >= 0 && p.figure / 32 % 8 == kHd2dOwner_Link) link_first_.push_back((GLint)v.size() - count), link_count_.push_back(count);
@@ -788,6 +843,7 @@ void Renderer::UploadSprites(const Hd2dScene &s, const Mat4 &vp, int width, int 
     if (caped) ox = cape_u, oy = cloak_top + cape_v;
     float u0 = ox, v0 = oy, u1 = ox + p.size, v1 = oy + p.size;
     std::vector<Vertex> &to_list = caped ? cloak : v;
+    const size_t clay_first = v.size();
     Vertex a{ p.x, top, z, u0, v0, 0, 0.3f, 1, kMatSprite, 0, u0, v0, u1, v1 }, b{ p.x, bottom, z, u0, v1, 0, 0.3f, 1, kMatSprite, 0, u0, v0, u1, v1 };
     Vertex c{ p.x + p.size, bottom, z, u1, v1, 0, 0.3f, 1, kMatSprite, 0, u0, v0, u1, v1 }, d{ p.x + p.size, top, z, u1, v0, 0, 0.3f, 1, kMatSprite, 0, u0, v0, u1, v1 };
     if (p.wide) a.material = b.material = c.material = d.material = kMatSprite + 0.05f;
@@ -863,7 +919,7 @@ void Renderer::UploadSprites(const Hd2dScene &s, const Mat4 &vp, int width, int 
         left.push_back(cut);
       }
       for (size_t k = 2; k < left.size(); k++) to_list.insert(to_list.end(), { left[0], left[k - 1], left[k] });
-      if (left.size() > 2 && !caped) mine(p, ((int)left.size() - 2) * 3);
+      if (left.size() > 2 && !caped) mine(p, ((int)left.size() - 2) * 3), of_clay(i, clay_first);
       continue;
     }
     if (p.shade > 0) {
@@ -873,7 +929,7 @@ void Renderer::UploadSprites(const Hd2dScene &s, const Mat4 &vp, int width, int 
     }
     if (p.ghost) { ghosts.insert(ghosts.end(), { a, b, c, a, c, d }); continue; }
     to_list.insert(to_list.end(), { a, b, c, a, c, d });
-    if (!caped) mine(p);
+    if (!caped) mine(p), of_clay(i, clay_first);
   }
   for (int i = 0; i < s.num_stones; i++) {
     Hd2dStone t = s.stones[i];
@@ -969,6 +1025,13 @@ void Renderer::UploadSprites(const Hd2dScene &s, const Mat4 &vp, int width, int 
   v.insert(v.end(), cloak.begin(), cloak.end()), cloak_count_ = (int)cloak.size();
   glBufferData(GL_ARRAY_BUFFER, v.size() * sizeof(Vertex), v.data(), GL_STREAM_DRAW);
   spr_count_ = (int)v.size(), ghosts_ = ghost_count;
+  // Triforge: where each corner lies among the clay figures, 0: it is none
+  glBindVertexArray(spr_vao_);
+  if (clay_at.empty()) { glDisableVertexAttribArray(6); return; }
+  if (!clay_vbo_) glGenBuffers(1, &clay_vbo_);
+  clay_at.resize(v.size() * 2, 0);
+  glBindBuffer(GL_ARRAY_BUFFER, clay_vbo_), glBufferData(GL_ARRAY_BUFFER, clay_at.size() * sizeof(float), clay_at.data(), GL_STREAM_DRAW);
+  glVertexAttribPointer(6, 2, GL_FLOAT, GL_FALSE, 0, nullptr), glEnableVertexAttribArray(6);
 }
 
 void Renderer::UploadHud(const Hd2dScene &s) {
@@ -1786,7 +1849,7 @@ GLuint Renderer::PostEffects(int rw, int rh, float aspect, float link_z) {
   blur_sh_->Set("uStep", 0.0f, 1.0f / ah), BindTex(0, ao2_.tex), Pass(ao_);
 
   dof_sh_->Use(), dof_sh_->Set("uTex", 0), dof_sh_->Set("uAux", 1), dof_sh_->Set("uAo", 2);
-  dof_sh_->Set("uFocus", link_z), dof_sh_->Set("uAspect", aspect), dof_sh_->Set("uStrength", hd_diorama ? 1.2f : 1.0f), dof_sh_->Set("uToy", hd_diorama ? 1.0f : 0.0f);
+  dof_sh_->Set("uFocus", link_z), dof_sh_->Set("uAspect", aspect), dof_sh_->Set("uStrength", !hd_diorama ? 1.0f : terrain_.indoors() ? 0.55f : 1.2f), dof_sh_->Set("uToy", !hd_diorama ? 0.0f : terrain_.indoors() ? -1.4f : 1.0f);  // (a room is small and full of fine stones: hardly anything of it is out of focus)
   BindTex(2, ao_.tex), BindTex(1, scene_aux_), BindTex(0, scene_color_), Pass(dof_);
 
   GLuint src = dof_.tex;
@@ -2058,13 +2121,16 @@ bool Renderer::Draw(GLuint flat_tex, int flat_w, int flat_h, GLuint target, int 
     }
     scene_sh_ = toy_sh_;
     const float sight[4] = { seen.x0 - s.x0 - 48, seen.y0 - s.y0 - 48, seen.x1 - s.x0 + 48, seen.y1 - s.y0 + 48 };  // on the drawing
-    painted_.Update(map_.tex(), map_.w(), map_.h(), map_.rows(), map_.stale(), sight, grass);
-    const GLuint felt = grounds_.grass(), grain = grounds_.grain();
-    BindTex(6, painted_.paint()), BindTex(7, painted_.relief()), BindTex(8, felt), BindTex(9, grain);
-    scene_sh_->Use(), scene_sh_->Set("uPaint", 6), scene_sh_->Set("uRelief", 7), scene_sh_->Set("uFelt", 8), scene_sh_->Set("uGrain", 9);
+    painted_.Update(map_.tex(), map_.w(), map_.h(), map_.rows(), map_.stale(), sight, grass, s.indoors);
   } else scene_sh_ = plain_sh_;
   GatherLamps(s, time, dt);
+  glActiveTexture(GL_TEXTURE0);
   UploadSprites(s, vp, rw, rh);
+  if (scene_sh_ == toy_sh_) {
+    const GLuint felt = grounds_.grass(), grain = grounds_.grain();
+    BindTex(6, painted_.paint()), BindTex(7, painted_.relief()), BindTex(8, felt), BindTex(9, grain), BindTex(10, figurines_.paint()), BindTex(11, figurines_.shape()), glActiveTexture(GL_TEXTURE0);
+    scene_sh_->Use(), scene_sh_->Set("uPaint", 6), scene_sh_->Set("uRelief", 7), scene_sh_->Set("uFelt", 8), scene_sh_->Set("uGrain", 9), scene_sh_->Set("uClay", 10), scene_sh_->Set("uClayShape", 11);
+  }
 
   hd_step("shadows");
   // 1. shadow map

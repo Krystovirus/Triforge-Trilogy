@@ -8323,6 +8323,14 @@ msgstr ""
 msgid "A Link to the Past in the UHD 3D style is a real world in three dimensions: cliffs, houses and trees with their shadows, seen from a tilted camera. Made from promptnpray's Zelda 3 HD-2D. Off: the relief on the flat picture. If the game slows down, choose a lower render resolution."
 msgstr ""
 
+#. the options, tab HD EFFECTS, "Rounded characters"
+msgid "Rounded characters"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Rounded characters"
+msgid "In the Diorama style, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."
+msgstr ""
+
 #. the options, tab HD EFFECTS, "Day and night"
 msgid "Day and night"
 msgstr ""

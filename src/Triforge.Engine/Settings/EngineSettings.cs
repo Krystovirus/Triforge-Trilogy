@@ -126,6 +126,8 @@ public sealed class EffectSettings
     public bool World3D { get; set; } = true;
     /// <summary>That world as a small model of felt, clay and plastic, without the pixels (the Diorama style).</summary>
     public bool Diorama { get; set; }
+    /// <summary>In that style the characters have a form of their own, in the light (off: flat as they are drawn).</summary>
+    public bool RoundFigures { get; set; }
     /// <summary>With it: the light outside goes from morning to night, a day in an hour of play.</summary>
     public bool DayAndNight { get; set; } = true;
     /// <summary>1: a glow around what shines; 2: the picture's top and bottom out of focus, as a small model seen from near; 3: both.</summary>
