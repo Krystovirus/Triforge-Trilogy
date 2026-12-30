@@ -1,6 +1,6 @@
 {
  "latest": {
-  "version": "1.11.2",
+  "version": "1.11.3",
   "date": "2026-12-30",
   "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
   "notes": "The app opens again on Android: 1.11.0 and 1.11.1 closed at once."
@@ -9,11 +9,14 @@
   {
    "date": "2026-12-30",
    "kind": "Release",
-   "title": "Triforge Trilogy 1.11.2",
+   "title": "Triforge Trilogy 1.11.3",
    "link": "https://github.com/Krystovirus/Triforge-Trilogy",
    "lead": "The Android app opens again. Install it over the old one: your saves and settings stay as they are.",
    "fixed": [
     "Android: 1.11.0 and 1.11.1 closed at once, before the launcher was seen."
+   ],
+   "new": [
+    "A logo and an icon of its own."
    ]
   },
   {
