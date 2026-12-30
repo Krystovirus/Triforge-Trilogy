@@ -1,11 +1,21 @@
 {
  "latest": {
-  "version": "1.11.1",
+  "version": "1.11.2",
   "date": "2026-12-30",
   "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
-  "notes": "Two fixes for Zelda II: its map stays right after a battle, and saving in the middle of a level no longer breaks the level."
+  "notes": "The app opens again on Android: 1.11.0 and 1.11.1 closed at once."
  },
  "items": [
+  {
+   "date": "2026-12-30",
+   "kind": "Release",
+   "title": "Triforge Trilogy 1.11.2",
+   "link": "https://github.com/Krystovirus/Triforge-Trilogy",
+   "lead": "The Android app opens again. Install it over the old one: your saves and settings stay as they are.",
+   "fixed": [
+    "Android: 1.11.0 and 1.11.1 closed at once, before the launcher was seen."
+   ]
+  },
   {
    "date": "2026-12-30",
    "kind": "Release",
