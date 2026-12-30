@@ -85,11 +85,14 @@ public sealed partial class Zelda2Code
     /// <summary>The game's own saving of the file being played, asked for between two frames.</summary>
     public void SaveGame()
     {
-        var before = R[..0x10];
+        // (the game only saves with no place on the screen, and writes its copy over the place's squares: they are put back)
+        byte[] before = R[..0x10], place = Kept[..(Files - 0x6000)], rest = Kept[(Files - 0x6000 + FilesSize)..];
         (byte a, byte x, byte y, int bank) = (A, X, Y, Bank);
         Bank = 5;
         Outside(SaveFile);
         before.CopyTo(R, 0);
+        place.CopyTo(Kept, 0);
+        rest.CopyTo(Kept, Files - 0x6000 + FilesSize);
         (A, X, Y, Bank) = (a, x, y, bank);
     }
 

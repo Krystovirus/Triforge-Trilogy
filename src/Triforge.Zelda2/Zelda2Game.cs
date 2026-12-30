@@ -327,7 +327,7 @@ public sealed partial class Zelda2Game : IClassicGame
             {
                 int wx = left + sx * 16, wy = top + sy * 16, cx = wx >> 4, cy = wy >> 4;
                 if (cx < 0 || cy < 0 || cx >= WorldArt.Across || cy >= WorldArt.Down) continue;
-                int square = _code.Screen.SquareAt(wx, (wy % 240 + 240) % 240) | _code.Screen.SquareAt(wx + 8, ((wy + 8) % 240 + 240) % 240) << 8, land = (int)map.LandOf(cx, cy);
+                int square = _code.Screen.SquareAt(sx * 16, sy * 16) | _code.Screen.SquareAt(sx * 16 + 8, sy * 16 + 8) << 8, land = (int)map.LandOf(cx, cy);
                 if (!_seen.TryGetValue(square, out var counts)) _seen[square] = counts = new int[16];
                 if (counts[land] < 1000) counts[land]++;
                 int most = Array.IndexOf(counts, counts.Max());

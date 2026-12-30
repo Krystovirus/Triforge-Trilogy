@@ -182,8 +182,15 @@ public sealed partial class Screen
     /// <summary>The colour behind all, one of the console's 64.</summary>
     internal int BackColour => _colours[0];
     internal ReadOnlySpan<byte> Colours => _colours;
-    /// <summary>The number of the square at a point of the two screens.</summary>
-    internal int SquareAt(int x, int y) => _squares[Square(0x2000 | (x & 256) << 2 | (y >> 3) % 30 << 5 | x >> 3 & 31)];
+    /// <summary>The number of the square shown at a point of the picture (from its first column and line).</summary>
+    internal int SquareAt(int x, int y)
+    {
+        // as the picture is drawn: past the end of a screen of squares, the one beside it or under it
+        var part = _split ? _under : _top;
+        int across = x + part.X + (part.Control & 1) * 256 & 511, down = y + part.Y, under = part.Control >> 1 & 1;
+        if (down >= 240) (down, under) = (down - 240, under ^ 1);
+        return _squares[Square(0x2000 | under << 11 | (across & 256) << 2 | down >> 3 << 5 | across >> 3 & 31)];
+    }
     /// <summary>A square with nothing drawn in it.</summary>
     internal bool IsBlank(int square)
     {
