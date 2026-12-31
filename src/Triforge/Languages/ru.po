@@ -4746,7 +4746,7 @@ msgstr "Каждому своя часть"
 
 #. who's playing: everybody in the same picture
 msgid "The same for all"
-msgstr "Одна на всех"
+msgstr "Общий для всех"
 
 #. who's playing: how the screen is cut
 msgid "The two views"
