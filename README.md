@@ -43,6 +43,8 @@ are read from your file.
 - **Graphics style** is one line in the options: Classic, Modern, Modern HD or UHD 3D. Classic gives you the pictures of 1986, 1987 and 1991 back.
 - **A Link to the Past in 3D**: with UHD 3D its world has real cliffs, houses and trees, with light, shadows, and day and night. Drawn with promptnpray's
   [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster).
+- **Diorama**, for A Link to the Past: the same 3D world as a small handmade model in soft light. The characters keep every detail of their drawings and
+  look rounded in the light of the sun and the torches.
 - **The Legend of Zelda** can also be played as a remake of its first quest on A Link to the Past's engine, made from Cloudhaacker's
   [Link to the First](https://github.com/cloudhaacker/Link-to-the-First).
 - **Two screens**: made with the Retroid Pocket Duo in mind. The hearts and the counters sit on the lower screen, with your items, the map or the

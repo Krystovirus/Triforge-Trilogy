@@ -41,3 +41,4 @@ saves-*/
 *.sav
 *.keystore
 native/hd2d/out/
+native/hd2d/upstream/**/*.o

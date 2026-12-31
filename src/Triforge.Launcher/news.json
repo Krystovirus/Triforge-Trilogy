@@ -1,11 +1,23 @@
 {
  "latest": {
-  "version": "1.11.3",
-  "date": "2026-12-30",
+  "version": "1.11.4",
+  "date": "2026-12-31",
   "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
-  "notes": "The app opens again on Android: 1.11.0 and 1.11.1 closed at once."
+  "notes": "A Link to the Past in 3D, and a new graphics style: Diorama."
  },
  "items": [
+  {
+   "date": "2026-12-31",
+   "kind": "Release",
+   "title": "Triforge Trilogy 1.11.4",
+   "link": "https://github.com/Krystovirus/Triforge-Trilogy",
+   "lead": "A Link to the Past in 3D, and a new graphics style, Diorama. Install it over the old one: your saves and settings stay as they are.",
+   "new": [
+    "UHD 3D: the world of A Link to the Past in three dimensions, with real cliffs, houses and trees, shadows, day and night. Drawn with promptnpray's Zelda 3 HD-2D.",
+    "Diorama, a graphics style of its own for A Link to the Past: a small handmade model in soft light. The characters keep every detail and look rounded in the light of the sun and the torches.",
+    "To choose one: the options, Graphics style. If the game slows down, choose a lower render resolution."
+   ]
+  },
   {
    "date": "2026-12-30",
    "kind": "Release",
