@@ -1248,7 +1248,7 @@ public static partial class Messaging
         if ((filtered_joypad_H & 10) != 0) { Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) - 1)); sound_effect_2 = 32; }
         if ((filtered_joypad_H & 5) != 0) { Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) + 1)); sound_effect_2 = 32; }
         Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) & 7));
-        if (Partners.On)
+        if (Partners.On || Partners.Elsewhere.Count != 0)
             WorldMap_HandlePlayers();
         else if ((ParallelWorlds.Of123 || (frame_counter & 0x10) != 0) && WorldMap_CalculateOamCoordinates(out pt))
         {
@@ -1439,6 +1439,24 @@ public static partial class Messaging
     }
 
     // port: B leaves the maps too, the world's from near as from far (a player whose map button does not answer was kept in it)
+    /// <summary>Port: one of the game's maps is open, and B leaves it now.</summary>
+    public static bool MapIsOpen => main_module_index == 0x0e && (submodule_index == 7 && overworld_map_state == 5 || submodule_index == 3 && overworld_map_state == 3);
+    /// <summary>Port: out of the map open, as with B.</summary>
+    public static void LeaveMap()
+    {
+        if (!MapIsOpen) return;
+        overworld_map_state += (byte)(submodule_index == 7 ? 1 : 2);
+        if (submodule_index == 3) dungmap_init_state = 0;
+    }
+
+    /// <summary>Port: several players: A on a map asks for the one with everybody, in every world (the player who did; -1: nobody).</summary>
+    public static int PlayersMapAsked = -1;
+    private static void AsksForPlayers()
+    {
+        if ((Partners.On || Partners.Elsewhere.Count != 0) && (filtered_joypad_L & 0x80) != 0)
+            PlayersMapAsked = Partners.Here;
+    }
+
     private static bool LeavesMapWithB => GameHost.PortAdditions && (filtered_joypad_H & 0x80) != 0;
 
     private static void WorldMap_PlayerControl()
@@ -1448,6 +1466,7 @@ public static partial class Messaging
             overworld_map_flags &= unchecked((byte)~0x80);
             OverworldMap_SetupHdma();
         }
+        AsksForPlayers();
         if (overworld_map_flags == 0 && DidPressButtonForMap() || LeavesMapWithB)
         {
             overworld_map_state++;
@@ -1614,12 +1633,16 @@ public static partial class Messaging
         Partners.MoveApart(at, 13);
         for (int i = at.Length - 1; i >= 0; i--)
             GameHost.Player.DrawPartnerMark(i, (int)MathF.Round(at[i].X) - 8, (int)MathF.Round(at[i].Y) - 8, small: false);
+        // those who are elsewhere in this world
+        foreach (var far in Partners.Elsewhere)
+            if (far.Dark == ((savegame_is_darkworld & 0x40) != 0) && WorldMap_PointOf(far.MapX, far.MapY, out int fx, out int fy))
+                GameHost.Player.DrawPartnerMark(Partners.Most + far.Player, fx - 8, fy - 8, small: false);
     }
 
     private static void WorldMap_HandleSprites()
     {
         Point16U pt;
-        if (Partners.On)
+        if (Partners.On || Partners.Elsewhere.Count != 0)
             WorldMap_HandlePlayers();
         else if (GameHost.InModWorld?.GameMapPoint() is var (gx, gy, _))
         {
@@ -2163,6 +2186,7 @@ public static partial class Messaging
 
     private static void DungeonMap_HandleInput()
     {  // 8ae95b
+        AsksForPlayers();
         if (WantExitDungeonMap() || LeavesMapWithB)
         {
             overworld_map_state += 2;
@@ -2278,6 +2302,11 @@ public static partial class Messaging
         Partners.MoveApart(at, 7);
         for (int i = at.Length - 1; i >= 0; i--)
             GameHost.Player.DrawPartnerMark(i, (int)MathF.Round(at[i].X) - 3, (int)MathF.Round(at[i].Y) - 3, small: true);
+        // those who are elsewhere in this dungeon, on this floor
+        foreach (var far in Partners.Elsewhere)
+            if (far.Palace == (byte)cur_palace_index_x2 && far.Place is >= 0 and < 0x10000 && DungeonMap_CellOf(far.Place) is var (cx, cy) && cy < 80)
+                GameHost.Player.DrawPartnerMark(Partners.Most + far.Player, dungmap_var3 + cx - hereX + ((far.X & 0x1e0) - (link_x_coord & 0x1e0) >> 5) - 3,
+                    dungmap_var5 + cy - hereY + ((far.Y & 0x1e0) - (link_y_coord & 0x1e0) >> 5) - 3, small: true);
     }
 
     // A room's place on the floor Link is on, in pixels (as DungeonMap_DrawRoomMarkers finds his).
@@ -2294,7 +2323,7 @@ public static partial class Messaging
 
     private static int DungeonMap_DrawBlinkingIndicator(int spr_pos)
     {  // 8aeb50
-        if (Partners.On)
+        if (Partners.On || Partners.Elsewhere.Count != 0)
         {
             DungeonMap_DrawPlayers();
             return spr_pos + 1;

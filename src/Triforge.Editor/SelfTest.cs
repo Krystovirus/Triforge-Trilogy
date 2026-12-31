@@ -85,6 +85,12 @@ internal static partial class SelfTest
                 foreach (var c in root.Children.Take(4)) Log($"   {c.Name}" + (c.Children.Count > 0 ? $" ({string.Join(", ", c.Children.Take(6).Select(x => x.Name))})" : ""));
             }
             Snap(w, Path.Combine(folder, "win_start.png"));
+            if(Environment.GetCommandLineArgs().Contains("--world-field-cache"))
+            {
+                WorldFieldCacheTest(w,Log);
+                w.Close();
+                return 0;
+            }
             if(Environment.GetCommandLineArgs().Contains("--overview-native"))
             {
                 Pump(w.Open(w.Maps[0].Children[0].Children.First(m=>m.Kind==MapKind.Area)));

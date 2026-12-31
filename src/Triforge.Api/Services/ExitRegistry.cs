@@ -61,8 +61,8 @@ public sealed partial class ExitRegistry
     }
 
     // An exit at a tile of an area whose top left is world pixel (ox, oy), sizeX x sizeY pixels (a mod's world gives
-    // its own layout's; viewX x viewY: where the camera stops, when that is before the area's end, ModWorld.SetTileSize).
-    internal int AddAt(int area, int ox, int oy, int sizeX, int sizeY, int tileX, int tileY, int viewX = 0, int viewY = 0)
+    // its own layout's).
+    internal int AddAt(int area, int ox, int oy, int sizeX, int sizeY, int tileX, int tileY, int mapX = 0, int mapY = 0)
     {
         if (tileX < 0 || tileY < 0 || tileX >= sizeX / 16 || tileY >= sizeY / 16)
             throw new ArgumentOutOfRangeException(nameof(tileX), $"The area is {sizeX / 16} x {sizeY / 16} tiles");
@@ -70,10 +70,13 @@ public sealed partial class ExitRegistry
 
         // The view: Link in its middle, inside the area, on a 16-pixel boundary (so the map loading counters are 0
         // and the first map16 row / column to load is the view's own).
-        int sx = Math.Clamp(x - 0x78, ox, ox + (viewX > 0 ? viewX : sizeX) - 0x100) & ~15;
+        // (a mod's map may end inside its last cell: mapX x mapY pixels, where the camera stops too)
+        if (mapX <= 0) mapX = sizeX;
+        if (mapY <= 0) mapY = sizeY;
+        int sx = Math.Clamp(x - 0x78, ox, ox + Math.Max(0, mapX - 0x100)) & ~15;
         // (its lowest is 0xe2 above the area's end, as the game keeps it: 2 lines lower, a walk south never came to that end and
         // the view went on for ever)
-        int sy = Math.Clamp(y - 0x70, oy, oy + (viewY > 0 ? viewY : sizeY) - 0xe2) & ~15;
+        int sy = Math.Clamp(y - 0x70, oy, oy + Math.Max(0, mapY - 0xe2)) & ~15;
         // map16_load_src_off: the view's top left tile in the map buffer; an area larger than 2 x 2 cells has a
         // window of 2 x 2 cells of its map there, put where the view is (OwBigArea).
         int vr = (sy - oy) / 16, vc = (sx - ox) / 16;

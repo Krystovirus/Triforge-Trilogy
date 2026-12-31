@@ -63,7 +63,9 @@ public sealed class GameRunner
     {
         lock (_audio.Lock)
         {
-            inputs = Engine.Play.LocalPlayers.Follows ? Lan.Take() : OwnInputs(inputs);
+            inputs = Engine.Play.LocalPlayers.Follows && !Engine.Play.LocalPlayers.Apart ? Lan.Take() : OwnInputs(inputs);
+            if (ZeldaGame.Partners.On || Engine.Play.Worlds.Several)
+                Engine.Play.Worlds.TakeWishes();
             Engine.Play.LocalPlayers.Give(Engine.Play.Replay.Others);
             BenchmarkMaker.Before(inputs);
             long pt = Profiler.Begin();
@@ -73,13 +75,20 @@ public sealed class GameRunner
             Modding.ModHooks.InFrame = true;
             if (Modding.ModHooks.Started)
                 inputs = Modding.ModHooks.BeforeFrame(inputs);
+            else
+                Modding.OwnPictures.BeforeFrame();
             Profiler.End("mods before frame", pt);
             pt = Profiler.Begin();
-            LastWasReplay = ZeldaRtl.RunFrame(inputs);
+            if (Engine.Play.Worlds.Allowed && ZeldaGame.Partners.On || Engine.Play.Worlds.Several)
+                Engine.Play.Worlds.Run(Engine.Play.LocalPlayers.HeldBy(inputs), b => ZeldaRtl.RunFrame(b));
+            else
+                LastWasReplay = ZeldaRtl.RunFrame(inputs);
             Profiler.End("game frame (C port)", pt);
             pt = Profiler.Begin();
             if (Modding.ModHooks.Started)
                 Modding.ModHooks.AfterFrame();
+            else
+                Modding.OwnPictures.AfterFrame();
             Modding.ModHooks.InFrame = false;
             Profiler.End("mods after frame", pt);
             Engine.Play.Replay.AfterFrame();
@@ -109,7 +118,7 @@ public sealed class GameRunner
         Engine.Play.Trial.Before();   // a mod's trial: put back to a moment, or over
         Engine.Play.Replay.Controls = Modding.ModHooks.Started ? Modding.ModControls.HeldByPlayer() : 0;
         Engine.Play.Replay.Pointer = Modding.ModHooks.Started ? Api.GameMouse.Instance.OfPlayer() : default;
-        Engine.Play.Replay.Others = Engine.Play.LocalPlayers.Scripted?.Invoke() ?? Presentation.Input.Party.HeldByOthers() ?? (Modding.ModHooks.Started ? Modding.PlayerControllers.HeldByPlayers() : null);
+        Engine.Play.Replay.Others = Engine.Play.LocalPlayers.Apart ? Lan.HeldHere(ref inputs) : Engine.Play.LocalPlayers.Scripted?.Invoke() ?? Presentation.Input.Party.HeldByOthers() ?? (Modding.ModHooks.Started ? Modding.PlayerControllers.HeldByPlayers() : null);
         inputs = ReplayPlayer.Before(inputs);
         if (!Engine.Play.Replay.Playing && !ReplayPlayer.Active)
             inputs = Modding.ModHooks.PlayerButtons(inputs);   // a mod that plays: a replay keeps its buttons as the player's
@@ -138,9 +147,13 @@ public sealed class GameRunner
             {
                 if (Modding.ModHooks.Started)
                     inputs = Modding.ModHooks.BeforeFrame(inputs);
+                else
+                    Modding.OwnPictures.BeforeFrame();
                 ZeldaRtl.RunFrame(inputs);
                 if (Modding.ModHooks.Started)
                     Modding.ModHooks.AfterFrame();
+                else
+                    Modding.OwnPictures.AfterFrame();
             }
             finally { (Modding.ModHooks.InFrame, Engine.Play.Replay.Aside) = (false, false); }
             Api.ModScreens.Instance.CloseNotShown();   // (what a mod opened then: nobody is there to answer)

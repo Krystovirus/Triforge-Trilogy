@@ -128,6 +128,9 @@ lower.Status.Replace(page =>
 ```
 
 - `OnTouch` counts until the next drawing: say it again each time.
+- A page that is dragged or zoomed, such as a map, follows the fingers itself: `page.OnFingers(f => ...)` tells where the first one is, a pinch of
+  two (`f.Pinch`: this much nearer, what was at `f.PinchFrom` goes to `f.PinchTo`) and a sweep of two up or down (`f.FloorSwipe`: the next floor).
+  While it still glides, `page.DrawAgain()` has it drawn with the game's next picture.
 - `IsShown` tells whether there is a lower screen now. The player may keep the counters over the picture: `HasStatus` tells it, and your mod
   draws its own on one of the two.
 - The third tab is the list of the mods' menus: `context.AddMenu` adds yours.

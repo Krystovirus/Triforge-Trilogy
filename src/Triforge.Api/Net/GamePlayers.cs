@@ -103,6 +103,30 @@ public sealed class GamePlayers
     /// <summary>The one standing nearest to a place of the world, in pixels; those who lost their last heart are left out.</summary>
     public LinkPlayer Nearest(int x, int y) => Links.Where(p => !p.IsDown).DefaultIfEmpty(Current).MinBy(p => p.DistanceTo(x, y));
 
+    /// <summary>
+    /// The other players of this file who are somewhere else in the world, each playing on in a place of their own: another area, another
+    /// dungeon, the other world. Those in the same place as <see cref="Current"/> are in <see cref="Links"/>, never here. For what is shown (a map, a
+    /// card), never for what the game does: each device knows a little sooner or later where the others are.
+    /// <code>
+    /// int mapX = 40, mapY = 24;   // where your own map is on the screen
+    /// foreach (var far in Game.Players.Elsewhere)
+    ///     Game.Graphics.DrawScreen(far.Head, 0, mapX + far.MapX / 16 - 8, mapY + far.MapY / 16 - 8);
+    /// </code>
+    /// </summary>
+    public IReadOnlyList<PlayerElsewhere> Elsewhere => Partners.Elsewhere.Select(f => new PlayerElsewhere(f)).ToArray();
+
+    /// <summary>Whether this device's player can go to another one now (<see cref="GoTo"/>), or why not: what a button of a mod's says.</summary>
+    /// <param name="number">the other player's number, from 1: <see cref="LinkPlayer.Number"/>, <see cref="PlayerElsewhere.Number"/></param>
+    public PlayerReach CanGoTo(int number) => (PlayerReach)Presentation.Input.Party.CanGoTo(Presentation.Input.Party.Asking, number - 1);
+
+    /// <summary>
+    /// Takes this device's player to another one, wherever they are: he stands beside them, with his own hearts, magic and item in hand. He goes as soon as
+    /// both stand free (no jump, no fight, no door, no scene); after five seconds the game says that it could not be. With several players on this
+    /// device, the one who pressed a button last goes. For a button the player presses, on their own device only: nothing has to be done on the others'.
+    /// </summary>
+    /// <returns>False: nobody of that number plays, or nobody else does.</returns>
+    public bool GoTo(int number) => Presentation.Input.Party.GoTo(Presentation.Input.Party.Asking, number - 1);
+
     /// <summary>The session the players are in (the network's own).</summary>
     public NetSession Session => GameNet.Instance.Session;
 

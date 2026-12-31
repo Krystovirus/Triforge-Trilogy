@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Triforge.Api;
 using Triforge.Editor.Views;
+using Triforge.Editor.Engine;
 using Triforge.Modding;
 using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
@@ -88,10 +89,104 @@ internal static partial class SelfTest
                 db.Accept();
             };
             Pump(w.EditDatabase("Items", 0));
+            w.TestDatabaseWindow = db =>
+            {
+                db.Show(); db.TestSelectOwnItem(windId); Pump(Task.Delay(70));
+                var wind = w.SpritesModel.More.OwnItems.Single(i => i.Id == windId);
+                bool HasSavedChanges() => GameDatabase.Read(w.DataPath).OwnItems?.FirstOrDefault(i => i.Id == windId)?.Parts?.GatherRadius > 0;
+                void Play(Window owner)
+                {
+                    launch = null;
+                    Tap(owner, Visible<Button>(owner, "TryInventoryItem")); Pump(db.PendingItemTrial);
+                    if (launch?.ArgumentList.Contains("--TF_TESTITEM=" + windId) != true) throw new InvalidOperationException("The selected recipe did not launch.");
+                }
+                GameDatabase.OwnItemData TrialItem() => GameDatabase.Read(launch.ArgumentList[3]).OwnItems.Single(i => i.Id == windId);
+                Click(Visible<Button>(db, "AddRecipePart")); Click(Visible<Button>(db, "AddItemPartTool"));
+                Visible<NumericUpDown>(db, "PartGatherRadius").Value = 41;
+                Play(db);
+                var staged = TrialItem();
+                check(staged is { Effect.Shape: ItemCast.Hook, Parts.GatherRadius: 41, Magic: 3 } && staged.Palette.Colors[source] == 0x7c1f
+                    && string.IsNullOrEmpty(staged.Icon) && string.IsNullOrEmpty(wind.Icon) && !HasSavedChanges(),
+                    "Try whole item carries the unsaved part, original grapple, palette and cost without baking its automatic game artwork");
+                check(Visible<NumericUpDown>(db, "PartGatherRadius").Value == 41 && db.IsEnabled,
+                    "the item stays open on the same editable part after the game starts");
+                Snap(db, Path.Combine(folder, "on-use-whole-item.png"));
+                db.Width = db.MinWidth; db.Height = db.MinHeight; Pump(Task.Delay(120));
+                var button = Visible<Button>(db, "TryInventoryItem");
+                var input = Visible<NumericUpDown>(db, "PartGatherRadius");
+                var buttonAt = button.TranslatePoint(new Point(button.Bounds.Width, button.Bounds.Height), db).Value;
+                var inputAt = input.TranslatePoint(new Point(input.Bounds.Width, input.Bounds.Height), db).Value;
+                check(buttonAt.X <= db.ClientSize.Width && buttonAt.Y < inputAt.Y && inputAt.X <= db.ClientSize.Width && inputAt.Y <= db.ClientSize.Height,
+                    "at the minimum window size the current part and whole-item playtest fit together");
+                var cost = Visible<NumericUpDown>(db, "InventoryMagicCost");
+                var list = cost.GetVisualAncestors().OfType<ScrollViewer>().First();
+                var costEnd = cost.TranslatePoint(new Point(cost.Bounds.Width, 0), list).Value;
+                check(costEnd.X <= list.Bounds.Width, "all magic cost controls fit inside the narrow parts list");
+                Snap(db, Path.Combine(folder, "on-use-compact.png"));
+                db.Width = 1480; db.Height = 900; Pump(Task.Delay(70));
+
+                Click(Visible<Button>(db, "RecipeAction"));
+                Visible<NumericUpDown>(db, "EffectDamage").Value = 7;
+                Play(db);
+                check(TrialItem() is { Effect.Damage: 7, Parts.GatherRadius: 41 } && Visible<NumericUpDown>(db, "EffectDamage").Value == 7,
+                    "editing the cast inline and retrying immediately tests it with the other part");
+                db.TestEffectDesigner = win =>
+                {
+                    win.Show(); Pump(Task.Delay(65));
+                    Visible<NumericUpDown>(win, "EffectDamage").Value = 11;
+                    Play(win);
+                    check(TrialItem() is { Effect.Damage: 11, Parts.GatherRadius: 41 } && wind.Effect.Damage == 7,
+                        "the expanded cast editor can play its private changes with the complete item before accepting");
+                    win.TestCancel();
+                };
+                Click(Visible<Button>(db, "DesignItemEffect"));
+                check(wind.Effect.Damage == 7, "canceling the expanded editor after a test preserves the inline draft");
+                Visible<ComboBox>(db, "InventoryItemAction").SelectedItem = "Run event commands"; Pump(Task.Delay(70));
+                int commons = w.BookModel.Common.Count;
+                w.TestPickCommand = () => "wait";
+                w.TestCommandWindow = settings => settings.TestOk();
+                w.TestInventoryCommandsWindow = win =>
+                {
+                    win.Show(); Pump(Task.Delay(60));
+                    Click(Visible<Button>(win, "AddEventCommand"));
+                    Play(win);
+                    var trial = TrialItem();
+                    var command = EventBook.Beside(launch.ArgumentList[3]).Common.Single(e => e.Id == trial.Common).Commands.Single();
+                    check(trial.Does == "common" && trial.Parts.GatherRadius == 41 && command.Op == "wait" && w.BookModel.Common.Count == commons,
+                        "testing unaccepted use commands runs them alongside the item's other parts without assigning a shared event");
+                    win.TestCancel();
+                };
+                Click(Visible<Button>(db, "EditInventoryBehavior"));
+                foreach (string part in new[] { "Tool", "Practical", "Combat", "Terrain" })
+                {
+                    Click(Visible<Button>(db, "NewInventoryItem"));
+                    Click(Visible<Button>(db, "AddItemPart" + part));
+                    var standalone = w.SpritesModel.More.OwnItems.Last();
+                    check(standalone.Parts?.Any == true && string.IsNullOrEmpty(standalone.Icon),
+                        $"a new standalone {part} behavior does not automatically import game artwork");
+                }
+                Click(Visible<Button>(db, "NewInventoryItem"));
+                var freshItem = w.SpritesModel.More.OwnItems.Last();
+                Click(Visible<Button>(db, "ItemAppearance"));
+                string art = Path.Combine(folder, "picked-before-behavior.png");
+                Controls.Png.Write(art, bank.Hook.GetPixels(), 16, 16);
+                db.TestOwnIcon = art;
+                Click(Visible<Button>(db, "ImportInventoryIcon")); db.TestOwnIcon = null;
+                string picked = freshItem.Icon;
+                Click(Visible<Button>(db, "AddRecipePart")); Click(Visible<Button>(db, "AddItemPartPractical"));
+                Click(Visible<Button>(db, "AddRecipePart")); Click(Visible<Button>(db, "AddRecipeGameAction"));
+                check(freshItem is { Does: "arrow", Parts.Hearts: 1 } && freshItem.Icon == picked && Controls.Png.Read(picked).Px.SequenceEqual(bank.Hook.GetPixels()),
+                    "choosing artwork first preserves it through both the first behavior and a later native action");
+                db.Close();
+            };
+            Pump(w.EditDatabase("Items", 0));
+            var original = w.SpritesModel.More.OwnItems.Single(i => i.Id == windId);
+            check(original is { Does: "effect", Effect.Damage: 0, Parts: null } && original.Palette.Colors[source] == 0x7c1f,
+                "canceling the item editor after several trials restores the complete original item");
         }
         finally
         {
-            w.TestDatabaseWindow = null; w.TestStart = null; MainWindow.GameFolderOverride = oldGame; MainWindow.TestRootOverride = oldRoot;
+            w.TestDatabaseWindow = null; w.TestInventoryCommandsWindow = null; w.TestPickCommand = null; w.TestCommandWindow = null; w.TestStart = null; MainWindow.GameFolderOverride = oldGame; MainWindow.TestRootOverride = oldRoot;
         }
     }
 

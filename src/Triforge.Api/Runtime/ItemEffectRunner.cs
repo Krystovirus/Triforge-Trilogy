@@ -30,12 +30,14 @@ internal static class ItemEffectRunner
     internal static int Count => Active.Count;
     internal static void Clear()
     {
+        ItemFlairRunner.Clear();
         foreach (var cast in Active) cast.Release();
         Active.Clear();
     }
 
     internal static void AfterFrame()
     {
+        ItemFlairRunner.AfterFrame();
         if (Active.Count == 0) return;
         // The item menu and dialogue pause the effect along with its map.
         if (Ram.main_module_index is 0x0e or 0x0f) return;
@@ -131,6 +133,11 @@ internal static class ItemEffectRunner
                 return false;
             }
             var (x, y) = HookTip();
+            if (_effect.Shape == ItemCast.Hook && Ram.related_to_hookshot != 0 && !_hookImpact && _item.Parts?.Flair is { } flair)
+            {
+                _hookImpact = true;
+                ItemFlairRunner.Emit(_item, flair.Impact, x, y);
+            }
             VisitActors(_hookX, _hookY, x, y);
             VisitGround(x, y);
             // The native hook owns travel, anchor tests, retraction and Link's collision and pose.
@@ -207,8 +214,11 @@ internal static class ItemEffectRunner
             _tool.Use(x, y, Math.Min(4, _effect.Radius), Floor, Game.Link);
         }
 
+        private bool _hookImpact;
+
         private void Impact(double x, double y)
         {
+            if (_item.Parts?.Flair is { } flair) ItemFlairRunner.Emit(_item, flair.Impact, x, y);
             if (!_effect.CreateBlock || _blockPlaced || _blockSite.HasValue) return;
             int px = (int)Math.Round(x) - 8, py = (int)Math.Round(y) - 8;
             if (Math.Abs(px - Game.Link.X) < 14 && Math.Abs(py - Game.Link.Y) < 14 || !Game.Link.CanStandAt(px, py)) return;
@@ -248,9 +258,9 @@ internal static class ItemEffectRunner
             }
         }
 
-        private void Stamp(double x, double y, int frame, double scale) =>
+        private void Stamp(double x, double y, int frame, double scale, double angle) =>
             Game.Graphics.DrawWorld(_art, frame % _art.FrameCount, x - 8, y - 8,
-                new PictureStyle { Scale = scale, Priority = 3, InFront = true });
+                new PictureStyle { Scale = scale, Angle = angle * 180 / Math.PI, PivotX = 8, PivotY = 8, Priority = 3, InFront = true });
 
         private void Line(double x, double y, double xx, double yy, double width, uint color, double opacity)
         {

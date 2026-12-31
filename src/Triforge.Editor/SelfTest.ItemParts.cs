@@ -38,48 +38,57 @@ internal static partial class SelfTest
             Pump(Task.Delay(80));
             id = w.SpritesModel.More.OwnItems.Single(i => i.Name == "Briar Rake").Id;
             GameSprites.OwnItem Item() => w.SpritesModel.More.OwnItems.Single(i => i.Id == id);
-            db.TestItemParts = win =>
+            void Pick(string part) => Click(Find<Button>(db, "Recipe" + part));
+            void Add(string part)
             {
-                win.Show(); Pump(Task.Delay(80));
-                foreach (string group in new[] { "Practical", "Weapon", "Combat", "Terrain", "Tool" })
-                    Click(Find<Button>(win, "AddItemPart" + group));
-                check(Find<CheckBox>(win, "PartWieldIcon").IsChecked == false, "new weapon parts start with the game’s in-hand sprite");
-                Find<NumericUpDown>(win, "PartStrokeReach").Value = 36;
-                Find<NumericUpDown>(win, "PartGatherRadius").Value = 34;
-                Find<NumericUpDown>(win, "PartRestoreMagic").Value = 5;
-                Find<CheckBox>(win, "PartWieldIcon").IsChecked = true;
-                Find<CheckBox>(win, "PartGroundRocks").IsChecked = true;
-                check(Find<CheckBox>(win, "UsePartGameSprite").IsChecked == false, "a picture of the game goes in the project only when asked for");
-                Find<ComboBox>(win, "PartGameSprite").SelectedIndex = 2;
-                Find<CheckBox>(win, "UsePartGameSprite").IsChecked = true;
-                check(Find<ComboBox>(win, "PartStroke").SelectedItem is ItemStroke.Thrust &&
-                    Find<CheckBox>(win, "PartDeflect").IsChecked == true && Find<CheckBox>(win, "UsePartGameSprite").IsChecked == true,
-                    "all five part groups combine while preserving the chosen weapon motion and suggested game art");
-                Snap(win, Path.Combine(folder, "item-parts-builder.png"));
-                check(win.TestOk() == null, "the combined parts draft is accepted");
-            };
-            Click(Find<Button>(db, "EditItemParts"));
-            Pump(db.PendingItemParts);
-            check(Item().Parts is { GatherRadius: 34, Stroke: ItemStroke.Thrust, Deflect: true } && File.Exists(Item().Icon),
-                "accepting the parts stages a game sprite and enables items made entirely from parts");
+                Click(Find<Button>(db, "AddRecipePart"));
+                Click(Find<Button>(db, "AddItemPart" + part));
+            }
+            Add("Weapon");
+            check(Find<CheckBox>(db, "PartWieldIcon").IsChecked == false, "new weapon parts start with the game's in-hand sprite");
+            var sword = w.SpritesModel.ItemArt.Menu(Item().Does, Item().Effect, Item().Parts).GetPixels();
+            Find<NumericUpDown>(db, "PartStrokeReach").Value = 36;
+            Find<CheckBox>(db, "PartWieldIcon").IsChecked = true;
+            Add("Tool");
+            check(string.IsNullOrEmpty(Item().Icon) && w.SpritesModel.ItemArt.Menu(Item().Does, Item().Effect, Item().Parts).GetPixels().SequenceEqual(sword),
+                "adding a pickup behavior keeps the automatic weapon preview without copying game artwork into the project");
+            Find<NumericUpDown>(db, "PartGatherRadius").Value = 34;
+            Add("Practical");
+            Find<NumericUpDown>(db, "PartRestoreMagic").Value = 5;
+            Add("Terrain");
+            Find<CheckBox>(db, "PartGroundRocks").IsChecked = true;
+            foreach (string kind in new[] { "Grass", "Bushes", "Rocks" }) Find<CheckBox>(db, "PartGround" + kind).IsChecked = false;
+            check(!db.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "RecipeTerrain") && Item().Parts.Terrain == 0,
+                "clearing every terrain operation immediately removes it from the active recipe");
+            foreach (string kind in new[] { "Grass", "Bushes", "Rocks" }) Find<CheckBox>(db, "PartGround" + kind).IsChecked = true;
+            check(Find<Button>(db, "RecipeTerrain") != null && Item().Parts.Terrain.HasFlag(ToolWork.Rocks),
+                "the same settings stay editable and restore the terrain row without reopening it");
+            db.Checkpoint();
+            Add("Combat");
+            check(Item().Parts is { Stroke: ItemStroke.Thrust, Deflect: true, GatherRadius: 34 }
+                && Find<CheckBox>(db, "PartDeflect").IsChecked == true, "five behaviors share the same recipe and preserve the chosen stroke");
             Pump(db.Undo()); db.TestSelectOwnItem(id);
-            check(Item().Parts == null && Item().Icon == null, "undo removes parts and suggested art in the same edit");
+            check(Item().Parts is { Stroke: ItemStroke.Thrust, Deflect: false, GatherRadius: 34 }, "Undo removes only the newly added combat behavior");
             Pump(db.Redo()); db.TestSelectOwnItem(id);
-            check(Item().Parts?.Hearts == 1 && File.Exists(Item().Icon), "redo restores both the item parts and the game sprite");
-            var originalArt = Controls.Png.Read(Item().Icon).Px;
+            check(Item().Parts is { Deflect: true, Hearts: 1 } && string.IsNullOrEmpty(Item().Icon), "Redo restores deflection without importing game artwork");
+            Click(Find<Button>(db, "ItemAppearance"));
+            Find<ComboBox>(db, "PartGameSprite").SelectedIndex = 2;
+            check(string.IsNullOrEmpty(Item().Icon), "choosing a game sprite does not import it before Use this sprite is pressed");
+            Click(Find<Button>(db, "UseRecipeSprite"));
             var nativeArt = GameEngine.Run(() => Game.Items.IconFromData(ItemId.Hammer, 1).GetPixels()); Pump(nativeArt);
-            check(originalArt.Any(c => c != 0) && originalArt.SequenceEqual(nativeArt.Result),
-                "the suggested inventory pixels come from the hammer in the loaded game data");
-            db.TestItemParts = win =>
-            {
-                win.Show(); Pump(Task.Delay(50));
-                Click(Find<Button>(win, "RemovePartGather"));
-                Find<NumericUpDown>(win, "PartStrokeReach").Value = 64;
-                win.TestCancel();
-            };
-            Click(Find<Button>(db, "EditItemParts"));
-            Pump(db.PendingItemParts);
-            check(Item().Parts is { GatherRadius: 34, StrokeReach: 36 }, "Cancel discards removed and changed parts");
+            var originalArt = Controls.Png.Read(Item().Icon).Px;
+            check(originalArt.Any(c => c != 0) && originalArt.SequenceEqual(nativeArt.Result), "an explicit sprite choice uses the hammer pixels from the loaded game");
+            string picked = Item().Icon;
+            Pick("Tool"); Click(Find<Button>(db, "RemoveRecipeTool"));
+            check(Item().Parts.GatherRadius == 0 && Item().Icon == picked, "removing a part preserves the selected sprite");
+            Add("Tool");
+            check(Item().Icon == picked && Controls.Png.Read(Item().Icon).Px.SequenceEqual(originalArt), "adding a part preserves the explicitly selected sprite file and pixels");
+            Find<NumericUpDown>(db, "PartGatherRadius").Value = 34;
+            Pick("Weapon");
+            check(Find<NumericUpDown>(db, "PartStrokeReach").Value == 36, "switching parts retains the edits in both inspectors");
+            Snap(db, Path.Combine(folder, "item-parts-builder.png"));
+            Click(Find<Button>(db, "AddRecipePart"));
+            Click(Find<Button>(db, "AddRecipeCast"));
             Find<NumericUpDown>(db, "InventoryMagicCost").Value = 2;
             db.TestEffectDesigner = win =>
             {

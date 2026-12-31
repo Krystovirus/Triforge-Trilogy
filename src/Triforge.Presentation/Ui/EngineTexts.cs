@@ -331,6 +331,15 @@ internal static class EngineTexts
     public static readonly EngineText NetLeave = Add("net.leave", "Leave this game", "in the pause menu, in a game of the network");
     public static readonly EngineText NetAskLeave = Add("net.askleave", "Leave this game?", "in the pause menu, in a game of the network: the question");
     public static readonly EngineText NetAskLeaveText = Add("net.askleave.text", "The others play on. You are back in your own game.", "in the pause menu, under the question");
+    public static readonly EngineText PlayersOnMap = Add("players.onmap", "Everyone on the map", "who's playing: opens a map of the dungeon, the Light World and the Dark World with all the players");
+    public static readonly EngineText MapDungeon = Add("playersmap.dungeon", "Dungeon", "the players' map: the page of the dungeon Link is in");
+    public static readonly EngineText MapLight = Add("playersmap.light", "Light World", "the players' map: a page");
+    public static readonly EngineText MapDark = Add("playersmap.dark", "Dark World", "the players' map: a page");
+    public static readonly EngineText MapIndoors = Add("playersmap.indoors", "Indoors", "the players' map: a player in a house or a cave");
+    public static readonly EngineText MapHere = Add("playersmap.here", "Here", "the players' map: a player in the same place");
+    public static readonly EngineText MapGoThere = Add("playersmap.go", "Go to them", "the players' map: the keys' help: this player's Link is taken to the player chosen");
+    public static readonly EngineText PlayersGoTo = Add("players.goto", "Go to a player", "who's playing: a line with the other players' names: this player's Link is taken to the one chosen, wherever they are");
+    public static readonly EngineText NetNotNow = Add("net.notnow", "{0} cannot be reached just now", "over the game: the player chosen was busy for too long ({0}: their name)");
     public static readonly EngineText NetBackToGame = Add("net.backtogame", "Back to the game", "who's playing, in a game of the network: the button");
     public static readonly EngineText TalkMenu = Add("talk.menu", "Talk", "in the pause menu, others playing on other devices: the pictures and phrases to send them");
     public static readonly EngineText TalkTitle = Add("talk.title", "Say something", "a few words written to the other players");

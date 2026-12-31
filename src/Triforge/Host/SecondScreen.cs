@@ -15,7 +15,7 @@ namespace Triforge.Host;
 /// </summary>
 public static class SecondScreen
 {
-    private static readonly ConcurrentQueue<(TouchStep Step, Vector2 At)> s_touches = new();
+    private static readonly ConcurrentQueue<(TouchStep Step, Vector2 At, Vector2? Second)> s_touches = new();
     private static TouchPad.FingerState s_finger;   // (the game's thread only)
     private static long s_size;   // (written by the system's thread, read by the game's: both numbers at once)
 
@@ -42,7 +42,10 @@ public static class SecondScreen
     public static float Density { get; set; } = 1;
 
     /// <summary>A finger came down there, moved or was lifted: 0 to 1 across it and down it (any thread).</summary>
-    public static void Touch(TouchStep step, float x, float y) => s_touches.Enqueue((step, new Vector2(x, y)));
+    public static void Touch(TouchStep step, float x, float y) => s_touches.Enqueue((step, new Vector2(x, y), null));
+
+    /// <summary>Two fingers are down there, the first and a second one, or moved (any thread).</summary>
+    public static void Pinch(float x, float y, float x2, float y2) => s_touches.Enqueue((TouchStep.Move, new Vector2(x, y), new Vector2(x2, y2)));
 
     // ---------------------------------------------------------------- what is known of it, for a bug report
 
@@ -155,8 +158,8 @@ public static class SecondScreen
         finger = t.Step switch
         {
             TouchStep.Down => new(true, true, false, at, at, false),
-            TouchStep.Move => finger with { At = at, Moved = finger.Moved || Vector2.Distance(at, finger.Start) > 10 * Density },
-            _ => finger with { At = at, Down = false, Released = finger.Down },
+            TouchStep.Move => finger with { At = at, Moved = finger.Moved || t.Second != null || Vector2.Distance(at, finger.Start) > 10 * Density, Second = t.Second * Size.ToVector2() },
+            _ => finger with { At = at, Down = false, Released = finger.Down, Second = null },
         };
         s_finger = finger;
         return true;

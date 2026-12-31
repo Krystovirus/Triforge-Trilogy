@@ -17,7 +17,7 @@
     <!-- The modding API's version (ModApi.Version), the library's own: a mod's library records the one it was built
          with, and the game refuses a mod built for another major version or a newer minor one. Major: a change that
          can break mods. Minor: additions only. Its changes: docs/API-CHANGELOG.md. -->
-    <ModApiVersion>14.42</ModApiVersion>
+    <ModApiVersion>14.44</ModApiVersion>
     <AssemblyVersion>$(ModApiVersion).0.0</AssemblyVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -31,5 +31,7 @@
     <InternalsVisibleTo Include="Triforge" />
     <!-- the map editor: the game texts read and written as the game decodes and encodes them -->
     <InternalsVisibleTo Include="TriforgeEditor" />
+    <!-- the GD Editor's MCP server (tools/GdeMcp): the project's books, as the editor reads them -->
+    <InternalsVisibleTo Include="gde-mcp" />
   </ItemGroup>
 </Project>

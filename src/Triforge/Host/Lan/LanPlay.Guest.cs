@@ -85,6 +85,8 @@ internal sealed partial class LanPlay
         _link?.Dispose();
         _link = LanLink.Look();
         (_peer, _since, IsLetIn) = (null, Clock, false);
+        _given.Clear();   // (what another connection gave)
+        _changesAt.Clear();
         if (_link == null)
             return;
         _link.Came = peer =>
@@ -158,6 +160,7 @@ internal sealed partial class LanPlay
             }
         }
         bool played = LocalPlayers.Follows;
+        Together();
         _given.Clear();
         _changesAt.Clear();
         _peer = null;
@@ -216,15 +219,25 @@ internal sealed partial class LanPlay
 
     // ---- What is told ----
 
-    private void Told(byte[] message)
+    private void Told(byte[] message, byte from = 0)
     {
         if (message.Length == 0)
             return;
         try
         {
             var r = new BinaryReader(new MemoryStream(message, 1, message.Length - 1));
+            if (IsApart)
+                _heardAt = Clock;
+            var guest = IsApart ? _guests.Find(g => g.Id == from) : null;
+            if (from != 0 && guest != null && OfFollower((LanMessage)message[0], guest, r))
+                return;
             switch ((LanMessage)message[0])
             {
+                case LanMessage.Pass when from == 0:
+                    Told(message[2..], (byte)(r.ReadByte() & 0x7f));
+                    break;
+                case not (LanMessage.Went or LanMessage.Goes or LanMessage.Come or LanMessage.Stay or LanMessage.Change or LanMessage.Frames) when from != 0:
+                    break;   // (the game's device says all else)
                 case LanMessage.Refused:
                     var refusal = JsonSerializer.Deserialize<LanRefusal>(message.AsSpan(1));
                     Over(refusal.Full ? new[] { EngineTexts.PlayersFull.Text } : _game.Differences(refusal.Game, HostName).ToArray());
@@ -238,8 +251,21 @@ internal sealed partial class LanPlay
                 case LanMessage.Talk:
                     Said(r);
                     break;
+                case LanMessage.Where:
+                    if (State == NetState.Joined) Hear(LanWhere.Read(r));
+                    break;
+                case LanMessage.File: FileChanged(r, null); break;
+                case LanMessage.Come: Comes(r, from); break;
+                case LanMessage.Stay: _comes = false; break;
+                case LanMessage.Went: _goTo = -1; break;
+                case LanMessage.Goes:
+                    if (!IsApart && from == _leader)
+                        _leaderGoes = r.ReadUInt32();
+                    break;
                 case LanMessage.Change:
-                    Changes(LanChange.Read(r));
+                    Changes(LanChange.Read(r), from);
+                    break;
+                case LanMessage.Frames when State == NetState.Joined && (IsApart || from != _leader):
                     break;
                 case LanMessage.Frames:
                     uint first = r.ReadUInt32();
@@ -258,6 +284,8 @@ internal sealed partial class LanPlay
         catch (Exception ex)   // (whatever is in it, it came from the network)
         {
             GameLog.Log($"[LAN] a message cannot be read: {ex.Message}");
+            if (from != 0)
+                return;
             Over(string.Format(EngineTexts.NetNoAnswer.Text, HostName));
         }
     }
@@ -271,36 +299,81 @@ internal sealed partial class LanPlay
         return _have != before;
     }
 
-    private void Changes(LanChange c)
+    private void Changes(LanChange c, byte from)
     {
         _me = c.You;
-        if (c.State != null && State != NetState.Joined)
+        bool met = State == NetState.Joined && c.State != null && c.Met && (IsApart || from != _leader);
+        if (State == NetState.Joined && !met && (IsApart || from != _leader))
         {
+            c.State = null;   // (of the place he left)
+            if (from == 0)
+                FromTheGame(c);
+            else if (!IsApart && _early.Count < 50)
+                _early.Add((from, c));   // (he leads from a frame that was not played here yet)
+            return;
+        }
+        if (c.State != null && (State != NetState.Joined || met))
+        {
+            if (met)
+            {
+                LeavesThem(from);
+                _given.Clear();   // (another leader's count of frames)
+                _changesAt.Clear();
+            }
+            Together();
+            _leader = from;
+            _early.Clear();
+            if (from == 0)
+                (_playersThere, _setupThere) = (null, null);
             // in: this device's own game waits aside, the other one begins at that frame
             c.State = ReplayFile.Unseal(c.State);
             Begin();
-            _changesAt.Clear();
-            foreach (uint f in _given.Keys.Where(f => f < c.Frame).ToArray())
-                _given.Remove(f);
-            (_next, _have, _heardAt, _stateAsked) = (c.Frame, c.Frame - 1, Clock, false);
-            _spares.Clear();
-            Reached();
-            _changesAt[c.Frame] = c;
+            From(c);
             bool again = State == NetState.Lost;
             State = NetState.Joined;
             LocalPlayers.OnNetwork = true;
             Seats(c.Players);
+            if (met)
+            {
+                GameLog.Log($"[LAN] with the others again, from frame {c.Frame}");
+                return;
+            }
             UiScreens.CloseAll();
             NetNotes.Show(again ? EngineTexts.NetBackIn.Text : string.Format(EngineTexts.NetYouAre.Text, Mine + 1), Party.ColorOf(Mine));
             GameLog.Log($"[LAN] in the game of {HostName}, player {Mine + 1}, from frame {c.Frame}");
             return;
         }
-        if (State != NetState.Joined || (int)(c.Frame - _next) < 0)
+        // (before the game itself is there: kept for the frame it goes with, which could not be played without it)
+        if (State == NetState.Joined ? (int)(c.Frame - _next) < 0 : _changesAt.Count >= 100)
             return;
         if (c.State != null)
             c.State = ReplayFile.Unseal(c.State);
-        _changesAt[c.Frame] = c;
+        if (c.State != null && (IsStopped || (int)(c.Frame - _have) > 1))   // (or the frames between are not told any more: too many were missed)
+            From(c);
+        else
+            _changesAt[c.Frame] = c;
     }
+
+    // The game goes on from that frame, with the state that comes with it.
+    private void From(LanChange c)
+    {
+        foreach (uint f in _given.Keys.Where(f => f < c.Frame).ToArray())
+            _given.Remove(f);
+        foreach (uint f in _changesAt.Keys.Where(f => f < c.Frame).OrderDescending().ToArray())
+        {
+            _changesAt.Remove(f, out var before);   // (its state is an older one; what else it says still holds)
+            c.Players ??= before.Players;
+            c.Setup ??= before.Setup;
+        }
+        (_next, _have, _heardAt, _playedAt, _stateAsked) = (c.Frame, c.Frame - 1, Clock, Clock, false);
+        _spares.Clear();
+        _changesAt[c.Frame] = c;
+        Reached();
+    }
+
+    // Frames are there, none can be played: what comes before the next one never came.
+    private bool IsStopped => State == NetState.Joined && !IsApart && _have >= _next && Ready == 0;
+    private double _playedAt;
 
     private int Mine => Math.Max(0, Party.Seats.ToList().FindIndex(s => s.IsHere));
 
@@ -311,6 +384,7 @@ internal sealed partial class LanPlay
             return;
         // (the seats that are the same are kept: a sole player's list is none)
         Party.Set(players.Select(p => new Party.Seat(p.Id == _me ? Party.Everything : Party.Network + p.Id, p.Color) { Name = Clean(p.Name), Weak = p.Weak }));
+        WhoIsAway();
     }
 
     private void UpdateGuest()
@@ -329,9 +403,23 @@ internal sealed partial class LanPlay
                         GameLog.Log($"[LAN] {_peer.RoundTripTime} ms there and back, {_least} to {_most} frames ahead, {_waited} times without one");
                     (_measuredAt, _least, _most, _waited) = (now, 999, 0, 0);
                 }
-                NetNotes.Waiting(quiet > kSilent ? string.Format(EngineTexts.NetWaiting.Text, HostName) : null);
+                if (quiet > kDrops && !IsApart && _leader != 0)
+                {
+                    // the one who played this place is not heard any more, the game's device is: he goes on by himself (they meet again, if he is there)
+                    GameLog.Log($"[LAN] nothing from player number {_leader}: on alone");
+                    OnAlone();
+                    quiet = 0;
+                }
+                NetNotes.Waiting(quiet > kSilent ? string.Format(EngineTexts.NetWaiting.Text, _leader == 0 ? HostName : NameOf(_leader)) : null);
                 if (quiet > kStuck)
                     Lose();
+                else if (now - _playedAt > 3 && IsStopped && (!_stateAsked || now - _stateAskedAt > 3) && _peer != null)
+                {
+                    // (never seen since what is sent keeps its order; a game that stands still without a word is the worst that can be)
+                    GameLog.Log($"[LAN] frame {_next} cannot be played, what comes before it is not there: the state is asked for");
+                    (_stateAsked, _stateAskedAt) = (true, now);
+                    SendTo(_leader, new[] { (byte)LanMessage.AskState });
+                }
                 break;
             case NetState.Lost when !IsCut:
                 // asked of the whole network: it may have another address now
@@ -380,7 +468,7 @@ internal sealed partial class LanPlay
         w.Write((byte)_words.Count);
         foreach (ushort b in _words)
             w.Write(b);
-        LanLink.Send(_peer, o.ToArray(), mayBeLost: true);
+        SendTo(IsApart ? (byte)0 : _leader, o.ToArray(), mayBeLost: true);
     }
 
     /// <summary>The frames that can be played now, one after the other.</summary>
@@ -402,6 +490,8 @@ internal sealed partial class LanPlay
     public double Pace(double due, out bool hurries)
     {
         hurries = false;
+        if (IsApart)
+            return due;
         int ready = State == NetState.Joined ? Ready : 0, whole = (int)due;
         if (whole > 0)
         {
@@ -448,9 +538,17 @@ internal sealed partial class LanPlay
         if (!_given.Remove(_next, out var f))
             return 0;   // (never: Pace gives none that is not there)
         ZeldaRtl.MoveView();
+        WhoIsAway();
         if (f.Changes && _changesAt.Remove(_next, out var c))
         {
-            try { Apply(c); }
+            try
+            {
+                Apply(c);
+                HasSeen(c.Seen);
+                if (c.State == null)
+                    _away = c.Away.ToList();
+                WhoIsAway();
+            }
             catch (Exception ex)
             {
                 // (nothing of the player's own is lost: it is put back as they leave)
@@ -468,8 +566,9 @@ internal sealed partial class LanPlay
             (_stateAsked, _stateAskedAt) = (true, Clock);
             LanTrace.Differs(_next);
             if (_peer != null)
-                LanLink.Send(_peer, new[] { (byte)LanMessage.AskState });
+                SendTo(_leader, new[] { (byte)LanMessage.AskState });
         }
+        _playedAt = Clock;
         var i = f.Input;
         ZeldaRtl.MusicPlayingGiven = i.Music ? 1 : 0;
         (Replay.Controls, Replay.Pointer, Replay.Others) = (i.Controls, i.Pointer, i.Others);
@@ -482,8 +581,11 @@ internal sealed partial class LanPlay
         Seats(c.Players);
         foreach (var n in c.Notes)
             NetNotes.Show(n.What, Clean(n.Name), n.Color);
+        if (c.File != null)
+            IntoFile(c.File);
         if (c.Setup != null)
         {
+            (_setup, _setupAsked) = (c.Setup, true);
             var s = JsonSerializer.Deserialize<LanSetup>(c.Setup);
             foreach (var mod in ModLoader.Contexts)
                 if (s.Mods.TryGetValue(mod.Mod.Id, out var values))
@@ -497,6 +599,8 @@ internal sealed partial class LanPlay
             ZeldaRtl.RestoreState(ZeldaRtl.GameSnapshot.FromBytes(c.State));
             LinkColors.TakeOwnLook();
             _stateAsked = false;
+            Worlds.Forget();
+            Elsewhere(c.Away);
         }
     }
 }

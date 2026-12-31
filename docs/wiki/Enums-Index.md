@@ -7,6 +7,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 |---|---|---|
 | [Abilities](Abilities) | 6 | What a kind of creature can do besides walking and touching: what a strategy may go by ([Fighter.Can](Fighter)). |
 | [ActorKind](ActorKind) | 11 | What kind of thing an actor is. |
+| [AllyAbility](AllyAbility) | 5 |  |
 | [AmbientSound](AmbientSound) | 13 | The game's ambient sound loops and commands (sound_effect_ambient): [GameSound.PlayAmbient](GameSound), [SoundBus.SetAmbient](SoundBus). |
 | [AncillaId](AncillaId) | 67 | Every ancilla type of the game (0x01-0x43: what Link's items and the scenes put in the world) by name. |
 | [AreaId](AreaId) | 140 | The game's overworld areas (overworld_area_index): the Light World 0x00-0x3F, the Dark World 0x40-0x7F (the same places, 0x40 further), the special areas from 0x80. Each is a screen of an 8 x 8 grid (0x00 at the top left, 0x07 the top right, 0x08 the next row...). A large area (2 x 2 screens) is its top left screen: the game's area number for all of it; its other screens are named after it with NE, SW, SE (they matter for a screen's own map, not as an area). Mods' worlds number their own areas ([ModWorld](ModWorld)): those are plain numbers. |
@@ -55,6 +56,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [HitBoxShape](HitBoxShape) | 32 | The body shapes the game has for its sprites ([Sprite.HitBoxShape](Sprite), [ModSpriteType.HitBoxShape](ModSpriteType)): a box by its width and height in pixels, placed from the sprite's position (each member says where). |
 | [HudArrows](HudArrows) | 4 | The arrows' picture over their number ([HudDrawings.ArrowsPicture](HudDrawings)): the game's by Link's bow, or another. |
 | [HudPart](HudPart) | 7 | A part of the game's HUD ([HudDrawings.SetPart](HudDrawings)). |
+| [ItemBurst](ItemBurst) | 5 |  |
 | [ItemId](ItemId) | 21 | The game's Y items, in the item menu's order (its HUD item numbers 1-20): `Game.Items[ItemId.Hookshot]`. |
 | [ItemSourceKind](ItemSourceKind) | 4 | What gives Link an item (Game.Events.Player.ItemGiving). |
 | [LinkAction](LinkAction) | 11 | What the A button does ([PlayerCharacter.ActionOfA](PlayerCharacter)). |
@@ -88,6 +90,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [PlaceKind](PlaceKind) | 2 | What kind of place Link can be in. |
 | [PlaceReach](PlaceReach) | 4 | Whether Link can get to a place with what he has ([ItemPlace.Reach](ItemPlace)). |
 | [PlayerColor](PlayerColor) | 8 | A player's color in a game played together: their Link's tunic and name on the others' screens. |
+| [PlayerReach](PlayerReach) | 4 | Whether a player can go to another one now, or why not ([GamePlayers.CanGoTo](GamePlayers)). |
 | [Precipitation](Precipitation) | 3 | What falls from the sky ([Sky.Fall](Sky)). |
 | [PrizeKind](PrizeKind) | 2 | What a dungeon gives once its boss is beaten. |
 | [ProjectileId](ProjectileId) | 11 | The game's sprite types of kind Projectile (the same values as [SpriteId](SpriteId)). |

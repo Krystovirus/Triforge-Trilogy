@@ -25,6 +25,7 @@ internal sealed class SidePanel
     private const int kEvery = 66;   // milliseconds between two drawings: nothing on it moves fast
 
     private readonly PanelPainter _painter = new();
+    private readonly Gestures _gestures = new(), _onGame = new();
     private RenderTarget2D _picture;
     private long _drawn;
     private bool _touched, _fresh;
@@ -100,11 +101,19 @@ internal sealed class SidePanel
                 if (free && second != Point.Zero)
                     Finger(finger);
         if (free && TouchPad.Finger is { } on && (on.Down || on.Released) && _under.Contains(on.Start))
-            Finger(on with { At = on.At - _under.Location.ToVector2(), Start = on.Start - _under.Location.ToVector2() });
+            Finger(on with { At = on.At - _under.Location.ToVector2(), Start = on.Start - _under.Location.ToVector2(), Second = on.Second - _under.Location.ToVector2() });
+        else if (free)
+        {
+            // on the game's own map of a dungeon two fingers go to another floor, as the cross does
+            int floor = _onGame.Read(TouchPad.Finger, TouchPad.Density).Floor;
+            if (floor != 0 && Ram.main_module_index == 14 && Ram.submodule_index == 3)
+                TouchPad.Press(floor > 0 ? SnesButton.Up : SnesButton.Down);
+        }
         if (!free)
         {
             _fingers.Clear();
             _held = default;
+            _painter.EndPinch();
         }
     }
 
@@ -118,10 +127,16 @@ internal sealed class SidePanel
         if (_menuPlace.Contains(finger.Start))
         {
             var by = _menuPlace.Location.ToVector2();
-            _fingers.Add(finger with { At = finger.At - by, Start = finger.Start - by });
+            _fingers.Add(finger with { At = finger.At - by, Start = finger.Start - by, Second = finger.Second - by });
         }
-        else if (finger.Pressed)
-            _touched |= _painter.Touch(finger.At.ToPoint());
+        else
+        {
+            var two = _gestures.Read(finger, DensityBeside);
+            if (_painter.Give(finger, two) || _painter.Take(finger, two))
+                _touched = true;
+            else if (finger.Pressed)
+                _touched |= _painter.Touch(finger.At.ToPoint());
+        }
     }
 
     /// <summary>
@@ -182,6 +197,7 @@ internal sealed class SidePanel
             gd.SetRenderTarget(_picture);
             gd.Clear(UiTheme.Top);
             UiScreens.PaintPart(batch, gd, p => _painter.Draw(p, Playing, view, ground));
+            _touched |= _painter.PageMoves;
             if (Playing)
                 UiScreens.DrawBeside(batch, gd, _menuPlace);
         }

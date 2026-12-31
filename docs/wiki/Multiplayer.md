@@ -26,6 +26,8 @@ Game.Events.Frame.Ended.Subscribe(_ =>
 |---|---|
 | `Links` | Every Link of the file ([LinkPlayer](LinkPlayer)): number, color, place, hearts, magic, whether they are down. |
 | `Current` | The one `Game.Link` is now. |
+| `Elsewhere` | The players who are in another place of the world, for a map or a card: number, color, name, head, hearts, magic, room or area, place on the world's map. |
+| `GoTo(number)`, `CanGoTo(number)` | Takes this device's player to another one, wherever they are; whether he can now, or why not. |
 | `Nearest(x, y)` | The closest one standing: who an enemy of yours should go for. |
 
 What each one has of their own: their place, hearts, magic, item in hand, color. What belongs to all: the items found, rupees, bombs, arrows,

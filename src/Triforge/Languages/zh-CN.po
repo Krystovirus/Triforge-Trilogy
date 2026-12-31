@@ -34,11 +34,11 @@ msgstr "{0} 个游戏存档"
 
 #. the launcher
 msgid "{0} patch"
-msgstr ""
+msgstr "{0} 个补丁"
 
 #. the launcher
 msgid "{0} patches"
-msgstr ""
+msgstr "{0} 个补丁"
 
 #. the launcher
 msgid "{0} copy"
@@ -234,31 +234,31 @@ msgstr "取消"
 
 #. the launcher
 msgid "A file on this TV…"
-msgstr ""
+msgstr "电视上的文件…"
 
 #. the launcher
 msgid "On your phone or your computer, on the same Wi-Fi, open this address (or point the phone’s camera at the square):"
-msgstr ""
+msgstr "在连接同一 Wi-Fi 的手机或电脑上打开此地址（或用手机相机对准二维码）："
 
 #. the launcher
 msgid "On your phone or your computer, on the same Wi-Fi, open this address:"
-msgstr ""
+msgstr "在连接同一 Wi-Fi 的手机或电脑上打开此地址："
 
 #. the launcher
 msgid "Write this code there:"
-msgstr ""
+msgstr "在此处输入此代码："
 
 #. the launcher
 msgid "Choose your file there: it comes to this TV."
-msgstr ""
+msgstr "在此处选择文件，文件会传送到这台电视。"
 
 #. the launcher
 msgid "Waiting for your file…"
-msgstr ""
+msgstr "正在等待文件…"
 
 #. the launcher
 msgid "Receiving “{0}”…"
-msgstr ""
+msgstr "正在接收“{0}”…"
 
 #. the launcher; the game; the pause menu; a button of the touch screen, very short: saves a state
 msgid "Save"
@@ -302,27 +302,27 @@ msgstr "操作失败"
 
 #. the launcher
 msgid ".ips, .ups, .bps, .zip, .rar, .7z"
-msgstr ""
+msgstr ".ips、.ups、.bps、.zip、.rar、.7z"
 
 #. the launcher
 msgid "Or a patch for one of your games: a translation, other pictures, other maps"
-msgstr ""
+msgstr "或为其中一款游戏添加补丁：替换文本、图片或地图"
 
 #. the launcher
 msgid "Which patch?"
-msgstr ""
+msgstr "选择哪个补丁？"
 
 #. the launcher
 msgid "There are several patches in this file."
-msgstr ""
+msgstr "此文件中有多个补丁。"
 
 #. the launcher
 msgid "Put it on"
-msgstr ""
+msgstr "应用"
 
 #. the launcher
 msgid "Your ROM, sent from your phone or your computer"
-msgstr ""
+msgstr "从手机或电脑发送的 ROM"
 
 #. the launcher
 msgid "Your ROM, a file on this phone"
@@ -430,15 +430,15 @@ msgstr "游戏数据编辑器：以游戏内的绘制方式查看所有地图，
 
 #. the launcher
 msgid "Open folder"
-msgstr ""
+msgstr "打开文件夹"
 
 #. the launcher
 msgid "Delete…"
-msgstr ""
+msgstr "删除…"
 
 #. the launcher
 msgid "Open the launcher’s deleted files"
-msgstr ""
+msgstr "打开启动器的“已删除文件”"
 
 #. the launcher
 msgid "Tools"
@@ -474,7 +474,7 @@ msgstr "你的项目"
 
 #. the launcher
 msgid "Deleted files"
-msgstr ""
+msgstr "已删除文件"
 
 #. the launcher
 msgid "No project yet."
@@ -514,31 +514,31 @@ msgstr "没有找到此名称对应的内容。"
 
 #. the launcher
 msgid "Start blank"
-msgstr ""
+msgstr "从空白项目开始"
 
 #. the launcher
 msgid "Start on a grass field with Link in the middle. Paint a path or build a house using the game’s artwork."
-msgstr ""
+msgstr "从一片草地开始，林克站在中央。使用游戏素材绘制道路或建造房屋。"
 
 #. the launcher
 msgid "Edit a copy"
-msgstr ""
+msgstr "编辑副本"
 
 #. the launcher
 msgid "Start with the complete game. Change its maps, characters and story in a separate project."
-msgstr ""
+msgstr "从完整游戏开始。在独立项目中修改地图、角色和故事。"
 
 #. the launcher
 msgid "Learn with The Lost Gem"
-msgstr ""
+msgstr "通过《失落的宝石》学习"
 
 #. the launcher
 msgid "Try a short two-map adventure. Press F9 to play, then explore how the elder, cave and chest work."
-msgstr ""
+msgstr "试试这个只有两张地图的短篇冒险。按 F9 开始游戏，再探索长老、洞穴和宝箱的运作方式。"
 
 #. the launcher
 msgid "Your changes stay in the new project. The original stays safe."
-msgstr ""
+msgstr "更改保存在新项目中，原版会保持不变。"
 
 #. the launcher
 msgid "First map: width in tiles"
@@ -566,19 +566,19 @@ msgstr "创建并打开"
 
 #. the launcher
 msgid "Make a copy…"
-msgstr ""
+msgstr "创建副本…"
 
 #. the launcher
 msgid "Open project"
-msgstr ""
+msgstr "打开项目"
 
 #. the launcher
 msgid "Select a project or original to continue."
-msgstr ""
+msgstr "选择一个项目或原版以继续。"
 
 #. the launcher
 msgid "Make a copy to keep the original safe. Editing the original changes its game data directly."
-msgstr ""
+msgstr "创建副本以保留原版。编辑原版会直接更改其游戏数据。"
 
 #. the launcher
 msgid "New project"
@@ -598,7 +598,7 @@ msgstr "，由你自己的《塞尔达传说：众神的三角力量》副本制
 
 #. the launcher
 msgid "Edit original…"
-msgstr ""
+msgstr "编辑原版…"
 
 #. the launcher
 msgid "✓ Made: {0}"
@@ -606,11 +606,11 @@ msgstr "✓ 已制作：{0}"
 
 #. the launcher
 msgid "Edit original game data?"
-msgstr ""
+msgstr "编辑原版游戏数据？"
 
 #. the launcher
 msgid "Saving will change “{0}” directly. To keep it unchanged, go back and make a copy."
-msgstr ""
+msgstr "保存将直接更改“{0}”。如要保留原样，请返回并创建副本。"
 
 #. the launcher; the options: after a change of the window or the screen; the buttons (options, Controls, Change buttons)
 msgid "Go back"
@@ -618,7 +618,7 @@ msgstr "返回"
 
 #. the launcher
 msgid "Edit original"
-msgstr ""
+msgstr "编辑原版"
 
 #. the launcher
 msgid "The Lost Gem"
@@ -758,23 +758,23 @@ msgstr "正在加载数据"
 
 #. the launcher
 msgid "Add a patch"
-msgstr ""
+msgstr "添加补丁"
 
 #. the launcher
 msgid "A patch is a file that changes the game: a translation, other pictures, other maps. Only “{0}” will play it."
-msgstr ""
+msgstr "补丁是用于修改游戏的文件，可替换文本、图片或地图。只有“{0}”会应用此补丁。"
 
 #. the launcher
 msgid "The patch, sent from your phone or your computer"
-msgstr ""
+msgstr "从手机或电脑发送的补丁"
 
 #. the launcher
 msgid "The patch, a file on this phone"
-msgstr ""
+msgstr "此手机上的补丁文件"
 
 #. the launcher
 msgid "Drop the patch here"
-msgstr ""
+msgstr "将补丁拖到这里"
 
 #. the launcher
 msgid "Welcome"
@@ -802,71 +802,71 @@ msgstr "游戏世界"
 
 #. the launcher
 msgid "The dungeons"
-msgstr ""
+msgstr "迷宫"
 
 #. the launcher
 msgid "The texts"
-msgstr ""
+msgstr "文本"
 
 #. the launcher
 msgid "The music"
-msgstr ""
+msgstr "音乐"
 
 #. the launcher
 msgid "The pictures"
-msgstr ""
+msgstr "图片"
 
 #. the launcher
 msgid "The colors"
-msgstr ""
+msgstr "颜色"
 
 #. the launcher
 msgid "The strength of weapons and enemies"
-msgstr ""
+msgstr "武器和敌人的强度"
 
 #. the launcher
 msgid "Link’s look"
-msgstr ""
+msgstr "林克的外观"
 
 #. the launcher
 msgid "The maps and the title"
-msgstr ""
+msgstr "地图和标题画面"
 
 #. the launcher
 msgid "The menus"
-msgstr ""
+msgstr "菜单"
 
 #. the launcher
 msgid "The words of the ending"
-msgstr ""
+msgstr "结局文本"
 
 #. the launcher
 msgid "This patch is made for another version of the game than the one this profile played"
-msgstr ""
+msgstr "此补丁适用的游戏版本与此配置当前使用的版本不同"
 
 #. the launcher
 msgid "This patch changes"
-msgstr ""
+msgstr "此补丁修改了"
 
 #. the launcher
 msgid "Triforge could not read these parts: they stay as in the original game"
-msgstr ""
+msgstr "Triforge 无法读取这些部分：它们会保持为原版游戏内容"
 
 #. the launcher
 msgid "It also changes a lot of how the game works"
-msgstr ""
+msgstr "此外，它还会大幅改变游戏运行方式"
 
 #. the launcher
 msgid "Triforge does not play that part: you may get stuck somewhere."
-msgstr ""
+msgstr "Triforge 不处理这部分内容，你可能会因此卡关。"
 
 #. the launcher
 msgid "It also changes how the game works a little"
-msgstr ""
+msgstr "此外，它还会稍微改变游戏运行方式"
 
 #. the launcher
 msgid "Triforge does not play that part."
-msgstr ""
+msgstr "Triforge 不处理这部分内容。"
 
 #. the launcher
 msgid "Ready to play"
@@ -898,11 +898,11 @@ msgstr "”按钮旁选择要运行的游戏数据。"
 
 #. the launcher
 msgid "✓ “{0}” is on."
-msgstr ""
+msgstr "✓ “{0}”已启用。"
 
 #. the launcher
 msgid "“{0}” now plays “{1}”."
-msgstr ""
+msgstr "“{0}”现在会应用“{1}”。"
 
 #. the launcher; the player's files: their own folder
 msgid "Home"
@@ -1154,7 +1154,7 @@ msgstr "选择其他文件夹…"
 
 #. the launcher
 msgid "Is its card in, and may Triforge still use your files? Nothing is lost: your profiles are still in that folder."
-msgstr ""
+msgstr "存储卡插好了吗？Triforge 仍能访问你的文件吗？没有数据丢失：你的配置仍保存在该文件夹中。"
 
 #. the launcher
 msgid "Is the drive plugged in, or your cloud drive started? Nothing is lost: your profiles are still in that folder."
@@ -1162,7 +1162,7 @@ msgstr "请确认磁盘已连接，或云盘已启动。你的配置仍保存在
 
 #. the launcher
 msgid "Use the app's own folder"
-msgstr ""
+msgstr "使用应用自己的文件夹"
 
 #. the launcher
 msgid "Use this computer's folder"
@@ -1278,7 +1278,7 @@ msgstr "导入配置"
 
 #. the launcher
 msgid "{0} still coming from your other {1}."
-msgstr ""
+msgstr "仍有 {0} 正从你的另一台 {1} 同步过来。"
 
 #. the launcher
 msgid "One more profile is"
@@ -1290,7 +1290,7 @@ msgstr "+ 添加游戏数据…"
 
 #. the launcher
 msgid "Patches…"
-msgstr ""
+msgstr "补丁…"
 
 #. the launcher
 msgid "The game this profile plays, made from your ROM"
@@ -1446,75 +1446,75 @@ msgstr "全部更新（{0}）"
 
 #. the launcher
 msgid "Not played, “{0}” is above it: {1}"
-msgstr ""
+msgstr "未应用，“{0}”的优先级更高：{1}"
 
 #. the launcher
 msgid "It also changes a lot of how the game works: Triforge does not play that part."
-msgstr ""
+msgstr "此外，它还会大幅改变游戏运行方式：Triforge 不处理这部分内容。"
 
 #. the launcher
 msgid "As in the original game: {0}"
-msgstr ""
+msgstr "与原版游戏相同：{0}"
 
 #. the launcher
 msgid "This game was changed with the GD Editor: a patch cannot be put on it."
-msgstr ""
+msgstr "此游戏已由 GD 编辑器修改，无法应用补丁。"
 
 #. the launcher
 msgid "Where two patches change the same thing, the higher one is played."
-msgstr ""
+msgstr "两个补丁修改相同内容时，会应用优先级较高的补丁。"
 
 #. the launcher
 msgid "No patch in this profile."
-msgstr ""
+msgstr "此配置中没有补丁。"
 
 #. the launcher
 msgid "A patch is a file made by fans that changes the game: a translation, another look for Link, other maps. Add several if you like, and turn each one on or off. Your ROM is never changed."
-msgstr ""
+msgstr "补丁是粉丝制作的游戏修改文件，可用于添加翻译、替换林克外观或更换地图。你可以添加多个补丁并分别启用或关闭。ROM 本身不会被修改。"
 
 #. the launcher
 msgid "What works, and what does not"
-msgstr ""
+msgstr "适用内容与限制"
 
 #. the launcher
 msgid "+ Add a patch…"
-msgstr ""
+msgstr "+ 添加补丁…"
 
 #. the launcher
 msgid "The version of the game it is made for"
-msgstr ""
+msgstr "适用的游戏版本"
 
 #. the launcher
 msgid "Higher"
-msgstr ""
+msgstr "上移"
 
 #. the launcher
 msgid "Lower"
-msgstr ""
+msgstr "下移"
 
 #. the launcher
 msgid "They cannot be on together"
-msgstr ""
+msgstr "无法同时启用"
 
 #. the launcher
 msgid "Turn the others off"
-msgstr ""
+msgstr "关闭其他补丁"
 
 #. the launcher
 msgid "Turn off “{0}”"
-msgstr ""
+msgstr "关闭“{0}”"
 
 #. the launcher
 msgid "“{0}” and {1} change the same places of the game."
-msgstr ""
+msgstr "“{0}”和 {1} 修改了游戏中的相同区域。"
 
 #. the launcher
 msgid "“{0}” is made for this version of the game: {1}. For {2}, it is: {3}."
-msgstr ""
+msgstr "“{0}”适用于此游戏版本：{1}。{2} 适用的版本则是：{3}。"
 
 #. the launcher
 msgid "Turned off, not made for this version of the game: {0}"
-msgstr ""
+msgstr "已关闭，不适用于此游戏版本：{0}"
 
 #. the launcher
 msgid "Open the folder"
@@ -1586,7 +1586,7 @@ msgstr "概览"
 
 #. the launcher
 msgid "Patches"
-msgstr ""
+msgstr "补丁"
 
 #. the launcher
 msgid "Game options"
@@ -1886,23 +1886,23 @@ msgstr "没有找到该名称。请尝试其他词语，或选择“全部”。
 
 #. the launcher
 msgid "Let Triforge use your files?"
-msgstr ""
+msgstr "允许 Triforge 使用你的文件？"
 
 #. the launcher
 msgid "Open the settings"
-msgstr ""
+msgstr "打开设置"
 
 #. the launcher
 msgid "Android keeps each app in its own folder. To use one that your other apps see too, allow Triforge to access all files on the next screen, then come back here."
-msgstr ""
+msgstr "Android 会将每个应用的文件存放在各自的文件夹中。如要使用其他应用也能访问的文件夹，请在下一个界面允许 Triforge 访问所有文件，然后返回此处。"
 
 #. the launcher
 msgid "Triforge only uses the folder you choose."
-msgstr ""
+msgstr "Triforge 只会使用你选择的文件夹。"
 
 #. the launcher
 msgid "Triforge was not allowed to use your files"
-msgstr ""
+msgstr "Triforge 未获准使用你的文件"
 
 #. the launcher
 msgid "Your profiles are there already"
@@ -1918,7 +1918,7 @@ msgstr "使用此文件夹"
 
 #. the launcher
 msgid "Profiles of your other device are still coming in it."
-msgstr ""
+msgstr "来自另一台设备的配置仍在同步到此文件夹。"
 
 #. the launcher
 msgid "Profiles of your other computer are still coming in it."
@@ -1930,11 +1930,11 @@ msgstr "你的 {0} 将存放在那里（{1}）。"
 
 #. the launcher
 msgid "On your other devices, choose this same folder."
-msgstr ""
+msgstr "在你的其他设备上也选择此文件夹。"
 
 #. the launcher
 msgid "On your other computers, choose this same folder."
-msgstr ""
+msgstr "在你的其他电脑上也选择此文件夹。"
 
 #. the launcher
 msgid "A profile is"
@@ -1962,7 +1962,7 @@ msgstr "你的配置位于此文件夹中"
 
 #. the launcher
 msgid "Your profiles are in the app"
-msgstr ""
+msgstr "你的配置已存入应用中"
 
 #. the launcher
 msgid "Your profiles are on this computer"
@@ -1970,7 +1970,7 @@ msgstr "你的配置位于此电脑上"
 
 #. the launcher
 msgid "Still open on another device?"
-msgstr ""
+msgstr "是否仍在另一台设备上打开？"
 
 #. the launcher
 msgid "Look again"
@@ -1978,7 +1978,7 @@ msgstr "再次检查"
 
 #. the launcher
 msgid "This profile was opened on your other device {0}, and its game is not closed yet."
-msgstr ""
+msgstr "此配置已在你的另一台设备 {0} 上打开，游戏尚未关闭。"
 
 #. the launcher
 msgid "Close it there first. If you play here too, only one of the two games is kept."
@@ -1990,11 +1990,11 @@ msgstr "上次的游戏进度仍在同步中"
 
 #. the launcher
 msgid "You played on your other device until {0}. {1} of that game {2} not here yet."
-msgstr ""
+msgstr "你在另一台设备上玩到 {0}。该局游戏的 {1}{2} 尚未同步到这里。"
 
 #. the launcher
 msgid "Wait for them to come. If you play now, you may lose that game."
-msgstr ""
+msgstr "请等待同步完成。如果现在继续游戏，你可能会丢失这局游戏。"
 
 #. the launcher
 msgid "A file"
@@ -2250,7 +2250,7 @@ msgstr "工具"
 
 #. the launcher
 msgid "Rename this patch"
-msgstr ""
+msgstr "重命名此补丁"
 
 #. the launcher
 msgid "Remove {0}?"
@@ -2298,15 +2298,15 @@ msgstr "“{0}”需要在游玩前重新选择游戏数据。"
 
 #. the launcher
 msgid "Delete project “{0}”?"
-msgstr ""
+msgstr "要删除项目“{0}”吗？"
 
 #. the launcher
 msgid "The project and its backups will move to Deleted files. Your original game data stays in place. Adding the ROM again will not restore your edits.{0}"
-msgstr ""
+msgstr "项目及其备份会移至“已删除文件”。原始游戏数据会保留原处。重新添加 ROM 也无法恢复你的修改。{0}"
 
 #. the launcher
 msgid "Move to Deleted files"
-msgstr ""
+msgstr "移至“已删除文件”"
 
 #. the launcher
 msgid "Remove “{0}”?"
@@ -2530,7 +2530,7 @@ msgstr "此配置的模组、存档、设置及笔记也会一并删除。"
 
 #. the launcher
 msgid "It goes away on your other devices too."
-msgstr ""
+msgstr "此项目也会从你的其他设备中移除。"
 
 #. the launcher
 msgid "It goes away on your other computers too."
@@ -2550,7 +2550,7 @@ msgstr "暂未找到"
 
 #. the launcher
 msgid "Use the app's own folder?"
-msgstr ""
+msgstr "要使用应用自己的文件夹吗？"
 
 #. the launcher
 msgid "Use this computer's folder?"
@@ -2566,7 +2566,7 @@ msgstr "你的配置仍保存在之前选择的文件夹中：再次选择该文
 
 #. the launcher
 msgid "Back in the app?"
-msgstr ""
+msgstr "要返回应用吗？"
 
 #. the launcher
 msgid "Back on this computer only?"
@@ -2582,7 +2582,7 @@ msgstr "将{0}复制到此处"
 
 #. the launcher
 msgid "Your {0} can be copied back into the app. What is in the folder you had chosen stays there."
-msgstr ""
+msgstr "你的 {0} 可以复制回应用。你选择的文件夹中的内容会保留在那里。"
 
 #. the launcher
 msgid "Your {0} can be copied back to this computer. What is in the folder you had chosen stays there, for your other computers."
@@ -2670,7 +2670,7 @@ msgstr "文件"
 
 #. the launcher
 msgid "This file is not a patch (.ips, .ups, .bps, .zip, .rar or .7z)."
-msgstr ""
+msgstr "此文件不是补丁（.ips、.ups、.bps、.zip、.rar 或 .7z）。"
 
 #. the launcher
 msgid "{0}: this file is too big to be a mod."
@@ -2886,11 +2886,11 @@ msgstr "有模组无法加载"
 
 #. the launcher
 msgid "None is on"
-msgstr ""
+msgstr "没有启用补丁"
 
 #. the launcher
 msgid "A translation, another look for Link…"
-msgstr ""
+msgstr "翻译、林克的其他外观或地图…"
 
 #. the launcher
 msgid "Touch screen, picture, sound, controls"
@@ -2970,11 +2970,11 @@ msgstr "此配置使用原版游戏内容。"
 
 #. the launcher
 msgid "Add a patch…"
-msgstr ""
+msgstr "添加补丁…"
 
 #. the launcher
 msgid "No patch in this profile"
-msgstr ""
+msgstr "此配置中没有补丁"
 
 #. the launcher
 msgid "No achievement yet"
@@ -3142,19 +3142,19 @@ msgstr "关闭启动器动画"
 
 #. the launcher
 msgid "Another folder…"
-msgstr ""
+msgstr "另一个文件夹…"
 
 #. the launcher
 msgid "One your other apps see too. An app that copies files between your devices can then carry your saves"
-msgstr ""
+msgstr "选择其他应用也能访问的文件夹。这样，跨设备同步文件的应用也能同步你的存档"
 
 #. the launcher
 msgid "Your profiles’ folder"
-msgstr ""
+msgstr "你的配置文件夹"
 
 #. the launcher
 msgid "Back in the app…"
-msgstr ""
+msgstr "返回应用…"
 
 #. the launcher
 msgid "No newer version announced"
@@ -3162,15 +3162,15 @@ msgstr "暂无新版本"
 
 #. the launcher
 msgid "Save the game's log…"
-msgstr ""
+msgstr "保存游戏日志…"
 
 #. the launcher
 msgid "What the game wrote of its last run, to send with a report"
-msgstr ""
+msgstr "记录游戏上次运行情况的日志，可随报告一并发送"
 
 #. the launcher
 msgid "Saved as {0}"
-msgstr ""
+msgstr "已保存为 {0}"
 
 #. the launcher
 msgid "Browse the catalogue"
@@ -3298,63 +3298,63 @@ msgstr "{0} 无法在此版本的 Triforge 中加载。点击“开始游戏”�
 
 #. the launcher
 msgid "These patches cannot be on together."
-msgstr ""
+msgstr "这些补丁无法同时启用。"
 
 #. the launcher
 msgid "This patch is not in the profile."
-msgstr ""
+msgstr "此补丁不在此配置中。"
 
 #. the launcher
 msgid "“{0}” is no longer in this profile: add it again."
-msgstr ""
+msgstr "“{0}”已不在此配置中，请重新添加。"
 
 #. the launcher
 msgid "This file is a ROM, not a patch: add it with “Add game data”."
-msgstr ""
+msgstr "此文件是 ROM，不是补丁：请通过“添加游戏数据”添加。"
 
 #. the launcher
 msgid "This patch is no longer there."
-msgstr ""
+msgstr "此补丁已不存在。"
 
 #. the launcher
 msgid "“{0}” is made for the {1} version of A Link to the Past: add that ROM first."
-msgstr ""
+msgstr "“{0}”适用于《塞尔达传说：众神的三角力量》的 {1} 版本：请先添加该 ROM。"
 
 #. the launcher
 msgid "The game without its patch is no longer there: add your ROM again."
-msgstr ""
+msgstr "未能找到未应用补丁的游戏数据，请重新添加 ROM。"
 
 #. the launcher
 msgid "There are several patches in this file: choose one."
-msgstr ""
+msgstr "此文件中有多个补丁，请选择一个。"
 
 #. the launcher
 msgid "This is a patch: it changes A Link to the Past. Add your own ROM first, the version the patch is made for, then this file."
-msgstr ""
+msgstr "这是一个补丁，可修改《塞尔达传说：众神的三角力量》。请先添加你自己的 ROM（补丁适用的版本），再添加此文件。"
 
 #. the launcher
 msgid "This patch is for another game, or it is damaged."
-msgstr ""
+msgstr "此补丁适用于其他游戏，或文件已损坏。"
 
 #. the launcher
 msgid "This patch changes nothing in this version of A Link to the Past."
-msgstr ""
+msgstr "此补丁不会修改此版本的《塞尔达传说：众神的三角力量》。"
 
 #. the launcher
 msgid "This is a music pack, not a patch of the game."
-msgstr ""
+msgstr "这是音乐包，不是游戏补丁。"
 
 #. the launcher
 msgid "This is a file with a password: unpack it yourself, then give the patch that is in it."
-msgstr ""
+msgstr "这是受密码保护的文件：请自行解压，然后选择其中的补丁文件。"
 
 #. the launcher
 msgid "This file could not be read: it may be damaged. Download it again."
-msgstr ""
+msgstr "无法读取此文件：文件可能已损坏，请重新下载。"
 
 #. the launcher
 msgid "There is no patch (.ips, .ups or .bps) in this file. If your ROM is in it, take it out first."
-msgstr ""
+msgstr "此文件中没有补丁（.ips、.ups 或 .bps）。如果其中包含 ROM，请先将其取出。"
 
 #. the launcher
 msgid "This game data is no longer there."
@@ -3374,7 +3374,7 @@ msgstr "此文件为空：其中没有游戏数据。"
 
 #. the launcher
 msgid "This ROM is not one Triforge knows: an unmodified A Link to the Past is needed first ({0}). A changed one can be added after the version it was made from."
-msgstr ""
+msgstr "Triforge 无法识别此 ROM：请先添加未经修改的《塞尔达传说：众神的三角力量》（{0}）。之后可以添加从该版本修改而来的 ROM。"
 
 #. the launcher
 msgid "This ROM is not one Triforge knows. It needs an unmodified A Link to the Past: {0}."
@@ -3582,11 +3582,11 @@ msgstr "SNES ROM 或补丁"
 
 #. the launcher
 msgid "A patch of A Link to the Past"
-msgstr ""
+msgstr "《塞尔达传说：众神的三角力量》补丁"
 
 #. the launcher
 msgid "Patch"
-msgstr ""
+msgstr "补丁"
 
 #. the launcher
 msgid "A game shared with the GD Editor"
@@ -3618,11 +3618,11 @@ msgstr "Triforge 模组"
 
 #. the launcher
 msgid "Save the game's log"
-msgstr ""
+msgstr "保存游戏日志"
 
 #. the launcher
 msgid "Text"
-msgstr ""
+msgstr "文本"
 
 #. the launcher
 msgid "Export the game files"
@@ -3650,15 +3650,15 @@ msgstr "更改游戏存档前，请先关闭游戏。"
 
 #. the launcher
 msgid "This project is no longer there."
-msgstr ""
+msgstr "此项目已不存在。"
 
 #. the launcher
 msgid "The project folder cannot be found."
-msgstr ""
+msgstr "找不到项目文件夹。"
 
 #. the launcher
 msgid "Close this project in the GD Editor before removing it."
-msgstr ""
+msgstr "请先在 GD 编辑器中关闭此项目，再将其移除。"
 
 #. the launcher
 msgid "Close the game before taking its data away."
@@ -3726,7 +3726,7 @@ msgstr "此副本已不存在。"
 
 #. the launcher
 msgid "The game has not written a log yet."
-msgstr ""
+msgstr "游戏尚未生成日志。"
 
 #. the launcher
 msgid "Unknown request: {0}"
@@ -3814,35 +3814,35 @@ msgstr "放入此文件夹的文件会丢失：请选择“下载”文件夹。
 
 #. the launcher
 msgid "This is not the code your TV shows."
-msgstr ""
+msgstr "这不是电视上显示的代码。"
 
 #. the launcher
 msgid "“{0}” is not the kind of file asked for."
-msgstr ""
+msgstr "“{0}”不是所需类型的文件。"
 
 #. the launcher
 msgid "The TV could not keep this file: it may have no room left."
-msgstr ""
+msgstr "电视无法保存此文件，剩余空间可能不足。"
 
 #. the launcher
 msgid "The code your TV shows"
-msgstr ""
+msgstr "电视上显示的代码"
 
 #. the launcher
 msgid "Your TV is not waiting for a file any more. Choose the file there once more, then try again."
-msgstr ""
+msgstr "电视已不再等待接收文件。请重新在电视上选择文件，再试一次。"
 
 #. the launcher
 msgid "Sending “{0}”…"
-msgstr ""
+msgstr "正在发送“{0}”…"
 
 #. the launcher
 msgid "Done! Look at your TV."
-msgstr ""
+msgstr "完成！请查看电视。"
 
 #. the launcher
 msgid "Send another file"
-msgstr ""
+msgstr "再发送一个文件"
 
 #. the launcher
 msgid "Open the Files app: Triforge is in its menu."
@@ -3862,7 +3862,7 @@ msgstr "无法写入此文件。"
 
 #. the launcher
 msgid "Choose a folder of this device's own storage, or of its card."
-msgstr ""
+msgstr "选择设备内部存储或存储卡中的文件夹。"
 
 #. the game
 msgid "Play near water (a lake, a river, the sea) and its picture appears here."
@@ -3998,7 +3998,7 @@ msgstr "按下 Start"
 
 #. the game
 msgid "End the replay first."
-msgstr ""
+msgstr "请先结束回放。"
 
 #. the game
 msgid "A section cannot start here"
@@ -4270,7 +4270,7 @@ msgstr "从此处播放"
 
 #. the game
 msgid "Back to the recording"
-msgstr ""
+msgstr "返回录制"
 
 #. the game
 msgid "Start here"
@@ -4330,7 +4330,7 @@ msgstr "速度"
 
 #. the game
 msgid "Differs from the recording until {0}"
-msgstr ""
+msgstr "与录制内容的差异持续到 {0}"
 
 #. the game
 msgid "Differs from the recording"
@@ -4362,55 +4362,55 @@ msgstr "L3 或 Tab：操作说明"
 
 #. the game
 msgid "Triforge is {0} here and {1} on {2}: the same version is needed."
-msgstr ""
+msgstr "此处 Triforge 的版本为 {0}，{2} 上的版本为 {1}；两端必须使用相同版本。"
 
 #. the game
 msgid "Your game's ROM is not the same version as the one on {0}."
-msgstr ""
+msgstr "你的游戏 ROM 与 {0} 上的版本不同。"
 
 #. the game
 msgid "Your game's data is not the same as on {0}."
-msgstr ""
+msgstr "你的游戏数据与 {0} 上的不同。"
 
 #. the game
 msgid "You need the mod {0} {1}."
-msgstr ""
+msgstr "你需要模组 {0} {1}。"
 
 #. the game
 msgid "Turn off the mod {0}: {1} plays without it."
-msgstr ""
+msgstr "请关闭模组 {0}：{1} 无需此模组即可运行。"
 
 #. the game
 msgid "The mod {0} is {1} here and {2} on {3}: the same version is needed."
-msgstr ""
+msgstr "此处模组 {0} 的版本为 {1}，{3} 上的版本为 {2}；两端必须使用相同版本。"
 
 #. the game
 msgid "The mod {0} is not the same file here and on {1}."
-msgstr ""
+msgstr "此处的模组 {0} 与 {1} 上的不是同一个文件。"
 
 #. the game
 msgid "Bow"
-msgstr ""
+msgstr "弓"
 
 #. the game
 msgid "Bow and arrows"
-msgstr ""
+msgstr "弓与箭"
 
 #. the game
 msgid "Bow and silver arrows"
-msgstr ""
+msgstr "弓与银箭"
 
 #. the game
 msgid "Boomerang"
-msgstr ""
+msgstr "回旋镖"
 
 #. the game
 msgid "Magical boomerang"
-msgstr ""
+msgstr "魔法回旋镖"
 
 #. the game
 msgid "Hookshot"
-msgstr ""
+msgstr "钩索"
 
 #. the game; a piece of the HUD, its name (options, Video, Move the HUD)
 msgid "Bombs"
@@ -4418,99 +4418,99 @@ msgstr "炸弹"
 
 #. the game
 msgid "Mushroom"
-msgstr ""
+msgstr "蘑菇"
 
 #. the game
 msgid "Magic powder"
-msgstr ""
+msgstr "魔法粉"
 
 #. the game
 msgid "Fire rod"
-msgstr ""
+msgstr "火焰杖"
 
 #. the game
 msgid "Ice rod"
-msgstr ""
+msgstr "冰杖"
 
 #. the game
 msgid "Bombos"
-msgstr ""
+msgstr "炸弹魔法奖章"
 
 #. the game
 msgid "Ether"
-msgstr ""
+msgstr "以太奖章"
 
 #. the game
 msgid "Quake"
-msgstr ""
+msgstr "地震奖章"
 
 #. the game
 msgid "Lamp"
-msgstr ""
+msgstr "提灯"
 
 #. the game
 msgid "Magic hammer"
-msgstr ""
+msgstr "魔法锤"
 
 #. the game
 msgid "Shovel"
-msgstr ""
+msgstr "铲子"
 
 #. the game
 msgid "Flute"
-msgstr ""
+msgstr "笛子"
 
 #. the game
 msgid "Bug net"
-msgstr ""
+msgstr "捕虫网"
 
 #. the game
 msgid "Book of Mudora"
-msgstr ""
+msgstr "穆多拉之书"
 
 #. the game
 msgid "Cane of Somaria"
-msgstr ""
+msgstr "索玛利亚杖"
 
 #. the game
 msgid "Cane of Byrna"
-msgstr ""
+msgstr "拜尔纳杖"
 
 #. the game
 msgid "Magic cape"
-msgstr ""
+msgstr "魔法披风"
 
 #. the game
 msgid "Magic mirror"
-msgstr ""
+msgstr "魔法镜"
 
 #. the game
 msgid "Empty bottle"
-msgstr ""
+msgstr "空瓶"
 
 #. the game
 msgid "Red potion"
-msgstr ""
+msgstr "红药水"
 
 #. the game
 msgid "Green potion"
-msgstr ""
+msgstr "绿药水"
 
 #. the game
 msgid "Blue potion"
-msgstr ""
+msgstr "蓝药水"
 
 #. the game
 msgid "Fairy"
-msgstr ""
+msgstr "妖精"
 
 #. the game
 msgid "Bee"
-msgstr ""
+msgstr "蜜蜂"
 
 #. the game
 msgid "Good bee"
-msgstr ""
+msgstr "黄金蜜蜂"
 
 #. the game
 msgid "Zoom in"
@@ -4622,7 +4622,7 @@ msgstr "原版"
 
 #. the color picker's buttons: the game's own color put back
 msgid "Restore default"
-msgstr ""
+msgstr "恢复默认值"
 
 #. the hair color picker's title
 msgid "Link's hair"
@@ -4638,7 +4638,7 @@ msgstr "当前使用的林克图像有自己的配色，发色将保留原样。
 
 #. the heart color picker's title; the options, tab VIDEO, "Heart color"
 msgid "Heart color"
-msgstr ""
+msgstr "心之颜色"
 
 #. the colors of his clothes: the title; the options, tab VIDEO, "Link's clothes"
 msgid "Link's clothes"
@@ -4686,55 +4686,55 @@ msgstr "当前使用的林克图像有自己的配色，其服装颜色将保留
 
 #. the pause menu: several players on this computer
 msgid "Players"
-msgstr ""
+msgstr "玩家"
 
 #. several players on this computer: the screen's title
 msgid "Who's playing?"
-msgstr ""
+msgstr "谁在玩？"
 
 #. who's playing: under the title
 msgid "Everyone presses a button on their own controller"
-msgstr ""
+msgstr "每位玩家都在自己的手柄上按一个按钮"
 
 #. who's playing: no place left
 msgid "Four players: everybody is here"
-msgstr ""
+msgstr "四位玩家已到齐"
 
 #. a player's number ({0}: 1 to 4)
 msgid "Player {0}"
-msgstr ""
+msgstr "玩家 {0}"
 
 #. who's playing: a place nobody has
 msgid "Press a button on your controller"
-msgstr ""
+msgstr "按下手柄上的任意按钮"
 
 #. who's playing: a place nobody has
 msgid "Press a button on your controller, or a key on the keyboard"
-msgstr ""
+msgstr "按下手柄上的任意按钮，或键盘上的任意按键"
 
 #. who's playing: a place nobody has
 msgid "Free"
-msgstr ""
+msgstr "空位"
 
 #. who's playing: a player's way out
 msgid "Leave"
-msgstr ""
+msgstr "离开"
 
 #. who's playing: the keys' help
 msgid "My color"
-msgstr ""
+msgstr "我的颜色"
 
 #. who's playing: the button ({0}: 2 to 4)
 msgid "Play with {0} players"
-msgstr ""
+msgstr "与 {0} 位玩家一起游戏"
 
 #. who's playing: the button, the others gone
 msgid "Play alone again"
-msgstr ""
+msgstr "重新单人游戏"
 
 #. who's playing: the button, before a second player is there
 msgid "Two players at least"
-msgstr ""
+msgstr "至少需要两名玩家"
 
 #. who's playing: each player their own part of the screen, or everybody in the same picture; the options: the header of a group
 msgid "The screen"
@@ -4742,31 +4742,31 @@ msgstr "屏幕"
 
 #. who's playing: each player their own part of the screen
 msgid "A part for each"
-msgstr ""
+msgstr "每位玩家单独分屏"
 
 #. who's playing: everybody in the same picture
 msgid "The same for all"
-msgstr ""
+msgstr "所有玩家共用同一画面"
 
 #. who's playing: how the screen is cut
 msgid "The two views"
-msgstr ""
+msgstr "分屏方式"
 
 #. who's playing: how the screen is cut
 msgid "Side by side"
-msgstr ""
+msgstr "并排"
 
 #. who's playing: how the screen is cut
 msgid "One above the other"
-msgstr ""
+msgstr "上下排列"
 
 #. who's playing
 msgid "Two on the same keyboard"
-msgstr ""
+msgstr "两人共用一套键盘"
 
 #. who's playing
 msgid "Players can hurt each other"
-msgstr ""
+msgstr "玩家之间可以互相攻击"
 
 #. what a player plays with; the buttons (options, Controls, Change buttons); the options: the header of a group
 msgid "Controller"
@@ -4774,7 +4774,7 @@ msgstr "手柄"
 
 #. what a player plays with ({0}: Xbox, PlayStation...)
 msgid "{0} controller"
-msgstr ""
+msgstr "{0} 手柄"
 
 #. what a player plays with; the buttons (options, Controls, Change buttons)
 msgid "Keyboard"
@@ -4782,35 +4782,35 @@ msgstr "键盘"
 
 #. what a player plays with
 msgid "Keyboard, left side"
-msgstr ""
+msgstr "键盘（左侧）"
 
 #. what a player plays with
 msgid "Keyboard, right side"
-msgstr ""
+msgstr "键盘（右侧）"
 
 #. said over the game
 msgid "Player {0} joins the game"
-msgstr ""
+msgstr "玩家 {0} 加入游戏"
 
 #. in the empty quarter of the screen, with three players
 msgid "Press a button on your controller to join"
-msgstr ""
+msgstr "按下手柄上的任意按钮即可加入"
 
 #. who's playing: on or off; each on a phone, a console, a computer of the same network; who's playing: on or off; each on a phone, a console, a computer of the same network
 msgid "The others play on their own device"
-msgstr ""
+msgstr "其他玩家在各自的设备上游戏"
 
 #. who's playing: a button
 msgid "Join a game on the network"
-msgstr ""
+msgstr "加入网络游戏"
 
 #. who's playing: a place nobody has, the game open to the network
 msgid "Here: a button on your controller. On another device: the pause menu, Players, Join a game on the network"
-msgstr ""
+msgstr "在本设备上按下手柄上的任意按钮。在另一台设备上打开暂停菜单，依次选择“玩家”>“加入网络游戏”。"
 
 #. who's playing: the button, the game open to the network
 msgid "Play: the others come in when they want"
-msgstr ""
+msgstr "开始游戏后，其他玩家可以随时加入。"
 
 #. what a player plays with: the one this is shown on; the options: the header of a group
 msgid "This device"
@@ -4818,219 +4818,255 @@ msgstr "此设备"
 
 #. who's playing: a button, and the title of the screen it opens
 msgid "My name on the network"
-msgstr ""
+msgstr "我在网络上的名称"
 
 #. above the name the player writes
 msgid "What the others see. Empty: the name of this device."
-msgstr ""
+msgstr "其他玩家看到的名称。留空则显示此设备的名称。"
 
 #. the games found on the network: the screen's title
 msgid "Join a game"
-msgstr ""
+msgstr "加入游戏"
 
 #. the games found on the network
 msgid "Looking for games on your network..."
-msgstr ""
+msgstr "正在搜索局域网游戏…"
 
 #. the games found on the network: how to have one there ({0}: the name of that line)
 msgid "On the device that has the game: the pause menu, Players, then turn on \"{0}\"."
-msgstr ""
+msgstr "请在运行游戏的设备上打开暂停菜单，选择“玩家”，然后启用“{0}”。"
 
 #. the games found on the network
 msgid "Both devices must be on the same network: the same Wi-Fi, or the same box."
-msgstr ""
+msgstr "两台设备必须连接到同一网络：同一个 Wi-Fi 网络或路由器。"
 
 #. the games found on the network
 msgid "The game is played on that device's saves. Yours waits here, as it is now."
-msgstr ""
+msgstr "游戏将在那台设备上使用其当前存档，你的存档会保持原样。"
 
 #. a game found on the network ({0}: the name the player chose, or their device's; in every net. text); a game found on the network ({0}: the name the player chose, or their device's; in every net. text)
 msgid "{0}'s game"
-msgstr ""
+msgstr "{0} 的游戏"
 
 #. a game found on the network ({0}: 1 to 4)
 msgid "{0} of 4 players"
-msgstr ""
+msgstr "{0}/4 名玩家"
 
 #. a game found on the network, of another version
 msgid "Triforge {0}, not the same as here"
-msgstr ""
+msgstr "Triforge {0}，版本与此处不同"
 
 #. a game of the network is being joined
 msgid "Joining {0}'s game..."
-msgstr ""
+msgstr "正在加入 {0} 的游戏…"
 
 #. a game of the network is being joined: a menu is open there
 msgid "You are in. It begins as soon as {0} goes back to the game."
-msgstr ""
+msgstr "你已加入。{0} 返回游戏后就会开始。"
 
 #. a game of the network was not joined: why, under it
 msgid "You cannot join {0}'s game"
-msgstr ""
+msgstr "你无法加入 {0} 的游戏"
 
 #. a game of the network was not joined
 msgid "{0} does not answer. Are both devices still on the same network?"
-msgstr ""
+msgstr "{0} 无响应。两台设备仍连接在同一网络吗？"
 
 #. who's playing: the game cannot be opened to the network
 msgid "The network cannot be used on this device"
-msgstr ""
+msgstr "此设备无法使用网络联机功能"
 
 #. said over the game joined ({0}: 2 to 4)
 msgid "You are player {0}"
-msgstr ""
+msgstr "你是玩家 {0}"
 
 #. said over the game joined
 msgid "You are back in the game"
-msgstr ""
+msgstr "你已返回游戏"
 
 #. said over the game ({0}: the name of the device a player joins with)
 msgid "{0} joins the game"
-msgstr ""
+msgstr "{0} 加入游戏"
 
 #. said over the game
 msgid "{0} is back in the game"
-msgstr ""
+msgstr "{0} 已返回游戏"
 
 #. said over the game
 msgid "{0} left the game"
-msgstr ""
+msgstr "{0} 已离开游戏"
 
 #. said over the game
 msgid "{0} lost the network: the game goes on without that player"
-msgstr ""
+msgstr "{0} 已断开网络连接，游戏将继续进行。"
 
 #. said over the game while nothing is heard of a player's device
 msgid "{0}: the network is weak"
-msgstr ""
+msgstr "{0}：网络连接不稳定"
 
 #. said over the game joined while nothing comes from the device that has it
 msgid "Waiting for {0}..."
-msgstr ""
+msgstr "正在等待 {0}…"
 
 #. said over the game
 msgid "This device lost the network: the others are out. They come back in once it is there."
-msgstr ""
+msgstr "此设备已断开网络连接，其他玩家已退出。网络恢复后，他们会重新加入。"
 
 #. on the device that lost it, over the game joined
 msgid "The network is lost"
-msgstr ""
+msgstr "网络连接已中断"
 
 #. on the device that lost it, over the game joined
 msgid "You are out of {0}'s game. The others play on. As soon as the network is there again, you are back in."
-msgstr ""
+msgstr "你已退出 {0} 的游戏。其他玩家可以继续。网络恢复后，你会自动重新加入。"
 
 #. on the device that lost the network
 msgid "Trying again..."
-msgstr ""
+msgstr "正在重试…"
 
 #. on a device that had joined a game of the network
 msgid "You are out of the game"
-msgstr ""
+msgstr "你已退出游戏"
 
 #. on a device that had joined a game of the network
 msgid "{0} closed the game."
-msgstr ""
+msgstr "{0} 已关闭游戏。"
 
 #. the button, on a device that had joined a game of the network
 msgid "Back to my own game"
-msgstr ""
+msgstr "返回自己的游戏"
 
 #. the pause menu's title while others play on other devices: nothing is paused; on a key, two players on one keyboard: short
 msgid "Menu"
-msgstr ""
+msgstr "菜单"
 
 #. in the pause menu, in a game of the network
 msgid "In {0}'s game"
-msgstr ""
+msgstr "在 {0} 的游戏中"
 
 #. in the pause menu, others playing on other devices
 msgid "The game goes on for everybody"
-msgstr ""
+msgstr "所有玩家都能继续游戏"
 
 #. in the pause menu, in a game of the network
 msgid "Leave this game"
-msgstr ""
+msgstr "离开此游戏"
 
 #. in the pause menu, in a game of the network: the question
 msgid "Leave this game?"
-msgstr ""
+msgstr "要离开此游戏吗？"
 
 #. in the pause menu, under the question
 msgid "The others play on. You are back in your own game."
+msgstr "其他玩家继续游戏。你已返回自己的游戏。"
+
+#. who's playing: opens a map of the dungeon, the Light World and the Dark World with all the players
+msgid "Everyone on the map"
+msgstr ""
+
+#. the players' map: the page of the dungeon Link is in; the lower screen: the game's item menu there
+msgid "Dungeon"
+msgstr "迷宫"
+
+#. the players' map: a page
+msgid "Light World"
+msgstr ""
+
+#. the players' map: a page
+msgid "Dark World"
+msgstr ""
+
+#. the players' map: a player in a house or a cave
+msgid "Indoors"
+msgstr ""
+
+#. the players' map: a player in the same place
+msgid "Here"
+msgstr ""
+
+#. the players' map: the keys' help: this player's Link is taken to the player chosen
+msgid "Go to them"
+msgstr ""
+
+#. who's playing: a line with the other players' names: this player's Link is taken to the one chosen, wherever they are
+msgid "Go to a player"
+msgstr ""
+
+#. over the game: the player chosen was busy for too long ({0}: their name)
+msgid "{0} cannot be reached just now"
 msgstr ""
 
 #. who's playing, in a game of the network: the button
 msgid "Back to the game"
-msgstr ""
+msgstr "返回游戏"
 
 #. in the pause menu, others playing on other devices: the pictures and phrases to send them; the lower screen: the game's item menu there: what Link can do
 msgid "Talk"
-msgstr ""
+msgstr "交谈"
 
 #. a few words written to the other players
 msgid "Say something"
-msgstr ""
+msgstr "发送消息"
 
 #. the ring of pictures and phrases: the button to write a few words; short; the ring of pictures and phrases: the button to write a few words; short
 msgid "Write"
-msgstr ""
+msgstr "写消息"
 
 #. a few words written to the other players ({0}: 40)
 msgid "Shown over your Link, {0} letters at most"
-msgstr ""
+msgstr "显示在林克上方，最多 {0} 个字符"
 
 #. a few words, a picture or a phrase to the other players
 msgid "Send"
-msgstr ""
+msgstr "发送"
 
 #. said to the other players, over one's Link; short; said to the other players, over one's Link; short
 msgid "Hello!"
-msgstr ""
+msgstr "你好！"
 
 #. said to the other players, over one's Link; short; said to the other players, over one's Link; short
 msgid "Follow me!"
-msgstr ""
+msgstr "跟我来！"
 
 #. said to the other players, over one's Link; short; said to the other players, over one's Link; short
 msgid "Come here!"
-msgstr ""
+msgstr "到这里来！"
 
 #. said to the other players, over one's Link; short; said to the other players, over one's Link; short
 msgid "Thank you!"
-msgstr ""
+msgstr "谢谢！"
 
 #. said to the other players, over one's Link; short; said to the other players, over one's Link; short
 msgid "Help!"
-msgstr ""
+msgstr "救命！"
 
 #. said to the other players, over one's Link; short; said to the other players, over one's Link; short
 msgid "Sorry!"
-msgstr ""
+msgstr "抱歉！"
 
 #. said to the other players, over one's Link; short; said to the other players, over one's Link; short
 msgid "Wait for me!"
-msgstr ""
+msgstr "等等我！"
 
 #. said to the other players, over one's Link; short; said to the other players, over one's Link; short
 msgid "Well done!"
-msgstr ""
+msgstr "做得好！"
 
 #. said when a saved state, for example, is asked for in another device's game
 msgid "Not in a game played together"
-msgstr ""
+msgstr "联机游戏中不可用"
 
 #. a controller was unplugged
 msgid "Player {0}, your controller?"
-msgstr ""
+msgstr "玩家 {0}，你的手柄？"
 
 #. a controller was unplugged
 msgid "It is not there any more. Plug it in again, or press a button on another one: it becomes yours."
-msgstr ""
+msgstr "手柄已断开。请重新连接，或按下另一个手柄上的任意按钮来使用它。"
 
 #. a controller was unplugged
 msgid "Go on without player {0}"
-msgstr ""
+msgstr "不等待玩家 {0}，继续游戏"
 
 #. on a key, two players on one keyboard: short; the buttons (options, Controls, Change buttons)
 msgid "Sword"
@@ -5038,7 +5074,7 @@ msgstr "挥剑"
 
 #. on a key, two players on one keyboard: short
 msgid "Action"
-msgstr ""
+msgstr "动作"
 
 #. on a key, two players on one keyboard: short; a piece of the HUD, its name (options, Video, Move the HUD)
 msgid "Item"
@@ -5050,55 +5086,55 @@ msgstr "地图"
 
 #. two players on one keyboard, under the drawing of it
 msgid "Choose a key to change it."
-msgstr ""
+msgstr "按下要更改的按键。"
 
 #. two players on one keyboard, a key to change ({0}: Sword, Action..., {1}: Keyboard, left side)
 msgid "{0} ({1}): press the new key. Escape cancels."
-msgstr ""
+msgstr "{0}（{1}）：按下新按键。按 Esc 取消。"
 
 #. two players on one keyboard: a function key was pressed ({0}: F1...)
 msgid "{0} keeps its own work: choose another key."
-msgstr ""
+msgstr "按键 {0} 保留原有功能，请选择其他按键。"
 
 #. two players on one keyboard: the button that puts every key back
 msgid "The keys as they came"
-msgstr ""
+msgstr "恢复默认按键"
 
 #. two players on one keyboard
 msgid "Every key is back as it came."
-msgstr ""
+msgstr "所有按键已恢复默认值。"
 
 #. a player's color
 msgid "Green"
-msgstr ""
+msgstr "绿色"
 
 #. a player's color
 msgid "Blue"
-msgstr ""
+msgstr "蓝色"
 
 #. a player's color
 msgid "Red"
-msgstr ""
+msgstr "红色"
 
 #. a player's color
 msgid "Gold"
-msgstr ""
+msgstr "金色"
 
 #. a player's color
 msgid "Purple"
-msgstr ""
+msgstr "紫色"
 
 #. a player's color
 msgid "Pink"
-msgstr ""
+msgstr "粉色"
 
 #. a player's color
 msgid "Teal"
-msgstr ""
+msgstr "蓝绿色"
 
 #. a player's color
 msgid "White"
-msgstr ""
+msgstr "白色"
 
 #. the pause menu; the options' title; the buttons (options, Controls, Change buttons)
 msgid "Options"
@@ -5790,11 +5826,11 @@ msgstr "火把与油灯照明"
 
 #. a benchmark's results, the render weight: a step of a frame or of its picture; the options, tab HD EFFECTS, "Shining ice"
 msgid "Shining ice"
-msgstr ""
+msgstr "冰面光泽"
 
 #. a benchmark's results, the render weight: a step of a frame or of its picture; the options, tab HD EFFECTS, "Soft glow"
 msgid "Soft glow"
-msgstr ""
+msgstr "柔和光晕"
 
 #. a benchmark's results, the render weight: a step of a frame or of its picture
 msgid "Atmosphere and shadows"
@@ -5914,7 +5950,7 @@ msgstr "Parallel Worlds 始终如此。"
 
 #. the options' help: HUD layout, that Parallel Worlds does not take from there
 msgid "Parallel Worlds has its own."
-msgstr ""
+msgstr "Parallel Worlds 自带独立布局。"
 
 #. the options' help: Wide camera
 msgid "Works only with a wide or taller screen."
@@ -5962,35 +5998,35 @@ msgstr "当前没有打开存档；这里设置的是新存档的初始选项。
 
 #. the touch screen's buttons moved (options, Touch)
 msgid "Your buttons"
-msgstr ""
+msgstr "自定义按键"
 
 #. the touch screen's buttons moved (options, Touch)
 msgid "Drag each group where your thumbs want it. Tap a button to choose what it does."
-msgstr ""
+msgstr "将每组按键拖到拇指方便操作的位置。点按按键可选择其功能。"
 
 #. the touch screen's buttons (options, Touch)
 msgid "Add a button"
-msgstr ""
+msgstr "添加按键"
 
 #. the touch screen's buttons (options, Touch)
 msgid "Take this button away"
-msgstr ""
+msgstr "移除此按键"
 
 #. a button of the touch screen, very short: loads the state saved
 msgid "Load"
-msgstr ""
+msgstr "读取"
 
 #. a button of the touch screen, very short: a picture of the screen
 msgid "Photo"
-msgstr ""
+msgstr "截图"
 
 #. a button of the touch screen, very short: saves the game and quits
 msgid "Quit"
-msgstr ""
+msgstr "退出"
 
 #. a button of the touch screen, very short: marks a moment for a bug report
 msgid "Bug"
-msgstr ""
+msgstr "标记问题"
 
 #. the options, Video: the picture's presets
 msgid "As on the console"
@@ -6014,59 +6050,55 @@ msgstr "道具"
 
 #. the lower screen: the page with the menu the game opens with Start
 msgid "Start menu"
-msgstr ""
+msgstr "开始菜单"
 
 #. the lower screen: the game's item menu there
 msgid "Do"
-msgstr ""
+msgstr "操作"
 
 #. the lower screen: the game's item menu there
 msgid "Pendants"
-msgstr ""
+msgstr "吊坠"
 
 #. the lower screen: the game's item menu there
 msgid "Crystals"
-msgstr ""
+msgstr "水晶"
 
 #. the lower screen: the game's item menu there
 msgid "Bottles"
-msgstr ""
+msgstr "瓶子"
 
 #. the lower screen: the game's item menu there
 msgid "Equipment"
-msgstr ""
-
-#. the lower screen: the game's item menu there
-msgid "Dungeon"
-msgstr ""
+msgstr "装备"
 
 #. the lower screen: the game's item menu there
 msgid "Pieces of heart"
-msgstr ""
+msgstr "心之碎片"
 
 #. the lower screen: the game's item menu there
 msgid "Nothing"
-msgstr ""
+msgstr "无"
 
 #. the lower screen: the game's item menu there: what Link can do
 msgid "Lift"
-msgstr ""
+msgstr "举起"
 
 #. the lower screen: the game's item menu there: what Link can do
 msgid "Read"
-msgstr ""
+msgstr "阅读"
 
 #. the lower screen: the game's item menu there: what Link can do
 msgid "Pull"
-msgstr ""
+msgstr "拉动"
 
 #. the lower screen: the game's item menu there: what Link can do
 msgid "Dash"
-msgstr ""
+msgstr "冲刺"
 
 #. the lower screen: the game's item menu there: what Link can do
 msgid "Swim"
-msgstr ""
+msgstr "游泳"
 
 #. the lower screen: the list of the mods' menus
 msgid "Which menu to show here?"
@@ -6206,75 +6238,75 @@ msgstr "{0}：{1}。{2} 将改为绑定 {3}。"
 
 #. a new game file made from the one played: its window's title; the options, tab GAME FILE, "New game with what you won"
 msgid "New game with what you won"
-msgstr ""
+msgstr "继承已获得内容开始新游戏"
 
 #. the option Names of the later games: why it cannot be used with this game
 msgid "Only for the game in English."
-msgstr ""
+msgstr "仅适用于英文版游戏。"
 
 #. the option New game with what you won: why it cannot be used now
 msgid "Open the options while you play a game file."
-msgstr ""
+msgstr "请在运行游戏存档时打开选项。"
 
 #. a new game file made from the one played: a line
 msgid "The story"
-msgstr ""
+msgstr "剧情"
 
 #. a new game file made from the one played: the story goes on from the same point (one of two choices)
 msgid "Goes on"
-msgstr ""
+msgstr "继续"
 
 #. a new game file made from the one played: the story begins again (one of two choices)
 msgid "Begins again"
-msgstr ""
+msgstr "重新开始"
 
 #. a new game file made from the one played: what Goes on does
 msgid "The same adventure at the same point: your items, your hearts, the story, and every place as it is now. Only the mods begin as in a new game file: for a mod that asks for one."
-msgstr ""
+msgstr "继续同一场冒险并保留当前剧情进度、物品、心数和所有地点状态。模组会像在新存档中一样重新开始（仅限要求重新开始的模组）。"
 
 #. a new game file made from the one played: what Begins again does
 msgid "Link wakes up in his house with your items, your hearts, your upgrades and your rupees. The story, the dungeons, the world and the mods begin again. The option Keep the better item is turned on."
-msgstr ""
+msgstr "林克会在家中醒来，保留你的物品、心数、升级和卢比。剧情、迷宫、世界和模组都会重新开始。“保留较好的物品”选项将自动启用。"
 
 #. a new game file made from the one played: the line of the game file it is written in
 msgid "Written in"
-msgstr ""
+msgstr "记录于"
 
 #. a new game file made from the one played: {0} its number
 msgid "Game file {0} (empty)"
-msgstr ""
+msgstr "存档 {0}（空）"
 
 #. a new game file made from the one played: {0} its number, {1} the time played on it
 msgid "Game file {0}: {1} played"
-msgstr ""
+msgstr "存档 {0}：已游玩 {1}"
 
 #. a new game file made from the one played
 msgid "The game file you are playing stays as it is. Your achievements and your options come along."
-msgstr ""
+msgstr "当前正在游玩的存档会保持不变。成就和选项会一并继承。"
 
 #. a new game file made from the one played: its button
 msgid "Make this new game"
-msgstr ""
+msgstr "创建此新游戏"
 
 #. a new game file made from the one played: {0} the number of a game file that has a game
 msgid "Replace game file {0}?"
-msgstr ""
+msgstr "替换存档 {0}？"
 
 #. a new game file made from the one played: the file chosen has a game
 msgid "There is a game in this file: it will be erased for good, with its achievements."
-msgstr ""
+msgstr "此存档中已有游戏数据：替换后将永久删除游戏数据及其成就。"
 
 #. a new game file made from the one played: the answer that erases the game there
 msgid "Replace it"
-msgstr ""
+msgstr "替换"
 
 #. a new game file made from the one played: done, {0} its number
 msgid "Game file {0} is ready"
-msgstr ""
+msgstr "存档 {0} 已就绪"
 
 #. a new game file made from the one played: done, {0} its number
 msgid "To play it: save, return to the title screen, then choose file {0}."
-msgstr ""
+msgstr "开始游玩：保存后返回标题画面，然后选择存档 {0}。"
 
 #. the question where the controller's buttons are
 msgid "Your controller's buttons"
@@ -6370,27 +6402,27 @@ msgstr "将当前屏幕画面保存为图片。"
 
 #. the buttons (options, Controls, Change buttons)
 msgid "To the other players"
-msgstr ""
+msgstr "发送给其他玩家"
 
 #. the buttons (options, Controls, Change buttons)
 msgid "Playing on several devices: small pictures and phrases around your Link, sent to the others."
-msgstr ""
+msgstr "多设备联机时，林克周围会显示发送给其他玩家的小图标和短语。"
 
 #. the buttons (options, Controls, Change buttons)
 msgid "Fourth item"
-msgstr ""
+msgstr "第四个道具"
 
 #. the buttons (options, Controls, Change buttons)
 msgid "The item you put on X"
-msgstr ""
+msgstr "分配给 X 键的道具"
 
 #. the buttons (options, Controls, Change buttons)
 msgid "With Items on L and R on: a button of its own for the item you put on X. X then opens the map again."
-msgstr ""
+msgstr "开启“L / R 切换道具”后，可为分配给 X 键的道具单独设置一个按键。之后 X 键会重新打开地图。"
 
 #. a button of the touch controls
 msgid "Item 4"
-msgstr ""
+msgstr "道具 4"
 
 #. the buttons (options, Controls, Change buttons)
 msgid "Left of 1"
@@ -7158,11 +7190,11 @@ msgstr "用魔镜前往黑暗世界"
 
 #. the options, tab GAME FILE, "Mirror to the Dark World"
 msgid "The Magic Mirror can also warp Link from the Light World to the Dark World: always, or only once Agahnim is beaten in the castle's tower. In the original game, it only works from the Dark World back to the Light World."
-msgstr ""
+msgstr "魔法镜也可将林克从光明世界传送到黑暗世界：可始终生效，也可设为仅在城堡之塔击败阿赫尼姆后生效。原版游戏中，它只能将林克从黑暗世界传回光明世界。"
 
 #. the options, tab GAME FILE, "Mirror to the Dark World"
 msgid "After Agahnim"
-msgstr ""
+msgstr "击败阿赫尼姆后"
 
 #. the options, tab GAME FILE, "Sword picks up items"
 msgid "Sword picks up items"
@@ -7190,67 +7222,67 @@ msgstr "开启“剑可打破罐子”后，游戏中的第一把剑也能打破
 
 #. the options, tab GAME FILE, "Wide sword cut"
 msgid "Wide sword cut"
-msgstr ""
+msgstr "横扫剑击"
 
 #. the options, tab GAME FILE, "Wide sword cut"
 msgid "A sword swing cuts three tiles of grass and bushes at once: the one in front of Link and the one on each side of it. The pots too, with Sword breaks pots turned on."
-msgstr ""
+msgstr "挥剑时一次可砍倒三格范围内的草和灌木：林克正前方一格，以及左右两侧各一格。启用“剑可破罐”后，也能击碎罐子。"
 
 #. the options, tab GAME FILE, "Keep the better item"
 msgid "Keep the better item"
-msgstr ""
+msgstr "保留较好的物品"
 
 #. the options, tab GAME FILE, "Keep the better item"
 msgid "A chest or a gift never takes a better item away from Link: no wooden bow in place of the silver arrows, no shovel in place of the flute. In the original game, the last one found always replaces the other."
-msgstr ""
+msgstr "宝箱或礼物不会让林克失去更好的物品，例如不会用木弓替换银箭，也不会用铲子替换笛子。原版游戏中，后获得的物品总会替换已有物品。"
 
 #. the options, tab GAME FILE, "Blue Mail first"
 msgid "Blue Mail first"
-msgstr ""
+msgstr "优先获得蓝色盔甲"
 
 #. the options, tab GAME FILE, "Blue Mail first"
 msgid "Whichever mail Link finds first is the Blue Mail, and the second one the Red Mail. In the original game, the Red Mail can be found first: the Blue Mail then gives nothing more."
-msgstr ""
+msgstr "林克先获得的盔甲会是蓝色盔甲，之后获得的则是红色盔甲。原版游戏中可以先获得红色盔甲，这样之后的蓝色盔甲就不会带来任何变化。"
 
 #. the options, tab GAME FILE, "Flute to Spectacle Rock"
 msgid "Flute to Spectacle Rock"
-msgstr ""
+msgstr "长笛飞往奇观岩"
 
 #. the options, tab GAME FILE, "Flute to Spectacle Rock"
 msgid "Place 1 of the flute's map is the top of Spectacle Rock, below the Tower of Hera. In the original game, it is the foot of the mountain."
-msgstr ""
+msgstr "长笛地图的 1 号地点位于赫拉之塔下方的奇观岩顶端。原版游戏中，该地点位于山脚。"
 
 #. the options, tab GAME FILE, "Names of the later games"
 msgid "Names of the later games"
-msgstr ""
+msgstr "后续作品中的名称"
 
 #. the options, tab GAME FILE, "Names of the later games"
 msgid "The English game's texts and item names as the later Zelda games have them: the ocarina, the fairies, the golden bee, the Pegasus Boots, the sages, the potions, the blue Pendant of Wisdom and the red Pendant of Power."
-msgstr ""
+msgstr "使用后续塞尔达作品中的英文文本和道具名称：陶笛、妖精、黄金蜜蜂、飞马靴、贤者、药水、蓝色智慧吊坠和红色力量吊坠。"
 
 #. the options, tab GAME FILE, "Mirrored Light World"
 msgid "Mirrored Light World"
-msgstr ""
+msgstr "镜像光明世界"
 
 #. the options, tab GAME FILE, "Mirrored Light World"
 msgid "The Light World, its houses, its caves and its map as in a mirror: what was on the left is on the right. The texts are read as ever."
-msgstr ""
+msgstr "将光明世界、房屋、洞窟和地图左右镜像：原先在左侧的会移到右侧。文本阅读方向保持不变。"
 
 #. the options, tab GAME FILE, "Mirrored Dark World"
 msgid "Mirrored Dark World"
-msgstr ""
+msgstr "镜像黑暗世界"
 
 #. the options, tab GAME FILE, "Mirrored Dark World"
 msgid "The Dark World, its houses, its caves and its map as in a mirror: what was on the left is on the right. The texts are read as ever."
-msgstr ""
+msgstr "将黑暗世界、房屋、洞窟和地图左右镜像：原先在左侧的会移到右侧。文本阅读方向保持不变。"
 
 #. the options, tab GAME FILE, "Mirrored dungeons"
 msgid "Mirrored dungeons"
-msgstr ""
+msgstr "镜像迷宫"
 
 #. the options, tab GAME FILE, "Mirrored dungeons"
 msgid "The dungeons of both worlds and their maps as in a mirror: what was on the left is on the right. The texts are read as ever."
-msgstr ""
+msgstr "将两个世界中的迷宫及其地图左右镜像：原先在左侧的会移到右侧。文本阅读方向保持不变。"
 
 #. the options, tab GAME FILE, "No low health beep"
 msgid "No low health beep"
@@ -7354,7 +7386,7 @@ msgstr "游玩此游戏存档时会解锁成就，包括游戏本身和模组的
 
 #. the options, tab GAME FILE, "New game with what you won"
 msgid "Makes another game file with your items, your hearts and your achievements. The story goes on from the same point, for a mod that asks for a new game file, or begins again from Link's house."
-msgstr ""
+msgstr "创建另一个游戏存档，继承你的物品、心数和成就。剧情会从当前进度继续（适用于要求新存档的模组），或从林克的家重新开始。"
 
 #. the options, tab GAME FILE, "Bug fixes"; the options: the header of a group
 msgid "Bug fixes"
@@ -7790,19 +7822,19 @@ msgstr "屏幕较宽或较高时，敌人只有进入原始 4:3 画面范围后�
 
 #. the options, tab VIDEO, "HUD layout"
 msgid "HUD layout"
-msgstr ""
+msgstr "HUD 布局"
 
 #. the options, tab VIDEO, "HUD layout"
 msgid "\"Hearts on the left\" puts the hearts at the top left with the magic lying under them, the counters in the middle and the item at the right, as in A Link to the Past Redux. \"Counters at the bottom\" is the same with the counters at the bottom left, as in Parallel Worlds and in later Zelda games. What you moved yourself with Move the HUD stays where you put it."
-msgstr ""
+msgstr "“心之位置靠左”会将心放在屏幕左上方、魔力槽放在心下方、计数器放在中央、道具放在右侧，类似《众神的三角力量 Redux》。“计数器置于底部”布局相同，但会将计数器移到左下方，类似 Parallel Worlds 和后续塞尔达作品。使用“移动 HUD”手动调整的位置会保留不变。"
 
 #. the options, tab VIDEO, "HUD layout"
 msgid "Hearts on the left"
-msgstr ""
+msgstr "心之位置靠左"
 
 #. the options, tab VIDEO, "HUD layout"
 msgid "Counters at the bottom"
-msgstr ""
+msgstr "计数器置于底部"
 
 #. the options, tab VIDEO, "HUD size"
 msgid "HUD size"
@@ -7834,7 +7866,7 @@ msgstr "将游戏界面的各部分放到合适的位置，包括生命值、魔
 
 #. the options, tab VIDEO, "Heart color"
 msgid "The color inside Link's hearts, at the top of the screen, on the file select and on the second screen. Picked among the colors the Super Nintendo can show. Original is the game's own red."
-msgstr ""
+msgstr "屏幕顶部、存档选择画面和第二屏幕上林克的心的颜色。可从超级任天堂支持的颜色中选择。原始颜色为游戏默认的红色。"
 
 #. the options, tab VIDEO, "Hair color"
 msgid "Hair color"
@@ -8050,19 +8082,19 @@ msgstr "高清特效：HD 光照下，已点亮的房间会处于昏暗光线中
 
 #. the options, tab HD EFFECTS, "Soft glow"
 msgid "Enhancement. What is bright spreads a soft light around it: flames, magic, the sun on the water, a pale wall in full day. The pixels stay sharp."
-msgstr ""
+msgstr "画面增强效果。明亮部分会向周围散发柔光，例如火焰、魔法、水面上的阳光和白昼中明亮的墙壁。像素边缘仍保持清晰。"
 
 #. the options, tab HD EFFECTS, "Soft glow"
 msgid "Soft"
-msgstr ""
+msgstr "柔和"
 
 #. the options, tab HD EFFECTS, "Soft glow"
 msgid "Strong"
-msgstr ""
+msgstr "强烈"
 
 #. the options, tab HD EFFECTS, "Shining ice"
 msgid "Enhancement. The ice of the Ice Palace shines: the floor mirrors the walls, Link and the enemies, and its light slides as he walks. The slippery floors of the other places too."
-msgstr ""
+msgstr "画面增强效果。冰之神殿的冰面会泛出光泽：地面映出墙壁、林克和敌人，林克行走时，冰面上的光也会随之移动。其他地点的滑冰地面同样适用。"
 
 #. the options, tab HD EFFECTS, "Cloud shadows"
 msgid "Cloud shadows"
@@ -8178,11 +8210,11 @@ msgstr "可为每个超级任天堂按键设置键盘按键和手柄按钮。还
 
 #. the options, tab CONTROLS, "Keys for two on one keyboard"
 msgid "Keys for two on one keyboard"
-msgstr ""
+msgstr "两人共用键盘的按键"
 
 #. the options, tab CONTROLS, "Keys for two on one keyboard"
 msgid "The keys of each player when two play on the same keyboard, one on its left side and one on its right side. Two players are chosen in the pause menu, under Players."
-msgstr ""
+msgstr "两人共用同一键盘时各自使用的按键，一人使用左侧按键，另一人使用右侧按键。可在暂停菜单的“玩家”中选择两人游戏。"
 
 #. the options, tab CONTROLS, "Game speed"
 msgid "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time, with faster sound too. The turbo key still goes faster. Playing faster than the console means the achievements earned after it are not marked clean until the game file is opened again."
@@ -8334,7 +8366,7 @@ msgstr "道具和按键"
 
 #. the options: the header of a group
 msgid "A mirrored world"
-msgstr ""
+msgstr "镜像世界"
 
 #. the options: the header of a group
 msgid "On the screen"
@@ -9370,11 +9402,11 @@ msgstr "调整虚拟按键大小。"
 
 #. the options, tab TOUCH, "Move, change, add buttons"
 msgid "Move, change, add buttons"
-msgstr ""
+msgstr "移动、更改和添加按键"
 
 #. the options, tab TOUCH, "Move, change, add buttons"
 msgid "Drag the cross and each group of buttons where your thumbs want them. Tap a button to choose what it does: another button of the game, a state saved or loaded, a picture, or a control of one of your mods. You can add up to six buttons more."
-msgstr ""
+msgstr "将十字键和各组按键拖到拇指方便操作的位置。点按按键可选择其功能：游戏中的其他按键、保存或读取即时存档、截图，或模组中的控制。最多还可添加六个按键。"
 
 #. the options, tab TOUCH, "Move Link with"
 msgid "Move Link with"
@@ -9438,11 +9470,11 @@ msgstr "在下屏显示心数、计数器、道具（触碰道具即可将其装
 
 #. the options, tab VIDEO, "Swap the screens"
 msgid "Swap the screens"
-msgstr ""
+msgstr "交换屏幕"
 
 #. the options, tab VIDEO, "Swap the screens"
 msgid "The game goes on the other screen, and the hearts, the items and the map come on this device's own: for a second screen placed above it, or a television. It needs a controller, or a device with its own buttons."
-msgstr ""
+msgstr "游戏画面会移至另一块屏幕，心、道具和地图则显示在本设备的屏幕上。适用于将第二块屏幕置于设备上方或连接电视的情况。需要手柄或带有实体按键的设备。"
 
 #. the options, tab VIDEO, "Show the HUD on"
 msgid "Show the HUD on"

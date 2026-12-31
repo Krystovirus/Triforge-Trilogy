@@ -13,7 +13,7 @@ namespace Triforge.Modding;
 internal static class PartnerPictures
 {
     /// <summary>A player's color, the first one's too.</summary>
-    public static PlayerColor ColorOf(int player) => (PlayerColor)Presentation.Input.Party.ColorOf(player);
+    public static PlayerColor ColorOf(int player) => (PlayerColor)Presentation.Input.Party.ColorOf(player >= Partners.Most ? player - Partners.Most : Triforge.Engine.Play.Worlds.PlayerOf(player));
 
     private static readonly Dictionary<ulong, ActorPicture> s_pictures = new();
 
@@ -59,7 +59,7 @@ internal static class PartnerPictures
         uint now = LinkPictures.Tint(whole, color);
         return (ushort)((now >> 19 & 31) << 10 | (now >> 11 & 31) << 5 | now >> 3 & 31);
     }));
-    public static Func<ushort, ushort> TintOfFirst => !Partners.On || ColorOf(Partners.Here) == PlayerColor.Green && Ram.link_armor == 0 ? null : s_tints[(int)ColorOf(Partners.Here)];
+    public static Func<ushort, ushort> TintOfFirst => !Partners.On && !Triforge.Engine.Play.Worlds.Several && Triforge.Engine.Play.Worlds.Away == 0 || ColorOf(Partners.Here) == PlayerColor.Green && Ram.link_armor == 0 ? null : s_tints[(int)ColorOf(Partners.Here)];
 
     public static void Draw(int player, int x, int y, ushort[] tiles)
     {

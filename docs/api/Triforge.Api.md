@@ -292,6 +292,21 @@ What a kind of actor is, the same for all of them (every Octorok, every arrow): 
 |---|---|
 | `override string ToString()` | Its kind and name, for logs. |
 
+<a id="allyability"></a>
+## AllyAbility
+
+```csharp
+public enum AllyAbility
+```
+
+| Value | | |
+|---|---|---|
+| `Brawl` | 0 |  |
+| `HeavyBlow` | 1 |  |
+| `Spark` | 2 |  |
+| `FrostBurst` | 3 |  |
+| `Heal` | 4 |  |
+
 <a id="ambientsound"></a>
 ## AmbientSound
 
@@ -2668,6 +2683,7 @@ Game.Companions.OrderButton = Buttons.R;       // the player tells them what to 
 | `double ReviveHealth { get; set; }` | How much of his health he has then, 0 to 1 (0.5). |
 | `double Reviving { get; }` | How far Link has got him up, 0 to 1. |
 | `int SafeFrames { get; set; }` | How long nothing hurts him again after a blow, frames (70). |
+| `double Scale { get; set; }` | The body's size: 1 is its normal size, 0.25 to 4. Its picture and hit box follow. |
 | `CompanionScript Script { get; set; }` | How he fights whoever has no script of its own. Null: by the ready script (to its side, a blow, a step back; out of reach while it winds up). |
 | `IDictionary<SpriteId, CompanionScript> Scripts { get; }` | How he fights one kind of enemy, in place of what all companions do ([EnemyGuide.Script](#enemyguide)): `ctx.AddCompanion("bram", "Bram").Scripts[SpriteId.Octorok] = (me, foe) => me.StepAway(foe, 60) \|\| me.TryAttack(foe);` |
 | `int Sight { get; set; }` | How far from Link (told to stay: from his place) he goes for foes, pixels (96). |
@@ -3021,6 +3037,7 @@ Everybody's companions (`Game.Companions`): who goes with Link, and what the pla
 
 | | |
 |---|---|
+| `Companion Add(Mod mod, string id, string name = null)` | Adds a companion owned by a mod or game project. Its id must be valid and unique within that owner. |
 | `Companion Find(string id)` | One by his full id ("MyMod.guard"), capitals or not: another mod's too. Null: there is none. |
 | `IEnumerator<Companion> GetEnumerator()` | All of them, with Link or not. |
 | `Companion TargetOf(Sprite enemy)` | The companion this enemy is after; null: it is after Link. |
@@ -9216,6 +9233,7 @@ A Link is seen where both play the same place; the picture is the one the game d
 | `IReadOnlyList<Player> All { get; }` | The players, by their number (this PC's among them); empty outside a session. |
 | `int Count { get; }` | How many players are in the session. |
 | `LinkPlayer Current { get; }` | The one `Game.Link` is now: the one an event is about, and the one the game follows the rest of the time. |
+| `IReadOnlyList<PlayerElsewhere> Elsewhere { get; }` | The other players of this file who are somewhere else in the world, each playing on in a place of their own: another area, another dungeon, the other world. Those in the same place as [GamePlayers.Current](#gameplayers) are in [GamePlayers.Links](#gameplayers), never here. For what is shown (a map, a card), never for what the game does: each device knows a little sooner or later where the others are. `int mapX = 40, mapY = 24; // where your own map is on the screen foreach (var far in Game.Players.Elsewhere) Game.Graphics.DrawScreen(far.Head, 0, mapX + far.MapX / 16 - 8, mapY + far.MapY / 16 - 8);` |
 | `bool IsRemote { get; }` | The server is another game's: joined to it. |
 | `bool IsServer { get; }` | This game is the server (as Minecraft's): playing alone, or hosting. Joined to another's game, the server is there ([GamePlayers.IsRemote](#gameplayers)). The mods' server parts run where it is ([Mod.LoadServer](#mod)). |
 | `GameEvent<Player> Joined { get; }` | A player came into the session. |
@@ -9229,6 +9247,8 @@ A Link is seen where both play the same place; the picture is the one the game d
 
 | | |
 |---|---|
+| `PlayerReach CanGoTo(int number)` | Whether this device's player can go to another one now ([GamePlayers.GoTo](#gameplayers)), or why not: what a button of a mod's says. `number`: the other player's number, from 1: [LinkPlayer.Number](#linkplayer), [PlayerElsewhere.Number](#playerelsewhere) |
+| `bool GoTo(int number)` | Takes this device's player to another one, wherever they are: he stands beside them, with his own hearts, magic and item in hand. He goes as soon as both stand free (no jump, no fight, no door, no scene); after five seconds the game says that it could not be. With several players on this device, the one who pressed a button last goes. For a button the player presses, on their own device only: nothing has to be done on the others'. Returns False: nobody of that number plays, or nobody else does. |
 | `LinkPlayer Nearest(int x, int y)` | The one standing nearest to a place of the world, in pixels; those who lost their last heart are left out. |
 
 <a id="gamerandom"></a>
@@ -10779,6 +10799,54 @@ An item Link received ([PlayerEvents.ItemReceived](#eventhub-playerevents)) and 
 | `ReceiptId Item { get; init; }` | The item. |
 | `ItemSource Source { get; init; }` | Where it came from: a chest, a sprite (a person, a heart piece, a boss's heart...), other. |
 
+<a id="itemburst"></a>
+## ItemBurst
+
+```csharp
+public enum ItemBurst
+```
+
+| Value | | |
+|---|---|---|
+| `None` | 0 |  |
+| `Sparks` | 1 |  |
+| `Ring` | 2 |  |
+| `Shards` | 3 |  |
+| `Petals` | 4 |  |
+
+<a id="itemflair"></a>
+## ItemFlair
+
+```csharp
+public sealed class ItemFlair
+```
+
+Visuals at the hand and the point of impact. Measurements are game pixels and frames.
+
+**Constructors**
+
+| | |
+|---|---|
+| `ItemFlair()` |  |
+
+**Properties**
+
+| | |
+|---|---|
+| `int Afterimages { get; set; }` |  |
+| `string Element { get; set; }` |  |
+| `int Frames { get; set; }` |  |
+| `ItemBurst Impact { get; set; }` |  |
+| `int Radius { get; set; }` |  |
+| `ItemBurst Release { get; set; }` |  |
+
+**Methods**
+
+| | |
+|---|---|
+| `ItemFlair Copy()` |  |
+| `ItemFlair ForPlay()` |  |
+
 <a id="itemfunctions"></a>
 ## ItemFunctions
 
@@ -11087,6 +11155,42 @@ What gives Link an item (Game.Events.Player.ItemGiving).
 | `GameChest` | 1 | A chest of the chest-opening game (room [ItemSource.Room](#itemsource)). |
 | `Sprite` | 2 | A sprite: a person, a heart piece, a boss's heart, the pedestal... ([ItemSource.Sprite](#itemsource)). |
 | `Other` | 3 | Something else (a prize after a boss, the flute's bird, the 4th heart piece's heart container...). |
+
+<a id="itemsummon"></a>
+## ItemSummon
+
+```csharp
+public sealed class ItemSummon
+```
+
+A monster appearance and a companion combat role. One ally per authored item.
+
+**Constructors**
+
+| | |
+|---|---|
+| `ItemSummon()` |  |
+
+**Properties**
+
+| | |
+|---|---|
+| `AllyAbility Ability { get; set; }` |  |
+| `int Hearts { get; set; }` |  |
+| `int Hover { get; set; }` |  |
+| `int Monster { get; set; }` |  |
+| `string Name { get; set; }` |  |
+| `int Power { get; set; }` |  |
+| `int Rest { get; set; }` |  |
+| `int Variant { get; set; }` |  |
+| `bool WhileEquipped { get; set; }` |  |
+
+**Methods**
+
+| | |
+|---|---|
+| `ItemSummon Copy()` |  |
+| `ItemSummon ForPlay()` |  |
 
 <a id="itemuse"></a>
 ## ItemUse
@@ -12173,7 +12277,37 @@ What a mod draws a part of the lower screen with ([LowerScreenPart.Replace](#low
 
 | | |
 |---|---|
+| `void DrawAgain()` | Something still moves on it: it is drawn again with the game's next picture, not a fifteenth of a second later. |
+| `void OnFingers(Action<LowerScreenFingers> does)` | What the fingers do on this page, for one that is dragged or zoomed (a map), until the next drawing: say it again each time. Asked each time they move, from where they come down until they are lifted. A finger that comes down on a box of [LowerScreenDrawing.OnTouch](#lowerscreendrawing) is that box's. |
 | `void OnTouch(Rectangle box, Action does)` | What a touch there does, until the next drawing: say it again each time. At least 44 * S on each side is easy to touch. |
+
+<a id="lowerscreenfingers"></a>
+## LowerScreenFingers
+
+```csharp
+public struct LowerScreenFingers : IEquatable<LowerScreenFingers>
+```
+
+What the fingers do on a page of the lower screen ([LowerScreenDrawing.OnFingers](#lowerscreendrawing)), in its pixels. `At`: Where the first finger is, or was as it was lifted. `IsDown`: It is down; false: just lifted. `IsTap`: It was lifted where it came down, alone all the while. `Two`: Two fingers are there, or were since the first came down: no drag of one. `Pinch`: Two fingers pinch: this much nearer (more than 1) or further (less) since the last time; 1 when they don't. `PinchFrom`: The middle between the two as it was: what is under it goes to `PinchTo`. `PinchTo`: The middle between the two now. `FloorSwipe`: Two fingers swept up (1) or down (-1), 0 otherwise: a floor up or down on the map of a dungeon.
+
+**Constructors**
+
+| | |
+|---|---|
+| `LowerScreenFingers(Vector2 At, bool IsDown, bool IsTap, bool Two, float Pinch, Vector2 PinchFrom, Vector2 PinchTo, int FloorSwipe)` | What the fingers do on a page of the lower screen ([LowerScreenDrawing.OnFingers](#lowerscreendrawing)), in its pixels. `At`: Where the first finger is, or was as it was lifted. `IsDown`: It is down; false: just lifted. `IsTap`: It was lifted where it came down, alone all the while. `Two`: Two fingers are there, or were since the first came down: no drag of one. `Pinch`: Two fingers pinch: this much nearer (more than 1) or further (less) since the last time; 1 when they don't. `PinchFrom`: The middle between the two as it was: what is under it goes to `PinchTo`. `PinchTo`: The middle between the two now. `FloorSwipe`: Two fingers swept up (1) or down (-1), 0 otherwise: a floor up or down on the map of a dungeon. |
+
+**Properties**
+
+| | |
+|---|---|
+| `Vector2 At { get; init; }` | Where the first finger is, or was as it was lifted. |
+| `int FloorSwipe { get; init; }` | Two fingers swept up (1) or down (-1), 0 otherwise: a floor up or down on the map of a dungeon. |
+| `bool IsDown { get; init; }` | It is down; false: just lifted. |
+| `bool IsTap { get; init; }` | It was lifted where it came down, alone all the while. |
+| `float Pinch { get; init; }` | Two fingers pinch: this much nearer (more than 1) or further (less) since the last time; 1 when they don't. |
+| `Vector2 PinchFrom { get; init; }` | The middle between the two as it was: what is under it goes to `PinchTo`. |
+| `Vector2 PinchTo { get; init; }` | The middle between the two now. |
+| `bool Two { get; init; }` | Two fingers are there, or were since the first came down: no drag of one. |
 
 <a id="lowerscreenpart"></a>
 ## LowerScreenPart
@@ -15954,6 +16088,43 @@ Read by the game's frames, it is kept in the replays and the bug reports as Link
 | `override string ToString()` | "Player 2". |
 | `void Vibrate(float strong, float weak)` | Makes their controller vibrate at a strength from 0 to 1 for each of its motors, until it is set again (0, 0: still). It is left alone where the player turned the vibrations off. |
 
+<a id="playerelsewhere"></a>
+## PlayerElsewhere
+
+```csharp
+public sealed class PlayerElsewhere
+```
+
+A player who is somewhere else in the world ([GamePlayers.Elsewhere](#gameplayers)), as last heard of: a few times a second.
+
+**Properties**
+
+| | |
+|---|---|
+| `PlayerColor Color { get; }` | The color they chose. |
+| `Dungeon Dungeon { get; }` | The game's dungeon they are in; null: none, or a mod's ([PlayerElsewhere.ModDungeon](#playerelsewhere)). |
+| `ModImage Head { get; }` | Their head, 16 x 16, in their color. |
+| `int Health { get; }` | Their health in eighths of a heart. |
+| `bool IsDarkWorld { get; }` | They are in the Dark World, or in a dungeon of it. |
+| `bool IsIndoors { get; }` | They are in a house, a cave or a dungeon. |
+| `bool IsOnTheWay { get; }` | They go through a door or a scene just now: [PlayerElsewhere.Place](#playerelsewhere) is not known. |
+| `int Magic { get; }` | Their magic. |
+| `int MapX { get; }` | Their place on the world's map along x, in world pixels: indoors, the door they went in by. |
+| `int MapY { get; }` | Their place on the world's map along y, in world pixels. |
+| `ModDungeon ModDungeon { get; }` | The mod's dungeon they are in; null: none. |
+| `string Name { get; }` | The name they go by on the network; empty around one screen ([LinkPlayer.Name](#linkplayer)). |
+| `int Number { get; }` | The player's number, from 1, the same wherever they are. |
+| `IPlace Place { get; }` | The room or the area they are in; null on the way. |
+| `Room Room { get; }` | The room they are in; null outdoors. |
+| `int X { get; }` | Their place along x in world pixels, in the room or the area they are in. |
+| `int Y { get; }` | Their place along y in world pixels. |
+
+**Methods**
+
+| | |
+|---|---|
+| `override string ToString()` | The player's number and color, for logs. |
+
 <a id="playerfile"></a>
 ## PlayerFile
 
@@ -16015,6 +16186,22 @@ The player's buttons of the coming frame, for a mod to press in the player's pla
 |---|---|
 | `Buttons ByPlayer { get; }` | What the player really holds. |
 | `Buttons Held { get; set; }` | What the game takes for it: set it to press or release buttons. |
+
+<a id="playerreach"></a>
+## PlayerReach
+
+```csharp
+public enum PlayerReach
+```
+
+Whether a player can go to another one now, or why not ([GamePlayers.CanGoTo](#gameplayers)).
+
+| Value | | |
+|---|---|---|
+| `Yes` | 0 | He can. |
+| `NotPlaying` | 1 | Nobody of that number plays, or it is the player himself. |
+| `YouAreBusy` | 2 | He is doing something: in the air, fighting, carrying, at a door, in a scene. |
+| `TheyAreBusy` | 3 | The other one is, or is on the way somewhere. |
 
 <a id="posepictures"></a>
 ## PosePictures

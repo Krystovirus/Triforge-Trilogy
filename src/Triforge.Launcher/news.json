@@ -1,11 +1,30 @@
 {
  "latest": {
-  "version": "1.13.0",
-  "date": "2026-12-31",
+  "version": "1.13.2",
+  "date": "2027-01-01",
   "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
-  "notes": "A Link to the Past in 3D, a new graphics style, Diorama, and Triforge 1.13.0 with its multiplayer."
+  "notes": "All that is new in Triforge 1.13.2: together on several devices, each of you goes wherever you like."
  },
  "items": [
+  {
+   "date": "2027-01-01",
+   "kind": "Release",
+   "title": "Triforge Trilogy 1.13.2",
+   "link": "https://github.com/Krystovirus/Triforge-Trilogy",
+   "lead": "All that is new in Triforge 1.13.2 by Lejiww. Install it over the old one: your saves and settings stay as they are.",
+   "new": [
+    "Playing together on several devices, in A Link to the Past: each of you goes wherever you like, and Players takes you beside a friend. By Beardmo.",
+    "Two fingers on every map of A Link to the Past: pinch to go nearer or further, sweep to change the floor. By Beardmo."
+   ],
+   "better": [
+    "Everyone who plays together needs the same version: update every device.",
+    "The Russian translation has all of 1.13.2's texts."
+   ],
+   "fixed": [
+    "Playing together on several devices: the picture of whoever joined could stay frozen.",
+    "Playing together without a mod: players 2 to 4 are seen again."
+   ]
+  },
   {
    "date": "2026-12-31",
    "kind": "Release",

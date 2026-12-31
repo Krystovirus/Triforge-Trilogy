@@ -9,17 +9,23 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class DatabaseWindow
 {
-    private async Task EnemyThumbnail(SpriteEntry s, Panel host)
+    private async Task EnemyThumbnail(SpriteEntry s, Panel host, bool forCard = true)
     {
         var frames = await _sprites.Frames(s.Id);
-        if (!_enemyCards.TryGetValue(s, out var card) || card.Art != host) return;
+        if (forCard && (!_enemyCards.TryGetValue(s, out var card) || card.Art != host)) return;
         var frame = frames.FirstOrDefault(f => f.Width > 0 && f.Height > 0);
-        if (frame == null)
+        var picture = EnemyLookFrame(s.Look, frame, 0);
+        if (frame == null && picture == null)
         {
+            if (!forCard)
+            {
+                host.Children.Clear();
+                host.Children.Add(EventWindow.Note("This creature has no standalone picture in the project. Its summon appears as a magic wisp."));
+                return;
+            }
             SpritePicture(s.Id, host, 48);
             return;
         }
-        var picture = EnemyLookFrame(s.Look, frame, 0);
         int width = picture == null ? frame.Width : s.Look.FrameWidth;
         int height = picture == null ? frame.Height : s.Look.FrameHeight;
         var image = new PixelCanvas { ShowGrid = false, Zoom = 1, IsHitTestVisible = false };

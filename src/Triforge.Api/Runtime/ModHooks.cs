@@ -194,6 +194,9 @@ internal static partial class ModHooks
     public static void Start()
     {
         Started = true;
+        Triforge.Engine.Play.Worlds.Draws = GraphicsRegistry.Instance.PlaceBegins;
+        Triforge.Engine.Play.Worlds.Drew = GraphicsRegistry.Instance.PlaceEnded;
+        Triforge.Engine.Play.Worlds.AllDrew = GraphicsRegistry.Instance.PlacesEnded;
         Triforge.Engine.Play.SessionFingerprint.ModsProvider = () => System.Linq.Enumerable.Select(ModLoader.Contexts, c =>
             new Triforge.Engine.Play.ModPrint(c.Mod.Id, c.Mod.Name, c.Mod.Version?.ToString() ?? "",
                 Triforge.Engine.Play.SessionFingerprint.HashFile(c.CodeFile)));   // a game played together: the mods it has
@@ -789,8 +792,7 @@ internal static partial class ModHooks
         LinkGraphics.Instance.AfterFrame();
         GameReplay.Instance.AfterFrame();   // Link's track recorded, a replay's track shown
         ModItemRegistry.Instance.AfterFrame();
-        ButtonItems.Draw();
-        ItemLine.Draw();
+        OwnPictures.Draw();
         GameEffects.Instance.AfterFrame();
         LiveFiles.AfterFrame();
         TiledPlace.AfterFrame();

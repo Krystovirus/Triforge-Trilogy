@@ -120,10 +120,24 @@ internal sealed class SecondDisplay : Java.Lang.Object, DisplayManager.IDisplayL
             var view = new SurfaceView(window.Context);
             SecondScreen.Density = window.Context.Resources?.DisplayMetrics?.Density ?? 1;
             view.Holder!.AddCallback(this);
+            bool over = false;
             view.Touch += (_, e) =>
             {
                 e.Handled = true;
-                // (one finger: the first one down)
+                // (one finger, the first one down, or two; as one of the two is lifted, it is over until all are)
+                if (e.Event is { PointerCount: > 1 } two)
+                {
+                    if (two.ActionMasked == MotionEventActions.PointerUp)
+                        SecondScreen.Touch(TouchStep.Up, two.GetX() / view.Width, two.GetY() / view.Height);
+                    else if (two.ActionMasked is MotionEventActions.Move or MotionEventActions.PointerDown && !over)
+                        SecondScreen.Pinch(two.GetX() / view.Width, two.GetY() / view.Height, two.GetX(1) / view.Width, two.GetY(1) / view.Height);
+                    over |= two.ActionMasked == MotionEventActions.PointerUp;
+                    return;
+                }
+                if (e.Event?.ActionMasked == MotionEventActions.Down)
+                    over = false;
+                if (over)
+                    return;
                 TouchStep? step = e.Event?.ActionMasked switch
                 {
                     MotionEventActions.Down => TouchStep.Down, MotionEventActions.Move => TouchStep.Move,

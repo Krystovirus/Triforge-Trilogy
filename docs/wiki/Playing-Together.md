@@ -71,6 +71,17 @@ Your own game waits as it is now, and you are back in it when you leave (**Leave
 The options that change how the game is played (Open World, the bug fixes, the settings of the mods...) are those of the device that has the game. The rest stays yours: your
 buttons, your sound, your screen effects, your language, the hair and the clothes of your Link. If one player asks for **Dim flashes**, everybody has them.
 
+### Each goes where they like
+
+On their own device, nobody is taken along by the others: one explores a dungeon, another walks in the Dark World, and those who come to the same place are together again, by themselves.
+What one finds is there for all of you, wherever you are: items, rupees, keys, chests, the story.
+
+- **Go to a player** (pause menu, **Players**): you are beside them, wherever they are. Both of you must stand free: not in a door, a message or a fight's last blow. When it cannot be done, you are told.
+- **Everyone on the map** (the same screen, or `A` on the game's own map): a page for the dungeon you are in, one for the Light World, one for the Dark World, with everybody's head, and a card for each player:
+  their hearts, their magic, where they are. Choose a card, and `A` takes you there (on a touch screen, *Go to them*).
+- Whoever was in a place first keeps it as it is for those who come: its enemies, its open doors, what lies on the ground.
+- Two players on the same device always go together: where one of them takes a door, the other comes too.
+
 ### My name on the network
 
 What the others read when you come in, or when you talk out of their sight. It is a line of the **Players** screen, and of the one where you join a game. You do not have to choose one: left empty, it is
@@ -96,9 +107,10 @@ The same when a phone's player leaves the app for more than fifteen seconds. If 
 | Pieces of heart and heart containers | Color |
 | Everything opened, beaten or told in the story | |
 
-- **A door, stairs, a hole, the mirror**: whoever takes it takes everybody along. In a room, and in an area of the world, each walks where they like.
+- **A door, stairs, a hole, the mirror**: on one device, whoever takes it takes everybody along; in a room, and in an area of the world, each walks where they like. On several devices, each goes
+  [where they like](#each-goes-where-they-like).
 - **No heart left**: you lie there five seconds, then you are back beside another player with three hearts. When all of you are down, it is the game over.
-- **The item menu, the map, a message**: one opens it, everybody waits. The one who speaks to somebody answers.
+- **The item menu, the map, a message**: one opens it, everybody who is there waits. The one who speaks to somebody answers.
 - **The pause menu** stops the game on one device. When others play on their own device, the game goes on behind it.
 - **The maps** show every player, with their head in their color.
 - **The game is saved** on the device that has it, in the game file it was started from. That file goes on alone, or with others, as you like: what everybody found is in it.

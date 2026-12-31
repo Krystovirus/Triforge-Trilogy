@@ -59,7 +59,8 @@ public sealed partial class DatabaseWindow
     private readonly StackPanel _rail = new() { Spacing = 2 };
     private readonly Dictionary<string, Border> _railItems = new();
     private readonly List<Control> _advancedOnly = new();
-    private readonly TextBox _dbSearch = new() { Classes = { "search" }, Watermark = "Search everything: octorok, soldier, Link...", Width = 360, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBox _dbSearch = new() { Classes = { "search" }, Watermark = "Search everything: octorok, soldier, Link...", MaxWidth = 360,
+        HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
     private readonly ToggleButton _simpleButton = new() { Content = "Simple", Classes = { "pill" }, IsChecked = true };
     private readonly ToggleButton _advancedButton = new() { Content = "Advanced", Classes = { "pill" } };
     private bool _advanced;
@@ -83,7 +84,7 @@ public sealed partial class DatabaseWindow
             {
                 Ui.Icon(Ui.Database, 22, Ui.Gold),
                 new TextBlock { Text = "Database", Classes = { "title" }, FontSize = 20, VerticalAlignment = VerticalAlignment.Center },
-                new TextBlock { Text = dataName, Foreground = Ui.Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = dataName, Foreground = Ui.Muted, FontSize = 13, MaxWidth = 190, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center },
             },
         };
         _simpleButton.Click += (_, _) => SetAdvanced(false);
@@ -98,10 +99,11 @@ public sealed partial class DatabaseWindow
         var cancel = new Button { Content = "Cancel", MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
         ok.Click += (_, _) => Accept();
         cancel.Click += (_, _) => Close();
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { _dbSearch, cancel, ok } };
-        var head = new DockPanel { Margin = new Thickness(18, 12, 16, 12) };
-        head.Children.Add(Docked(right, Dock.Right));
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { cancel, ok } };
+        var head = new Grid { Margin = new Thickness(18, 12, 16, 12), ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 8 };
         head.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { title, mode } });
+        Grid.SetColumn(_dbSearch, 1); head.Children.Add(_dbSearch);
+        Grid.SetColumn(right, 2); head.Children.Add(right);
 
         // the rail
         string section = null;

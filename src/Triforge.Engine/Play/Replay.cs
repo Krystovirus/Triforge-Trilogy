@@ -83,7 +83,7 @@ public static class Replay
 
     /// <summary>The frame being played is a replay's, and what was recorded goes on after it: nobody is there to answer a screen
     /// that it opens. (The last one's stays, to be looked at.)</summary>
-    public static bool Unattended => Aside || LocalPlayers.Follows || s_given && (s_play != null || MoreAfter);
+    public static bool Unattended => Aside || LocalPlayers.Follows && !LocalPlayers.Apart || s_given && (s_play != null || MoreAfter);
 
     /// <summary>The frame being played is run by itself, for nobody to see (a benchmark's starts, its stretches played through).</summary>
     public static bool Aside { get; set; }

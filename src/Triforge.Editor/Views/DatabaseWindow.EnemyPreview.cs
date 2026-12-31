@@ -84,7 +84,7 @@ public sealed partial class DatabaseWindow
     private static uint[] EnemyLookFrame(LookModel look, FramePicture frame, int tick)
     {
         if (look == null || look.Pictures.Count == 0) return null;
-        string name = look.Shows.GetValueOrDefault($"{frame.Graphics}:{frame.Direction}", look.Otherwise);
+        string name = frame == null ? look.Otherwise : look.Shows.GetValueOrDefault($"{frame.Graphics}:{frame.Direction}", look.Otherwise);
         if (string.IsNullOrEmpty(name)) return null;
         var animation = look.Animations.LastOrDefault(a => a.Name == name);
         if (animation == null || animation.Frames.Count == 0) return null;

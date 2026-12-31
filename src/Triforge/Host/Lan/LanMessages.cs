@@ -32,6 +32,24 @@ internal enum LanMessage : byte
     Frames,
     /// <summary>Said to the others: to the game's device by who says it, from it to all of them (<see cref="Talk.Words"/>).</summary>
     Talk,
+    /// <summary>Several times a second, may be lost: where the players are, their hearts and magic (<see cref="LanWhere"/>).</summary>
+    Where,
+    /// <summary>What changed in the game file (rupees, items, keys, chests, the story), while the players are not in the same place.</summary>
+    File,
+    /// <summary>To a player who is elsewhere: he is where the game's player is now; his Link is asked for, with the whole place when he was there first.</summary>
+    Come,
+    /// <summary>From him: that.</summary>
+    Here,
+    /// <summary>To him: they missed each other, he goes on by himself.</summary>
+    Stay,
+    /// <summary>Between two devices that are not the game's: it passes the message on (whose, or to whom, and 0x80 when it may be lost; then the message).</summary>
+    Pass,
+    /// <summary>To the one who plays the place a player is in: the sender goes to that player (whom, and his own Link).</summary>
+    Go,
+    /// <summary>To him: he is there. (When he comes from elsewhere, the state of the place says it.)</summary>
+    Went,
+    /// <summary>From one who went to a player: he is no more in the place he left; from its leader: since the frame after that one.</summary>
+    Goes,
 }
 
 /// <param name="SoftFlashes">They ask for softened flashes: the game has them for everybody as long as they play.</param>
@@ -86,6 +104,10 @@ internal sealed class LanChange
     public List<LanNote> Notes = new();
     public byte[] Setup, State;   // (JSON; sealed)
     public byte You;              // the number of the device it is sent to
+    public byte[] Away = Array.Empty<byte>();   // the players who are elsewhere, by their numbers
+    public bool Met;              // they met: the state is of the place they are in together from now on
+    public uint Seen;             // the last change of the game file that this game has
+    public byte[] File;           // what others changed in the game file they share (a LanMessage.File)
 
     public byte[] ToBytes()
     {
@@ -94,7 +116,10 @@ internal sealed class LanChange
         w.Write((byte)LanMessage.Change);
         w.Write(Frame);
         w.Write(You);
-        w.Write((byte)((Players != null ? 1 : 0) | (Setup != null ? 2 : 0) | (State != null ? 4 : 0)));
+        w.Write(Seen);
+        w.Write((byte)Away.Length);
+        w.Write(Away);
+        w.Write((byte)((Players != null ? 1 : 0) | (Setup != null ? 2 : 0) | (State != null ? 4 : 0) | (File != null ? 8 : 0) | (Met ? 16 : 0)));
         if (Players != null)
         {
             w.Write((byte)Players.Count);
@@ -108,7 +133,7 @@ internal sealed class LanChange
         {
             w.Write((byte)n.What); w.Write(n.Name); w.Write(n.Color);
         }
-        foreach (var part in new[] { Setup, State })
+        foreach (var part in new[] { Setup, State, File })
             if (part != null)
             {
                 w.Write(part.Length);
@@ -119,7 +144,8 @@ internal sealed class LanChange
 
     public static LanChange Read(BinaryReader r)
     {
-        var c = new LanChange { Frame = r.ReadUInt32(), You = r.ReadByte() };
+        var c = new LanChange { Frame = r.ReadUInt32(), You = r.ReadByte(), Seen = r.ReadUInt32() };
+        c.Away = r.ReadBytes(r.ReadByte());
         byte has = r.ReadByte();
         if ((has & 1) != 0)
         {
@@ -137,6 +163,8 @@ internal sealed class LanChange
         }
         if ((has & 2) != 0) c.Setup = Part();
         if ((has & 4) != 0) c.State = Part();
+        if ((has & 8) != 0) c.File = Part();
+        c.Met = (has & 16) != 0;
         return c;
     }
 }

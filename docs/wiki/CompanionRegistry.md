@@ -33,8 +33,9 @@ Everybody's companions (`Game.Companions`): who goes with Link, and what the pla
 
 | Member | What it does |
 |---|---|
+| `Companion Add(Mod mod, string id, string name = null)` | Adds a companion owned by a mod or game project. Its id must be valid and unique within that owner. |
 | `Companion Find(string id)` | One by his full id ("MyMod.guard"), capitals or not: another mod's too. Null: there is none. |
 | `IEnumerator<Companion> GetEnumerator()` | All of them, with Link or not. |
 | `Companion TargetOf(Sprite enemy)` | The companion this enemy is after; null: it is after Link. |
 
-**Types used here:** [Buttons](Buttons), [Companion](Companion), [CompanionClasses](CompanionClasses), [EnemyGuides](EnemyGuides), [GameEvent&lt;T&gt;](GameEvent-T), [IPlaced](IPlaced), [Sprite](Sprite), [UiPainter](UiPainter)
+**Types used here:** [Buttons](Buttons), [Companion](Companion), [CompanionClasses](CompanionClasses), [EnemyGuides](EnemyGuides), [GameEvent&lt;T&gt;](GameEvent-T), [IPlaced](IPlaced), [Mod](Mod), [Sprite](Sprite), [UiPainter](UiPainter)

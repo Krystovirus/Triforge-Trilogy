@@ -25,7 +25,8 @@ namespace Triforge.Host.DevTools;
 /// TF_OPEN=pause / quit / options / hud (its pieces moved) / touch (the touch screen's buttons) opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
 /// ("pause:N1,N2,...": at each of those frames);
 /// TF_SECONDSCREEN=WxH: as on a device with a second screen of that size (with TF_TOUCH too): what it shows is saved beside
-/// each picture, as DIR/second_FRAME.png; "WxH;FRAME:X,Y;FRAME:X,Y>X2,Y2;..." taps it there at those frames, or drags;
+/// each picture, as DIR/second_FRAME.png; "WxH;FRAME:X,Y;FRAME:X,Y>X2,Y2;FRAME:X,Y*D>D2,DOWN;..." taps it
+/// there at those frames, or drags, or puts two fingers round that place, that far apart, and moves them that far apart and that much down;
 /// TF_REACH: the arrows walk about a screen, to find what they never reach (<see cref="ReachTest"/>);
 /// TF_SMOOTHSHOT="FROM-TO,HZ" (with TF_SHOT): every picture drawn during those game frames, as on a screen of HZ refreshes a second
 /// (the ones between two frames too, after every shader pass), as DIR/smooth_NNNN.png, their frame, part and Link's place in DIR/smooth.csv.
@@ -138,12 +139,28 @@ public sealed class TestRun
             return;
         var taps = new Queue<int[]>();
         foreach (string tap in parts[1..])
-            taps.Enqueue(Array.ConvertAll(tap.Split(':', ',', '>'), int.Parse));
+            taps.Enqueue(Array.ConvertAll(tap.Split(':', ',', '>', '*'), int.Parse).Append(tap.Contains('*') ? 1 : 0).ToArray());
         SecondScreen.Show = (_, _, picture) =>
         {
             if (taps.TryPeek(out var next) && frame() >= next[0])
             {
                 taps.Dequeue();
+                bool pinch = next[^1] == 1;
+                next = next[..^1];
+                if (pinch)
+                {
+                    float x = next[1] / (float)w, y = next[2] / (float)h;
+                    for (int i = 0; i <= 8; i++)
+                    {
+                        float half = MathHelper.Lerp(next[3], next[4], i / 8f) / 2 / w, now = y + next[5] * i / 8f / h;
+                        if (i == 0)
+                            SecondScreen.Touch(TouchStep.Down, x - half, y);
+                        SecondScreen.Pinch(x - half, now, x + half, now);
+                    }
+                    SecondScreen.Touch(TouchStep.Up, x, y);
+                    _second = picture;
+                    return true;
+                }
                 SecondScreen.Touch(TouchStep.Down, next[1] / (float)w, next[2] / (float)h);
                 if (next.Length > 4)   // (a drag to another place)
                     SecondScreen.Touch(TouchStep.Move, next[3] / (float)w, next[4] / (float)h);

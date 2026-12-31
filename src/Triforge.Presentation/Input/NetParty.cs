@@ -33,6 +33,9 @@ internal enum NetState
     Over,
 }
 
+/// <summary>Whether a player can go to another one now, or why not (the API's PlayerReach, in the same order).</summary>
+internal enum CanGo { Yes, NotPlaying, YouAreBusy, TheyAreBusy }
+
 /// <summary>What is said to everybody of a player of another device.</summary>
 internal enum NetNews : byte { Joined, Back, Left, Lost }
 
@@ -83,6 +86,11 @@ internal abstract class NetParty
     public abstract void Join(FoundGame game);
     /// <summary>Out of the game joined (or on its way), back to the player's own.</summary>
     public abstract void Leave();
+
+    /// <summary>This device's player goes to that one (0: the first), wherever they are, as soon as both have a hand free. False: not now.</summary>
+    public abstract bool GoTo(int player);
+    /// <summary>Whether he could now.</summary>
+    public abstract CanGo CanGoTo(int player);
 
     /// <summary>Opens what can be said to the players of the other devices.</summary>
     public abstract void Talk();

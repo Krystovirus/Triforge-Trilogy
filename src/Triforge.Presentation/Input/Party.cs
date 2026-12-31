@@ -31,6 +31,7 @@ internal static class Party
         public long Since;     // when they came in
         public string Name;    // the device they play on, when it is another one
         public bool Weak;      // nothing is heard of it just now
+        public bool Elsewhere; // in a game of their own, on their device
         public Seat(int device, int color) => (Device, Color, Since) = (device, color, Environment.TickCount64);
         public bool IsHere => Device < Network;
         public Seat Copy() => (Seat)MemberwiseClone();
@@ -60,6 +61,35 @@ internal static class Party
 
     /// <summary>The name of a player, on several devices: what they wrote, or their device's; "" while everybody is on this one.</summary>
     public static string NameOf(int player) => !Far || player >= s_seats.Count ? "" : s_seats[player].Name ?? NetParty.Now?.MyName ?? "";
+
+    /// <summary>The player of this device who asks for something: the one who pressed a button last.</summary>
+    public static int Asking => Several ? LastPlayer : Here.DefaultIfEmpty(0).First();
+
+    /// <summary>A player of this device could go to another one now, wherever they are.</summary>
+    public static CanGo CanGoTo(int player, int to)
+    {
+        if (!On || player == to || player < 0 || to < 0 || player >= s_seats.Count || to >= s_seats.Count || !s_seats[player].IsHere || Far && Several)
+            return CanGo.NotPlaying;   // (two on this device and one on another: the network takes one a device elsewhere)
+        if (Far)
+            return NetParty.Now?.CanGoTo(to) ?? CanGo.NotPlaying;
+        return !Engine.Play.Worlds.MayBeReady(player) ? CanGo.YouAreBusy : !Engine.Play.Worlds.MayBeReady(to) ? CanGo.TheyAreBusy : CanGo.Yes;
+    }
+
+    /// <summary>He goes, as soon as both have their hands free (five seconds at most: then it is said). False: one of them does not play.</summary>
+    public static bool GoTo(int player, int to)
+    {
+        if (CanGoTo(player, to) == CanGo.NotPlaying)
+            return false;
+        if (Far)
+            return NetParty.Now.GoTo(to);
+        Ui.NetNotes.Install();
+        Engine.Play.Worlds.Missed = p => Ui.NetNotes.Show(Ui.EngineTexts.NetNotNow.Format(TitleOf(p)), ColorOf(p));
+        Engine.Play.Worlds.Wish(player, to);
+        return true;
+    }
+
+    /// <summary>A player's name, or "Player 2" where nobody gave one.</summary>
+    public static string TitleOf(int player) => NameOf(player) is { Length: > 0 } name ? name : Ui.EngineTexts.PlayersPlayer.Format(player + 1);
 
     /// <summary>Those play from now on; one or none: a single player again.</summary>
     public static void Set(IEnumerable<Seat> seats)
@@ -215,7 +245,7 @@ internal static class Party
             var s = s_known[i];
             int held = GameBits(s.Device);
             s.Waits &= held;
-            return LocalPlayers.Plays | chosen | (uint)(held & ~s.Waits);
+            return LocalPlayers.Plays | chosen | (s.Elsewhere ? LocalPlayers.Elsewhere : 0) | (Far && s.IsHere ? LocalPlayers.WithFirst : 0) | (uint)(held & ~s.Waits);
         }
         var now = new OtherPlayers(Of(1), Of(2), Of(3));
         if (left)

@@ -8,8 +8,8 @@ namespace GdeMcp;
 
 internal static class ProjectTools
 {
-    [Tool("guide", "How to use this server, by topic. Read \"loop\" first, then \"drawing\" before drawing and \"creatures\" or \"effects\" before making one.", ReadOnly = true)]
-    [Arg("topic", "string", "what about", OneOf = new[] { "loop", "drawing", "creatures", "effects" })]
+    [Tool("guide", "How to use this server, by topic. Read \"loop\" first, then \"drawing\" before drawing and \"creatures\", \"effects\" or \"world\" (maps, tilesets, towns, dungeons, events) before making one.", ReadOnly = true)]
+    [Arg("topic", "string", "what about", OneOf = new[] { "loop", "drawing", "creatures", "effects", "world" })]
     internal static Answer Guide(Args a)
     {
         string t = a.Text("topic");
@@ -140,7 +140,7 @@ internal static class ProjectTools
         return new Answer($"{(room ? "Room" : "Area")} {id:X}, {w / 16} x {h / 16} tiles\nThe game's own creatures here (x,y type name): {(there.Count == 0 ? "none" : string.Join("; ", there.Select(t => $"{t.X},{t.Y} {t.Type:X2} {names.GetValueOrDefault(t.Type, "?")}")))}").Picture(s.Png());
     }
 
-    internal static int Hex(string t) => int.TryParse(t, System.Globalization.NumberStyles.HexNumber, null, out int v) && v is >= 0 and < 0x200 ? v : throw new ToolException($"\"{t}\" is not a number of a room or area (hexadecimal, as game_list tells them)");
+    internal static int Hex(string t, int most = 0x1ff) => int.TryParse(t, System.Globalization.NumberStyles.HexNumber, null, out int v) && v >= 0 && v <= most ? v : throw new ToolException($"\"{t}\" is not a number of a room or area (hexadecimal, as game_list tells them)");
 
     [Tool("game_sprite", "SEE one of the game's own creatures, frame by frame: for its size and how it moves. To learn from, never to copy: what this server makes is original art.", ReadOnly = true)]
     [Arg("id", "string", "its number, hexadecimal (game_list, sprites)")]

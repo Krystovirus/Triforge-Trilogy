@@ -26,6 +26,7 @@ A Link is seen where both play the same place; the picture is the one the game d
 | `IReadOnlyList<Player> All { get; }` | The players, by their number (this PC's among them); empty outside a session. |
 | `int Count { get; }` | How many players are in the session. |
 | `LinkPlayer Current { get; }` | The one `Game.Link` is now: the one an event is about, and the one the game follows the rest of the time. |
+| `IReadOnlyList<PlayerElsewhere> Elsewhere { get; }` | The other players of this file who are somewhere else in the world, each playing on in a place of their own: another area, another dungeon, the other world. Those in the same place as [GamePlayers.Current](GamePlayers) are in [GamePlayers.Links](GamePlayers), never here. For what is shown (a map, a card), never for what the game does: each device knows a little sooner or later where the others are. `int mapX = 40, mapY = 24; // where your own map is on the screen foreach (var far in Game.Players.Elsewhere) Game.Graphics.DrawScreen(far.Head, 0, mapX + far.MapX / 16 - 8, mapY + far.MapY / 16 - 8);` |
 | `bool IsRemote { get; }` | The server is another game's: joined to it. |
 | `bool IsServer { get; }` | This game is the server (as Minecraft's): playing alone, or hosting. Joined to another's game, the server is there ([GamePlayers.IsRemote](GamePlayers)). The mods' server parts run where it is ([Mod.LoadServer](Mod)). |
 | `GameEvent<Player> Joined { get; }` | A player came into the session. |
@@ -39,6 +40,8 @@ A Link is seen where both play the same place; the picture is the one the game d
 
 | Member | What it does |
 |---|---|
+| `PlayerReach CanGoTo(int number)` | Whether this device's player can go to another one now ([GamePlayers.GoTo](GamePlayers)), or why not: what a button of a mod's says. `number`: the other player's number, from 1: [LinkPlayer.Number](LinkPlayer), [PlayerElsewhere.Number](PlayerElsewhere) |
+| `bool GoTo(int number)` | Takes this device's player to another one, wherever they are: he stands beside them, with his own hearts, magic and item in hand. He goes as soon as both stand free (no jump, no fight, no door, no scene); after five seconds the game says that it could not be. With several players on this device, the one who pressed a button last goes. For a button the player presses, on their own device only: nothing has to be done on the others'. Returns False: nobody of that number plays, or nobody else does. |
 | `LinkPlayer Nearest(int x, int y)` | The one standing nearest to a place of the world, in pixels; those who lost their last heart are left out. |
 
-**Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [LinkPlayer](LinkPlayer), [NetSession](NetSession), [Player](Player)
+**Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [LinkPlayer](LinkPlayer), [NetSession](NetSession), [Player](Player), [PlayerElsewhere](PlayerElsewhere), [PlayerReach](PlayerReach)

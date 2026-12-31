@@ -1,5 +1,8 @@
 # The GD Editor (Game Data Editor, src/Triforge.Editor)
 
+For the 1.13 follow-up integration, remaining work, verification, and requests for help, see the
+[GD Editor completion plan](gd-editor-completion.md).
+
 A program of its own beside the game (Avalonia: Windows, macOS, Linux), built with the game into `Editor\`
 (`Editor/TriforgeEditor`). **Only the launcher opens it** (Tools > GD Editor); started alone it only says to use the
 launcher. The aim: an editor of the whole game as simple as RPG Maker 2003's map editor, every map

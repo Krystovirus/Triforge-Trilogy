@@ -104,7 +104,7 @@ internal sealed class JoinScreen : UiScreen
             }
         }
         var end = new List<string>(rows > 0 ? p.Wrap(EngineTexts.NetOwnWaits.Text, inner, UiTextSize.Small) : new List<string>());
-        float wordsH = lines.Sum(l => p.LineHeight(l.Size) + 3 * S), foot = p.Touching ? p.Foot : small + 18 * S;
+        float wordsH = lines.Sum(l => p.LineHeight(l.Size) + 3 * S), foot = p.Touching ? UiScreens.BackRoom * S : small + 18 * S;
         float h = 2 * pad + heads.Count * title + 12 * S + wordsH + rows * (rowH + gap) + (rows > 0 ? 10 * S + end.Count * small : 0) + (Listing ? normal + 34 * S : 0) + (state == NetState.Refused ? normal + 34 * S : 0) + 12 * S + foot;
         h = Math.Max(h, 260 * S);
         var box = new Rectangle((int)((p.Width - w) / 2), (int)Math.Max(8 * S, (p.Height - h) / 2), (int)w, (int)h);

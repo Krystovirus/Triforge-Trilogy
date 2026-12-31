@@ -50,14 +50,32 @@ internal sealed class DatabaseLook : ILook
         if (!DrawPose(actor, priority, pose)) DrawGame(priority);
     }
 
-    internal bool DrawPose(Actor actor, int priority, string pose, int height = 0)
+    // An event's figure: its look's own walk of the way it faces ("walk_up", "walk_down", "walk_left", "walk_right"), the first picture as it
+    // stands. False: the look has none (the game's townspeople have one picture for all four ways, so a pose cannot tell them apart).
+    internal bool DrawWay(Actor actor, int priority, Facing way, int ticks, int height, int? foot)
+    {
+        if (!_anims.TryGetValue("walk_" + way.ToString().ToLowerInvariant(), out var a)) return false;
+        int t = ticks % a.Total, n = 0;
+        while (t >= a.Times[n]) { t -= a.Times[n]; n++; }
+        Put(actor, a.Frames[n], priority, height, foot);
+        return true;
+    }
+
+    private void Put(Actor actor, int frame, int priority, int height, int? foot)
+    {
+        int x = actor.X - _data.OriginX, y = actor.Y - _data.OriginY - actor.Z - height;
+        if (foot is int at) Game.Graphics.DrawWorldStanding(_image, frame, x, y, at, priority);
+        else Game.Graphics.DrawWorld(_image, frame, x, y, priority);
+    }
+
+    internal bool DrawPose(Actor actor, int priority, string pose, int height = 0, int? foot = null)
     {
         string anim = pose != null && _data.Shows.TryGetValue(pose, out var shown) ? shown : _data.Otherwise;
         if (string.IsNullOrEmpty(anim) || !_anims.TryGetValue(anim, out var a))
             return false;
         int t = Game.Memory.frame_counter % a.Total, n = 0;
         while (t >= a.Times[n]) { t -= a.Times[n]; n++; }
-        Game.Graphics.DrawWorld(_image, a.Frames[n], actor.X - _data.OriginX, actor.Y - _data.OriginY - actor.Z - height, priority);
+        Put(actor, a.Frames[n], priority, height, foot);
         return true;
     }
 

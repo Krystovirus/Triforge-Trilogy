@@ -205,14 +205,27 @@ public sealed partial class MainWindow
     }
 
     internal ContinentWindow WorldDialog;
+    private bool _openingContinent;
     internal async Task OpenContinent()
     {
-        if(WorldDialog!=null || Shapes!=null || !TerrainTools || EventsOn || _painting || _picking || _openPicture==null)return;
-        if(_after || _typesView || _mirrorView || _worldBroken || _bookBroken || UpperPainting || _open.Kind!=MapKind.Field)
+        if(_openingContinent || WorldDialog!=null || Shapes!=null || !TerrainTools || EventsOn || _painting || _picking || _openPicture==null)return;
+        if(_after || _typesView || _mirrorView || _worldBroken || _bookBroken || UpperPainting || _open?.Kind!=MapKind.Field)
         { _state.Text="Open a project field in the normal lower-layer view first.";return; }
-        var dialog=WorldDialog=new ContinentWindow(this);
-        try {FitGenerator(dialog);await dialog.ShowDialog(this);}
-        finally {WorldDialog=null;}
+        var field=_open;
+        _openingContinent=true;
+        try
+        {
+            // World Overview can keep the selected picture while its working map
+            // is not loaded. The generator's shape tools require the editable tiles.
+            if(_project.Map(field.Id)==null) { _state.Text="Choose an existing project field first.";return; }
+            if(!CanPaint || !_drawn.TryGetValue((MapKind.Field,field.Id),out var picture) || picture!=_openPicture)
+                await Open(field);
+            if(_open!=field || !CanPaint || !_drawn.TryGetValue((MapKind.Field,field.Id),out picture) || picture!=_openPicture)
+            { _state.Text="The selected field could not be loaded for generation. Open it again first.";return; }
+            var dialog=WorldDialog=new ContinentWindow(this);
+            FitGenerator(dialog);await dialog.ShowDialog(this);
+        }
+        finally {WorldDialog=null;_openingContinent=false;}
     }
 
     internal sealed partial class ContinentWindow:Window

@@ -32,6 +32,7 @@ internal static class ProjectItems
         public ItemParts Parts;
         public ItemPalette Palette;
         internal ModImage CastArt;
+        internal Companion Ally;
         private ModImage _icon;
         private ModWeapon _weapon;
         private Tool _groundTool;
@@ -39,7 +40,8 @@ internal static class ProjectItems
 
         public override string Id => $"Own{Number}";
         public override string Name => Label;
-        public override int MagicCost => Magic;
+        public override int MagicCost => Ally?.IsWithLink == true && string.IsNullOrEmpty(Does) &&
+            Parts is { Summon.WhileEquipped: false, Stroke: ItemStroke.None, Terrain: ToolWork.None, GatherRadius: 0, Hearts: 0, Magic: 0 } ? 0 : Magic;
         public override int Cooldown => Does == "effect" && Effect != null ? Effect.Cooldown : base.Cooldown;
         public override ModImage Icon => _icon ??= Painted(LoadIcon());
         internal ModImage Painted(ModImage image) => Palette?.Apply(image) ?? image;
@@ -72,6 +74,16 @@ internal static class ProjectItems
             }
             if (shot != null && NativeColors is { } colors) shot.Look = colors;
             if (Parts == null) return;
+            if (Ally != null)
+            {
+                if (!Ally.IsWithLink) Ally.Join();
+                else if (!Parts.Summon.WhileEquipped) Ally.Leave();
+            }
+            if (Parts.Flair is { } flair)
+            {
+                ItemFlairRunner.Emit(this, flair.Release, use.X + 8 + use.StepX * 8, use.Y + 8 + use.StepY * 8);
+                ItemFlairRunner.Follow(this, shot);
+            }
             if (Parts.Terrain != ToolWork.None)
             {
                 _groundTool ??= new Tool($"item-ground-{Number}", Name) { Works = Parts.Terrain };
@@ -94,6 +106,8 @@ internal static class ProjectItems
                 if (!Parts.WieldIcon && Parts.Stroke == ItemStroke.Lash) _weapon.Link = Painted(Art.Chain);
                 if (Does == "effect" && Effect != null) _weapon.Element = Game.Elements.Find(Effect.Element);
                 _weapon.Strokes.Add(Parts.MakeStroke());
+                if (Parts.Flair is { } flair)
+                    _weapon.Hit = (_, foe) => ItemFlairRunner.Emit(this, flair.Impact, foe.X + 8, foe.Y + 8 - foe.Z);
             }
             _weapon.Strike();
         }
@@ -145,6 +159,7 @@ internal static class ProjectItems
             if (s_items.ContainsKey(it.Number)) continue;
             it.Label = MenuName(it.Label);
             Game.Items.Mods.Register(s_owner, it);
+            if (it.Parts?.Summon is { } summon) it.Ally = ItemAlly.Register(s_owner, it.Number, summon);
             s_items[it.Number] = it;
             n++;
         }

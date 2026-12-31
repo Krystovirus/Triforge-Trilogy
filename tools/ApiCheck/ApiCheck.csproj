@@ -36,6 +36,11 @@
     <Compile Include="..\..\src\Triforge.Api\Runtime\ItemPalette.cs" Link="ItemPalette.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\ItemEffect.cs" Link="ItemEffect.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\ItemGameArt.cs" Link="ItemGameArt.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemFlair.cs" Link="ItemFlair.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemCastMotion.cs" Link="ItemCastMotion.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemFlairRunner.cs" Link="ItemFlairRunner.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemSummon.cs" Link="ItemSummon.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemAlly.cs" Link="ItemAlly.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\MapEvents\*.cs" Exclude="..\..\src\Triforge.Api\Runtime\MapEvents\EventBook.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EventCommands.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EnemyAttackPlan.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EnemyCombatSettings.cs" LinkBase="MapEvents" />
   </ItemGroup>
 </Project>

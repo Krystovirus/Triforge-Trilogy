@@ -34,7 +34,11 @@ internal static class TouchPad
     private const int kGame = 0xfff;   // (the game's twelve bits)
 
     /// <summary>The finger that is not on the pad: where it is and where it began, for the screens.</summary>
-    public readonly record struct FingerState(bool Down, bool Pressed, bool Released, Vector2 At, Vector2 Start, bool Moved);
+    public readonly record struct FingerState(bool Down, bool Pressed, bool Released, Vector2 At, Vector2 Start, bool Moved)
+    {
+        /// <summary>Where a second finger is, down beside it: the two pinch (null: none). The first one is no tap any more then.</summary>
+        public Vector2? Second { get; init; }
+    }
 
     private static readonly List<Button> s_buttons = new();
     private static Vector2 s_dpad, s_dpadHome;
@@ -479,6 +483,10 @@ internal static class TouchPad
         s_onWindow.Clear();
         void Is(FingerState f) => s_onWindow.Add(s_windowFinger = f);
         bool there = false;
+        Vector2? second = null;
+        foreach (var t in touches)
+            if (s_windowId >= 0 && t.Id != s_windowId && t.State is (TouchLocationState.Pressed or TouchLocationState.Moved))
+                second ??= t.Position;
         foreach (var t in touches)
         {
             bool up = t.State is not (TouchLocationState.Pressed or TouchLocationState.Moved);
@@ -491,7 +499,7 @@ internal static class TouchPad
             }
             else if (t.Id == s_windowId)
             {
-                Is(new FingerState(!up, false, up, t.Position, s_windowFinger.Start, s_windowFinger.Moved || Vector2.Distance(t.Position, s_windowFinger.Start) > 10 * Density));
+                Is(new FingerState(!up, false, up, t.Position, s_windowFinger.Start, s_windowFinger.Moved || second != null || Vector2.Distance(t.Position, s_windowFinger.Start) > 10 * Density) { Second = up ? null : second });
                 there = !up;
             }
         }
@@ -642,6 +650,7 @@ internal static class TouchPad
             ended.Clear();
             touches = other(width, height);
         }
+        Vector2? second = null;
         foreach (var t in touches)
         {
             var p = t.Position;
@@ -678,6 +687,9 @@ internal static class TouchPad
                 finger = finger with { At = p, Down = !up, Released = up, Moved = finger.Moved || Vector2.Distance(p, finger.Start) > 10 * Density };
                 continue;
             }
+            // (a second one beside it: a pinch)
+            if (role == Role.Free && !up && s_free >= 0 && second == null)
+                second = p;
             if (up || !pad)
                 continue;
             if (role == Role.Cross)
@@ -724,7 +736,7 @@ internal static class TouchPad
             s_tilt = Vector2.Zero;
             s_stickWay = -1;
         }
-        Finger = finger;
+        Finger = finger = finger with { Second = finger.Down ? second : null, Moved = finger.Moved || second != null };
         int fresh = bits & ~s_held;
         if ((fresh & (IsStick ? ~kCross : ~0)) != 0 || menu && !MenuHeld && pad)
             Pressed?.Invoke();
@@ -736,6 +748,13 @@ internal static class TouchPad
             (s_brief, s_briefUpdates, s_briefFrom) = (s_brief | fresh, 0, Environment.TickCount64);
         s_held = bits | s_brief;
         MenuHeld = menu;
+    }
+
+    /// <summary>A button of the game's pressed for a moment, as a finger's tap on it does.</summary>
+    public static void Press(SnesButton button)
+    {
+        (s_brief, s_briefUpdates, s_briefFrom) = (s_brief | BitOf(button), 0, Environment.TickCount64);
+        s_held |= s_brief;
     }
 
     private static readonly int kCross = BitOf(SnesButton.Up) | BitOf(SnesButton.Down) | BitOf(SnesButton.Left) | BitOf(SnesButton.Right);

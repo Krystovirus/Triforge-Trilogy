@@ -19,6 +19,18 @@ public sealed partial class MainWindow
     private bool _worldBroken;
 
     private static int FieldKey(int id) => FieldBase + id;
+    // Self-test only: model a rendered field whose working tile cache was evicted.
+    internal bool TestEvictOpenFieldTiles() => _open?.Kind == MapKind.Field &&
+        _drawn.ContainsKey((MapKind.Field,_open.Id)) && _work.Remove(OpenKey);
+    internal async Task<bool> TestColdFieldDestinationPreview()
+    {
+        if(_open?.Kind!=MapKind.Field || _project.Map(_open.Id) is not {} field)return false;
+        _work.Remove(OpenKey);_drawn.Remove((MapKind.Field,field.Id));
+        var image=new Avalonia.Controls.Image();
+        await ShowDestination(image,_open);
+        return _drawn.TryGetValue((MapKind.Field,field.Id),out var mp) && image.Source!=null &&
+            mp.Picture.Width==field.Width*16 && mp.Picture.Height==field.Height*16 && !_work.ContainsKey(OpenKey);
+    }
     private static bool IsFieldKey(int key) => key >= FieldBase;
     /// <summary>The map open's key in the work: an area's number, a project map's <see cref="FieldKey"/>.</summary>
     private int OpenKey => _open == null ? -1 : _open.Kind == MapKind.Field ? FieldKey(_open.Id) : _open.Id;

@@ -10,7 +10,7 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class MainWindow
 {
-    private async Task<string> TryInventoryItem(int id, Func<bool> keepTrial)
+    private async Task<string> TryInventoryItem(int id, Func<bool> keepTrial, Action<string> editCopy)
     {
         if (_testMaking) return "A playtest is being prepared. Try again in a moment.";
         var start = _project.Start;
@@ -19,7 +19,7 @@ public sealed partial class MainWindow
         if (open && start != null && (start.Room is int room ? _open.Kind == MapKind.Room && _open.Id == room : _open.Kind == MapKind.Field && _open.Id == start.Map))
             at = new PixelPoint(start.X, start.Y);
         if (!open && StartProblem() is { } why) return why;
-        return await RunTest(at, !open, continueTest: keepTrial, tryItem: id) ? null : _state.Text;
+        return await RunTest(at, !open, continueTest: keepTrial, tryItem: id, editCopy: editCopy) ? null : _state.Text;
     }
 
     private async Task<uint[]> PickItemArtwork(Window owner)
@@ -66,18 +66,33 @@ public sealed partial class MainWindow
 
     internal Action<EventWindow> TestInventoryCommandsWindow;
 
-    private async Task<bool> EditItemCommands(Window owner, string item, CommonEvent draft)
+    private async Task<bool> EditItemCommands(DatabaseWindow owner, GameSprites.OwnItem item, CommonEvent draft)
     {
         var switches = _book.Switches.ToList();
         var variables = _book.Variables.ToList();
         string instructions = draft.Id > 0
             ? "These commands run when Link uses this item and wherever this shared event is called."
             : "These commands run in order when Link uses this item. Choose Use commands to assign them to the item.";
-        var w = new EventWindow($"{item} · use commands", instructions, win => new Border
+        Action<string> DraftForTest()
+        {
+            var commands = draft.Commands.Select(c => c.Copy()).ToList();
+            string name = draft.Name;
+            return assets =>
+            {
+                var book = EventBook.Beside(assets);
+                var ev = draft.Id > 0 ? book.Common.FirstOrDefault(c => c.Id == draft.Id) : null;
+                if (ev == null) { ev = new CommonEvent { Id = book.NewCommonId() }; book.Common.Add(ev); }
+                ev.Name = name;
+                ev.Commands = commands;
+                book.WriteBeside(assets);
+                DatabaseWindow.EditTrialItem(assets, item.Id, saved => { saved.Does = "common"; saved.Common = ev.Id; });
+            };
+        }
+        var w = new EventWindow($"{item.Name} · use commands", instructions, win => owner.WithItemTrial(win, item, new Border
         {
             Margin = new Thickness(18, 0, 18, 0),
             Child = Box("Commands", CommandList(win, draft.Commands, null), fill: true),
-        }) { Width = 810, Height = 650, AcceptLabel = "Use commands" };
+        }, DraftForTest)) { Width = 810, Height = 650, AcceptLabel = "Use commands" };
         w.OkCheck = WarnOnce(() => Problems(draft.Commands, "Use commands", EventTrigger.Call));
         if (TestInventoryCommandsWindow != null) TestInventoryCommandsWindow(w); else await w.ShowDialog(owner);
         if (!w.Ok)

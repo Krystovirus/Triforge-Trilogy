@@ -30,6 +30,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the MCP server (tools/GdeMcp) runs this window without showing it -->
+    <InternalsVisibleTo Include="gde-mcp" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Triforge.Api\Triforge.Api.csproj" />
     <ProjectReference Include="..\Triforge.RomData\Triforge.RomData.csproj" />
   </ItemGroup>

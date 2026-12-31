@@ -509,7 +509,7 @@ public sealed partial class GameSprites
     private static string EffectPicture(int id) => $"effect_{id:X2}.png";
     private static string VariantPicture(int n) => $"own_{n}.png";
 
-    private GameDatabase Database()
+    internal GameDatabase Database()
     {
         var db = new GameDatabase();
         if (AttackPatterns.Count > 0) db.AttackPatterns = new(AttackPatterns);

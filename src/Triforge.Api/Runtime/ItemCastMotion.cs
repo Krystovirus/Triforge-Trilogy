@@ -63,7 +63,7 @@ internal sealed class ItemCastMotion
 internal static class ItemCastDrawing
 {
     internal delegate void Line(double x, double y, double xx, double yy, double width, uint color, double opacity);
-    internal delegate void Stamp(double x, double y, int frame, double scale);
+    internal delegate void Stamp(double x, double y, int frame, double scale, double angle = 0);
     public static void Draw(ItemCastMotion motion, Line line, Stamp stamp)
     {
         var e = motion.Effect;
@@ -94,7 +94,7 @@ internal static class ItemCastDrawing
             if (e.Shape == ItemCast.Cone && rayIndex % Math.Max(1, motion.Rays.Length / 7) != 0) continue;
             if (e.Particles)
             {
-                for (int i = 1; i <= 4; i++)
+                for (int i = 1; i <= e.TrailLength; i++)
                 {
                     double back = Math.Min(ray.Distance, i * 3.5);
                     double drift = ItemEffectArt.Drift(art.Id, i, motion.Age) * i * 0.8;
@@ -110,7 +110,8 @@ internal static class ItemCastDrawing
                         motion.Y + ray.Sin * along + ray.Cos * drift, ray.Cos, ray.Sin, rayIndex + 1, opacity);
                 }
             }
-            stamp(x, y, motion.Age / 4, Math.Clamp(e.Radius / 6.0, 0.45, 1.75));
+            stamp(x, y, motion.Age / e.AnimationFrames, Math.Clamp(e.Radius / 6.0, 0.45, 1.75),
+                e.FaceTravel ? Math.Atan2(ray.Sin, ray.Cos) : 0);
         }
     }
 
@@ -149,12 +150,12 @@ internal static class ItemCastDrawing
         double dx = headX - x, dy = headY - y, length = Math.Sqrt(dx * dx + dy * dy);
         line(x, y, headX, headY, 2, art.Body, 0.8);
         if (effect.Particles && length > 0.01)
-            for (double n = age % 8; n < length; n += 8)
+            for (double gap = 32.0 / effect.TrailLength, n = age % gap; n < length; n += gap)
             {
                 double wave = Math.Sin(n / 7 + age * 0.3) * 2.5;
                 double px = x + dx * n / length - dy / length * wave, py = y + dy * n / length + dx / length * wave;
                 line(px, py, px + dx / length * 3, py + dy / length * 3, 1.5, art.Spark, 0.9);
             }
-        stamp(headX, headY, age / 4, 0.75);
+        stamp(headX, headY, age / effect.AnimationFrames, 0.75, effect.FaceTravel ? Math.Atan2(dy, dx) : 0);
     }
 }

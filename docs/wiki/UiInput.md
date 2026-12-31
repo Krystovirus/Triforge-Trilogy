@@ -19,6 +19,7 @@ What the player did this frame, from the keyboard, the controllers and the mouse
 | `bool Confirm { get; }` | Confirm pressed this frame (A, Enter, Space). |
 | `bool Down { get; }` | Down pressed this frame, or repeating while held. |
 | `float Drag { get; }` | The pixels a finger dragged the page this frame (+ down), and those it runs on when let go: on a screen made for touch, take them from its scroll (`_scroll -= input.Drag`). 0 without a finger. |
+| `int FloorSwipe { get; }` | Two fingers swept up (1) or down (-1) this frame, 0 none: a floor up or down on the map of a dungeon. On a screen that is not made for touch it also presses [UiInput.Up](UiInput) or [UiInput.Down](UiInput). |
 | `bool HoldsPageUp { get; }` | Y or Page up is down now, since this frame or before (for what shows only while it is held). |
 | `KeyboardState Keyboard { get; }` | The keyboard's whole state, for screens that need more (a key to bind, a shortcut). |
 | `bool Left { get; }` | Left pressed this frame, or repeating while held. |
@@ -29,6 +30,9 @@ What the player did this frame, from the keyboard, the controllers and the mouse
 | `GamePadState Pad { get; }` | The first controller's whole state, for screens that need more. |
 | `bool PageDown { get; }` | A page down asked for this frame (X, Page down). |
 | `bool PageUp { get; }` | A page up asked for this frame (Y, Page up). |
+| `float Pinch { get; }` | Two fingers pinch: this much nearer this frame (more than 1) or further (less), 1 when they don't. What was under [UiInput.PinchFrom](UiInput) goes to [UiInput.PinchTo](UiInput), which may move without a pinch too. On a screen that is not made for touch it also turns the wheel. |
+| `Vector2 PinchFrom { get; }` | The middle between the two fingers as it was the frame before, in window pixels (see [UiInput.Pinch](UiInput)). |
+| `Vector2 PinchTo { get; }` | The middle between the two fingers now, in window pixels (see [UiInput.Pinch](UiInput)). |
 | `Point? PressedAt { get; }` | Where the left mouse button or a finger is down now, in window pixels; null: nowhere. A finger that moves is where it is now. |
 | `bool PrevTab { get; }` | The previous tab asked for this frame (L, Q). |
 | `bool Right { get; }` | Right pressed this frame, or repeating while held. |
@@ -37,5 +41,6 @@ What the player did this frame, from the keyboard, the controllers and the mouse
 | `int Swipe { get; }` | A finger swept the screen sideways and was let go this frame: -1 to the left (the next page comes from the right), 1 to the right, 0 none. The mouse and the keys have the tabs ([UiInput.PrevTab](UiInput), [UiInput.NextTab](UiInput)). |
 | `string Text { get; }` | The characters typed this frame (the system's keyboard layout, accents included; no control character). |
 | `bool Touch { get; }` | What [UiInput.Click](UiInput) says came from a finger: it points at nothing between two touches. |
+| `bool TwoFingers { get; }` | Two fingers are on the screen, or were since the first came down: [UiInput.PressedAt](UiInput) is no drag of one then. |
 | `bool Up { get; }` | Up pressed this frame, or repeating while held. |
 | `int Wheel { get; }` | The wheel's steps this frame (+ up). |

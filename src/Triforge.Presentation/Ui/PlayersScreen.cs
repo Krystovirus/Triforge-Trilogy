@@ -18,15 +18,20 @@ internal sealed class PlayersScreen : UiScreen
 {
     private const double kSettle = 0.35;   // seconds: the press that comes in does nothing more
 
-    private enum Row { Play, Network, Join, Name, Screen, Views, SharedKeyboard, Hurt, Leave }
+    private enum Row { Play, Network, Join, Name, Screen, Views, SharedKeyboard, Hurt, GoTo, Map, Leave }
 
     private readonly List<Party.Seat> _seats;
     private readonly Dictionary<Party.Seat, Party.Seat> _was = new();   // those who play already: their own place, kept
     private readonly Rectangle[] _colors = new Rectangle[Party.Most], _leave = new Rectangle[Party.Most];
     private readonly List<Rectangle> _rows = new();
+    private readonly List<(Rectangle Where, int Player)> _others = new();   // the names on the line "Go to a player"
+    private int _to = -1;
     private Row _chosen;
     private double _joinedAt = double.NegativeInfinity, _saidUntil;
     private string _said;
+
+    /// <summary>The players' map (the program's).</summary>
+    internal static Func<UiScreen> Map;
 
     public PlayersScreen()
     {
@@ -80,8 +85,9 @@ internal sealed class PlayersScreen : UiScreen
         get
         {
             if (Guest)
-                return new() { Row.Play, Row.Leave };
+                return Others.Any() ? new() { Row.Play, Row.GoTo, Row.Map, Row.Leave } : new() { Row.Play, Row.Leave };
             var r = new List<Row> { Row.Play };
+            if (Others.Any()) r.AddRange(new[] { Row.GoTo, Row.Map });
             if (NetParty.Now != null) r.Add(Row.Network);
             if (NetParty.Now is { State: NetState.Off or NetState.Refused } && _seats.TrueForAll(s => s.IsHere)) r.Add(Row.Join);
             if (NetParty.IsOpen) r.Add(Row.Name);   // (the one who joins has it on the next screen)
@@ -98,6 +104,34 @@ internal sealed class PlayersScreen : UiScreen
             r.Add(Row.Hurt);
             return r;
         }
+    }
+
+    // Those of the game being played the one who asks can go to.
+    private static IEnumerable<int> Others => Enumerable.Range(0, Party.Seats.Count).Where(i => Party.CanGoTo(Party.Asking, i) != CanGo.NotPlaying);
+
+    private int To => Others.Contains(_to) ? _to : Others.First();
+
+    // The line "Go to a player": left and right choose who, A goes; a name touched goes at once.
+    private void GoTo(UiInput input, bool confirm, bool click)
+    {
+        var others = Others.ToList();
+        int at = others.IndexOf(To);
+        if (input.Left || input.Right)
+            _to = others[(at + (input.Left ? others.Count - 1 : 1)) % others.Count];
+        else if (click)
+        {
+            if (_others.FindIndex(o => o.Where.Contains(input.Mouse)) is >= 0 and var i)
+                _to = _others[i].Player;
+            else if (others.Count > 1)
+                return;
+        }
+        else if (!confirm)
+            return;
+        if (input.Left || input.Right)
+            return;
+        int who = Party.Asking, to = To;
+        UiScreens.CloseAll();
+        Party.GoTo(who, to);
     }
 
     private bool CanPlay => _seats.Count > 1 || Party.On || NetParty.IsOpen;
@@ -172,6 +206,8 @@ internal sealed class PlayersScreen : UiScreen
             if ((input.Confirm && settled || click) && CanPlay)
                 Play();
         }
+        else if (row == Row.GoTo)
+            GoTo(input, input.Confirm && settled, click);
         else if (input.Confirm && settled || click || input.Left || input.Right)
             Change(row);
     }
@@ -186,17 +222,30 @@ internal sealed class PlayersScreen : UiScreen
         }
         if (input.PrevTab || input.NextTab)
             NetParty.Now.ChangeColor(input.NextTab ? 1 : -1);
-        if (input.Up || input.Down)
-            _chosen = _chosen == Row.Leave ? Row.Play : Row.Leave;
+        var rows = Rows;
+        int cursor = Math.Max(0, rows.IndexOf(_chosen));
+        if (input.Up) cursor = (cursor + rows.Count - 1) % rows.Count;
+        if (input.Down) cursor = (cursor + 1) % rows.Count;
         bool click = false;
-        for (int i = 0; i < _rows.Count && i < 2; i++)
+        for (int i = 0; i < _rows.Count && i < rows.Count; i++)
             if (_rows[i].Contains(input.Mouse) && (input.MouseMoved || input.Click))
-                (_chosen, click) = (i == 1 ? Row.Leave : Row.Play, input.Click);
+                (cursor, click) = (i, input.Click);
+        _chosen = rows[cursor];
         int mine = _seats.FindIndex(s => s.IsHere);
         if (input.Click && mine >= 0 && _colors[mine].Contains(input.Mouse))
             NetParty.Now.ChangeColor(1);
+        if (_chosen == Row.GoTo)
+        {
+            GoTo(input, input.Confirm && Age > kSettle, click);
+            return;
+        }
         if (!(input.Confirm && Age > kSettle || click))
             return;
+        if (_chosen == Row.Map)
+        {
+            UiScreens.Open(Map());
+            return;
+        }
         UiScreens.CloseAll();
         if (_chosen == Row.Leave)
             NetParty.Now.Leave();
@@ -253,6 +302,9 @@ internal sealed class PlayersScreen : UiScreen
                 break;
             case Row.Join:
                 UiScreens.Open(new JoinScreen());
+                break;
+            case Row.Map:
+                UiScreens.Open(Map());
                 break;
             case Row.Name:
                 NetParty.Now.AskName();
@@ -322,11 +374,20 @@ internal sealed class PlayersScreen : UiScreen
         var rows = Rows;
         bool narrow = (w - 2 * pad - 3 * gap) / 4 < 150 * S;   // (a phone held upright: two by two)
         int across = narrow ? 2 : 4;
-        float rowH = normal + 16 * S, rowGap = 6 * S, foot = p.Touching ? p.Foot : small + 16 * S;
+        float rowH = normal + 16 * S, rowGap = 6 * S, foot = p.Touching ? UiScreens.BackRoom * S : small + 16 * S;
         float titleH = p.LineHeight(UiTextSize.Title), rowsH = rows.Count * (rowH + rowGap) + 6 * S;
         float room = p.Height - 16 * S - 2 * pad - titleH - 14 * S - rowsH - foot;
         int downs = Party.Most / across;
-        float cardH = Math.Clamp((room - gap * (downs - 1)) / downs, 60 * S, 318 * S * p.TextZoom);
+        // (a low screen, a phone held sideways: no room for the players above the rows, they are beside them)
+        bool beside = !narrow && room < 28 * S + normal + 3 * (small + 10 * S);
+        if (beside)
+        {
+            (across, downs, gap, pad) = (1, Party.Most, 8 * S, Math.Min(pad, 14 * S));
+            room = p.Height - 16 * S - 2 * pad - titleH - 14 * S - foot;
+            rowH = Math.Min(rowH, room / Math.Max(1, rows.Count) - rowGap);
+            rowsH = 0;
+        }
+        float cardH = Math.Clamp((room - gap * (downs - 1)) / downs, 60 * S, beside ? small + normal + 40 * S : 318 * S * p.TextZoom);
         float h = 2 * pad + titleH + 14 * S + downs * cardH + (downs - 1) * gap + rowsH + foot;
         var box = new Rectangle((int)((p.Width - w) / 2), (int)Math.Max(8 * S, (p.Height - h) / 2), (int)w, (int)h);
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.6f);
@@ -339,19 +400,30 @@ internal sealed class PlayersScreen : UiScreen
         p.TextRight(p.Ellipsis(sub, inner - titleW, UiTextSize.Small), x + inner, y + titleH - small - 4 * S, UiTheme.Dim, UiTextSize.Small);
         y += titleH + 14 * S;
 
-        float cardW = (inner - gap * (across - 1)) / across;
+        float cardW = beside ? inner * 0.32f : (inner - gap * (across - 1)) / across, rowsW = inner;
         for (int i = 0; i < Party.Most; i++)
         {
             var r = new Rectangle((int)(x + i % across * (cardW + gap)), (int)(y + i / across * (cardH + gap)), (int)cardW, (int)cardH);
-            if (i < _seats.Count) Card(p, r, i);
+            if (i < _seats.Count && beside) LowCard(p, r, i);
+            else if (i < _seats.Count) Card(p, r, i);
+            else if (beside)
+            {
+                // (the places nobody has make one: how to come in needs the room)
+                r.Height = (int)((Party.Most - i) * (cardH + gap) - gap);
+                Free(p, r, i);
+                break;
+            }
             else Free(p, r, i);
         }
-        y += downs * cardH + (downs - 1) * gap + 14 * S;
+        if (beside)
+            (x, rowsW) = (x + cardW + 14 * S, inner - cardW - 14 * S);
+        else
+            y += downs * cardH + (downs - 1) * gap + 14 * S;
 
         _rows.Clear();
         for (int i = 0; i < rows.Count; i++)
         {
-            var r = new Rectangle((int)x, (int)y, (int)inner, (int)rowH);
+            var r = new Rectangle((int)x, (int)y, (int)rowsW, (int)rowH);
             _rows.Add(r);
             DrawRow(p, r, rows[i], i == Math.Max(0, rows.IndexOf(_chosen)));
             y += rowH + rowGap;
@@ -359,18 +431,18 @@ internal sealed class PlayersScreen : UiScreen
         var hints = new[] { (EngineTexts.KeysUpDown.Text, EngineTexts.HintChoose.Text), (EngineTexts.KeysLeftRight.Text, EngineTexts.HintChange.Text),
             (EngineTexts.KeysTab.Text, EngineTexts.PlayersMyColor.Text), (EngineTexts.KeysConfirm.Text, EngineTexts.HintSelect.Text), (EngineTexts.KeysBack.Text, EngineTexts.HintBack.Text) };
         if (Guest)
-            hints = hints.Where((_, i) => i != 1).ToArray();
+            hints = hints.Where((_, i) => i != 1 || _chosen == Row.GoTo).ToArray();
         p.Hints(box.Center.X - p.HintsWidth(hints) / 2, box.Bottom - pad - small + 6 * S, hints);
     }
 
     private void DrawRow(UiPainter p, Rectangle r, Row row, bool chosen)
     {
         float S = p.S, ty = r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, side = 20 * S;
-        if (row is Row.Join or Row.Leave or Row.Name)
+        if (row is Row.Join or Row.Leave or Row.Name or Row.Map)
         {
             p.Fill(r, chosen ? UiTheme.RowSel : UiTheme.Row);
             if (chosen) p.Ringed(r);
-            p.Text(p.Ellipsis((row == Row.Join ? EngineTexts.PlayersJoin : row == Row.Name ? EngineTexts.NetMyName : EngineTexts.NetLeave).Text, r.Width - 2 * side, UiTextSize.Normal), r.X + side, ty, UiTheme.Text);
+            p.Text(p.Ellipsis((row == Row.Join ? EngineTexts.PlayersJoin : row == Row.Name ? EngineTexts.NetMyName : row == Row.Map ? EngineTexts.PlayersOnMap : EngineTexts.NetLeave).Text, r.Width - 2 * side, UiTextSize.Normal), r.X + side, ty, UiTheme.Text);
             if (row != Row.Leave)
                 p.TextRight(row == Row.Name ? NetParty.Now.MyName + "   >" : ">", r.Right - side, ty, UiTheme.Dim);
             return;
@@ -382,6 +454,29 @@ internal sealed class PlayersScreen : UiScreen
             p.Fill(r, !CanPlay ? UiTheme.Value : chosen ? UiTheme.Gold : UiTheme.Switch);
             if (chosen) p.Ringed(r);
             p.TextCentered(p.Ellipsis(text, r.Width - 2 * side, UiTextSize.Normal), r.Center.X, ty, !CanPlay ? UiTheme.Dim : chosen ? UiTheme.ChosenText : UiTheme.Text);
+            return;
+        }
+        if (row == Row.GoTo)
+        {
+            p.Fill(r, chosen ? UiTheme.RowSel : UiTheme.Row);
+            if (chosen) p.Ringed(r);
+            _others.Clear();
+            float end = r.Right - 6 * S;
+            int to = To;
+            var all = Others.Reverse().ToList();
+            float most = r.Width * 0.62f / all.Count - 6 * S;   // (three long names: each its part)
+            foreach (int i in all)
+            {
+                string who = p.Ellipsis(Party.TitleOf(i), most - 28 * S, UiTextSize.Small);
+                float w = p.Measure(who, UiTextSize.Small).X + 28 * S;
+                var b = new Rectangle((int)(end - w), (int)(r.Y + 6 * S), (int)w, (int)(r.Height - 12 * S));
+                _others.Add((b, i));
+                p.Fill(b, chosen && i == to ? UiTheme.Gold : UiTheme.Value);
+                p.Fill(new Rectangle(b.X, b.Bottom - (int)(3 * S), b.Width, (int)(3 * S)), PlayerColors.Of(Party.ColorOf(i)));
+                p.TextCentered(who, b.Center.X, b.Y + (b.Height - p.LineHeight(UiTextSize.Small)) / 2, chosen && i == to ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Small);
+                end -= w + 6 * S;
+            }
+            p.Text(p.Ellipsis(EngineTexts.PlayersGoTo, end - r.X - side - 8 * S, UiTextSize.Normal), r.X + side, ty, UiTheme.Text);
             return;
         }
         var general = SettingsStore.General;
@@ -466,6 +561,47 @@ internal sealed class PlayersScreen : UiScreen
         _leave[i] = new Rectangle(r.X, (int)y, r.Width, (int)line);
     }
 
+    // The same on a low screen, two lines beside their Link: who and what they play with, then their color.
+    private void LowCard(UiPainter p, Rectangle r, int i)
+    {
+        var s = _seats[i];
+        float S = p.S, small = p.LineHeight(UiTextSize.Small), normal = p.LineHeight(UiTextSize.Normal), bar = 6 * S;
+        bool own = Guest ? s.IsHere : s.IsHere && Party.IsThere(s.Device);
+        p.Fill(r, UiTheme.Row);
+        p.Fill(new Rectangle(r.X, r.Y, (int)bar, r.Height), PlayerColors.Of(s.Color));
+        var size = LinkHeads.BodySize;
+        var px = LinkHeads.Body(2, p.Time, 0, 0, LinkColors.ClothesChosen, Config.Instance?.LinkHairColor ?? -1);
+        for (int k = 0; k < px.Length; k++)
+            px[k] = px[k] >> 24 < 128 ? px[k] : PlayerColors.Tint(px[k], s.Color);
+        float side = r.Height - 12 * S, x = r.X + bar + side + 8 * S, right = r.Right - 12 * S;
+        p.Pixels(size.X, size.Y, px, new Rectangle((int)(r.X + bar + 4 * S), (int)(r.Y + 6 * S), (int)side, (int)side));
+
+        float y = r.Y + (r.Height - normal - small - 6 * S) / 2;
+        string who = EngineTexts.PlayersPlayer.Format(i + 1);
+        float whoW = p.Measure(who, UiTextSize.Normal).X + 12 * S;
+        p.Text(who, x, y, UiTheme.Text);
+        p.TextRight(p.Ellipsis(s.IsHere ? NameOf(s.Device) : EngineTexts.PlayersOwnDevice.Format(s.Name), right - x - whoW, UiTextSize.Small), right, y + normal - small - 2 * S, UiTheme.HelpText, UiTextSize.Small);
+        y += normal + 6 * S;
+        string name = PlayerColors.NameOf(s.Color);
+        (_colors[i], _leave[i]) = (Rectangle.Empty, Rectangle.Empty);
+        if (!own)
+        {
+            p.Text(p.Ellipsis(s.Weak ? EngineTexts.NetWeak.Format(s.Name) : name, right - x, UiTextSize.Small), x, y, s.Weak ? UiTheme.Dim : PlayerColors.Text(s.Color), UiTextSize.Small);
+            return;
+        }
+        float cy = y + small / 2, lw = Button(p, s.Device, SnesButton.L, x, cy, true), nameW = p.Measure(name, UiTextSize.Small).X;
+        p.Text(name, x + lw + 12 * S, y, PlayerColors.Text(s.Color), UiTextSize.Small);
+        float end = x + lw + nameW + 24 * S;
+        end += Button(p, s.Device, SnesButton.R, end, cy, true);
+        _colors[i] = new Rectangle((int)x, r.Y, (int)(end - x), r.Height);
+        float bw = Button(p, s.Device, SnesButton.B, 0, 0, false), leaveW = bw + 8 * S + p.Measure(EngineTexts.PlayersLeave, UiTextSize.Small).X;
+        if (i == 0 || Guest || end + 16 * S + leaveW > right)
+            return;
+        Button(p, s.Device, SnesButton.B, right - leaveW, cy, true);
+        p.TextRight(EngineTexts.PlayersLeave, right, y, UiTheme.Dim, UiTextSize.Small);
+        _leave[i] = new Rectangle((int)(right - leaveW), r.Y, (int)leaveW, r.Height);
+    }
+
     // A place nobody has: what to do to come in, on the first of them.
     private void Free(UiPainter p, Rectangle r, int i)
     {
@@ -480,6 +616,9 @@ internal sealed class PlayersScreen : UiScreen
         }
         string how = NetParty.IsOpen ? EngineTexts.PlayersPressNet.Text : _seats.Exists(s => s.Device >= Party.Keyboard) || OperatingSystem.IsAndroid() ? EngineTexts.PlayersPress.Text : EngineTexts.PlayersPressAny.Text;
         var lines = p.Wrap(how, r.Width - 24 * S, UiTextSize.Small);
+        int most = Math.Max(1, (int)((r.Height - 12 * S - normal - 8 * S) / small));
+        if (lines.Count > most)
+            lines = lines.Take(most - 1).Append(p.Ellipsis(string.Join(" ", lines.Skip(most - 1)), r.Width - 24 * S, UiTextSize.Small)).ToList();
         float h = normal + 8 * S + lines.Count * small, y = r.Center.Y - h / 2;
         p.TextCentered(EngineTexts.PlayersPlayer.Format(i + 1), r.Center.X, y, UiTheme.Text);
         y += normal + 8 * S;

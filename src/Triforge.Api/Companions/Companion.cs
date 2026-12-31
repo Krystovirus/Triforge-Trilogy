@@ -102,6 +102,13 @@ public sealed class Companion : IPlaced
     /// <summary>Drawn so many pixels above the ground: he flies (0).</summary>
     public int Height { get; set; }
 
+    /// <summary>The body's size: 1 is its normal size, 0.25 to 4. Its picture and hit box follow.</summary>
+    public double Scale
+    {
+        get => ActorTable.ModType(Body).Scale;
+        set => ActorTable.ModType(Body).Scale = value;
+    }
+
     // ---- in the water
 
     /// <summary>
@@ -406,8 +413,11 @@ public sealed class CompanionRegistry : IEnumerable<Companion>
 
     private CompanionRegistry() { }
 
-    internal Companion Add(Mod mod, string id, string name)
+    /// <summary>Adds a companion owned by a mod or game project. Its id must be valid and unique within that owner.</summary>
+    public Companion Add(Mod mod, string id, string name = null)
     {
+        ArgumentNullException.ThrowIfNull(mod);
+        if (!Mod.IsValidId(id)) throw new ArgumentException($"invalid id '{id}' (letters, digits and '_', starting with a letter)", nameof(id));
         var c = new Companion(mod, id, name);
         if (Find(c.FullId) != null)
             throw new ArgumentException($"the companion '{c.FullId}' was already added", nameof(id));

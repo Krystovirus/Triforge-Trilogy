@@ -83,7 +83,9 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   2772x1272 at half its size: `1.9375` in a window of 1386x636), `--TF_FINGER="FRAME:X,Y;FROM-TO:X,Y>X2,Y2"` touches it, and
   `--TF_GLYPHS=xbox` with them is a phone with a controller connected. A window higher than wide is a phone held upright.
   `--TF_SECONDSCREEN=1240x1080` with a `TF_SHOT` run saves what a second screen of that size shows beside each picture;
-  `"1240x1080;1290:260,655"` taps it there at that frame, `1290:260,655>260,300` drags.
+  `"1240x1080;1290:260,655"` taps it there at that frame, `1290:260,655>260,300` drags, `1290:600,655*200>500,0` pinches, `1290:600,655*200>200,-300` sweeps two fingers up.
+  Two fingers (`Input/Gestures.cs`) mean the same on every map: a pinch, or a floor up or down. A screen has them in `UiInput`
+  (`Pinch`, `FloorSwipe`), the panel in `SidePanel.Finger`; two `TF_FINGER`s in the same frames try them.
 - **The launcher's page on a phone**: `ui/phone.js` (its pages) and `ui/phone.css` (`html.android`), put in the page by
   `Assets.Page(phone: true)` and in no other system's. The state, the words and what the buttons do stay `app.js`'s. One
   column, nothing scrolls sideways: the four pages in a bar at the foot (at the left when the screen is wider than high), a

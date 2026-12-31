@@ -119,7 +119,7 @@ public sealed partial class MainWindow
     internal Task<bool> TestHere(PixelPoint? at = null) => _open == null || _openPicture == null ? Task.FromResult(false) : RunTest(at, false);
 
     // the copy made in the background, then the game started
-    private async Task<bool> RunTest(PixelPoint? at, bool fromStart, MapNode testRoom = null, Func<bool> continueTest = null, int? tryItem = null)
+    private async Task<bool> RunTest(PixelPoint? at, bool fromStart, MapNode testRoom = null, Func<bool> continueTest = null, int? tryItem = null, Action<string> editCopy = null)
     {
         if (_testMaking) return false;
         string exe = Path.Combine(GameFolder, OperatingSystem.IsWindows() ? "Triforge.exe" : "Triforge");
@@ -138,7 +138,7 @@ public sealed partial class MainWindow
         try
         {
             if (BeforeTestCopy != null) await BeforeTestCopy();
-            await PrepareTestAsync(TestRoot);
+            await PrepareTestAsync(TestRoot, editCopy);
             if (tryItem.HasValue) TestArguments.Add("--TF_TESTITEM=" + tryItem.Value);
         }
         catch (Exception e) { _state.Text = "The test could not be made: " + e.Message; return false; }
@@ -229,10 +229,10 @@ public sealed partial class MainWindow
         return FinishTest(root);
     }
 
-    private async Task PrepareTestAsync(string root)
+    private async Task PrepareTestAsync(string root, Action<string> editCopy)
     {
         await Task.Run(() => CopyForTest(root));
-        FinishTest(root);
+        FinishTest(root, editCopy);
     }
 
     // the slow part, away from the window: the game data's folder copied (its tables, its database and pictures, its
@@ -251,12 +251,13 @@ public sealed partial class MainWindow
     }
 
     // the changes written into the copy (the editor's models: on the window's thread), the game's arguments
-    private string FinishTest(string root)
+    private string FinishTest(string root, Action<string> editCopy = null)
     {
         string dataDir = Path.Combine(root, "data"), profile = Path.Combine(root, "profile");
         string data = Path.Combine(dataDir, Path.GetFileName(_data.DataPath));
         WriteTestRomJson(dataDir, root);
         WriteDataInto(data);
+        editCopy?.Invoke(data);
         if (_sceneTest is {} replay)
         {
             var copy=Triforge.Api.EventBook.Beside(data);

@@ -4960,6 +4960,42 @@ msgstr ""
 msgid "The others play on. You are back in your own game."
 msgstr ""
 
+#. who's playing: opens a map of the dungeon, the Light World and the Dark World with all the players
+msgid "Everyone on the map"
+msgstr ""
+
+#. the players' map: the page of the dungeon Link is in; the lower screen: the game's item menu there
+msgid "Dungeon"
+msgstr ""
+
+#. the players' map: a page
+msgid "Light World"
+msgstr ""
+
+#. the players' map: a page
+msgid "Dark World"
+msgstr ""
+
+#. the players' map: a player in a house or a cave
+msgid "Indoors"
+msgstr ""
+
+#. the players' map: a player in the same place
+msgid "Here"
+msgstr ""
+
+#. the players' map: the keys' help: this player's Link is taken to the player chosen
+msgid "Go to them"
+msgstr ""
+
+#. who's playing: a line with the other players' names: this player's Link is taken to the one chosen, wherever they are
+msgid "Go to a player"
+msgstr ""
+
+#. over the game: the player chosen was busy for too long ({0}: their name)
+msgid "{0} cannot be reached just now"
+msgstr ""
+
 #. who's playing, in a game of the network: the button
 msgid "Back to the game"
 msgstr ""
@@ -6034,10 +6070,6 @@ msgstr ""
 
 #. the lower screen: the game's item menu there
 msgid "Equipment"
-msgstr ""
-
-#. the lower screen: the game's item menu there
-msgid "Dungeon"
 msgstr ""
 
 #. the lower screen: the game's item menu there

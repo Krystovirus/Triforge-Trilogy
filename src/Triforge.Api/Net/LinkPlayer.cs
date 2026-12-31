@@ -14,20 +14,23 @@ public sealed class LinkPlayer
     internal LinkPlayer(int index) => _index = index;
 
     /// <summary>The player's number, from 1.</summary>
-    public int Number => _index + 1;
+    public int Number => Player + 1;
+
+    // (his place among all the players: some may be elsewhere)
+    private int Player => IsPlaying ? Engine.Play.Worlds.PlayerOf(_index) : _index;
 
     /// <summary>They are in the game (a player may come and go at any time).</summary>
     public bool IsPlaying => _index < Partners.Count;
 
     /// <summary>The color they chose: their tunic, and their corner of the picture.</summary>
-    public PlayerColor Color => (PlayerColor)Presentation.Input.Party.ColorOf(_index);
+    public PlayerColor Color => (PlayerColor)Presentation.Input.Party.ColorOf(Player);
 
     /// <summary>
     /// The name they go by, playing on several devices of the same network: the one they wrote, else their device's. Empty when nobody is on another
     /// device: around one screen nobody gives a name, the players know each other by their <see cref="Color"/>. For what is shown, never for what the
     /// game does: a player may change it at any time.
     /// </summary>
-    public string Name => IsPlaying ? Presentation.Input.Party.NameOf(_index) : "";
+    public string Name => IsPlaying ? Presentation.Input.Party.NameOf(Player) : "";
 
     /// <summary><c>Game.Link</c> is this one now.</summary>
     public bool IsCurrent => Partners.Here == _index;

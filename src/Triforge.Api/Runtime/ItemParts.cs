@@ -18,10 +18,18 @@ internal sealed class ItemParts
     public int GatherRadius { get; set; }
     public int Hearts { get; set; }
     public int Magic { get; set; }
+    public ItemFlair Flair { get; set; }
+    public ItemSummon Summon { get; set; }
 
     public const ToolWork SupportedTerrain = ItemEffect.AllowedTerrain | ToolWork.Shake;
-    [JsonIgnore] public bool Any => Stroke != ItemStroke.None || Terrain != 0 || GatherRadius > 0 || Hearts > 0 || Magic > 0;
-    public ItemParts Copy() => (ItemParts)MemberwiseClone();
+    [JsonIgnore] public bool Any => Stroke != ItemStroke.None || Terrain != 0 || GatherRadius > 0 || Hearts > 0 || Magic > 0 || Flair != null || Summon != null;
+    public ItemParts Copy()
+    {
+        var copy = (ItemParts)MemberwiseClone();
+        copy.Flair = Flair?.Copy();
+        copy.Summon = Summon?.Copy();
+        return copy;
+    }
 
     public ItemParts ForPlay()
     {
@@ -34,6 +42,8 @@ internal sealed class ItemParts
         parts.GatherRadius = Math.Clamp(GatherRadius, 0, 64);
         parts.Hearts = Math.Clamp(Hearts, 0, 20);
         parts.Magic = Math.Clamp(Magic, 0, 128);
+        parts.Flair = Flair?.ForPlay();
+        parts.Summon = Summon?.ForPlay();
         return parts;
     }
 
@@ -52,6 +62,7 @@ internal sealed class ItemParts
         {
             stroke.Deflects = Deflect;
             stroke.Cuts *= StrokePower / 100.0;
+            if (Flair != null) stroke.Trail = Flair.Afterimages;
         }
         return stroke;
     }

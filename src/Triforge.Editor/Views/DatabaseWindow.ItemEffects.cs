@@ -16,17 +16,23 @@ public sealed partial class DatabaseWindow
     internal string TestEffectSprite;
     private Button DesignItemEffectButton(GameSprites.OwnItem item)
     {
-        var button = new Button { Name = "DesignItemEffect", Content = item.Does == "effect" ? "Edit elemental effect…" : "Design elemental effect…",
-            HorizontalAlignment = HorizontalAlignment.Left, Classes = { "gold" } };
+        var button = new Button { Name = "DesignItemEffect", Content = "Expand cast editor…",
+            HorizontalAlignment = HorizontalAlignment.Left };
         button.Click += async (_, _) =>
         {
             var editor = new ItemEffectDesigner((item.Effect ?? ItemEffect.Preset(0)).Copy(), _sprites.More.OwnItems.Where(i => i.Id != item.Id && i.Effect != null).ToList())
-                { SpriteFile = TestEffectSprite, PickSprite = PickInventorySprite, InventoryPixels = ItemIconPixels(item), GameArt = _sprites.ItemArt, Palette = item.Palette };
-            var window = new EventWindow($"{OwnItemName(item)} · Elemental effect", "Choose what leaves Link’s hand and what happens when it hits.", win => editor.Build(win))
+                { SpriteFile = TestEffectSprite, PickSprite = PickInventorySprite, InventoryPixels = () => ItemIconPixels(item), GameArt = _sprites.ItemArt, Palette = item.Palette };
+            Action<string> DraftForTest()
+            {
+                var cast = editor.Draft.Copy();
+                return assets => EditTrialItem(assets, item.Id, saved => { saved.Does = "effect"; saved.Effect = cast; });
+            }
+            var window = new EventWindow($"{OwnItemName(item)} · Elemental effect", "Choose what leaves Link’s hand and what happens when it hits.", win => WithItemTrial(win, item, editor.Build(win), DraftForTest))
                 { Width = 1050, Height = 790, MinWidth = 710, MinHeight = 505, AcceptLabel = "Use this effect" };
             if (TestEffectDesigner != null) TestEffectDesigner(window); else await window.ShowDialog(this);
             if (!window.Ok) return;
-            item.Effect = editor.Draft.Copy(); item.Does = "effect"; Checkpoint(); ShowItems();
+            if (item.Does != "effect" && !KeepRecipeSprite(item)) return;
+            item.Effect = editor.Draft.Copy(); item.Does = "effect"; _recipeSelection = RecipePart.Action; Checkpoint(); ShowItems();
         };
         return button;
     }
@@ -38,26 +44,27 @@ internal sealed class ItemEffectDesigner
     private readonly List<GameSprites.OwnItem> _other;
     private ItemEffectPreview _preview;
     private int _preset = -1;
+    private bool _appearanceOpen;
     private static readonly Lazy<Avalonia.Media.Imaging.Bitmap[]> ElementIcons = new(() => ItemEffectArt.All
         .Select(m => ItemEffectPreview.Texture(ItemEffectArt.Frame(m, CastPicture.Element, 0), 16, 16)).ToArray());
     internal string SpriteFile;
     internal Func<Window, Task<uint[]>> PickSprite;
-    internal uint[] InventoryPixels;
+    internal Func<uint[]> InventoryPixels;
     internal Modding.ItemGameArt GameArt;
     internal ItemPalette Palette;
     public ItemEffectDesigner(ItemEffect draft, List<GameSprites.OwnItem> other) => (Draft, _other) = (draft.ForPlay(), other);
 
-    internal Control Build(EventWindow win)
+    internal Control Build(EventWindow win) => Build(win, win.Rebuild, null);
+
+    internal Control Build(Window win, Action rebuild, Action<ItemEffect> edited)
     {
+        bool inline = edited != null;
+        void Rebuild() { edited?.Invoke(Draft); rebuild(); }
         var left = new StackPanel { Spacing = 9 };
         var right = new StackPanel { Spacing = 8 };
-        var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("1.12*,*"), ColumnSpacing = 22, Margin = new Thickness(18, 3, 18, 6) };
-        var leftScroll = new ScrollViewer { Content = left };
-        var rightScroll = new ScrollViewer { Content = right };
-        layout.Children.Add(leftScroll); Grid.SetColumn(rightScroll, 1); layout.Children.Add(rightScroll);
         var e = Draft;
-        _preview = new ItemEffectPreview { Name = "EffectPreview", Height = 232, GameArt = GameArt, Palette = Palette };
-        void Changed() => _preview.Set(e);
+        _preview = new ItemEffectPreview { Name = "EffectPreview", Height = inline ? 120 : 232, GameArt = GameArt, Palette = Palette };
+        void Changed() { _preview.Set(e); edited?.Invoke(e); }
         static TextBlock Header(string text) => new() { Text = text, FontSize = 17, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) };
         static Grid Field(string label, Control c)
         {
@@ -76,7 +83,7 @@ internal sealed class ItemEffectDesigner
         {
             if (_preset < 0) return;
             Draft = _preset < ItemEffect.PresetNames.Length ? ItemEffect.Preset(_preset) : _other[_preset - ItemEffect.PresetNames.Length].Effect.ForPlay();
-            win.Rebuild();
+            Rebuild();
         };
         var chooseRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 6 };
         chooseRow.Children.Add(choices); Grid.SetColumn(apply, 1); chooseRow.Children.Add(apply); left.Children.Add(chooseRow);
@@ -93,15 +100,15 @@ internal sealed class ItemEffectDesigner
         left.Children.Add(Field("Element", elements));
         var shapes = Enum.GetValues<ItemCast>();
         var shape = new ComboBox { Name = "EffectShape", ItemsSource = shapes.Select(ItemEffect.ShapeName).ToList(), SelectedIndex = (int)e.Shape, HorizontalAlignment = HorizontalAlignment.Stretch };
-        shape.SelectionChanged += (_, _) => { if (shape.SelectedIndex >= 0 && (int)e.Shape != shape.SelectedIndex) { e.Shape = shapes[shape.SelectedIndex]; win.Rebuild(); } };
+        shape.SelectionChanged += (_, _) => { if (shape.SelectedIndex >= 0 && (int)e.Shape != shape.SelectedIndex) { e.Shape = shapes[shape.SelectedIndex]; Rebuild(); } };
         left.Children.Add(Field("Form", shape));
 
-        void Number(string name, string label, int value, int min, int max, Action<int> set)
+        void Number(string name, string label, int value, int min, int max, Action<int> set, StackPanel panel = null)
         {
             var input = new NumericUpDown { Name = "Effect" + name, Minimum = min, Maximum = max, Increment = 1, Value = value,
                 FormatString = "0", Width = 100, HorizontalAlignment = HorizontalAlignment.Left };
             input.ValueChanged += (_, _) => { if (input.Value is decimal v) { set((int)Math.Clamp(v, min, max)); Changed(); } };
-            left.Children.Add(Field(label, input));
+            (panel ?? left).Children.Add(Field(label, input));
         }
         if (e.Shape == ItemCast.Hook)
             left.Children.Add(EventWindow.Note("The game’s hook pulls Link to hookable terrain and retrieves compatible pickups. Its reach and speed follow the native hook."));
@@ -121,23 +128,24 @@ internal sealed class ItemEffectDesigner
         {
             if (status.SelectedIndex < 0) return;
             e.Status = statuses[status.SelectedIndex]?.FullId;
-            win.Rebuild();
+            Rebuild();
         };
         left.Children.Add(Field("On-hit status", status));
         if (e.Status != null) Number("StatusFrames", "Status duration (frames)", e.StatusFrames, 1, 1800, v => e.StatusFrames = v);
         Number("Knockback", "Knockback", e.Knockback, 0, 96, v => e.Knockback = v);
         Number("Cooldown", "Recovery (frames)", e.Cooldown, 4, 120, v => e.Cooldown = v);
 
-        right.Children.Add(Header("Rehearsal"));
-        right.Children.Add(_preview);
+        var rehearsal = new StackPanel { Spacing = 5 };
+        rehearsal.Children.Add(Header(inline ? "Cast preview" : "Rehearsal"));
+        rehearsal.Children.Add(_preview);
         var replay = new Button { Name = "ReplayEffect", Content = "Replay" };
         var pause = new Button { Content = "Pause" };
         var step = new Button { Content = "Step" };
         replay.Click += (_, _) => { _preview.Replay(); _preview.Playing = true; pause.Content = "Pause"; };
         pause.Click += (_, _) => { _preview.Playing = !_preview.Playing; pause.Content = _preview.Playing ? "Pause" : "Play"; };
         step.Click += (_, _) => { _preview.Playing = false; _preview.Step(); pause.Content = "Play"; };
-        right.Children.Add(new WrapPanel { ItemSpacing = 5, Children = { replay, pause, step } });
-        right.Children.Add(EventWindow.Note(e.Shape == ItemCast.Hook ? "Drag the anchor into the hook’s path to try the pull." : "Drag the target to try the hit area."));
+        rehearsal.Children.Add(new WrapPanel { ItemSpacing = 5, Children = { replay, pause, step } });
+        rehearsal.Children.Add(EventWindow.Note(e.Shape == ItemCast.Hook ? "Drag the anchor into the hook’s path to try the pull." : "Drag the target to try the hit area."));
 
         right.Children.Add(Header("Appearance"));
         var styles = new List<(string Label, CastPicture Picture, bool Native)>();
@@ -153,7 +161,7 @@ internal sealed class ItemEffectDesigner
             var next = styles[style.SelectedIndex];
             e.Picture = next.Picture;
             e.ElementalHook = e.Shape == ItemCast.Hook && next.Picture == CastPicture.Element && !next.Native;
-            win.Rebuild();
+            Rebuild();
         };
         right.Children.Add(style);
         var import = new Button { Name = "ImportEffectSprite", Content = "Import effect sprite…", HorizontalAlignment = HorizontalAlignment.Left };
@@ -172,7 +180,7 @@ internal sealed class ItemEffectDesigner
             {
                 var (pixels, width, height) = Png.Read(path);
                 if (height != 16 || width is < 16 or > 128 || width % 16 != 0) throw new InvalidDataException("Use a strip 16 pixels tall, with one to eight 16 × 16 frames side by side.");
-                e.SpriteStrip = ItemEffectArt.PackStrip(pixels); e.Picture = CastPicture.Custom; win.Rebuild();
+                e.SpriteStrip = ItemEffectArt.PackStrip(pixels); e.Picture = CastPicture.Custom; Rebuild();
             }
             catch (Exception ex) { await Dialogs.Ask(win, "Effect sprite", ex.Message, "OK"); }
         };
@@ -182,12 +190,12 @@ internal sealed class ItemEffectDesigner
             e.SpriteStrip = ItemEffectArt.PackStrip(pixels);
             e.Picture = CastPicture.Custom;
             e.UseSpriteColors = true;
-            win.Rebuild();
+            Rebuild();
         }
         var projectSprite = new Button { Name = "EffectProjectSprite", Content = "Choose project sprite…", IsEnabled = PickSprite != null };
         projectSprite.Click += async (_, _) => UseSprite(await PickSprite(win));
         var inventorySprite = new Button { Name = "EffectInventorySprite", Content = "Use inventory sprite", IsEnabled = InventoryPixels != null };
-        inventorySprite.Click += (_, _) => UseSprite(InventoryPixels);
+        inventorySprite.Click += (_, _) => UseSprite(InventoryPixels());
         right.Children.Add(new WrapPanel { ItemSpacing = 5, LineSpacing = 4, Children = { projectSprite, inventorySprite, import } });
 
         void Check(StackPanel where, string name, string label, bool value, Action<bool> set)
@@ -196,7 +204,13 @@ internal sealed class ItemEffectDesigner
             c.IsCheckedChanged += (_, _) => { set(c.IsChecked == true); Changed(); };
             where.Children.Add(c);
         }
-        if (!e.NativeHook) Check(right, "Particles", "Particle trail", e.Particles, v => e.Particles = v);
+        if (!e.NativeHook)
+        {
+            Check(right, "Particles", "Particle trail", e.Particles, v => e.Particles = v);
+            Number("TrailLength", "Trail density", e.TrailLength, 1, 8, v => e.TrailLength = v, right);
+            Number("FrameTicks", "Frames per picture", e.AnimationFrames, 1, 16, v => e.AnimationFrames = v, right);
+            Check(right, "FaceTravel", "Turn right-facing sprite along its flight", e.FaceTravel, v => e.FaceTravel = v);
+        }
         if (e.Picture == CastPicture.Custom)
             Check(right, "SpriteColors", "Color the trail from this sprite", e.UseSpriteColors, v => e.UseSpriteColors = v);
         right.Children.Add(Header("On contact"));
@@ -214,7 +228,21 @@ internal sealed class ItemEffectDesigner
         Terrain("Douse", "Extinguish torches", ToolWork.PutOutTorches);
         Terrain("Pegs", "Drive in pegs", ToolWork.Pegs);
         Terrain("Dig", "Dig the ground", ToolWork.Dig);
-        Changed();
+        _preview.Set(e);
+        if (inline)
+        {
+            var advanced = new Expander { Header = "Cast artwork and contact settings", IsExpanded = _appearanceOpen,
+                Content = right, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            advanced.Expanded += (_, _) => _appearanceOpen = true;
+            advanced.Collapsed += (_, _) => _appearanceOpen = false;
+            return new StackPanel { Spacing = 9, Children = { rehearsal, left, advanced } };
+        }
+        right.Children.Insert(0, rehearsal);
+        var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("1.12*,*"), ColumnSpacing = 22, Margin = new Thickness(18, 3, 18, 6) };
+        layout.Children.Add(new ScrollViewer { Content = left });
+        var rightScroll = new ScrollViewer { Content = right };
+        Grid.SetColumn(rightScroll, 1);
+        layout.Children.Add(rightScroll);
         return layout;
     }
 }

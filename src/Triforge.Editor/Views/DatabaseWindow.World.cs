@@ -54,7 +54,7 @@ public sealed partial class DatabaseWindow
 
     // a list at the left, the one chosen at the right
     private void ListAndDetail(string title, string count, List<(string Name, string Sub, Control Picture, bool Changed)> rows, int chosen,
-        Action<int> choose, Control detail, Control listAction = null, Action<TextBlock> selectedName = null)
+        Action<int> choose, Control detail, Control listAction = null, Action<TextBlock> selectedName = null, bool itemWorkspace = false, Action<TextBlock> selectedSubtitle = null)
     {
         var list = new StackPanel { Spacing = 6 };
         for (int i = 0; i < rows.Count; i++)
@@ -62,7 +62,8 @@ public sealed partial class DatabaseWindow
             int k = i;
             var (name, sub, pic, changed) = rows[i];
             var label = new TextBlock { Text = name + (changed ? "  ●" : ""), FontWeight = FontWeight.Bold };
-            if (k == chosen) selectedName?.Invoke(label);
+            var subtitle = new TextBlock { Text = sub, Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, MaxWidth = itemWorkspace ? 149 : 330 };
+            if (k == chosen) { selectedName?.Invoke(label); selectedSubtitle?.Invoke(subtitle); }
             var card = new Border
             {
                 CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 8), Cursor = new Cursor(StandardCursorType.Hand),
@@ -73,7 +74,7 @@ public sealed partial class DatabaseWindow
                     Children =
                     {
                         new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(8), Background = Ui.Bg, Child = pic },
-                        new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { label, new TextBlock { Text = sub, Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, MaxWidth = 330 } } },
+                        new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { label, subtitle } },
                     },
                 },
             };
@@ -93,8 +94,9 @@ public sealed partial class DatabaseWindow
         }
         left.Children.Add(new ScrollViewer { Content = list, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         var body = new DockPanel();
-        body.Children.Add(Docked(new Border { Width = 438, BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, Dock.Left));
-        body.Children.Add(new ScrollViewer { Content = new Border { Padding = new Thickness(16, 14, 18, 18), Child = detail }, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+        body.Children.Add(Docked(new Border { Width = itemWorkspace ? 232 : 438, BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, Dock.Left));
+        var content = new Border { Padding = new Thickness(16, 14, 18, 18), Child = detail };
+        body.Children.Add(itemWorkspace ? (Control)content : new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         _main.Content = body;
     }
 

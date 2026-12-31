@@ -38,11 +38,14 @@ public static class GameLog
     /// <summary>The game frames counted so far (the profiler's lines).</summary>
     public static long CurrentFrame => _frameCount;
 
+    /// <summary>Several games run in turn (players in different places): each has its own module.</summary>
+    public static bool ManyPlaces;
+
     /// <summary>A game frame begins: counted, and a change of module logged (the context of a later crash).</summary>
     public static void NewFrame()
     {
         _frameCount++;
-        if (Ram.main_module_index != _lastModule)
+        if (!ManyPlaces && Ram.main_module_index != _lastModule)
         {
             Log($"*** MODULE CHANGE: {_lastModule} -> {Ram.main_module_index} at frame {_frameCount} ***");
             _lastModule = Ram.main_module_index;

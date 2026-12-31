@@ -115,6 +115,8 @@ namespace Triforge.Snes
 
         public byte[] brightnessMult = new byte[32 + 31];
         private readonly uint[] shownColors = new uint[0x8000];   // each color as it is seen at that brightness
+        /// <summary>Another picture's colors are seen as this one's.</summary>
+        internal bool ShowsAs(Ppu other) => other.shownColors != null && lastBrightnessMult == other.lastBrightnessMult;
         public byte[] brightnessMultHalf = new byte[32 * 2];
         public ushort[] cgram = new ushort[0x100];
         public byte[] mosaicModulo;

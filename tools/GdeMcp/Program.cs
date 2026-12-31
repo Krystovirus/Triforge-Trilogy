@@ -15,12 +15,16 @@ internal static class Program
         Console.SetOut(Console.Error);
         try { Settings.Read(args); }
         catch (Exception e) { Console.Error.WriteLine("gde-mcp: " + e.Message); return 2; }
+        if (Settings.World != null)
+            try { if (Settings.Project != null) Project.Open(Settings.Project); Bridge.WorldHost.Open(Settings.World); }
+            catch (Exception e) { Console.Error.WriteLine(e); return 3; }
         var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
         while (input.ReadLine() is { } line)
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
             if (Rpc.Answer(line) is { } answer) output.WriteLine(answer.ToJsonString(Rpc.Json));
         }
+        Bridge.WorldLink.Close();
         return 0;
     }
 }
@@ -39,11 +43,18 @@ internal static class Settings
     /// <summary>Words put before a build's command, and before a run's: a queue, a hidden desktop. {exe} {profile} {assets} {seconds} are filled in.</summary>
     public static string[] BuildPrefix { get; private set; } = Array.Empty<string>();
     public static string[] PlayCommand { get; private set; }
+    /// <summary>This program is the editor of a world (Bridge/WorldLink started it): the world's folder, and the project open.</summary>
+    public static string World { get; private set; }
+    public static string Project { get; private set; }
+    /// <summary>The arguments as they came.</summary>
+    public static string[] Given { get; private set; } = Array.Empty<string>();
 
     public static void Read(string[] args)
     {
         string At(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
         JsonObject file = null;
+        Given = args;
+        (World, Project) = (At("--world"), At("--project"));
         if (At("--config") is { } config)
             file = JsonNode.Parse(File.ReadAllText(config), null, new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject;
         string Of(string name) => At("--" + name) ?? (string)file?[name];

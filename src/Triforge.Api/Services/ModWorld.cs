@@ -530,7 +530,7 @@ public sealed class ModWorld
         int h = Head[area];
         if (_exits.TryGetValue((h, tileX, tileY), out int id))
             return id;
-        return _exits[(h, tileX, tileY)] = ExitRegistry.Instance.AddAt(h, AreaX(h), AreaY(h), AreaW[h] * 512, AreaH[h] * 512, tileX, tileY, PixelW[h], PixelH[h]);
+        return _exits[(h, tileX, tileY)] = ExitRegistry.Instance.AddAt(h, AreaX(h), AreaY(h), AreaW[h] * 512, AreaH[h] * 512, tileX, tileY, PixelWidth(h), PixelHeight(h));
     }
 
     /// <summary>

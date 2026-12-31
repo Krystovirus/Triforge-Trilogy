@@ -41,8 +41,8 @@ internal static partial class SelfTest
                 Settle();
                 var model = w.SpritesModel.More.OwnItems.Single(i => i.Name == "Moon Charm");
                 itemId = model.Id;
-                Check(Named<ComboBox>(db, "InventoryItemAction").SelectedIndex == 0 && model.Does == "", "the new item is an optional-use inventory definition");
-                Check(db.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text?.StartsWith("Moon Charm") == true) >= 2,
+                Check(Named<Button>(db, "AddRecipeCommands").IsEnabled && model.Does == "" && model.Parts == null, "the new item is an optional-use inventory definition");
+                Check(db.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Moon Charm  ●") && Named<TextBox>(db, "InventoryItemName").Text == "Moon Charm",
                     "typing the name refreshes the item preview and selected list row");
                 InventoryAuthoringTest(w, db, itemId, folder, Check);
                 Snap(db, Path.Combine(folder, "inventory-item.png"));
@@ -234,6 +234,7 @@ internal static partial class SelfTest
             Snap(picker, Path.Combine(folder, "inventory-sprite-picker.png"));
             check(picker.TestOk() == null, "the sprite picker accepts the selected actor art");
         };
+        Tap(Button("ItemAppearance"));
         Tap(Button("ChooseInventorySprite"));
         w.TestFindWindow = null;
         var spritePath = Item().Icon;
@@ -278,13 +279,14 @@ internal static partial class SelfTest
             Snap(behavior, Path.Combine(folder, "inventory-use-commands.png"));
             check(behavior.TestOk() == null, "the item use command list can be accepted directly");
         };
+        Tap(Button("AddRecipePart")); Tap(Button("AddRecipeCommands"));
         Tap(Button("EditInventoryBehavior"));
         int id = Item().Common;
         check(Item().Does == "common" && w.BookModel.Common.Count == commonBefore + 1
             && w.BookModel.Common.Single(c => c.Id == id).Commands.Single().Op == "hearts", "writing item commands creates a callable event and assigns it in one step");
 
         Pump(db.Undo());
-        check(Item().Does == "" && w.BookModel.Common.Count == commonBefore, "Database Undo removes both the use event and its assignment");
+        check(Item().Does == "common" && Item().Common != id && w.BookModel.Common.Count == commonBefore, "Database Undo removes both the use event and its assignment");
         Pump(db.Redo());
         check(Item().Common == id && w.BookModel.Common.Count == commonBefore + 1, "Database Redo restores the item and its event together");
 

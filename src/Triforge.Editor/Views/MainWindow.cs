@@ -380,6 +380,11 @@ public sealed partial class MainWindow : Window
         _fitTopBar?.Invoke();
         _mapPath.Text = MapPlace(n);
         ShowStory();
+        // A map picture can be cached independently of its editable tile array (for
+        // example, by a destination preview). Rebuild a cold painting map from its
+        // own data rather than accepting a picture with no working tiles behind it.
+        if (n.Kind is MapKind.Area or MapKind.Field && !_work.ContainsKey(OpenKey))
+            _drawn.Remove((n.Kind, n.Id));
         if (!_drawn.TryGetValue((n.Kind, n.Id), out var mp))
         {
             _state.Text = "Drawing the map...";
@@ -1259,7 +1264,7 @@ public sealed partial class MainWindow : Window
         w.UseProps(_props);
         BindBook();
         w.PickInventorySprite = PickItemArtwork;
-        w.TryInventoryItem = id => TryInventoryItem(id, () => w.IsVisible || w.Ok);
+        w.TryInventoryItem = TryInventoryItem;
         w.EditInventoryCommands = EditItemCommands;
         // the project's name (a game data alone has none: it is not made a project here)
         w.EditCommon = async () => { await EditCommonEvents(w); BindBook(); };

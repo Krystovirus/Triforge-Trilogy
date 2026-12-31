@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Triforge.Api;
 using Triforge.Engine.Settings;
 using Triforge.Host.Rendering;
+using Triforge.Presentation.Input;
 using Triforge.Presentation.Ui;
 using Triforge.Snes;
 using Triforge.ZeldaGame;
@@ -16,7 +17,7 @@ namespace Triforge.Host.Panel;
 /// What the panel beside the game shows (<see cref="SidePanel"/>), whatever its shape: the item on Y, the hearts, the magic and
 /// the counters along its top; under them, where there is room, the game's own item menu, or the map chosen in the options.
 /// </summary>
-internal sealed class PanelPainter
+internal sealed partial class PanelPainter
 {
     // The panel's design is this wide; the rest in the same units (p.S pixels each).
     private const float kWide = 620, kPad = 12, kStatus = 64, kTabs = 42, kLeast = 110;
@@ -43,8 +44,76 @@ internal sealed class PanelPainter
     /// <summary>The map is on its way to another zoom.</summary>
     public bool Zooming { get; private set; }
 
+    private bool _pinching;   // two fingers are on the world's map
+
+    /// <summary>Two fingers on a map: the world's goes with them, then on to the nearest of its zooms; a dungeon's goes nearer or
+    /// away, or shows the next floor. False: not for them.</summary>
+    public bool Take(TouchPad.FingerState finger, Gesture two)
+    {
+        if (!two.Two)
+        {
+            EndPinch();
+            return _onPlan.Contains(finger.Start) && _planNear > 1 && DragPlan(finger);
+        }
+        if (_onPlan.Contains(finger.Start))
+        {
+            if (two.Floor != 0 && _nextFloor?.Invoke(two.Floor) is int floor)
+                _floor = floor;
+            if (two.Moves)
+            {
+                float near = Math.Clamp(_planNear * two.By, 1, kPlanNearest), by = near / _planNear;
+                var middle = _onPlan.Center.ToVector2();
+                (_planNear, _planBy) = (near, two.To - middle - (two.From - middle - _planBy) * by);
+            }
+            _planHeld = null;
+            return true;
+        }
+        if (_near < 0 || PanelMaps.InDungeon != null || !_world.Contains(finger.Start))
+            return false;
+        if (finger.Down)
+        {
+            _pinching = true;
+            _near = Math.Clamp(_near + MathF.Log(two.By) / MathF.Log(1.5f), 0, kNearest);
+        }
+        else
+            EndPinch();
+        return true;
+    }
+
+    public void EndPinch()
+    {
+        if (!_pinching)
+            return;
+        (_pinching, _nearTo) = (false, -1);   // (glides from where it was left)
+        if (_near >= 0)
+            Near = (int)MathF.Round(_near);
+    }
+
+    // The dungeon's plan: how near it is, how far it was moved, and where (empty: not shown).
+    private const float kPlanNearest = 4;
+    private float _planNear = 1;
+    private Vector2 _planBy;
+    private Vector2? _planHeld;
+    private Rectangle _onPlan;
+    private Func<int, int?> _nextFloor;
+
+    private bool DragPlan(TouchPad.FingerState finger)
+    {
+        if (_planHeld is { } from && finger.Down && !finger.Pressed)
+            _planBy += finger.At - from;
+        _planHeld = finger.Down ? finger.At : null;
+        return true;
+    }
+
+    private Rectangle _world;   // where the world's map is, in the panel
+
     private void Glide(bool shown)
     {
+        if (shown && _near >= 0 && _pinching)
+        {
+            Zooming = true;
+            return;
+        }
         if (!shown || _near < 0)
             (_near, _nearFrom, _nearTo) = (shown ? Near : -1, Near, Near);
         else if (Near != _nearTo)
@@ -53,6 +122,27 @@ internal sealed class PanelPainter
         if (shown)
             _near = _nearTo + (_nearFrom - _nearTo) * left * left * left;
         Zooming = shown && _near != _nearTo;
+    }
+
+    // The pages of the mods that follow the fingers themselves, and the one these came down on.
+    private readonly List<(Rectangle Place, Action<Api.LowerScreenFingers> Does)> _pages = new();
+    private bool _onPage;
+
+    /// <summary>A mod's page asked to be drawn again at once.</summary>
+    public bool PageMoves { get; private set; }
+
+    /// <summary>The fingers on a page of a mod's that follows them; false: they are not on one, or a box there took them.</summary>
+    public bool Give(TouchPad.FingerState finger, Gesture two)
+    {
+        if (finger.Pressed)
+            _onPage = !_touch.Exists(t => t.Box.Contains(finger.At));
+        if (!_onPage || !finger.Down && !finger.Released)
+            return false;
+        int page = _pages.FindLastIndex(x => x.Place.Contains(finger.Start));
+        if (page < 0)
+            return false;
+        _pages[page].Does(new(finger.At, finger.Down, finger.Released && !finger.Moved, two.Two, two.By, two.From, two.To, two.Floor));
+        return true;
     }
 
     /// <summary>The third page: a mod's menu.</summary>
@@ -108,7 +198,7 @@ internal sealed class PanelPainter
     /// <summary>The view of the Real world map or the Parchment the next drawing wants (null: none), drawn before it.</summary>
     public PanelMapView? MapWanted(Point size, bool playing)
     {
-        var page = Page(size);
+        var page = _world = Page(size);
         bool own = Api.LowerScreen.Instance.Map.IsReplaced;
         Glide(playing && Shown == PanelPage.Map && !page.IsEmpty && !own);
         if (!playing || own || Shown != PanelPage.Map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.InDungeon != null)
@@ -121,6 +211,9 @@ internal sealed class PanelPainter
     public void Draw(UiPainter p, bool playing, PanelMapView? view, Texture2D ground)
     {
         _touch.Clear();
+        _pages.Clear();
+        PageMoves = false;
+        _onPlan = Rectangle.Empty;
         p.S = p.Width / kWide;
         float S = p.S, pad = kPad * S;
         var page = Page(new Point(p.Width, p.Height));
@@ -135,10 +228,12 @@ internal sealed class PanelPainter
         float status = kStatus * S;
         var lower = Api.LowerScreen.Instance;
         void Touched(Rectangle box, Action act) => _touch.Add((box, act));
+        void Fingers(Rectangle box, Action<Api.LowerScreenFingers> act) => _pages.Add((box, act));
+        void Again() => PageMoves = true;
         if (has)
         {
             var at = new Rectangle((int)pad, (int)(alone ? (p.Height - status) / 2 : pad + (kTabs + kPad * 0.75f) * S), (int)(p.Width - 2 * pad), (int)status);
-            if (!lower.Status.Draw(p, at, Touched))
+            if (!lower.Status.Draw(p, at, Touched, Fingers, Again))
                 Status(p, at);
         }
         if (alone)
@@ -153,7 +248,7 @@ internal sealed class PanelPainter
             if (Shown == PanelPage.Menu) Menus.Turn();
             Shown = PanelPage.Menu;
         }, more: true);
-        if (Shown == PanelPage.Map && lower.Map.Draw(p, page, Touched) || Shown == PanelPage.Items && lower.Items.Draw(p, page, Touched)) return;
+        if (Shown == PanelPage.Map && lower.Map.Draw(p, page, Touched, Fingers, Again) || Shown == PanelPage.Items && lower.Items.Draw(p, page, Touched, Fingers, Again)) return;
         if (Shown == PanelPage.Map) Map(p, page, ground != null ? view : null, ground);
         else if (Shown == PanelPage.Items) PanelItems.Draw(p, page, Icon, Equips);   // (the menu is drawn over it: SidePanel)
     }
@@ -280,7 +375,7 @@ internal sealed class PanelPainter
         if (PanelMaps.InDungeon is { } inside)
         {
             if (!inside.Equals(_inside))   // (Link took the stairs: the floor he is on again)
-                (_inside, _floor) = (inside, inside.Floor);
+                (_inside, _floor, _planNear, _planBy) = (inside, inside.Floor, 1, Vector2.Zero);
             Dungeon(p, r, PanelMaps.DungeonFloor(_floor));
             return;
         }
@@ -381,12 +476,13 @@ internal sealed class PanelPainter
                 p.DrawPixels(picture, new Rectangle(0, 0, picture.Width, picture.Height), Around(place(mark.X / 16f, mark.Y / 16f), picture.Width));
         }
         GameMap.Instance.PaintPanel(p, (x, y) => place(x / 16f, y / 16f));
+        Far(p, dark, place, scale);
         if (link is not var (lx, ly))
             return;
         var now = (LinkHeads.Mail, Config.Instance.LinkHairColor, Config.Instance.LinkClothes);
         if (_headOf != now)
             (_headOf, _head) = (now, LinkHeads.Head(LinkHeads.Shown[0], now.Mail, now.LinkHairColor));
-        if (!Partners.On)
+        if (!Partners.On && Partners.Elsewhere.Count == 0)
         {
             p.Pixels(16, 16, _head, Around(place(lx, ly), 16));
             return;
@@ -427,7 +523,15 @@ internal sealed class PanelPainter
         side = Math.Min(side, (r.Height - 2 * pad) / 2);   // (a dungeon of a single room a floor)
         if (plan.Tiles != null)
             side = Math.Max(1, (int)(side / kRoom)) * kRoom;   // (its pixels all the same size)
-        float x0 = (int)(r.Center.X - side * part.Width / 2), y0 = (int)(r.Center.Y - side * part.Height / 2);
+        // (two fingers bring it nearer: then it is cut off at the ways to the other floors)
+        _nextFloor = plan.Next;
+        _onPlan = new Rectangle((int)(r.X + column + pad), r.Y, (int)(r.Width - column - pad), r.Height);
+        side *= _planNear;
+        var room0 = new Vector2(Math.Max(0, (side * part.Width - r.Width) / 2 + column + pad), Math.Max(0, (side * part.Height - r.Height) / 2 + pad));
+        _planBy = _planNear > 1 ? Vector2.Clamp(_planBy, -room0, room0) : Vector2.Zero;
+        float x0 = (int)(r.Center.X + _planBy.X - side * part.Width / 2), y0 = (int)(r.Center.Y + _planBy.Y - side * part.Height / 2);
+        if (_planNear > 1)
+            p.Clip(_onPlan);
         if (plan.Tiles != null)
         {
             if (_plan == null || !plan.Tiles.AsSpan().SequenceEqual(_planTiles))
@@ -462,7 +566,7 @@ internal sealed class PanelPainter
             {
                 var at = new Vector2(spots[i].Item1, spots[i].Item2);
                 p.Disc(at, round, UiTheme.Value);
-                p.Disc(at, round * 0.72f, PlayerColors.Of((int)GamePlayers.Instance.Links[i].Color));
+                p.Disc(at, round * 0.72f, PlayerColors.Of((int)plan.Colors[i]));
             }
         }
         else if (plan.Link is var (x, y1))
@@ -471,6 +575,8 @@ internal sealed class PanelPainter
             p.Disc(at, Math.Clamp(side * 0.13f, 4 * S, 8 * S), UiTheme.Value);
             p.Disc(at, Math.Clamp(side * 0.09f, 3 * S, 6 * S), UiTheme.RingColor);
         }
+        if (_planNear > 1)
+            p.Clip(null);
     }
 
     private const int kRoom = 16;               // a room's side on the dungeon's map, in pixels

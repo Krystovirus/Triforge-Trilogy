@@ -187,7 +187,26 @@ public sealed partial class GraphicsRegistry
         for (int k = 0; k < 16; k++)
             if (sprite_state[k] != 0 && Triforge.ZeldaGame.Sprite.Sprite_GetY(k) + 16 < footY)
                 Behind(Triforge.ZeldaGame.Sprite.Sprite_GetX(k), Triforge.ZeldaGame.Sprite.Sprite_GetY(k), sprite_z[k]);
-        return rects.Count != 0 ? rects.ToArray() : null;
+        if (rects.Count == 0) return null;
+        // Link in front of it, somebody else behind it: those boxes are wide, his body (and what he holds up) is left out of them
+        int lx = link_x_coord + ZeldaRtl.WalkOffsetX - Triforge.ZeldaGame.FarObjects.ViewX - 4;
+        int ly = link_y_coord + ZeldaRtl.WalkOffsetY - (sbyte)link_z_coord - Triforge.ZeldaGame.FarObjects.ViewY - 2;
+        if (link_y_coord + ZeldaRtl.WalkOffsetY + 24 < footY) return rects.ToArray();
+        int top = ly;
+        for (int k = 0; k < 10; k++) if (ancilla_type[k] == 0x22) top = ly - 16;   // (a gift over his head)
+        var cut = new System.Collections.Generic.List<int>();
+        void Keep(int x0, int y0, int x1, int y1) { if (x1 > x0 && y1 > y0) cut.AddRange(new[] { x0, y0, x1, y1 }); }
+        for (int i = 0; i < rects.Count; i += 4)
+        {
+            int x0 = rects[i], y0 = rects[i + 1], x1 = rects[i + 2], y1 = rects[i + 3];
+            int a = Math.Max(y0, top), b = Math.Min(y1, ly + 28);
+            if (a >= b || lx >= x1 || lx + 24 <= x0) { Keep(x0, y0, x1, y1); continue; }
+            Keep(x0, y0, x1, a);
+            Keep(x0, b, x1, y1);
+            Keep(x0, a, lx, b);
+            Keep(lx + 24, a, x1, b);
+        }
+        return cut.Count != 0 ? cut.ToArray() : null;
     }
 
     private void Queue(ModImage image, int frame, int x, int y, int priority, bool flipX, bool flipY, bool flash,
@@ -489,8 +508,48 @@ public sealed partial class GraphicsRegistry
         GameMap.Instance.ForDrawing(Ppu);
     }
 
+    // ---- Players in different places (Engine.Play.Worlds): each place's pictures, for its own view ----
+
+    private int _shared = -1, _sharedBack;
+    private readonly System.Collections.Generic.Dictionary<Ppu, ((int depth, int seq, Ppu.ExtObj obj)[] Queue, Ppu.ExtObj[] Back)> _places = new();
+
+    internal void PlaceBegins()
+    {
+        if (_shared < 0)
+            (_shared, _sharedBack) = (s_queue.Count, s_back.Count);   // (what was drawn before any of them ran is everywhere)
+        s_queue.RemoveRange(_shared, s_queue.Count - _shared);
+        s_back.RemoveRange(_sharedBack, s_back.Count - _sharedBack);
+    }
+
+    internal void PlaceEnded(Ppu ppu) => _places[ppu] = (s_queue.ToArray(), s_back.ToArray());
+
+    internal void PlacesEnded(Ppu here, Ppu[] others)
+    {
+        foreach (var ppu in others)
+        {
+            if (!_places.TryGetValue(ppu, out var of))
+                continue;
+            Array.Sort(of.Queue, (a, b) => a.depth != b.depth ? b.depth.CompareTo(a.depth) : b.seq.CompareTo(a.seq));
+            ppu.extObjs.Clear();
+            ppu.hudObjs.Clear();
+            foreach (var q in of.Queue)
+                (q.obj.Screen && !q.obj.Top ? ppu.hudObjs : ppu.extObjs).Add(q.obj);
+            ppu.backObjs.Clear();
+            for (int i = of.Back.Length - 1; i >= 0; i--)
+                ppu.backObjs.Add(of.Back[i]);
+        }
+        if (_places.TryGetValue(here, out var own))
+        {
+            s_queue.Clear(); s_queue.AddRange(own.Queue);
+            s_back.Clear(); s_back.AddRange(own.Back);
+        }
+        _places.Clear();
+        _shared = -1;
+    }
+
     internal void BeginFrame()
     {
+        _shared = -1;
         s_queue.Clear();
         s_back.Clear();
         s_hidden = 0;

@@ -80,6 +80,7 @@ Game.Companions.OrderButton = Buttons.R;       // the player tells them what to 
 | `double ReviveHealth { get; set; }` | How much of his health he has then, 0 to 1 (0.5). |
 | `double Reviving { get; }` | How far Link has got him up, 0 to 1. |
 | `int SafeFrames { get; set; }` | How long nothing hurts him again after a blow, frames (70). |
+| `double Scale { get; set; }` | The body's size: 1 is its normal size, 0.25 to 4. Its picture and hit box follow. |
 | `CompanionScript Script { get; set; }` | How he fights whoever has no script of its own. Null: by the ready script (to its side, a blow, a step back; out of reach while it winds up). |
 | `IDictionary<SpriteId, CompanionScript> Scripts { get; }` | How he fights one kind of enemy, in place of what all companions do ([EnemyGuide.Script](EnemyGuide)): `ctx.AddCompanion("bram", "Bram").Scripts[SpriteId.Octorok] = (me, foe) => me.StepAway(foe, 60) \|\| me.TryAttack(foe);` |
 | `int Sight { get; set; }` | How far from Link (told to stay: from his place) he goes for foes, pixels (96). |

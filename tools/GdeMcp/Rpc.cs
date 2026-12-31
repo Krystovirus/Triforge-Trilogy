@@ -15,12 +15,14 @@ internal static class Rpc
     private const string Modern = "2026-07-28", VersionKey = "io.modelcontextprotocol/protocolVersion";
     private static readonly string[] kLegacy = { "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05" };
 
-    private static JsonObject Info => new() { ["name"] = "gde-mcp", ["title"] = "GD Editor for Triforge", ["version"] = "0.1.0" };
+    private static JsonObject Info => new() { ["name"] = "gde-mcp", ["title"] = "GD Editor for Triforge", ["version"] = "0.2.0" };
     private static JsonObject Capabilities => new() { ["tools"] = new JsonObject() };
     private const string Instructions =
-        "Makes creatures, bosses, people, animations and spell effects for Triforge (a mod project, art in .aseprite). Start with project_create or project_open, "
-        + "read the guide tool once (topics: loop, drawing, creatures, effects), draw with sprite_draw, LOOK at sprite_preview after every change and correct what is weak, "
-        + "then creature_set / effect_set, place, validate, mod_build, play. Every write in the project can be taken back with project_undo.";
+        "Runs the whole GD Editor for Triforge: worlds, maps, tilesets, passage, depth, events, rooms and dungeons, the game's areas, texts and database; and makes creatures, bosses, people, animations and spell effects (a mod project, art in .aseprite). Start with project_create or project_open, "
+        + "read the guide tool once (topics: loop, drawing, creatures, effects, world), draw with sprite_draw, LOOK at sprite_preview after every change and correct what is weak, "
+        + "then creature_set / effect_set, place, validate, mod_build, play. Every write in the project can be taken back with project_undo. "
+        + "For a world: world_create or world_open, tileset_set, map_set, map_tiles or tiles_paint, depth_set, event_set, look_set, room_set; LOOK at world_picture after every change, then world_check and world_play; world_undo takes back. "
+        + "What no tool names is reached with editor_look, editor_read and editor_do.";
 
     public static JsonObject Answer(string line)
     {
@@ -106,6 +108,8 @@ internal sealed class ToolAttribute(string name, string help) : Attribute
     public string Name => name;
     public string Help => help;
     public bool ReadOnly { get; init; }
+    /// <summary>A tool of the world open: run by the editor that holds it (Bridge/WorldLink).</summary>
+    public bool World { get; init; }
 }
 
 /// <summary>A tool: a static method (Args) → Answer, described by its attributes.</summary>
@@ -129,7 +133,7 @@ internal sealed class Tool(ToolAttribute about, ArgAttribute[] args, Func<Args, 
         return new()
         {
             ["name"] = Name, ["description"] = about.Help, ["inputSchema"] = schema,
-            ["annotations"] = new JsonObject { ["readOnlyHint"] = about.ReadOnly, ["destructiveHint"] = Name is "editor_export" or "project_undo" or "part_delete" or "sprite_delete", ["openWorldHint"] = false },
+            ["annotations"] = new JsonObject { ["readOnlyHint"] = about.ReadOnly, ["destructiveHint"] = Name is "editor_export" or "project_undo" or "part_delete" or "sprite_delete" or "map_delete" or "event_delete" or "place_delete", ["openWorldHint"] = false },
         };
     }
 
@@ -145,6 +149,7 @@ internal sealed class Tool(ToolAttribute about, ArgAttribute[] args, Func<Args, 
             }
             foreach (var a in args)
                 if (a.Required && given[a.Name] == null) throw new ToolException($"{Name} needs \"{a.Name}\": {a.Help}");
+            if (about.World && Settings.World == null) return Bridge.WorldLink.Call(Name, given);
             Project.Begin(Name);
             var answer = run(new Args(given));
             Project.End();

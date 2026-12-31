@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/Krystovirus/Triforge-Trilogy/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-Android-e8a33d"></a>
-  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.13.0" src="https://img.shields.io/badge/based%20on-Triforge%201.13.0-7a4fd1"></a>
+  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.13.2" src="https://img.shields.io/badge/based%20on-Triforge%201.13.2-7a4fd1"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
 </p>
 
@@ -47,7 +47,7 @@ are read from your file.
   [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster).
 - **Diorama**, for A Link to the Past: the same 3D world as a small handmade model in soft light. The characters keep every detail of their drawings and
   look rounded in the light of the sun and the torches.
-- **Several players** in A Link to the Past, as in Triforge 1.13.0 (a beta): on one screen, or each on their own device. Played together, the picture is the
+- **Several players** in A Link to the Past, as in Triforge 1.13.2 (a beta): on one screen, or each on their own device. Played together, the picture is the
   usual one, not the 3D world.
 - **The Legend of Zelda** can also be played as a remake of its first quest on A Link to the Past's engine, made from Cloudhaacker's
   [Link to the First](https://github.com/cloudhaacker/Link-to-the-First).

@@ -18,6 +18,9 @@ internal sealed class ItemEffect
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseSpriteColors { get; set; }
     public bool Particles { get; set; } = true;
+    public int TrailLength { get; set; } = 4;
+    public int AnimationFrames { get; set; } = 4;
+    public bool FaceTravel { get; set; }
     public int Range { get; set; } = 96;
     public int Speed { get; set; } = 4;
     public int Radius { get; set; } = 4;
@@ -54,6 +57,8 @@ internal sealed class ItemEffect
         e.Knockback = Math.Clamp(Knockback, 0, 96);
         e.Cooldown = Math.Clamp(Cooldown, 4, 120);
         e.Terrain &= AllowedTerrain;
+        e.TrailLength = Math.Clamp(TrailLength, 1, 8);
+        e.AnimationFrames = Math.Clamp(AnimationFrames, 1, 16);
         return e;
     }
 

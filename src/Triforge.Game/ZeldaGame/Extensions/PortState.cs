@@ -16,7 +16,7 @@ namespace Triforge.ZeldaGame;
 /// objects they reach (shared objects stay shared) and put back in place. The game's tables (k...) and the code's
 /// hooks (delegates, interfaces) are not state. The C has none of this: with no port additions nothing differs.
 /// </summary>
-public static class PortState
+public static partial class PortState
 {
     private static readonly Type[] kTypes =
     {

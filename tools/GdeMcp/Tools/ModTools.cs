@@ -182,9 +182,9 @@ internal static class ModTools
 
     // ---------------------------------------------------------------- the mod
 
-    private static int Ticks(int ms) => Math.Max(1, (int)Math.Round(ms * 60 / 1000.0));
+    internal static int Ticks(int ms) => Math.Max(1, (int)Math.Round(ms * 60 / 1000.0));
 
-    private static (int X, int Y) Foot(Drawing d, bool effect) =>
+    internal static (int X, int Y) Foot(Drawing d, bool effect) =>
         d.Slices.FirstOrDefault(s => s.Name.Equals("foot", StringComparison.OrdinalIgnoreCase)) is { } f ? f.Pivot ?? (f.X, f.Y) : effect ? (d.W / 2, d.H / 2) : (d.W / 2, d.H);
 
     /// <summary>The project's files as the game reads them: each drawing a PNG sheet, everything else one gde.json.</summary>
@@ -382,6 +382,78 @@ internal static class ModTools
         return answer.Text($"The run's log (Kit.Clock counts from the start of the game, ready at {ready}):\n" + string.Join("\n", said.Take(60)));
     }
 
+    /// <summary>The world the editor has open, tried in the game: the test's own copy of the data and its own profile, no mod.</summary>
+    internal static Answer PlayWorld(string root, List<string> editorArgs, Args a)
+    {
+        if (!Regex.IsMatch(a.Text("kit", ""), @"^[A-Za-z0-9=;:,]*\z")) throw new ToolException("kit: name=number;name=number");
+        var shots = (a.List("shots") ?? new()).Select(s => (int)s).ToList();
+        var film = new List<int>();
+        var g = a.Object("gif");
+        int every = 4;
+        if (g != null)
+        {
+            int from = (int)g["from"], to = (int)g["to"];
+            every = Math.Max(1, (int?)g["every"] ?? 4);
+            if (from < 0 || to < from || to > 7200 || (to - from) / every >= 200) throw new ToolException("gif: frames 0 to 7200, 200 pictures at most");
+            for (int f = from; f <= to; f += every) film.Add(f);
+        }
+        if (shots.Count == 0 && film.Count == 0) shots.Add(60);
+        var wanted = shots.Concat(film).Distinct().OrderBy(f => f).ToList();
+        if (wanted[0] < 0 || wanted[^1] > 7200) throw new ToolException("frames are 0 to 7200");
+        string profile = Path.Combine(root, "profile"), data = Path.Combine(root, "data", "zelda3_assets.dat"), pictures = Path.Combine(root, "shots"), log = Path.Combine(profile, "testhere.log"), readyFile = Path.Combine(root, "ready.json");
+        Directory.CreateDirectory(profile);
+        File.WriteAllText(Path.Combine(profile, "settings.json"), $"{{ \"display\": {{ \"fullscreen\": false, \"windowScale\": 2, \"aspectRatio\": \"{(a.Flag("wide") ? "16:9" : "4:3")}\" }}, \"audio\": {{ \"volume\": 0 }} }}");
+        if (Directory.Exists(pictures)) Directory.Delete(pictures, true);
+        Directory.CreateDirectory(pictures);
+        // (the place asked for, as the first frame Link can walk is the same there every time)
+        string where = editorArgs.First(x => x.StartsWith("--TF_TESTHERE="))[14..];
+        var known = File.Exists(readyFile) ? JsonNode.Parse(File.ReadAllText(readyFile)) as JsonObject : new();
+        int ready = (int?)known[where] ?? 0;
+        for (int turn = 0; ; turn++)
+        {
+            // each run a new file: the saves of the one before would be read at the title
+            string saves = Path.Combine(profile, "saves");
+            if (Directory.Exists(saves)) Directory.Delete(saves, true);
+            var args = editorArgs.Where((x, i) => x.StartsWith("--TF_") && !(a.Has("kit") && x.StartsWith("--TF_TESTKIT="))).ToList();
+            args.Add("--TF_NOAUDIO=1");
+            if (a.Has("kit")) args.Add("--TF_TESTKIT=" + a.Text("kit"));
+            args.Add($"--TF_SHOT=-1,{(ready == 0 ? "1500" : string.Join(";", wanted.Select(f => f + ready)))},{pictures}");
+            if (ready > 0 && a.List("hold") is { } hold) args.Add("--TF_HOLD=" + string.Join(";", hold.Select(h => Held((string)h, ready))));
+            if (File.Exists(log)) File.Delete(log);
+            Start(profile, args, 60 + wanted[^1] / 40, data);
+            string l = File.Exists(log) ? File.ReadAllText(log) : "", crash = Path.Combine(profile, "crash-report.txt");
+            var m = Regex.Match(l, @"testhere: ready: .* at frame (\d+)");
+            if (!m.Success) throw new ToolException("The game did not get there.\n" + string.Join("\n", l.Split('\n').TakeLast(8)) + (File.Exists(crash) ? "\ncrash: " + string.Concat(File.ReadAllText(crash).Take(700)) : ""));
+            int found = int.Parse(m.Groups[1].Value) + 45;   // (the loading picture has gone by then)
+            if (found == ready) break;
+            if (turn == 2) throw new ToolException($"The game is not ready at the same frame twice ({ready}, then {found}): try again.");
+            known[where] = ready = found;
+            File.WriteAllText(readyFile, known.ToJsonString());
+        }
+        var answer = new Answer();
+        if (g != null)
+        {
+            var frames = new List<(uint[], int)>();
+            int gw = 0, gh = 0;
+            foreach (string f in film.Select(f => Path.Combine(pictures, $"shot_{f + ready}.png")).Where(File.Exists))
+            {
+                var (px, w, h) = a.Flag("wide") ? Png.Read(File.ReadAllBytes(f), solid: true) : Picture(f);
+                (gw, gh) = (w, h);
+                frames.Add((px, 1000 * every / 60));
+            }
+            if (frames.Count > 0) answer.Text("GIF: " + Project.Scratch($"previews/world_{Project.Name((string)g["name"] ?? "walk", "The GIF")}.gif", Gif.Write(frames, gw, gh)));
+        }
+        foreach (int f in shots.Take(8))
+            if (Path.Combine(pictures, $"shot_{f + ready}.png") is var file && File.Exists(file))
+            {
+                var (px, w, h) = a.Flag("wide") ? Png.Read(File.ReadAllBytes(file), solid: true) : Picture(file);
+                var png = Png.Write(px, w, h);
+                answer.Text($"frame {f}: {Project.Scratch($"previews/world_{f}.png", png)}").Picture(png);
+            }
+            else answer.Text($"frame {f}: no picture was made");
+        return answer.Text(string.Join("\n", File.ReadAllText(log).Split('\n').Where(x => x.Contains("ready") || x.Contains("failed") || x.Contains(" into ") || x.Contains("rror")).Take(20)));
+    }
+
     /// <summary>The game's picture (256 x 224, twice as big) without the window's black round it.</summary>
     private static (uint[] Px, int W, int H) Picture(string file)
     {
@@ -400,12 +472,13 @@ internal static class ModTools
         return $"{int.Parse(m.Groups[1].Value) + ready}-{int.Parse(m.Groups[2].Value) + ready}:{mask}";
     }
 
-    private static void Start(string profile, List<string> args, int seconds)
+    private static void Start(string profile, List<string> args, int seconds, string assets = null)
     {
+        assets ??= Settings.Assets;
         string exe = Path.Combine(GameFolder, OperatingSystem.IsWindows() ? "Triforge.exe" : "Triforge");
         var line = Settings.PlayCommand != null
-            ? Settings.PlayCommand.Select(w => w.Replace("{exe}", exe).Replace("{profile}", profile).Replace("{assets}", Settings.Assets).Replace("{seconds}", $"{seconds}")).Concat(args)
-            : new[] { exe, "--profile", profile, "--assets", Settings.Assets }.Concat(args);
+            ? Settings.PlayCommand.Select(w => w.Replace("{exe}", exe).Replace("{profile}", profile).Replace("{assets}", assets).Replace("{seconds}", $"{seconds}")).Concat(args)
+            : new[] { exe, "--profile", profile, "--assets", assets }.Concat(args);
         var (exit, said) = Run(line, seconds + 700);
         if (exit == 75) throw new ToolException("The PC is busy (another build or game runs): nothing was run, try again later.\n" + said.Trim());
         if (exit != 0 && said.Contains("refused")) throw new ToolException(said.Trim());

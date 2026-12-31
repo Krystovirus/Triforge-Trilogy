@@ -267,18 +267,18 @@ internal sealed class EventActorType : ModSpriteType
         }
         f ??= SpritePlacementArt.Reference(type, Game.World.IsIndoors)?.Frame;
         if (f == null) return;
-        if (st.FieldFigure && (FigureVariant(st, type)?.Look ?? Game.Sprites[type].Look) is DatabaseLook look
-            && look.DrawPose(s, 2, $"{f.Graphics}:{f.Direction}", st.Z)) return;
-        ModImage image = st.FieldFigure ? FigureImage(s, st, type, f) : f.Image;
         // a text box open: drawn as the game's sprites are, under the box (in front of Link it would cover the box)
+        bool boxed = Game.Memory.main_module_index == 0x0e;
+        int foot = s.Y + st.Priority switch { (int)EventPriority.Below => -64, (int)EventPriority.Above => 96, _ => 16 };
+        if (st.FieldFigure && (FigureVariant(st, type)?.Look ?? Game.Sprites[type].Look) is DatabaseLook look
+            && (look.DrawWay(s, 2, (Facing)st.Facing, st.Walking || st.JumpT > 0 ? st.Step : st.Stepping ? st.Step / 2 : 0, st.Z, boxed ? null : foot)
+                || look.DrawPose(s, 2, $"{f.Graphics}:{f.Direction}", st.Z, boxed ? null : foot))) return;
+        ModImage image = st.FieldFigure ? FigureImage(s, st, type, f) : f.Image;
         int x = s.X - f.OriginX, y = s.Y - f.OriginY - st.Z;
-        if (Game.Memory.main_module_index == 0x0e)
+        if (boxed)
             Game.Graphics.DrawWorld(image, 0, x, y - s.Z, 2, f.Mirrored);
         else
-        {
-            int foot = st.Priority switch { (int)EventPriority.Below => -64, (int)EventPriority.Above => 96, _ => 16 };
-            Game.Graphics.DrawWorldStanding(image, 0, x, y, s.Y + foot, 2, f.Mirrored);
-        }
+            Game.Graphics.DrawWorldStanding(image, 0, x, y, foot, 2, f.Mirrored);
     }
 
     private static SpriteVariant FigureVariant(State st, SpriteId type) =>
@@ -286,11 +286,15 @@ internal sealed class EventActorType : ModSpriteType
 
     private static ModImage FigureImage(Sprite sprite, State st, SpriteId type, SpriteFrame frame)
     {
-        var pictures = s_figurePictures.GetOrCreateValue(sprite);
+        return FigureImage(s_figurePictures.GetOrCreateValue(sprite), type, frame, FigureVariant(st, type));
+    }
+
+    internal static ModImage FigureImage(Dictionary<SpriteFrame, ModImage> pictures, SpriteId type, SpriteFrame frame, SpriteVariant variant)
+    {
         if (pictures.TryGetValue(frame, out var image)) return image;
         int palette = SpritePlacementArt.PaletteOf(type, frame);
         var inherited = Game.Graphics.SpritePalettes.ColorsSet(type, palette) ?? Game.Graphics.SpritePalettes.ColorsSet(type);
-        var own = FigureVariant(st, type)?.Colors;
+        var own = variant?.Colors;
         if ((inherited == null && own == null) || frame.Colors.Count < 128) return frame.Image;
         var colors = frame.Colors.ToArray();
         int row = palette * 16;

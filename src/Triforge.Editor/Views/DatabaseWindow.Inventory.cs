@@ -16,9 +16,9 @@ public sealed partial class DatabaseWindow
     internal bool CanPlaceInventoryChest { get; set; }
     internal int InventoryChestReward { get; private set; }
     internal Func<Window, Task<uint[]>> PickInventorySprite { get; set; }
-    internal Func<int, Task<string>> TryInventoryItem { get; set; }
+    internal Func<int, Func<bool>, Action<string>, Task<string>> TryInventoryItem { get; set; }
     internal Task PendingItemTrial { get; private set; } = Task.CompletedTask;
-    internal Func<Window, string, CommonEvent, Task<bool>> EditInventoryCommands { get; set; }
+    internal Func<DatabaseWindow, GameSprites.OwnItem, CommonEvent, Task<bool>> EditInventoryCommands { get; set; }
     internal string TestOwnIcon;
 
     private int _ownItem = -1;
@@ -35,14 +35,15 @@ public sealed partial class DatabaseWindow
     private static string OwnItemName(GameSprites.OwnItem item) => string.IsNullOrWhiteSpace(item.Name) ? $"Item {item.Id}" : item.Name;
     private CommonEvent ItemCommon(GameSprites.OwnItem item) => _book?.Common.FirstOrDefault(e => e.Id == item.Common);
 
-    private string OwnDoesWords(GameSprites.OwnItem item) => item.Does == "common"
-        ? ItemCommon(item)?.Name ?? "Choose its use commands"
-        : item.Does == "" && item.Parts?.Any == true ? PartsSummary(item.Parts)
-        : kOwnDoes.FirstOrDefault(d => d.Does == item.Does).Words ?? "Unknown action";
+    private string OwnDoesWords(GameSprites.OwnItem item)
+    {
+        var parts = RecipeRows(item).Select(row => row.Label).ToList();
+        return parts.Count switch { 0 => "No behaviors yet", 1 => parts[0], _ => $"{parts[0]} + {parts.Count - 1} more" };
+    }
 
     private Control ItemSections(bool inventory)
     {
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var tabs = new WrapPanel { ItemSpacing = 6, LineSpacing = 4 };
         var own = new ToggleButton { Content = "Inventory items", IsChecked = inventory, Classes = { "pill" } };
         var stock = new ToggleButton { Content = "Game item settings", IsChecked = !inventory, Classes = { "pill" } };
         own.Click += (_, _) => { _item = -1; ShowItems(); };
@@ -56,47 +57,34 @@ public sealed partial class DatabaseWindow
     {
         var definitions = _sprites.More.OwnItems;
         _ownItem = definitions.Count > 0 ? Math.Clamp(_ownItem, 0, definitions.Count - 1) : -1;
-        var rows = definitions.Select(item => (OwnItemName(item), OwnDoesWords(item), OwnIcon(item), true)).ToList();
+        var rows = definitions.Select(item => (OwnItemName(item), OwnDoesWords(item), (Control)OwnIcon(item), true)).ToList();
         var listActions = new StackPanel { Spacing = 8, Children = { ItemSections(inventory: true), NewInventoryItemButton() } };
-        TextBlock label = null;
+        TextBlock label = null, subtitle = null;
         var detail = _ownItem >= 0
-            ? OwnItemDetail(definitions[_ownItem], name => { if (label != null) label.Text = name + "  ●"; })
+            ? OwnItemDetail(definitions[_ownItem], name => { if (label != null) label.Text = name + "  ●"; }, summary => { if (subtitle != null) subtitle.Text = summary; }, (Image)rows[_ownItem].Item3)
             : DetailCard("Your inventory items", "Give them out in chests or through event commands.",
                 EventWindow.Note("Create an item to choose its sprite and set what happens when Link uses it."));
-        ListAndDetail("Items", "", rows, _ownItem, index => { _ownItem = index; ShowInventoryItems(); }, detail, listActions, chosen => label = chosen);
+        ListAndDetail("Items", "", rows, _ownItem, index => { _ownItem = index; ShowInventoryItems(); }, detail, listActions, chosen => label = chosen, itemWorkspace: true, selectedSubtitle: chosen => subtitle = chosen);
     }
 
-    private Control OwnItemDetail(GameSprites.OwnItem item, Action<string> updateListName)
+    private Control OwnItemDetail(GameSprites.OwnItem item, Action<string> updateListName, Action<string> updateSubtitle, Image listIcon)
     {
         var name = new TextBox { Name = "InventoryItemName", Text = item.Name, MaxLength = 16, MinWidth = 180, MaxWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
-        var heading = new TextBlock { Text = OwnItemName(item), Classes = { "title" }, FontSize = 24, TextWrapping = TextWrapping.Wrap };
+        ToolTip.SetTip(name, "Inventory name (up to 16 letters and spaces)");
         name.TextChanged += (_, _) =>
         {
             item.Name = name.Text ?? "";
-            heading.Text = OwnItemName(item);
-            updateListName(heading.Text);
+            updateListName(OwnItemName(item));
             _sprites.NameOwnItems();
         };
         name.LostFocus += (_, _) => Checkpoint();
 
         int uses = InventoryItemReferences().Count(id => id == item.Id);
-        var trial = new Button { Name = "TryInventoryItem", Content = "Try this item", IsEnabled = TryInventoryItem != null, Classes = { "gold" } };
-        const string keys = "Default keyboard controls are A to use, Enter to open or close the inventory, and arrow keys to choose.";
-        var trialNote = EventWindow.Note("Practice includes all your project’s items. " + keys);
-        trial.Click += async (_, _) =>
-        {
-            trial.IsEnabled = false;
-            trialNote.Text = "Preparing the playtest…";
-            try { await (PendingItemTrial = StartTrial()); }
-            finally { trial.IsEnabled = true; }
-        };
-        async Task StartTrial()
-        {
-            trialNote.Text = await TryInventoryItem(item.Id) ?? $"{OwnItemName(item)} is equipped. {keys}";
-        }
+        var trialNote = EventWindow.Note("Play the current draft with this item equipped.");
+        var trial = WholeItemTrial(this, item, trialNote);
         var duplicate = new Button { Content = "Duplicate" };
         duplicate.Click += (_, _) => { if (NewOwnItem(item)) ShowItems(); };
-        var remove = new Button { Name = "RemoveInventoryItem", Content = "Remove", IsEnabled = uses == 0 };
+        var remove = new Button { Name = "RemoveInventoryItem", Content = "Remove item", IsEnabled = uses == 0 };
         ToolTip.SetTip(remove, uses > 0 ? "Remove the event commands that use this item first." : "Remove this unused item. Undo brings it back.");
         remove.Click += (_, _) =>
         {
@@ -105,73 +93,74 @@ public sealed partial class DatabaseWindow
             Checkpoint();
             ShowItems();
         };
-        return new StackPanel
+        if (_recipeItem != item.Id)
         {
-            Spacing = 12,
-            Children =
-            {
-                heading,
-                new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Children = { trial, ItemPaletteButton(item), PlaceInventoryChestButton(item), duplicate, remove } },
-                trialNote,
-                DetailCard("Name in the inventory", "Up to 16 letters A–Z and spaces.", name),
-                ItemPartsCard(item),
-                ItemAppearance(item),
-                ItemBehavior(item),
-            },
-        };
+            _recipeItem = item.Id;
+            _recipeSelection = null;
+        }
+        var body = new DockPanel();
+        var header = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 12) };
+        var headerIcon = OwnIcon(item, 34);
+        var titleRow = new WrapPanel { ItemSpacing = 9, LineSpacing = 5, Children = { headerIcon, name, trial } };
+        header.Children.Add(titleRow);
+        header.Children.Add(trialNote);
+        // Live cast edits can change automatic artwork. Refresh the two pictures without replacing the active input.
+        var lastArt = ArtSelection();
+        (string, ItemCast?, string, CastPicture?, bool?, string, ItemStroke?) ArtSelection() =>
+            (item.Does, item.Effect?.Shape, item.Effect?.Element, item.Effect?.Picture, item.Effect?.NativeHook, item.Effect?.SpriteStrip, item.Parts?.Stroke);
+        var recipe = new ItemRecipe(this, item, summary =>
+        {
+            updateSubtitle(summary);
+            var next = ArtSelection();
+            if (item.Icon != null || next == lastArt) return;
+            lastArt = next;
+            headerIcon.Source = listIcon.Source = OwnIconBitmap(item);
+        });
+        var appearance = new Button { Name = "ItemAppearance", Content = "Appearance" };
+        appearance.Click += (_, _) => recipe.Select(RecipePart.Appearance);
+        var actions = new WrapPanel { ItemSpacing = 6, LineSpacing = 4,
+            Children = { appearance, ItemPaletteButton(item), PlaceInventoryChestButton(item), duplicate, remove } };
+        header.Children.Add(actions);
+        body.Children.Add(Docked(header, Dock.Top));
+        body.Children.Add(recipe.View);
+        return body;
     }
 
-    private Control ItemBehavior(GameSprites.OwnItem item)
+    private Button WholeItemTrial(Window owner, GameSprites.OwnItem item, TextBlock note, Func<Action<string>> draft = null)
     {
-        var behavior = ItemCommon(item);
-        bool custom = item.Does == "common";
-        var action = new ComboBox { Name = "InventoryItemAction", MinWidth = 245, HorizontalAlignment = HorizontalAlignment.Left,
-            ItemsSource = kOwnDoes.Select(d => d.Does == "" && item.Parts?.Any == true ? "Use the item parts only" : d.Words).ToArray(),
-            SelectedIndex = Math.Max(0, Array.FindIndex(kOwnDoes, d => d.Does == item.Does)) };
-        action.SelectionChanged += (_, _) =>
+        var button = new Button { Name = "TryInventoryItem", Content = "Try whole item", IsEnabled = TryInventoryItem != null, Classes = { "gold" } };
+        button.Click += async (_, _) => await (PendingItemTrial = Play());
+        async Task Play()
         {
-            if (action.SelectedIndex < 0 || kOwnDoes[action.SelectedIndex].Does == item.Does) return;
-            item.Does = kOwnDoes[action.SelectedIndex].Does;
-            if (item.Does == "effect") item.Effect ??= ItemEffect.Preset(0);
-            if (item.Does.Length == 0 && item.Parts?.Any != true) item.Magic = 0;
-            Checkpoint();
-            ShowItems();
-        };
-        var edit = new Button { Name = "EditInventoryBehavior", Content = custom && behavior != null ? "Edit commands…" : "Write commands…",
-            IsEnabled = EditInventoryCommands != null, HorizontalAlignment = HorizontalAlignment.Left };
-        edit.Click += async (_, _) => await ChangeItemCommands(item);
-        var content = new StackPanel { Spacing = 8, Children = { action } };
-        if (item.Does == "effect" && item.Effect is { } current)
-            content.Children.Add(EventWindow.Note($"{ItemEffectArt.Find(current.Element).Name} · {ItemEffect.ShapeName(current.Shape)}"));
-        content.Children.Add(DesignItemEffectButton(item));
-        content.Children.Add(edit);
-
-        if (custom && behavior != null)
-        {
-            int count = behavior.Commands.Count;
-            content.Children.Add(EventWindow.Note($"{behavior.Name} · {count} {(count == 1 ? "command" : "commands")}"));
-        }
-        else if (custom && item.Common > 0)
-            content.Children.Add(EventWindow.Note($"Event #{item.Common} is unavailable. Write commands or choose another shared event."));
-        if (custom && _book?.Common is { Count: > 0 } events)
-        {
-            var entries = events.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ThenBy(e => e.Id).ToList();
-            var shared = new ComboBox { Name = "InventorySharedEvent", PlaceholderText = "Choose an existing event…", MinWidth = 225,
-                ItemsSource = entries.Select(e => $"{e.Name} · #{e.Id}").ToList(), SelectedIndex = entries.FindIndex(e => e.Id == item.Common) };
-            shared.SelectionChanged += (_, _) =>
+            if (!owner.IsEnabled) return;
+            owner.IsEnabled = false;
+            note.Text = "Preparing the playtest…";
+            try
             {
-                if (shared.SelectedIndex < 0 || entries[shared.SelectedIndex].Id == item.Common) return;
-                item.Common = entries[shared.SelectedIndex].Id;
-                Checkpoint();
-                ShowItems();
-            };
-            content.Children.Add(RowOf("Shared event", shared));
+                note.Text = await TryInventoryItem(item.Id, () => owner.IsVisible, draft?.Invoke())
+                    ?? $"{OwnItemName(item)} is equipped. A to use · Enter for inventory";
+            }
+            catch (Exception ex) { note.Text = "Could not start the playtest. " + ex.Message; }
+            finally { owner.IsEnabled = true; }
         }
-        var magic = new NumericUpDown { Name = "InventoryMagicCost", Minimum = 0, Maximum = 128, Value = item.Magic,
-            FormatString = "0", Width = 115, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !string.IsNullOrEmpty(item.Does) || item.Parts?.Any == true };
-        magic.ValueChanged += (_, _) => { if (magic.Value is decimal d && (int)d != item.Magic) { item.Magic = (int)d; Checkpoint(); } };
-        content.Children.Add(RowOf("Magic cost", magic));
-        return DetailCard("Use action and magic", "This action runs alongside the item parts when Link presses Y. A full magic meter holds 128.", content);
+        return button;
+    }
+
+    // Expanded editors keep their own unaccepted settings. Apply them only to the disposable playtest copy.
+    internal Control WithItemTrial(EventWindow owner, GameSprites.OwnItem item, Control content, Func<Action<string>> draft)
+    {
+        var note = EventWindow.Note("");
+        var bar = new WrapPanel { ItemSpacing = 10, LineSpacing = 4, Margin = new Thickness(18, 0, 18, 8),
+            Children = { WholeItemTrial(owner, item, note, draft), note } };
+        return new DockPanel { Children = { Docked(bar, Dock.Top), content } };
+    }
+
+    internal static void EditTrialItem(string assets, int id, Action<Modding.GameDatabase.OwnItemData> change)
+    {
+        var db = Modding.GameDatabase.Read(assets);
+        var saved = db.OwnItems?.SingleOrDefault(i => i.Id == id) ?? throw new InvalidDataException("The trial copy is missing the selected item.");
+        change(saved);
+        db.Write(assets);
     }
 
     private async Task ChangeItemCommands(GameSprites.OwnItem item)
@@ -180,11 +169,13 @@ public sealed partial class DatabaseWindow
         var current = item.Does == "common" ? ItemCommon(item) : null;
         var draft = new CommonEvent { Id = current?.Id ?? 0, Name = current?.Name ?? $"{OwnItemName(item)} · use",
             Commands = current?.Commands.Select(command => command.Copy()).ToList() ?? [] };
-        if (!await EditInventoryCommands(this, OwnItemName(item), draft)) return;
+        if (!await EditInventoryCommands(this, item, draft)) return;
+        if (item.Does != "common" && !KeepRecipeSprite(item)) return;
         if (current == null) { draft.Id = _book.NewCommonId(); _book.Common.Add(draft); }
         else { current.Commands = draft.Commands; current.Name = draft.Name; }
         item.Common = draft.Id;
         item.Does = "common";
+        _recipeSelection = RecipePart.Action;
         Checkpoint();
         ShowItems();
     }
@@ -219,7 +210,7 @@ public sealed partial class DatabaseWindow
         return DetailCard("Inventory sprite", "The still image displayed in Link’s inventory.", preview);
     }
 
-    private Control OwnIcon(GameSprites.OwnItem item, double size = 32)
+    private Bitmap OwnIconBitmap(GameSprites.OwnItem item)
     {
         var pic = new Picture(ItemIconSize, ItemIconSize);
         var pixels = ItemIconPixels(item);
@@ -231,7 +222,12 @@ public sealed partial class DatabaseWindow
             pic.Bgra[i * 4 + 2] = (byte)c;
             pic.Bgra[i * 4 + 3] = (byte)(c >> 24);
         }
-        var image = new Image { Source = Bitmaps.From(pic), Width = size, Height = size };
+        return Bitmaps.From(pic);
+    }
+
+    private Image OwnIcon(GameSprites.OwnItem item, double size = 32)
+    {
+        var image = new Image { Source = OwnIconBitmap(item), Width = size, Height = size };
         RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.None);
         return image;
     }

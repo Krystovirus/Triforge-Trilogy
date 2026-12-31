@@ -77,7 +77,7 @@ public sealed class LowerScreenPart
     public void Restore() => (_draw, Title) = (null, null);
 
     /// <summary>Draws the mod's; false: the game's is to be drawn.</summary>
-    internal bool Draw(UiPainter p, Rectangle place, Action<Rectangle, Action> touch)
+    internal bool Draw(UiPainter p, Rectangle place, Action<Rectangle, Action> touch, Action<Rectangle, Action<LowerScreenFingers>> fingers, Action again)
     {
         if (_draw is not { } draw)
             return false;
@@ -89,7 +89,11 @@ public sealed class LowerScreenPart
             {
                 try { act(); }
                 catch (Exception ex) { ModLog.Error(owner, $"the lower screen's {_what}, touched", ex); }
-            })));
+            }), does => fingers(place, f =>
+            {
+                try { does(f); }
+                catch (Exception ex) { ModLog.Error(owner, $"the lower screen's {_what}, under the fingers", ex); }
+            }), again));
             return true;
         }
         catch (Exception ex)
@@ -110,8 +114,11 @@ public sealed class LowerScreenPart
 public sealed class LowerScreenDrawing
 {
     private readonly Action<Rectangle, Action> _touch;
+    private readonly Action<Action<LowerScreenFingers>> _fingers;
+    private readonly Action _again;
 
-    internal LowerScreenDrawing(UiPainter painter, Rectangle place, Action<Rectangle, Action> touch) => (Painter, Place, _touch) = (painter, place, touch);
+    internal LowerScreenDrawing(UiPainter painter, Rectangle place, Action<Rectangle, Action> touch, Action<Action<LowerScreenFingers>> fingers, Action again) =>
+        (Painter, Place, _touch, _fingers, _again) = (painter, place, touch, fingers, again);
 
     /// <summary>The painter, in the lower screen's pixels. Its <see cref="UiPainter.S"/> follows that screen's width, which is always 620 * S.</summary>
     public UiPainter Painter { get; }
@@ -125,4 +132,28 @@ public sealed class LowerScreenDrawing
         ArgumentNullException.ThrowIfNull(does);
         _touch(box, does);
     }
+
+    /// <summary>
+    /// What the fingers do on this page, for one that is dragged or zoomed (a map), until the next drawing: say it again each time. Asked
+    /// each time they move, from where they come down until they are lifted. A finger that comes down on a box of <see cref="OnTouch"/> is that box's.
+    /// </summary>
+    public void OnFingers(Action<LowerScreenFingers> does)
+    {
+        ArgumentNullException.ThrowIfNull(does);
+        _fingers(does);
+    }
+
+    /// <summary>Something still moves on it: it is drawn again with the game's next picture, not a fifteenth of a second later.</summary>
+    public void DrawAgain() => _again();
 }
+
+/// <summary>What the fingers do on a page of the lower screen (<see cref="LowerScreenDrawing.OnFingers"/>), in its pixels.</summary>
+/// <param name="At">Where the first finger is, or was as it was lifted.</param>
+/// <param name="IsDown">It is down; false: just lifted.</param>
+/// <param name="IsTap">It was lifted where it came down, alone all the while.</param>
+/// <param name="Two">Two fingers are there, or were since the first came down: no drag of one.</param>
+/// <param name="Pinch">Two fingers pinch: this much nearer (more than 1) or further (less) since the last time; 1 when they don't.</param>
+/// <param name="PinchFrom">The middle between the two as it was: what is under it goes to <paramref name="PinchTo"/>.</param>
+/// <param name="PinchTo">The middle between the two now.</param>
+/// <param name="FloorSwipe">Two fingers swept up (1) or down (-1), 0 otherwise: a floor up or down on the map of a dungeon.</param>
+public readonly record struct LowerScreenFingers(Vector2 At, bool IsDown, bool IsTap, bool Two, float Pinch, Vector2 PinchFrom, Vector2 PinchTo, int FloorSwipe);

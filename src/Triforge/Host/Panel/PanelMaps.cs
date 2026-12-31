@@ -95,6 +95,8 @@ internal static class PanelMaps
     {
         /// <summary>Several players: where each is on it.</summary>
         public (float X, float Y)[] Players { get; init; }
+        /// <summary>And whose each is.</summary>
+        public PlayerColor[] Colors { get; init; }
 
         /// <summary>The next floor up (1) or down (-1); null: there is none.</summary>
         public int? Next(int way) => Array.IndexOf(Floors, Floor) + way is var i && i >= 0 && i < Floors.Length ? Floors[i] : null;
@@ -124,7 +126,8 @@ internal static class PanelMaps
             var (hx, hy) = Place(dungeon_room_index);
             return new Plan(floor, floors, there.Select(r => new PlanRoom(Place(r).X - left, Place(r).Y - top, mod.WasVisited(r) || floor == on && r == dungeon_room_index,
                 mod.HasCompass && r == mod.BossRoomNumber)).ToList(), floor == on ? (hx - left + inX, hy - top + inY) : null, null, part)
-                { Players = floor == on && Partners.On ? Players((hx - left + inX, hy - top + inY), r => Place(r)) : null };
+                .With(floor == on && (Partners.On || Partners.Elsewhere.Count != 0) ? Players((hx - left + inX, hy - top + inY), r => Place(r)) : null,
+                    r => there.Contains(r) ? (Place(r).X - left, Place(r).Y - top) : null);
         }
         var (low, high) = Messaging.DungeonFloors();
         var all = Enumerable.Range(low, high - low + 1).Append(on).Distinct().Order().ToArray();
@@ -143,9 +146,28 @@ internal static class PanelMaps
             ? new[] { new PlanRoom(at % 5, at / 5, false, true) } : Array.Empty<PlanRoom>();
         return new Plan(floor, all, boss, floor == on && here >= 0 ? (here % 5 + inX, here / 5 + inY) : null, Messaging.DungeonFloorTiles(floor),
             x1 == 0 ? new Rectangle(0, 0, 5, 5) : new Rectangle(x0, y0, x1 - x0, y1 - y0))
+            .With(floor == on && here >= 0 && (Partners.On || Partners.Elsewhere.Count != 0) ? Players((here % 5 + inX, here / 5 + inY), CellOf) : null, CellOf);
+        (int, int)? CellOf(int r) => Array.IndexOf(rooms, Messaging.DungeonMapRoom(r) & 0xff) is >= 0 and var cell ? (cell % 5, cell / 5) : null;
+    }
+
+    // The floor with those who are here, and those who are elsewhere in the same dungeon, on that floor.
+    private static Plan With(this Plan plan, (float X, float Y)[] here, Func<int, (int X, int Y)?> placeOf)
+    {
+        var far = GamePlayers.Instance.Elsewhere.Where(f => f.IsIndoors && f.Palace == (byte)cur_palace_index_x2 && placeOf(f.Room.Number) != null)
+            .Select(f => (placeOf(f.Room.Number).Value is var (x, y) ? (x + (f.X & 0x1ff) / 512f, y + (f.Y & 0x1ff) / 512f) : default, f.Color)).ToArray();
+        return here == null && far.Length == 0 ? plan : plan with
         {
-            Players = floor == on && here >= 0 && Partners.On ? Players((here % 5 + inX, here / 5 + inY),
-                r => Array.IndexOf(rooms, Messaging.DungeonMapRoom(r) & 0xff) is >= 0 and var cell ? (cell % 5, cell / 5) : null) : null,
+            Players = (here ?? Array.Empty<(float, float)>()).Concat(far.Select(f => f.Item1)).ToArray(),
+            Colors = (here == null ? Array.Empty<PlayerColor>() : here.Select((_, i) => GamePlayers.Instance.LinkOf(i).Color)).Concat(far.Select(f => f.Color)).ToArray(),
         };
+    }
+
+    /// <summary>The floor of the dungeon Link is in that has that room; null: none.</summary>
+    public static int? FloorOf(int room)
+    {
+        if (DungeonRegistry.Instance.CurrentMod is { } mod)
+            return mod.MapRooms().Where(r => r.room == room).Select(r => (int?)r.floor).FirstOrDefault();
+        var (low, high) = Messaging.DungeonFloors();
+        return Enumerable.Range(low, high - low + 1).Where(f => Array.IndexOf(Messaging.DungeonFloorRooms(f), Messaging.DungeonMapRoom(room) & 0xff) >= 0).Select(f => (int?)f).FirstOrDefault();
     }
 }

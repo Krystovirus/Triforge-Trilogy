@@ -121,9 +121,11 @@ internal sealed class ItemEffectPreview : Control
             using var op = ctx.PushOpacity(opacity);
             ctx.DrawLine(new Pen(ColorBrush(color), Math.Max(0.7, width * Scale)), Screen(x, y), Screen(xx, yy));
         }
-        void Stamp(double x, double y, int frame, double size)
+        void Stamp(double x, double y, int frame, double size, double angle = 0)
         {
             var box = new Rect(Screen(x - 8 * size, y - 8 * size), new Size(16 * size * Scale, 16 * size * Scale));
+            using var transform = ctx.PushTransform(Matrix.CreateTranslation(-box.Center.X, -box.Center.Y) *
+                Matrix.CreateRotation(angle) * Matrix.CreateTranslation(box.Center.X, box.Center.Y));
             ctx.DrawImage(_texture, new Rect(16 * (frame % _frames), 0, 16, 16), box);
         }
         void EffectLine(double x, double y, double xx, double yy, double width, uint color, double opacity) =>

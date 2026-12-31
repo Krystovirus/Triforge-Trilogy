@@ -20,6 +20,8 @@ What a mod draws a part of the lower screen with ([LowerScreenPart.Replace](Lowe
 
 | Member | What it does |
 |---|---|
+| `void DrawAgain()` | Something still moves on it: it is drawn again with the game's next picture, not a fifteenth of a second later. |
+| `void OnFingers(Action<LowerScreenFingers> does)` | What the fingers do on this page, for one that is dragged or zoomed (a map), until the next drawing: say it again each time. Asked each time they move, from where they come down until they are lifted. A finger that comes down on a box of [LowerScreenDrawing.OnTouch](LowerScreenDrawing) is that box's. |
 | `void OnTouch(Rectangle box, Action does)` | What a touch there does, until the next drawing: say it again each time. At least 44 * S on each side is easy to touch. |
 
-**Types used here:** [UiPainter](UiPainter)
+**Types used here:** [LowerScreenFingers](LowerScreenFingers), [UiPainter](UiPainter)

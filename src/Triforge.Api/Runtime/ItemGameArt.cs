@@ -15,6 +15,8 @@ internal sealed class ItemGameArt
     {
         foreach (var id in new[] { ItemId.Bow, ItemId.Bombs, ItemId.FireRod, ItemId.IceRod, ItemId.CaneOfSomaria, ItemId.Hookshot, ItemId.Hammer })
             _inventory[id] = Game.Items[id].IconAt(1, fromGameData: true);
+        _inventory[ItemId.Flute] = Game.Items[ItemId.Flute].IconAt(2, fromGameData: true);
+        _inventory[ItemId.Ether] = Game.Items[ItemId.Ether].IconAt(1, fromGameData: true);
         // The sword and shield share the upper half of object palette 5. The unflipped horizontal blade points left.
         var steel = new uint[8];
         Game.Graphics.Palette("kPalette_Sword", 0, 3).CopyTo(steel, 1);
@@ -43,6 +45,8 @@ internal sealed class ItemGameArt
             "arrow" => ItemId.Bow, "bomb" or "blast" => ItemId.Bombs, "firerod" => ItemId.FireRod,
             "icerod" => ItemId.IceRod, "somaria" => ItemId.CaneOfSomaria,
             "effect" when effect?.NativeHook == true => ItemId.Hookshot,
+            _ when string.IsNullOrEmpty(action) && parts is { Stroke: ItemStroke.None, Summon: not null } => ItemId.Flute,
+            _ when string.IsNullOrEmpty(action) && parts is { Stroke: ItemStroke.None, Flair: not null } => ItemId.Ether,
             _ when parts?.Stroke == ItemStroke.Slam => ItemId.Hammer, _ => ItemId.None,
         };
         return _inventory.TryGetValue(id, out var picture) ? picture
