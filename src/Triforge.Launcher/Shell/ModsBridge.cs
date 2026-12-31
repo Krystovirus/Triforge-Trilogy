@@ -281,6 +281,9 @@ internal static class ModsBridge
     /// the player when one is refused: nothing more is downloaded then.
     /// </summary>
     public static object Fetch(string id, string version, Action<string, object> tell)
+        => Fetch(id, version, (name, v, f, index, count) => tell?.Invoke("download", new { name, version = v, f, index, count }));
+
+    private static object Fetch(string id, string version, Action<string, string, double, int, int> tell)
     {
         var (m, v) = Listed(id, version);
         Refuse(m.Name, v.Version, v.Api);
@@ -299,14 +302,14 @@ internal static class ModsBridge
                 if (f - last < 0.01 && f < 1)
                     return;
                 last = f;
-                tell?.Invoke("download", new { name = mod.Name, version = ver.Version, f = (before + f * size) / total, index = i + 1, count = plan.Count });
+                tell(mod.Name, ver.Version, (before + f * size) / total, i + 1, plan.Count);
             }
             Told(0);
             var got = Catalog.Fetch(mod, ver, Told);
             done += size;
             added.Add(new { id = got.Id, name = got.Name, version = got.Version });
         }
-        tell?.Invoke("download", new { name = m.Name, version = v.Version, f = 1.0, index = plan.Count, count = plan.Count });
+        tell(m.Name, v.Version, 1.0, plan.Count, plan.Count);
         return new { id = m.Id, version = v.Version, added };
     }
 
@@ -595,7 +598,7 @@ internal static class ModsBridge
 
     /// <summary>
     /// A profile's mod brought to the newest version this game loads: the library's, or the catalogue's (downloaded
-    /// first, <paramref name="tell"/> told how far it is). The problem, or null.
+    /// first, <paramref name="tell"/> told how far it is); one turned off stays off. The problem, or null.
     /// </summary>
     public static string Update(Profile p, string modFolder, Action<string, object> tell)
     {
@@ -624,6 +627,12 @@ internal static class ModsBridge
         }
         if (Library.InstallInto(p, m) is { } problem)
             problems.Add(problem);
+        // (the game installs only what is turned on: InstallInto turned it on)
+        if (installed.Off && p.Mods.FirstOrDefault(x => !x.Off && Same(x.Id, m.Id)) is { } on)
+        {
+            try { p.SetOn(on, false); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problems.Add(ex.Message); }
+        }
         return problems.Count == 0 ? null : string.Join("\n", problems);
     }
 
@@ -647,6 +656,59 @@ internal static class ModsBridge
                 problems.Add(problem);
         }
         return new { done, problems };
+    }
+
+    /// <summary>
+    /// Every mod of this computer that has an update, updated in every profile (My mods' "Update all"): what the catalogue has
+    /// newer is downloaded once, then put in the profiles. A profile that keeps a mod at a version is left; so is the library's
+    /// own copy of a mod some profile keeps, unless another profile takes the newer one. What was done and the problems.
+    /// </summary>
+    public static object UpdateEverywhere(Action<string, object> tell)
+    {
+        var lib = Library.All();
+        var profiles = ProfileStore.All;
+        var work = profiles.SelectMany(p => p.Mods.Select(m => (p, m, to: UpdateFor(p, m, lib)))).Where(x => x.to != null).ToList();
+        var downloads = work.Where(x => x.to.Value.FromCatalogue).Select(x => (x.m.Id, x.m.Name, x.to.Value.Version))
+            .Concat(lib.Where(l => !profiles.Any(p => p.KeptAt(l.Id) != null))
+                .Select(l => (l.Id, l.Name, Version: Catalog.Find(l.Id)?.Latest(loadable: true)?.Version, Mine: l.Version))
+                .Where(x => x.Version != null && Versions.Compare(x.Version, x.Mine) > 0).Select(x => (x.Id, x.Name, x.Version)))
+            .DistinctBy(x => x.Id, StringComparer.OrdinalIgnoreCase).ToList();
+        var done = new List<string>();
+        var problems = new List<string>();
+        var failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int step = 0, steps = downloads.Count + work.Count;
+        void Told(string name, string version, double f) => tell?.Invoke("download", new { name, version, f = (step + f) / steps, index = step + 1, count = steps });
+        foreach (var (id, name, version) in downloads)
+        {
+            try
+            {
+                Fetch(id, version, (n, v, f, _, _) => Told(n, v, f));
+                if (!work.Any(x => Same(x.m.Id, id)))
+                    done.Add(name);
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                failed.Add(id);   // (said once, whatever the number of profiles)
+                problems.Add(ex.Message);
+            }
+            step++;
+        }
+        foreach (var (p, m, to) in work)
+        {
+            if (!failed.Contains(m.Id))
+            {
+                Told(m.Name, to.Value.Version, 0);
+                string problem;
+                try { problem = Update(p, Path.GetFileName(m.Folder), null); }
+                catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException) { problem = ex.Message; }
+                if (problem == null)
+                    done.Add(m.Name);
+                else
+                    problems.Add($"{p.Name}: {problem}");
+            }
+            step++;
+        }
+        return new { done = done.Distinct().ToList(), problems };
     }
 
     /// <summary>A replay the game left, for the page: its mods, and what each takes. The catalogue is read when it could have one.</summary>

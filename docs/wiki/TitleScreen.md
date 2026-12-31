@@ -20,6 +20,7 @@ The game's title screen (`Game.Ui.Title`): the triforce, the logo and the sword 
 | `bool IsShown { get; }` | The intro is on: the title screen being built or shown (not the attract mode, not the file select). |
 | `bool IsWaiting { get; }` | The title is all there and waits for the player: the logo up (with its sword, or its subtitle card in the versions without one), Start taken. |
 | `bool Stays { get; set; }` | The title keeps waiting instead of turning into the attract mode (set by the mod showing a menu over it; false gives the game its own wait back). Set for every title until unset. |
+| `int? StraightToFile { get; set; }` | The number of the game file (1-3) the game goes straight into, with no title, no file select and no question where to start; null (at first): the game's own way. A new game file is made when that one is empty ([GameStory.NewFile](GameStory) says what it begins with). For a mod that is a game of its own: set it as the mod loads. It counts each time the game would show its title, after a Reset or a Game over too. The screen stays black meanwhile, and nothing is heard. `Game.Ui.Title.StraightToFile = 1; Game.Sound.GameOff = true; // the mod has its own music and sounds` |
 
 **Methods**
 
@@ -29,6 +30,7 @@ The game's title screen (`Game.Ui.Title`): the triforce, the logo and the sword 
 | `void ReplaceWithName(string name)` | A title of one's own: a name on a plain dark screen, "Press Start" under it once the title waits. |
 | `void ReplaceWithPicture(string path)` | A title of one's own: a picture file (its full path) over the whole view, "Press Start" under it once the title waits. |
 | `void Show()` | Back to the title from anywhere (as the pause menu's Reset: a game playing is left unsaved). |
+| `bool ToFile(int file)` | Leaves the title, or the file select, straight for that game file (1-3), made when it is empty: "Continue" and "New game" of a title of the mod's own ([TitleScreen.Replace](TitleScreen)). False when neither shows. |
 | `bool ToFileSelect()` | Leaves the title for the file select, as Start does there (the music fades, the file select builds itself); false when the title is not on (the attract mode, a game playing). |
 
 **Types used here:** [UiPainter](UiPainter)

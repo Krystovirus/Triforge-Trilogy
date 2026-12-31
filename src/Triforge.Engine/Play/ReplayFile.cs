@@ -111,6 +111,16 @@ public static class ReplayFile
         return Piece('S', piece);
     }
 
+    /// <summary>The whole game at one moment, for another device that plays it too: packed, and locked as a file's states are (only a player who has the game can open it).</summary>
+    public static byte[] Seal(byte[] state)
+    {
+        byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
+        return salt.Concat(State(salt, 0, state, null, goesOn: false).Skip(5)).ToArray();   // (without the piece's kind and length)
+    }
+
+    /// <summary>What <see cref="Seal"/> made, back; InvalidDataException: it cannot be opened with the game data here.</summary>
+    public static byte[] Unseal(byte[] sealed_) => sealed_.Length < SaltSize + kStateHead + kNonce + kTag ? throw Damaged() : Open(sealed_[..SaltSize], sealed_[SaltSize..], null);
+
     public static byte[] Inputs(IReadOnlyList<FrameInput> frames, IReadOnlyCollection<ulong> hashes)
     {
         var o = new MemoryStream();

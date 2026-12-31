@@ -146,6 +146,7 @@ public sealed partial class MainWindow
     /// <summary>The database put back (undo, redo): the view after the event shown again from it.</summary>
     private void RefreshAfter()
     {
+        RefreshSpritePreviews();
         if (_after && _open?.Kind == MapKind.Area) _ = ShowAfter();
     }
 

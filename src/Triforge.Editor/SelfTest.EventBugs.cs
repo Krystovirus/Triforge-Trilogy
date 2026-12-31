@@ -61,7 +61,7 @@ internal static partial class SelfTest
             w.TestCommandWindow = cw => { cw.Show(); Dispatcher.UIThread.RunJobs(); set(cw); Dispatcher.UIThread.RunJobs(); cw.TestOk(); };
             var list = Commands(win);
             list.SelectedIndex = list.ItemCount - 1;
-            Press(win, "Insert...");
+            Press(win, "Add command");
             for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); Pump(Task.Delay(10)); }
             w.TestPickCommand = null; w.TestCommandWindow = null;
         }

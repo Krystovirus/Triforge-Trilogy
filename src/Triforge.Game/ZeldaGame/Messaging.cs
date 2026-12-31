@@ -425,6 +425,7 @@ public static partial class Messaging
         {
             Sprite.Sprite_Main();
             LinkOam_Main();
+            if (Partners.Apart) Partners.DrawOthers(PlayerOam.DrawPartner);   // port: several players on one computer
             if (player_is_indoors == 0)
                 OverworldOverlay_HandleRain();
             Hud.Hud_RefillLogic();
@@ -869,6 +870,7 @@ public static partial class Messaging
         if (follower_indicator == 6 || follower_indicator == 9 || follower_indicator == 10 || follower_indicator == 13)
             follower_indicator = 0;
         death_var4 = link_health_current = HealthAfterDeath();
+        if (Partners.On) Partners.AllWith(link_health_current);   // port: several players
         byte i = (byte)cur_palace_index_x2;
         if (DungeonStore.IsMod(i))
             DungeonStore.SetKeys(i, link_num_keys);   // port: a mod's dungeon
@@ -1246,7 +1248,9 @@ public static partial class Messaging
         if ((filtered_joypad_H & 10) != 0) { Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) - 1)); sound_effect_2 = 32; }
         if ((filtered_joypad_H & 5) != 0) { Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) + 1)); sound_effect_2 = 32; }
         Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) & 7));
-        if ((ParallelWorlds.Of123 || (frame_counter & 0x10) != 0) && WorldMap_CalculateOamCoordinates(out pt))
+        if (Partners.On)
+            WorldMap_HandlePlayers();
+        else if ((ParallelWorlds.Of123 || (frame_counter & 0x10) != 0) && WorldMap_CalculateOamCoordinates(out pt))
         {
             if ((frame_counter & 0x10) != 0)
                 WorldMap_AddSprite(16, 2, 0x3e, 0, (ushort)(pt.x - 4), (ushort)(pt.y - 4));
@@ -1429,7 +1433,7 @@ public static partial class Messaging
     public static bool DidPressButtonForMap()
     {
         if (ItemHoldsX)
-            return (filtered_joypad_H & 0x20) != 0;
+            return (filtered_joypad_H & 0x20) != 0 || FourthItem.MapPressed;   // port: X, where that item has a button of its own
         else
             return (filtered_joypad_L & 0x40) != 0;
     }
@@ -1574,7 +1578,7 @@ public static partial class Messaging
     // is). The special areas (Zora's Domain...) are not on the map, so nothing pulls back: whole from the start, not
     // close on the edge of the world, half of it sea.
     private static bool WorldMap_OpensWhole =>
-        GameHost.PortAdditions && Config.Instance.WorldMap >= 2 && (byte)overworld_screen_index >= 0x80;
+        GameHost.PortAdditions && (Config.WholeMapGiven ?? Config.Instance.WorldMap >= 2) && (byte)overworld_screen_index >= 0x80;
 
     private static void OverworldMap_SetupHdma()
     {
@@ -1592,10 +1596,32 @@ public static partial class Messaging
 
     // ========== World Map Sprites ==========
 
+    // Port: several players: the head of each, in their color, blinking as his.
+    private static void WorldMap_HandlePlayers()
+    {
+        if ((frame_counter & 0x10) == 0)
+            return;
+        Span<(float X, float Y)> at = stackalloc (float, float)[Partners.Count];
+        for (int i = 0; i < at.Length; i++)
+        {
+            var (x, y) = GameHost.InModWorld?.GameMapPoint() is var (gx, gy, _) ? (gx, gy)
+                : (byte)overworld_screen_index >= 0x80 ? (link_x_coord_spexit, link_y_coord_spexit) : (Partners.X(i), Partners.Y(i));
+            at[i] = WorldMap_PointOf(x, y, out int mx, out int my) ? (mx, my) : (short.MinValue, 0);
+        }
+        int off = at.IndexOf((short.MinValue, 0));   // (they are all on the same screen of the world, or nearly)
+        if (off >= 0)
+            at = at[..off];
+        Partners.MoveApart(at, 13);
+        for (int i = at.Length - 1; i >= 0; i--)
+            GameHost.Player.DrawPartnerMark(i, (int)MathF.Round(at[i].X) - 8, (int)MathF.Round(at[i].Y) - 8, small: false);
+    }
+
     private static void WorldMap_HandleSprites()
     {
         Point16U pt;
-        if (GameHost.InModWorld?.GameMapPoint() is var (gx, gy, _))
+        if (Partners.On)
+            WorldMap_HandlePlayers();
+        else if (GameHost.InModWorld?.GameMapPoint() is var (gx, gy, _))
         {
             // port: a mod's world standing for a place of the overworld, maybe past its edges (the map's border woods):
             // Link's head placed by signed math
@@ -2130,7 +2156,7 @@ public static partial class Messaging
     private static bool WantExitDungeonMap()
     {
         if (ItemHoldsX)
-            return (filtered_joypad_H & 0x20) != 0;  // Select
+            return (filtered_joypad_H & 0x20) != 0 || FourthItem.MapPressed;  // Select
         else
             return (filtered_joypad_L & 0x40) != 0;  // X
     }
@@ -2236,8 +2262,43 @@ public static partial class Messaging
         Oam.SetOamPlain(OamBufAt(spr_pos), 0x19, (byte)(kDungMap_Tab33[r3] - 4), 0, (byte)(palette_swap_flag != 0 ? 0x30 : 0x3e), 2);
     }
 
+    // Port: several players: a spot of each one's color where they are, around his place as the game works it out.
+    private static void DungeonMap_DrawPlayers()
+    {
+        if (dungmap_var5 >= 256)   // (another floor is shown)
+            return;
+        var (hereX, hereY) = DungeonMap_CellOf(RoomStore.Here);
+        Span<(float X, float Y)> at = stackalloc (float, float)[Partners.Count];
+        for (int i = 0; i < at.Length; i++)
+        {
+            int room = Partners.RoomOf(i);
+            var (x, y) = room == RoomStore.Here ? (hereX, hereY) : DungeonMap_CellOf(room);
+            at[i] = (dungmap_var3 + x - hereX + ((Partners.X(i) & 0x1e0) - (link_x_coord & 0x1e0) >> 5), dungmap_var5 + y - hereY + ((Partners.Y(i) & 0x1e0) - (link_y_coord & 0x1e0) >> 5));
+        }
+        Partners.MoveApart(at, 7);
+        for (int i = at.Length - 1; i >= 0; i--)
+            GameHost.Player.DrawPartnerMark(i, (int)MathF.Round(at[i].X) - 3, (int)MathF.Round(at[i].Y) - 3, small: true);
+    }
+
+    // A room's place on the floor Link is on, in pixels (as DungeonMap_DrawRoomMarkers finds his).
+    private static (int X, int Y) DungeonMap_CellOf(int room)
+    {
+        room = DungeonMapRoom(room);
+        MemBlk rooms = GetDungmapFloorLayout();
+        int from = rooms.offset + (byte)((kDungMap_Tab5[cur_palace_index_x2 >> 1] & 0xf) + dung_cur_floor) * 25;
+        for (int i = 0; i < 25; i++)
+            if (rooms.ptr[from + i] == (byte)room)
+                return (i % 5 * 16, i / 5 * 16);
+        return (0, 80);
+    }
+
     private static int DungeonMap_DrawBlinkingIndicator(int spr_pos)
     {  // 8aeb50
+        if (Partners.On)
+        {
+            DungeonMap_DrawPlayers();
+            return spr_pos + 1;
+        }
         Oam.SetOamPlain(OamBufAt(spr_pos), (byte)(dungmap_var3 - 3), (byte)(((dungmap_var5 < 256) ? dungmap_var5 : 0xf0) - 3), 0x34, kDungMap_Tab38[frame_counter >> 2 & 3], 0);
         return spr_pos + 1;
     }

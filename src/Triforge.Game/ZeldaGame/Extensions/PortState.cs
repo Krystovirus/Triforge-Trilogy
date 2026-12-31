@@ -23,7 +23,7 @@ public static class PortState
         typeof(OpenWorld), typeof(OwWalls), typeof(OwOverlay), typeof(OwExtTilemap), typeof(OwLayout), typeof(OwBigArea), typeof(ExtSpriteSlots),
         typeof(ExtAncillaSlots), typeof(DoorSlots), typeof(ObjectSlots), typeof(DungBigRoom), typeof(RoomStore), typeof(RoomFrame),
         typeof(PaletteFade), typeof(ViewReach), typeof(WideView), typeof(DungeonWideView), typeof(ExtCamera), typeof(ExtZoom), typeof(ExtStats),
-        typeof(HeldItem), typeof(ItemOrigin), typeof(OamOwners), typeof(Hud), typeof(Ending), typeof(Player), typeof(SpriteTrails), typeof(ExtWalk), typeof(SpriteMakers), typeof(RoomPictures), typeof(PlayWatches),
+        typeof(HeldItem), typeof(ItemOrigin), typeof(OamOwners), typeof(Hud), typeof(Ending), typeof(Player), typeof(SpriteTrails), typeof(ExtWalk), typeof(SpriteMakers), typeof(Partners), typeof(RoomPictures), typeof(PlayWatches), typeof(GarnishGraphics),
     };
 
     // Kept by the classes listed but not state: data loaded once (a mod's definitions are the same in every game
@@ -34,13 +34,14 @@ public static class PortState
         "RoomFrame.Rooms", "RoomFrame.Loads", "RoomStore.DataOffs", "RoomStore.DoorOffs", "RoomStore.HeaderOffs", "RoomStore.SpriteOffs",
         "RoomStore.SecretOffs", "RoomStore.TeleMsg", "RoomStore.Empty", "RoomStore.TravelHi", "RoomStore.ModBlocks", "RoomStore.ModTorches", "RoomStore.StandFor",
         "RoomStore.DoorEntranceHi", "RoomStore.HoleEntranceHi", "RoomStore.StartingPointEntranceHi",
-        "DungBigRoom.s_defs", "DungBigRoom.s_rules", "DungBigRoom.s_open", "OpenWorld.s_saveBg2",
+        "DungBigRoom.s_defs", "DungBigRoom.s_rules", "DungBigRoom.s_open", "OpenWorld.s_saveBg2", "OpenWorld.s_visitMap", "OpenWorld.s_visitValues",
         "OpenWorld.s_banks", "OpenWorld.s_bankCache", "OpenWorld.s_sharedWith", "OpenWorld.s_spriteColors", "OpenWorld.s_newBanks",
         "ExtSpriteSlots.OamBank", "ExtSpriteSlots.CurrentBank", "ExtSpriteSlots.CurrentColors", "ExtSpriteSlots.s_oamSave", "ExtSpriteSlots.s_oamExtSave",
         "ExtSpriteSlots.s_trueXSave", "ExtSpriteSlots.s_trueXStampSave", "ExtSpriteSlots.s_orders", "Player.s_ramBeforeA",
         "PaletteFade.s_wanted", "PaletteFade.s_background", "PaletteFade.s_sprites", "PaletteFade.s_link", "PaletteFade.s_seen",
         "OwWalls.s_ground", "OwWalls.s_isReached", "OwOverlay.s_overlay", "OwOverlay.s_ramCopy",
         "OwOverlay.s_drawn", "OwOverlay.s_drawnBank", "OwOverlay.s_weighed", "ExtWalk.s_way", "RoomPictures.s_banks", "RoomPictures.s_colors", "RoomPictures.s_ramCopy",
+        "Partners.s_tiles", "Partners.s_weapons", "Partners.s_sees", "Partners.Viewing",
     };
 
     // The states of the versions before are read too (a player's report, replayed here): a static is found by its name, but
@@ -59,13 +60,39 @@ public static class PortState
     private static readonly Dictionary<string, Type> kGone = new()
     {
         ["PaletteFade.s_bg"] = typeof(object), ["PaletteFade.s_obj"] = typeof(object), ["ExtSpriteSlots.s_oamBytes"] = typeof(int),
+        ["DungeonWideView.s_coneX"] = typeof(int), ["DungeonWideView.s_coneY"] = typeof(int),   // (ConeX, ConeY since 1.13.0: worked out at each picture)
     };
     private static readonly Dictionary<string, Type> kGoneClasses = new() { ["Triforge.ZeldaGame.PaletteFade+Fade"] = typeof(FadeOf105) };
 #pragma warning disable CS0169, CS0649   // (filled by reflection)
     private sealed class FadeOf105 { private int _from, _to; private ushort[] _lut; private int _r, _g, _b; }
 #pragma warning restore CS0169, CS0649
 
-    private static Type ClassOf(string name) => kGoneClasses.GetValueOrDefault(name.Split(',')[0]) ?? Type.GetType(name, true);
+    // A state may come from another player (a report, a replay, a game of the network): only the game's own classes, and what holds values, are made from it.
+    private static Type ClassOf(string name)
+    {
+        if (kGoneClasses.TryGetValue(name.Split(',')[0], out var gone))
+            return gone;
+        var t = Type.GetType(name, true);
+        return IsOfGame(t) ? t : throw new InvalidDataException($"not of the game: {name}");
+    }
+
+    private static readonly Dictionary<Type, bool> s_ofGame = new();
+    private static bool IsOfGame(Type t)
+    {
+        if (s_ofGame.TryGetValue(t, out bool known))
+            return known;
+        bool own = t.Assembly.GetName().Name.StartsWith("Triforge", StringComparison.Ordinal), ok;
+        if (t.IsArray)
+            ok = IsOfGame(t.GetElementType());
+        else if (typeof(Delegate).IsAssignableFrom(t) || t.IsPointer || t.IsByRef)
+            ok = false;
+        else
+            ok = (own || t.IsPrimitive || t == typeof(string) || t == typeof(object) || t == typeof(decimal) || t.Namespace == "System.Collections.Generic"
+                  || t.Namespace == "System.Numerics" && t.IsValueType   // (a few numbers together: the see-through pictures' light)
+                  || t.Namespace == "System" && (t.FullName.StartsWith("System.ValueTuple", StringComparison.Ordinal) || t.FullName.StartsWith("System.Nullable", StringComparison.Ordinal)))
+                 && (!t.IsGenericType || t.GetGenericArguments().All(IsOfGame));
+        return s_ofGame[t] = ok;
+    }
 
     private static List<FieldInfo> s_fields;
     private static Dictionary<string, FieldInfo> s_byName;
@@ -112,6 +139,7 @@ public static class PortState
         HeldItem.DungeonPrize = false;
         ExtZoom.Forget();
         PlayWatches.Put(null);
+        GarnishGraphics.Reset();
         if (data == null)
         {
             ExtZoom.SetPicture();
@@ -131,6 +159,7 @@ public static class PortState
             }
         }
         OpenWorld.AfterRestore();
+        Partners.AfterRestore();
         ExtZoom.SetPicture();
     }
 
@@ -388,6 +417,8 @@ public static class PortState
                 case kSeen: return _seen[In.ReadInt32()];
             }
             var t = ClassOf(In.ReadString());
+            if (declared != typeof(object) && !(Nullable.GetUnderlyingType(declared) ?? declared).IsAssignableFrom(t))
+                throw new InvalidDataException($"a {t.Name} for a {declared.Name}");
             int id = _seen.Count;
             _seen.Add(null);
             if (t.IsValueType) { var bv = Struct(t, into); _seen[id] = bv; return bv; }

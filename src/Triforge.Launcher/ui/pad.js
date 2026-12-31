@@ -2,7 +2,8 @@
 // go back, at the same places as in the game's own menus (the right one presses, the bottom one goes back, or the other way round where
 // the player chose so for the chosen profile's menus: the game's Buttons page, Confirm); the shoulders turn the menu's
 // pages, the right stick scrolls, and a field to fill opens a keyboard on the screen. Nothing is listened to while a game is played, nor while
-// another program is in front. (Android has no use for it: the system gives its page a controller as keys.)
+// another program is in front. (Android has no use for it: the system gives its page a controller as keys. On Linux the launcher reads
+// them as the game does and tells them here: Shell/SdlControllers.)
 'use strict';
 
 const PAD = (() => {
@@ -194,6 +195,14 @@ const PAD = (() => {
   function show(yes) { on = yes; root.classList.toggle('pad', yes); }
 
   // ---- reading it
+  let given = null;   // (what the launcher tells of them, on Linux: the web view's own reading leaves out some that the game knows)
+  const pads = () => given?.pads.length ? given.pads : [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected);
+  const inFront = () => document.hasFocus() || !!(given?.pads.length && given.isInFront);
+  Bridge.on((evt, d) => {
+    if (evt !== 'pads') return;
+    given = { ...d, pads: d.pads.map(p => ({ ...p, mapping: 'standard', buttons: p.buttons.map(v => ({ pressed: v > 0.5, value: v })) })) };
+    start();
+  });
   function read(gp) {
     const b = gp.buttons.map(x => x.pressed || x.value > 0.5), ax = gp.axes, hat = gp.mapping !== 'standard' && ax.length > 9 ? Math.round((ax[9] + 1) * 3.5) : -1;
     const x = ax[0] || 0, y = ax[1] || 0, side = Math.abs(x) > Math.abs(y);
@@ -202,12 +211,12 @@ const PAD = (() => {
     return { way, press, back, l: b[4], r: b[5], any: b.some(Boolean) || !!way, scroll: Math.abs(ax[3] || 0) > 0.25 && gp.mapping === 'standard' ? ax[3] : 0, id: gp.id };
   }
   function tick(now) {
-    const pads = [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected);
-    if (!pads.length) { looping = false; show(false); return; }
+    const found = pads();
+    if (!found.length) { looping = false; show(false); return; }
     requestAnimationFrame(tick);
     // (the game played, whatever is said of the focus: a system may leave it to this page with the game in front)
-    if (S.data?.playing || !document.hasFocus() || document.getElementById('splash')) { armed = false; held = null; return; }
-    const all = pads.map(read), p = all.find(q => q.any || q.scroll) || all[0];
+    if (S.data?.playing || !inFront() || document.getElementById('splash')) { armed = false; held = null; return; }
+    const all = found.map(read), p = all.find(q => q.any || q.scroll) || all[0];
     // back in front: what is still held from the game is not for here
     if (!armed) { armed = !all.some(q => q.any); before = p; return; }
     if (p.any || p.scroll) {
@@ -227,7 +236,7 @@ const PAD = (() => {
   // A system may type keys of its own for the controller's buttons (Steam's desktop layout: Escape for one, Enter for the other): the
   // button does its work here already, that key does nothing. One that comes with no button is the player's: the ring goes, the next is taken.
   const typedKeys = new Set();
-  const pressed = () => [...(navigator.getGamepads?.() || [])].some(g => g && g.connected && read(g).any);
+  const pressed = () => pads().some(g => read(g).any);
   function typedForIt(e) {
     if (!typedKeys.has(e.code)) {
       if (e.type === 'keyup' || !on && !pressed() || !/^(Enter|NumpadEnter|Escape|Space|Tab|Backspace|Page|Arrow)/.test(e.code)) return false;

@@ -117,7 +117,11 @@ internal static partial class SelfTest
         int doors = shapeOf().Doors.Sum(l => l.Count);
         w.TestDoorBrush(); Settle();
         Check("the Door brush on", w.DoorBrushOn);
-        var top = new PixelPoint(30, 3);
+        // The middle slot already has a native door. A new placement needs an unoccupied slot.
+        int freeTop = Enumerable.Range(0, 3).First(pos => !shapeOf().Doors.SelectMany(layer => layer)
+            .Any(d => (int)d.Side == 0 && d.Position == pos));
+        var frame = RoomLook.DoorFrame(0, freeTop);
+        var top = new PixelPoint((frame.X + frame.W / 2) / 8, (frame.Y + frame.H / 2) / 8);
         g.TestMove(top); Settle();
         for (int i = 0; i < 200 && !w.FloatingShown; i++) { Pump(Task.Delay(10)); g.TestMove(top); }
         Check("over the top wall: its 12 places lit", w.BoxesShown?.Count == 12, $"{w.BoxesShown?.Count} frames");

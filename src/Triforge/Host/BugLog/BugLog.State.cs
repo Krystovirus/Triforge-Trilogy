@@ -71,10 +71,31 @@ internal static partial class BugLog
         if (n is not JsonObject o)
             return;
         foreach (string name in o.Select(kv => kv.Key).ToArray())
-            if (kPrivate.Any(p => name.Contains(p, StringComparison.OrdinalIgnoreCase)) || name.EndsWith("Key", StringComparison.OrdinalIgnoreCase) && o[name]?.ToJsonString().Length > 14)
+            if (IsPrivate(name, o[name]))
                 o[name] = "(left out)";
             else
                 Mask(o[name]);
+    }
+
+    private static bool IsPrivate(string name, JsonNode value) =>
+        kPrivate.Any(p => name.Contains(p, StringComparison.OrdinalIgnoreCase)) || name.EndsWith("Key", StringComparison.OrdinalIgnoreCase) && value?.ToJsonString().Length > 14;
+
+    /// <summary>A mod's settings without what is the player's alone: for another device that plays the same game.</summary>
+    internal static JsonObject ForOthers(Dictionary<string, JsonElement> settings)
+    {
+        static JsonNode Of(JsonNode n)
+        {
+            if (n is JsonArray list)
+                return new JsonArray(list.Select(i => Of(i)).ToArray());
+            if (n is not JsonObject o)
+                return n?.DeepClone();
+            var kept = new JsonObject();
+            foreach (var (name, value) in o)
+                if (!IsPrivate(name, value))
+                    kept[name] = Of(value);
+            return kept;
+        }
+        return (JsonObject)Of(JsonSerializer.SerializeToNode(settings));
     }
 
     private static readonly string[] kPrivate = { "password", "secret", "token", "server", "account", "email", "playername", "username", "slotname", "nickname" };
@@ -151,9 +172,13 @@ internal static partial class BugLog
     {
         var usual = JsonSerializer.SerializeToNode(new EngineSettings(), Json).AsObject();
         foreach (var (group, values) in Options().AsObject())
+        {
+            if (group == nameof(EngineSettings.OwnPicture))   // (the player's own look, kept aside while a ready-made one is on: not what is played)
+                continue;
             foreach (var (name, value) in values.AsObject())
                 if (name is not (nameof(SystemSettings.BugReportsTold) or nameof(ControlSettings.LayoutAsked)) && !JsonNode.DeepEquals(value, usual[group][name]))
                     yield return ($"{group}.{name}", value?.ToString());
+        }
         var usualFile = JsonSerializer.SerializeToNode(new GameFileOptions(), Json).AsObject();
         foreach (var (name, value) in JsonSerializer.SerializeToNode(SettingsStore.Current, Json).AsObject())
             if (!JsonNode.DeepEquals(value, usualFile[name]))

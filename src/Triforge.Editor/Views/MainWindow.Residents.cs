@@ -56,7 +56,7 @@ public sealed partial class MainWindow
     {
         int home=line.Id;
         string map=EventBook.MapKey(true,home);
-        if(events.Events.Any(e=>e.Map==map && e.Name=="Resident"))return;
+        if(events.Events.Any(e=>e.Map==map && NpcRole(e)!=null))return;
         var random=new Random(unchecked((int)(win.WildSeed.Value??1842)*397 + (detachedField??_open.Id)*5003 + lot.Door*47 + lot.Front*1201 + lot.Kind*2309));
         bool store=lot.Kind==1;
         var shape=RoomShape.Decode(Convert.FromHexString(line.Data),0,out _);

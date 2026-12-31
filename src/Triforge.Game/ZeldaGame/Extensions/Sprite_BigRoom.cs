@@ -13,6 +13,23 @@ public static partial class Sprite
     internal static bool Sprite_CheckIfBossScreenIsClear(int k) =>
         DungBigRoom.Active ? DungBigRoom.ScreenClearFor(k) : Sprite_CheckIfScreenIsClear();
 
+    /// <summary>Port: <see cref="Sprite_CheckIfScreenIsClear"/> and <see cref="Sprite_CheckIfRoomIsClear"/> as a room's tag asks
+    /// them (its doors, its chest).</summary>
+    internal static bool Sprite_CheckIfTagScreenIsClear() => Sprite_CheckIfScreenIsClear() && !ArrghusLives(true);
+    internal static bool Sprite_CheckIfTagRoomIsClear() => Sprite_CheckIfRoomIsClear() && !ArrghusLives(false);
+
+    // Arrghus is not counted among a room's enemies (sprite_flags4 0x40): he asks the same check whether his puffs are all beaten.
+    // No tag of his own room waits for it, but in another room (a mod's boss shuffle) the doors opened with him alive.
+    private static bool ArrghusLives(bool onScreen)
+    {
+        if (!GameHost.PortAdditions)
+            return false;
+        for (int k = ExtSpriteSlots.Last; k >= 0; k--)
+            if (sprite_state[k] != 0 && sprite_type[k] == 0x8c && DungBigRoom.HoldsTag(k, onScreen))
+                return true;
+        return false;
+    }
+
     private const byte kMiniMoldorm = 0x18;
 
     // A Mini-Moldorm's tail is kept by its slot, and there is none past the game's: one of those, the last free one.

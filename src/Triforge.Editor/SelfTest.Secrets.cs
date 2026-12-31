@@ -98,7 +98,7 @@ internal static partial class SelfTest
         Choose(Engine.Events.SecretName(bombs));
         Check("another chosen there", Under(8, 8) == bombs && Chosen() == Engine.Events.SecretName(bombs), All(Mine()));
         w.FitMap(); Settle(); Picture("1_own_map");
-        w.ShowTab(SideTab.Place); w.TestSearch("under a bush"); Settle(); Pump(Task.Delay(4000)); Picture("2_palette");
+        w.ShowTab(SideTab.Place); w.TestEventCatalog(); w.TestSearch("under a bush"); Settle(); Pump(Task.Delay(4000)); Picture("2_palette");
         Check("the palette's family of an own map", w.PaletteFamilies == 1);
         w.TestSearch("");
 
@@ -162,7 +162,7 @@ internal static partial class SelfTest
         Check("a key put on it by the palette takes its place", Pots() == pots + 1 && In(new(20, 40)) == 0x08, InPots());
         Pump(w.TestPlace(MainWindow.PlaceKind.Secret, 0x0b, new PixelPoint(26, 41))); Settle();
         Check("put where there is no pot: one comes with it", Pots() == pots + 2 && In(new(26, 40)) == 0x0b, InPots());
-        w.ShowTab(SideTab.Place); w.TestSearch("in a pot"); Settle(); Pump(Task.Delay(4000)); Picture("3_room");
+        w.ShowTab(SideTab.Place); w.TestEventCatalog(); w.TestSearch("in a pot"); Settle(); Pump(Task.Delay(4000)); Picture("3_room");
         Check("the palette's family of a room", w.PaletteFamilies == 1);
         w.TestSearch("");
         // the pot as a piece of the room

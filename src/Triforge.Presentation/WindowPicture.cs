@@ -17,22 +17,36 @@ namespace Triforge.Presentation;
 public static class WindowPicture
 {
     // (a phone's system takes each picture whole: nothing to add there)
-    private static readonly bool s_aside = !OperatingSystem.IsAndroid();
+    private static readonly bool s_always = !OperatingSystem.IsAndroid();
+
+    /// <summary>
+    /// The game is shown on another screen (a device with two, the player wants them the other way round): who gets the whole picture
+    /// there. The window shows <see cref="Instead"/>. Set between two pictures.
+    /// </summary>
+    public static Action<GraphicsDevice, SpriteBatch, Texture2D> Elsewhere { get; set; }
+
+    /// <summary>What the window shows while its picture is <see cref="Elsewhere"/> (null: nothing yet).</summary>
+    public static Texture2D Instead { get; set; }
+
     private static RenderTarget2D s_picture;
     private static bool s_drawing;
 
     /// <summary>Before the window is made: coming back to it must not wipe it.</summary>
     public static void Prepare(GraphicsDeviceManager graphics)
     {
-        if (s_aside)
+        if (s_always)
             graphics.PreparingDeviceSettings += (_, e) => e.GraphicsDeviceInformation.PresentationParameters.RenderTargetUsage = RenderTargetUsage.PreserveContents;
     }
 
     /// <summary>A picture starts: all that is drawn on the window goes into it.</summary>
     public static void Begin(GraphicsDevice gd)
     {
-        if (!s_aside)
+        if (!s_always && Elsewhere == null)
+        {
+            s_picture?.Dispose();
+            s_picture = null;
             return;
+        }
         int w = Math.Max(1, gd.PresentationParameters.BackBufferWidth), h = Math.Max(1, gd.PresentationParameters.BackBufferHeight);
         if (s_picture == null || s_picture.IsDisposed || s_picture.Width != w || s_picture.Height != h)
         {
@@ -75,8 +89,16 @@ public static class WindowPicture
             return;
         s_drawing = false;
         gd.SetRenderTarget(null);
+        if (Elsewhere != null)
+        {
+            Elsewhere(gd, batch, s_picture);
+            gd.Clear(Color.Black);
+        }
+        var shown = Elsewhere == null ? s_picture : Instead;
+        if (shown is not { IsDisposed: false })
+            return;
         batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp);
-        batch.Draw(s_picture, Vector2.Zero, Color.White);
+        batch.Draw(shown, Vector2.Zero, Color.White);
         batch.End();
     }
 }

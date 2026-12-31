@@ -17,18 +17,20 @@ namespace Triforge.Editor.Views;
 public sealed partial class MainWindow
 {
     private bool _doorBrush;
+    private int _doorType;
     private readonly Dictionary<(int Room, int Type, int Side, int Pos), (Picture Pic, int X0, int Y0)> _doorPics = new();
     private readonly HashSet<(int, int, int, int)> _doorPicsLoading = new();
 
     /// <summary>The Door brush chosen: a click on a wall puts a door there.</summary>
-    private void ChooseDoorBrush()
+    private void ChooseDoorBrush(int type = (int)RoomDoorType.Normal)
     {
+        _doorType = type;
         _doorBrush = true;
         _brushPiece = null;
         _templateBrush = null;
         _placing = null;
         SetTool(PaintTool.Pencil);
-        _state.Text = "Door: click near a wall - it goes to the nearest of the game's places there.";
+        _state.Text = $"{RoomLook.DoorTypeName(type)} · Click a wall to snap to a door slot. Esc cancels.";
     }
 
     /// <summary>A door's picture as the game draws it (null till drawn: asked for, the map shown again when known).</summary>
@@ -50,8 +52,13 @@ public sealed partial class MainWindow
             return p.IsEmpty ? ((Picture)null, 0, 0) : (Pic(p.Rgba, p.W * 8, p.H * 8), p.X0, p.Y0);
         }).ToList());
         for (int i = 0; i < list.Count; i++) { _doorPics[list[i]] = pics[i]; _doorPicsLoading.Remove(list[i]); }
+        foreach (var key in list)
+            if (key.Room == _open?.Id && key.Side == 0 && key.Pos == 1 && _doorThumbnails.TryGetValue(key.Type, out var thumb))
+                DrawDoorTool(thumb, key.Type);
         // the Door brush over the map: its door drawn now
-        if (InRoomObjects && _doorBrush && _tool == PaintTool.Pencil && _routed == '\0' && _hoverCell is { } hc) ShowDoorPlaces(hc, (int)RoomDoorType.Normal);
+        if (_dragPreviewCell is { } target && _placementDrag?.Brush is { Kind: PlaceKind.WallDoor } drag && CanDropPlacement(_placementDrag, target))
+            ShowDoorPlaces(target, drag.Value);
+        else if (InRoomObjects && _doorBrush && _tool == PaintTool.Pencil && _routed == '\0' && _hoverCell is { } hc) ShowDoorPlaces(hc, _doorType);
         if (_tab == SideTab.Edit && _chosenItem is { Kind: RoomItemKind.Door }) BuildEditPanel();
     }
 
@@ -80,7 +87,7 @@ public sealed partial class MainWindow
             _map.LiftOffset = default;
         }
         else _map.Floating = null;
-        _state.Text = $"{RoomLook.Sides[side]}, place {pos + 1} of 12 · leads to: {LeadsTo(side, pos).Text}";
+        _state.Text = $"{RoomLook.Sides[side]}, place {pos + 1} of 12 · leads to: {(IsExitType(type) ? "outside via a game entrance" : LeadsTo(side, pos).Text)}";
         return (side, pos);
     }
 
@@ -107,20 +114,42 @@ public sealed partial class MainWindow
     private static bool IsExitType(int type) => type is 0x06 or 0x08 or 0x0a or 0x0c or 0x0e or 0x10 or 0x12;
 
     /// <summary>The Door brush's click: a door put at the nearest place, chosen, the arrow back.</summary>
-    private void PutDoor(PixelPoint c)
+    private void PutDoor(PixelPoint c, int? selectedType = null)
     {
+        int type = selectedType ?? _doorType;
         var (side, pos) = NearestDoorPlace(c.X * 8 + 4, c.Y * 8 + 4);
+        if (DoorAtSlot(c) is { } door)
+        {
+            InspectWallDoor(door);
+            _state.Text = "There’s already a door here. Choose a type in the inspector to change it.";
+            return;
+        }
+        if (!DoorLayerAvailable()) { _state.Text = "Show and unlock the door layer before placing a door."; return; }
+        ClearSelection();
+        _placing = null;
         _doorBrush = false;
+        _map.Floating = null;
         SetTool(PaintTool.Select);
-        ShowTab(SideTab.Edit);
+        ShowDoorLayer(DoorLayer());
+        OpenInspector(SideTab.Edit);
+        var room = _open;
+        RoomItem created = null;
         RoomChange(w =>
         {
+            if (!ReferenceEquals(_open, room)) return false;
             // into the layer that has the room's door list (the game's rooms: the last one)
-            int l = w.Shape.Doors[0].Count > 0 ? 0 : w.Shape.Doors[1].Count > 0 ? 1 : 2;
-            w.Shape.Doors[l].Add(new RoomDoor((byte)(side | pos << 4), (byte)RoomDoorType.Normal));
-            _chosenItem = new RoomItem(RoomItemKind.Door, l, w.Shape.Doors[l].Count - 1, 0, 0, 0, 0, "Door");
-            _selItems.Clear();
+            int l = DoorLayer();
+            if (w.Shape.Doors[l].Any(d => ((int)d.Side & 3) == side && d.Position == pos)) return false;
+            w.Shape.Doors[l].Add(new RoomDoor((byte)(side | pos << 4), (byte)type));
+            created = new RoomItem(RoomItemKind.Door, l, w.Shape.Doors[l].Count - 1, 0, 0, 0, 0, "Door");
             return true;
+        }, "Place " + RoomLook.DoorTypeName(type), alsoDo: () =>
+        {
+            // The inspector may redraw while table capacity is checked. Only select a committed door.
+            if (!ReferenceEquals(_open, room)) return;
+            _chosenItem = created;
+            _selItems.Clear();
+            _state.Text = $"{RoomLook.DoorTypeName(type)} placed. Drag along the wall to move it.";
         });
     }
 

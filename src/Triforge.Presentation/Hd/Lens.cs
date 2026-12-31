@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using Triforge.Diagnostics;
 using Triforge.ZeldaGame;
 
 namespace Triforge.Presentation.Hd;
@@ -12,6 +13,11 @@ namespace Triforge.Presentation.Hd;
 /// </summary>
 internal static class Lens
 {
+    // How much more than the player's own picture showed on its left and above it, and in all, while several played apart.
+    private static (double Left, double Above, double More) s_wide;
+
+    private static readonly bool s_log = LaunchArgs.Get("TF_SMOOTHLOG") == "1";
+
     /// <summary>
     /// The part of the picture that shows, 0 to 1 across and down; null: all of it. Seen in a mirror (<see cref="MirrorWorld"/>), it
     /// goes from its right side to its left one: its width is negative.
@@ -69,11 +75,25 @@ internal static class Lens
             (from, to) = (ppu.extraLeftRight - ppu.extraLeftCur, ppu.extraLeftRight + 256 + ppu.extraRightCur);
             (first, last) = (ppu.blankTop, 224 + ppu.extraBottomCur);
         }
+        if (Partners.ShowsAll && zoom <= 1 && !ExtZoom.HasPlace)   // several players in one picture: about their common camera's middle
+            (x, y) = (ownX + width / 2.0, ownY + height / 2.0 + Partners.LooksDown(zoom));
         double across = Math.Min(width / zoom, drawnWidth), down = Math.Min(height / zoom, drawnHeight);
-        x = Place(x - across / 2, across, ownX, width, from, to, drawnWidth);
-        y = Place(y - down / 2, down, ownY, height, first, last, drawnHeight);
+        if (Partners.ShowsAll && !Partners.Apart && zoom < 1)
+        {
+            // They all go through a door: what shows past the player's own picture goes away, as much on each side as there is of it.
+            double less = s_wide.More > 0 ? Math.Min(1, (1 / zoom - 1) / s_wide.More) : 0;
+            (x, y) = (Math.Clamp(ownX - s_wide.Left * less, 0, drawnWidth - across), Math.Clamp(ownY - s_wide.Above * less, 0, drawnHeight - down));
+        }
+        else
+        {
+            x = Place(x - across / 2, across, ownX, width, from, to, drawnWidth);
+            y = Place(y - down / 2, down, ownY, height, first, last, drawnHeight);
+            s_wide = (ownX - x, ownY - y, 1 / zoom - 1);
+        }
         View = new Vector4((float)(x / drawnWidth), (float)(y / drawnHeight), (float)(across / drawnWidth), (float)(down / drawnHeight));
         ShownZoom = (float)(width / across);
+        if (s_log)
+            GameLog.Log(FormattableString.Invariant($"lens {left + x + across / 2:F2} {top + y + down / 2:F2} {ShownZoom:F4} {drawnWidth}x{drawnHeight}"));
     }
 
     // Where what shows begins, of that size: nearer, inside the player's own picture (`own`); farther, all of it shows, and where

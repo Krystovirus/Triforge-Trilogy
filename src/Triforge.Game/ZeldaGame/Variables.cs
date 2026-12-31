@@ -1827,8 +1827,8 @@ public static partial class Ram
     public static void Set_main_palette_buffer(int i, ushort v) => BitConverter.TryWriteBytes(g_ram.AsSpan(0xC500 + i * 2), v);
     public static ushort Get_hud_tile_indices_buffer(int i) => BitConverter.ToUInt16(g_ram, 0xC700 + i * 2);
     public static void Set_hud_tile_indices_buffer(int i, ushort v) => BitConverter.TryWriteBytes(g_ram.AsSpan(0xC700 + i * 2), v);
-    public static ushort Get_moving_wall_arr1(int i) => BitConverter.ToUInt16(g_ram, 0xC880 + i * 2);
-    public static void Set_moving_wall_arr1(int i, ushort v) => BitConverter.TryWriteBytes(g_ram.AsSpan(0xC880 + i * 2), v);
+    public static ushort Get_moving_wall_arr1(int i) => BitConverter.ToUInt16(g_ram, Hud.MovingWallTiles + i * 2);
+    public static void Set_moving_wall_arr1(int i, ushort v) => BitConverter.TryWriteBytes(g_ram.AsSpan(Hud.MovingWallTiles + i * 2), v);
     public static byte Get_polyhedral_buffer(int i) => g_ram[0xE800 + i];
     public static void Set_polyhedral_buffer(int i, byte v) => g_ram[0xE800 + i] = v;
     // Port: rooms 0x140+ (mods' rooms only) keep their flags in RoomStore, past the save file's table; a mod's room that is one of the

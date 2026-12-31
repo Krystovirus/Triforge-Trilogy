@@ -17,7 +17,8 @@ namespace Triforge.Host;
 /// <summary>
 /// The panel beside the game's picture: the hearts and the counters, the items (touched, they go on Y), the map, a menu of a mod's. On the
 /// second screen of a device that has two (<see cref="SecondScreen"/>), else under the picture on a phone held upright
-/// (<see cref="Upright"/>). It is drawn into a picture of its own a few times a second, and that picture shown.
+/// (<see cref="Upright"/>). It is drawn into a picture of its own a few times a second, and that picture shown. The player may want the two
+/// screens the other way round: the game's picture goes on the second one, and the panel has the window.
 /// </summary>
 internal sealed class SidePanel
 {
@@ -34,6 +35,35 @@ internal sealed class SidePanel
 
     private static Point Second => SettingsStore.General.Display.SecondScreen == SecondScreenMode.Never || SecondScreen.Show == null ? Point.Zero : SecondScreen.Size;
 
+    // Its size beside a second screen: that screen's, or the window's when the game took that screen.
+    private Point Beside => _away ? _window : Second;
+    private static float DensityBeside => TouchPad.Elsewhere == null && Second != Point.Zero ? SecondScreen.Density : TouchPad.Density;
+    private bool _away;      // the game is on the second screen
+    private Point _window;
+
+    // The game on the second screen, the panel here: with something else than a finger to play (the pad would have no place).
+    private void Swap(Viewport window, Point second)
+    {
+        _window = new Point(window.Width, window.Height);
+        bool away = second != Point.Zero && SettingsStore.General.Display.SwapScreens && !TouchPad.Touching && !TouchPad.Editing && window.Width >= window.Height;
+        if (away == _away)
+            return;
+        _away = away;
+        SecondScreen.Note(away ? "the game goes on the second screen, the panel here" : "the game is back here");
+        SecondScreen.Forget();
+        TouchPad.Elsewhere = away ? SecondScreen.AsTouches : null;
+        WindowPicture.Elsewhere = away ? Give : null;
+        WindowPicture.Instead = null;
+        _touched = true;
+    }
+
+    private void Give(GraphicsDevice gd, SpriteBatch batch, Texture2D game)
+    {
+        long from = Stopwatch.GetTimestamp();
+        bool shown = SecondScreen.Show(gd, batch, game);
+        SecondScreen.Took(Stopwatch.GetElapsedTime(from).TotalMilliseconds, shown);
+    }
+
     /// <summary>Link is in the game (not the title, the choice of the game file, the ending), and the game is the player's (not the speed test's).</summary>
     internal static bool Playing => SpeedTest.Running == null && SettingsStore.CurrentFile != 0 && Ram.main_module_index is >= 0x06 and < 0x19 and not 0x14;
 
@@ -41,22 +71,34 @@ internal sealed class SidePanel
     public void Update(Viewport window, int gameWidth, int gameHeight)
     {
         SecondScreen.TakeNotes();
-        var second = Second;
+        Swap(window, Second);
+        var second = Beside;
         _under = second == Point.Zero && Upright.Is(window.Width, window.Height)
             ? Upright.Parts(window.Width, window.Height, gameWidth, gameHeight).Panel : Rectangle.Empty;
         bool shown = second != Point.Zero || PanelPainter.Fits(_under.Size);
         WorldMapArt.OnPanel = shown;
         HasHud = shown && Playing && SettingsStore.General.Display.HudOnPanel && PanelPainter.HasStatus(second != Point.Zero ? second : _under.Size);
+        var lower = Api.LowerScreen.Instance;
+        (lower.IsShown, lower.HasStatus) = (shown && Playing, HasHud);
 
         _menuPlace = shown && Playing ? PanelPainter.MenuPlace(second != Point.Zero ? second : _under.Size) : Rectangle.Empty;
         if (_menuPlace.IsEmpty)
             _painter.Menus.Leave();
 
         // (a replay plays by itself: nothing to touch)
-        bool free = Playing && !UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen && (!ReplayPlayer.Active || ReplayPlayer.Live);
-        while (SecondScreen.TakeTouch(out var finger))
-            if (free && second != Point.Zero)
-                Finger(finger);
+        // (a screen of a mod's that is the game played, its own pages under it: they are touched too)
+        bool own = Api.ModScreens.Instance.RunsGame && (lower.Items.IsReplaced || lower.Map.IsReplaced || lower.Status.IsReplaced);
+        bool free = Playing && !UiScreens.IsOpen && (!Api.ModScreens.Instance.IsOpen || own) && (!ReplayPlayer.Active || ReplayPlayer.Live);
+        if (_away)
+        {
+            if (free)
+                foreach (var f in TouchPad.OnWindow)
+                    Finger(f);
+        }
+        else
+            while (SecondScreen.TakeTouch(out var finger))
+                if (free && second != Point.Zero)
+                    Finger(finger);
         if (free && TouchPad.Finger is { } on && (on.Down || on.Released) && _under.Contains(on.Start))
             Finger(on with { At = on.At - _under.Location.ToVector2(), Start = on.Start - _under.Location.ToVector2() });
         if (!free)
@@ -94,7 +136,7 @@ internal sealed class SidePanel
         if (_menuPlace.IsEmpty || !Playing)
             return;
         var menus = _painter.Menus;
-        float density = Second != Point.Zero ? SecondScreen.Density : TouchPad.Density;
+        float density = DensityBeside;
         for (int i = 0; i < _fingers.Count - 1; i++)
             menus.Update(0, _fingers[i], density);
         menus.Update(seconds, _fingers.Count != 0 ? _fingers[^1] : _held, density);
@@ -110,12 +152,12 @@ internal sealed class SidePanel
     /// <summary>Before the game's picture: the panel's own drawn again when it is time.</summary>
     public void Prepare(GraphicsDevice gd, SpriteBatch batch, ShaderPipeline shaders)
     {
-        var second = Second;
+        var second = Beside;
         var size = second != Point.Zero ? second : _under.Size;
         if (size.X < 16 || size.Y < 16)
         {
             _picture?.Dispose();
-            _picture = null;
+            WindowPicture.Instead = _picture = null;
             return;
         }
         long now = Environment.TickCount64;
@@ -145,12 +187,13 @@ internal sealed class SidePanel
         }
         catch (Exception ex) { GameLog.LogOnce("panel", $"the panel beside the game: {ex.Message}\n{ex.StackTrace}"); }
         finally { WindowPicture.Set(gd); }
+        WindowPicture.Instead = _away ? _picture : null;
     }
 
     /// <summary>After the game's picture: the panel under it, or on the second screen.</summary>
     public void Show(GraphicsDevice gd, SpriteBatch batch)
     {
-        if (_picture == null)
+        if (_picture == null || _away)
             return;
         if (Second != Point.Zero)
         {

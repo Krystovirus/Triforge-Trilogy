@@ -145,4 +145,10 @@ public interface IPlayerHost
     bool FairyRevives(int bottle);
     /// <summary>Link's shield just stopped projectile k.</summary>
     void OnShieldStopped(int k);
+    /// <summary>Several players: Link <paramref name="player"/> was just drawn alone in the OAM, its corner at (x, y) of the world, his pieces' tiles
+    /// in <paramref name="tiles"/> (the video memory's from 0x4000).</summary>
+    void DrawPartner(int player, int x, int y, ushort[] tiles);
+    /// <summary>Several players: Link <paramref name="player"/>'s mark on a map of the game's, its corner at x, y of the picture: his head, or
+    /// (<paramref name="small"/>) a spot of his color, 8 x 8.</summary>
+    void DrawPartnerMark(int player, int x, int y, bool small);
 }

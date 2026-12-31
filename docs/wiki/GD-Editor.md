@@ -52,6 +52,9 @@ there are more than six. A double click opens one.
 
 Only one editor works on a game data at a time.
 
+A project saved with a version of Triforge is then opened with that version or a later one. An older editor does not know
+what was added since, and leaves it out when it saves.
+
 ## The window
 
 | Part | Where | What it holds |

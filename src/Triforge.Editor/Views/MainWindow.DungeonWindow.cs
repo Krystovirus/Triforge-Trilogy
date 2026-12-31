@@ -197,6 +197,7 @@ public sealed partial class MainWindow
             DockPanel.SetDock(header,Dock.Top);DockPanel.SetDock(footer,Dock.Bottom);
             outer.Children.Add(header);outer.Children.Add(footer);outer.Children.Add(_body);Content=outer;
             KeyDown+=(_,e)=>{if(e.Key==Key.Z && e.KeyModifiers.HasFlag(KeyModifiers.Control) && !_busy){Undo();e.Handled=true;}};
+            ProtectWindow(this,()=>Accepted,"Your floor plan and settings");
             Closed+=(_,_)=>{_closed=true;_request++;_image.Set(null,null);};
             _mute=false;Generate();
         }

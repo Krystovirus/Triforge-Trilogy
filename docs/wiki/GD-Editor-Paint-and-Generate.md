@@ -90,6 +90,23 @@ It shows your maps side by side, as they join each other, to check a world at a 
 - Click a map to see its neighbors and its warnings, such as a way out that leads nowhere. Double click it to edit it.
 - For a world made by **Generate**, you can draw across the borders of its maps.
 
+### Put your maps side by side
+
+Link walks from one of your maps to the next over the side they share, wherever both have open ground there. The blue marks
+show where.
+
+1. Open **World Overview**. **Move maps** is on by itself when you placed your maps by hand; press it for a generated world.
+2. Drag a map to a side of another one: its place shows in blue, with the name of the map it goes beside. Let go.
+3. Away from every other map, it is on its own again. **Escape** gives up the drag, **Ctrl+Z** takes back the last move.
+
+Without dragging: click a map, and under **Neighbors** choose the map on each of its four sides. **Nothing** takes it away.
+
+- **New map** asks for it too: **Place**, then a side and a map. The new map is made as large as the one it goes beside.
+- **Map › Put maps side by side...**, or a right click on a map in the tree and **Put beside another map…**, brings you there.
+- The picture follows Link from one map to the next when both have 32 × 32 tiles or more and their shared sides are as long.
+  Otherwise it closes and opens again between them. **Make them match**, under **Neighbors**, gives both the right size.
+- In the Map Editor, **Ctrl** and an arrow opens the map beside; its name is on the edge too.
+
 ## Good to know
 
 - Make a copy of your project before trying these tools on it: the GD Editor is a demo, not a finished program.

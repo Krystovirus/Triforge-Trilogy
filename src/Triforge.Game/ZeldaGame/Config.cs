@@ -88,6 +88,8 @@ public class Config
     public bool ExtendY;
     // Port: the player's choice, null: none made. A wide picture shows more enemies than the game shares its sprites out for
     // (OamOverflow), so it has no limit then.
+    /// <summary>The world map opens on the whole world in the special areas, or not, as in the game joined (null: as this device's own map does).</summary>
+    public static bool? WholeMapGiven;
     public bool? NoSpriteLimitsChosen;
     public bool NoSpriteLimits => NoSpriteLimitsChosen ?? ExtendedAspectRatio != 0;
     public bool DisplayPerfTitle;

@@ -207,6 +207,27 @@ internal static class InputDevice
             || !OperatingSystem.IsAndroid() && (n.Contains("xbox") || n.Contains("x-box") || n.Contains("xinput") || n.Contains("steam deck") || n.Contains("steam controller"));
     }
 
+    /// <summary>One controller's kind (a number of <see cref="InputBindings.ConnectedDevices"/>).</summary>
+    public static GlyphStyle StyleOfDevice(int device) => Forced is { } f && f != GlyphStyle.Keyboard ? f : device == Party.Touch ? GlyphStyle.Nintendo : StyleOf(SystemName(device));
+
+    /// <summary>Who makes it, for a player to know theirs among several: "Xbox", "PlayStation"...; null: not known.</summary>
+    public static string MakeOf(int device)
+    {
+        string n = SystemName(device).ToLowerInvariant();
+        return StyleOf(n) switch
+        {
+            GlyphStyle.PlayStation => "PlayStation",
+            GlyphStyle.Nintendo => "Nintendo",
+            _ => n.Contains("xbox") || n.Contains("x-box") || n.Contains("xinput") ? "Xbox" : n.Contains("8bitdo") ? "8BitDo" : n.Contains("steam") ? "Steam" : null,
+        };
+    }
+
+    private static string SystemName(int device)
+    {
+        try { return (device < InputBindings.kPads ? GamePad.GetCapabilities(device).DisplayName : Joystick.GetCapabilities(device - InputBindings.kPads).DisplayName) ?? ""; }
+        catch (Exception) { return ""; }
+    }
+
     /// <summary>A controller's kind from the name the system gives it.</summary>
     public static GlyphStyle StyleOf(string name)
     {

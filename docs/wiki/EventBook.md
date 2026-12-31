@@ -22,6 +22,7 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 | Member | What it does |
 |---|---|
 | `List<CommonEvent> Common { get; set; }` | The common events. |
+| `List<DoorGroup> DoorGroups { get; set; }` | The doors that open with several switches (null: none). |
 | `List<ScriptEvent> Events { get; set; }` | Every map's events, all maps together (each names its map in [ScriptEvent.Map](ScriptEvent)). |
 | `List<StoryGate> Gates { get; set; }` | The story's gates the project sets (null or none: the game's own); `GameState.Gates`. |
 | `bool IsEmpty { get; }` | Nothing in it: no event, no common event, no gate, no switch or variable named. An empty book is not written ([EventBook.WriteBeside](EventBook)). |
@@ -55,4 +56,4 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 | `static string MapKey(RoomId room)` | The key of a room's map, for [ScriptEvent.Map](ScriptEvent). |
 | `static string PathBeside(string assetsFile)` | The path of the events' file beside a game data file (same folder, [EventBook.FileName](EventBook)); null when `assetsFile` is null or empty. |
 
-**Types used here:** [AreaId](AreaId), [CommonEvent](CommonEvent), [RoomId](RoomId), [ScriptEvent](ScriptEvent), [StoryGate](StoryGate)
+**Types used here:** [AreaId](AreaId), [CommonEvent](CommonEvent), [DoorGroup](DoorGroup), [RoomId](RoomId), [ScriptEvent](ScriptEvent), [StoryGate](StoryGate)

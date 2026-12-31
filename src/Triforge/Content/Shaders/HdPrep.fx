@@ -212,6 +212,7 @@ float LampCone(float2 d, float2 face, float R)
 float DarkRoom;
 float2 LightPos, LightFace;
 float4 LightParams;   // r1, r2, i1, ambient
+float4 OtherLamps[3];   // several players in one picture: the others' lamps (x, y, the way they face); far away: none
 float Flicker;
 // The mods' lights in a dark room (Api's Lights): x, y of the middle, the radius, the strength; the rest unused (radius 0).
 #define MAX_ROOM_LIGHTS 8
@@ -327,7 +328,10 @@ float4 LightMapPS(QuadOutput input) : COLOR
     {
         float2 d = p - LightPos;
         // Link's light: his lamp's cone only (none without the lamp: LightParams.y 0)
-        float lamp = LampCone(p - LightPos, LightFace, LightParams.y) * LightParams.z;
+        float lamp = LampCone(p - LightPos, LightFace, LightParams.y);
+        for (int o = 0; o < 3; o++)
+            lamp = max(lamp, LampCone(p - OtherLamps[o].xy, OtherLamps[o].zw, LightParams.y));
+        lamp *= LightParams.z;
         // (up to 1.5 by a flame: its light warmer and brighter than the room's; G holds light / 1.5)
         float lit = 0;
         for (int k = 0; k < MAX_ROOM_LIGHTS; k++)

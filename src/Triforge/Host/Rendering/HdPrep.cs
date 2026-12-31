@@ -40,6 +40,7 @@ public sealed class HdPrep
     private readonly Vector4[] _shadows = new Vector4[HdScene.kMaxShadows];
     private readonly Vector4[] _windows = new Vector4[HdScene.kMaxWindows], _glass = new Vector4[HdScene.kMaxWindows];
     private readonly Vector4[] _roomLights = new Vector4[8];   // (HdPrep.fx MAX_ROOM_LIGHTS)
+    private readonly Vector4[] _otherLamps = new Vector4[3];
     private readonly Vector4[] _waterColors = new Vector4[HdScene.kMaxWaterColors];
     private readonly Vector4[] _mirrors = new Vector4[HdScene.kMaxMirrors];
     private readonly float[] _mirrorGaps = new float[HdScene.kMaxMirrors];
@@ -148,18 +149,18 @@ public sealed class HdPrep
         _capture = _captures.Next(_gd, ppu.roomWidth, ppu.roomLines);
         _obj = _objs.Next(_gd, ppu.roomWidth, ppu.roomLines);
         var rows = new Rectangle(0, 0, ppu.roomWidth, h);
-        _capture.SetData(0, rows, ppu.enhInfo, 0, ppu.roomWidth * h);
-        _obj.SetData(0, rows, ppu.enhObj, 0, ppu.roomWidth * h);
+        _capture.Send(rows, ppu.enhInfo);
+        _obj.Send(rows, ppu.enhObj);
         int tw = Math.Max(HdScene.TileColumns, 1), th = Math.Max(HdScene.TileRows, 1);
         _tiles = _tileMaps.Next(_gd, tw, th);
         if (HdScene.TileColumns > 0)
-            _tiles.SetData(HdScene.Tiles, 0, tw * th);
+            _tiles.Send(HdScene.Tiles);
         _rows = _rowMaps.Next(_gd, h, 1, SurfaceFormat.Vector2);
-        _rows.SetData(HdScene.Rows, 0, h * 2);
+        _rows.Send(HdScene.Rows);
         if (HdScene.HasWater)
         {
             _shores = _shoreMaps.Next(_gd, HdScene.ShoreBeyond.Length / 8, 2, SurfaceFormat.Vector4);
-            _shores.SetData(HdScene.ShoreBeyond, 0, HdScene.ShoreBeyond.Length);
+            _shores.Send(HdScene.ShoreBeyond);
         }
     }
 
@@ -235,7 +236,7 @@ public sealed class HdPrep
         // (the picture's cells and those around it, where the flames just off the picture are: FiresBeyond)
         int cw = FiresBeyond.Columns, ch = FiresBeyond.Rows;
         var beyond = _fireMaps.Next(_gd, cw, ch, SurfaceFormat.Single);
-        beyond.SetData(FiresBeyond.Cells, 0, cw * ch);
+        beyond.Send(FiresBeyond.Cells);
         var a = Target(ref _cellsA, cw, ch, SurfaceFormat.Single);
         var b = Target(ref _cellsB, cw, ch, SurfaceFormat.Single);
         Pass("FireCells", a, beyond);
@@ -264,6 +265,10 @@ public sealed class HdPrep
         p["LightPos"]?.SetValue(new Vector2(HdScene.LightX, HdScene.LightY));
         p["LightFace"]?.SetValue(new Vector2(HdScene.FaceX, HdScene.FaceY));
         p["LightParams"]?.SetValue(new Vector4(HdScene.LightR1, HdScene.LightR2, HdScene.LightStrength, HdScene.Ambient));
+        for (int i = 0; i < _otherLamps.Length; i++)
+            _otherLamps[i] = i < HdScene.OtherLamps.Count && HdScene.OtherLamps[i] is var (x, y, face)
+                ? new Vector4(x, y, face == 2 ? -1 : face == 3 ? 1 : 0, face == 0 ? -1 : face == 1 ? 1 : 0) : new Vector4(-9999, -9999, 0, 0);
+        p["OtherLamps"]?.SetValue(_otherLamps);
         // the mods' lights, where it is really dark
         Array.Clear(_roomLights);
         if (HdScene.DarkRoom)

@@ -8,7 +8,7 @@
 | `Triforge-<version>-win-x64-setup.exe`, `-win-x86-setup.exe` | Windows 10/11, 64 and 32 bits: the setup (Inno Setup, `tools/release/setup.iss`) |
 | `Triforge-<version>-win-x64.zip`, `-win-x86.zip` | The same, portable: the launcher's window is WebView2, in the system |
 | `Triforge-<version>-linux-x64.tar.gz` | Linux (x64, glibc 2.38 or later: Photino's library): the launcher's window needs WebKitGTK (`libwebkit2gtk-4.1`) and libnotify |
-| `Triforge-<version>-linux-arm64.tar.gz` | The same for a 64-bit ARM processor, tried in a simulated one only ([below](#checking-a-package)) |
+| `Triforge-<version>-linux-arm64.flatpak` | The Flatpak for a 64-bit ARM processor (since 1.12.0, in place of 1.11.0's archive, which found no WebKitGTK on the handhelds), made by the same script, tried in a simulated one only ([below](#checking-a-package)) |
 | `Triforge-<version>-linux-x64.flatpak` | Any Linux with Flatpak, SteamOS: the same programs, over GNOME's runtime (`tools/release/flatpak.sh`) |
 | `Triforge-<version>-linux-x64.AppImage` | Any Linux since 2022 (glibc 2.35), SteamOS: one file, nothing to install (`tools/release/appimage.sh`, [below](#the-appimage)) |
 | `Triforge-<version>-osx-x64.tar.gz`, `-osx-arm64.tar.gz` | macOS 14 or later (Intel, Apple silicon): `Triforge.app` (`tools/release/macos`) |
@@ -138,9 +138,10 @@ the C library stays the system's, as AppImage's own list of excluded libraries s
   /DIR=...`), run the launcher's `--TF_SELFTEST` there (hidden), uninstall: the profiles are still there.
 - **Linux**: a recent system in WSL or a container, with Xvfb: the launcher's `--TF_SELFTEST`, a picture of its window,
   the game played for some seconds. (Under WSLg a window would show on the computer's screen: Xvfb.)
-- **Linux ARM**: the same in a simulated ARM system: an arm64 Ubuntu (`debootstrap --arch=arm64`) in a folder of WSL, with
-  `qemu-user-static`. Slow (a picture takes seconds) and no judge of the speed: it says that the programs, their native libraries
-  and the launcher's window start.
+- **Linux ARM**: its Flatpak in a simulated ARM, in WSL: Debian 13's `qemu-user` (Ubuntu 22.04's is too old for it), told to the system as the reader of the
+  aarch64 programs with the flags `OCF` (`/proc/sys/fs/binfmt_misc/register`), then `flatpak install --user --arch=aarch64` of `org.gnome.Platform//51`, of
+  `org.freedesktop.Platform.GL.default//26.08` (without it, no game starts) and of the file. Slow (the launcher's `--TF_SELFTEST` takes two minutes) and no judge
+  of the speed: it says that the programs, their native libraries and the launcher's window start.
 - **Android**: the emulator without a window (`emulator -avd NAME -no-window -no-audio -gpu host`): [android.md](android.md).
 - **Flatpak**: in WSL, `flatpak install --user`, then the same as Linux (`flatpak run io.github.lejiww.triforge`).
 - **AppImage**: the same, started as it is, on a system with no GTK and no WebKit (a clean Ubuntu and a clean Arch in a

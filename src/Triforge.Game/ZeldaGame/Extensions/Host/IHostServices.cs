@@ -53,6 +53,10 @@ public interface IHostServices
     /// <summary>Where a piece of the HUD shows.</summary>
     HudSpot HudPlace(HudPiece piece);
 
+    /// <summary>Several players in one picture (<see cref="Partners.Together"/>): where the part of the HUD of that player's own shows, and its color (BGR555).</summary>
+    HudSpot HudPlaceOf(int player, HudPiece piece) => HudSpot.None;
+    int HudColorOf(int player) => -1;
+
     /// <summary>
     /// Where a mods' picture drawn on the HUD at that box shows: as the piece it is on, or as what it is a part of
     /// (<see cref="Snes.Ppu.ExtObj.Of"/>); <see cref="HudSpot.None"/>, nowhere: that piece is not in the picture.

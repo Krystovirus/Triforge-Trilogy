@@ -372,6 +372,7 @@ public static partial class Misc
 
     public static void BossVictory_Heal()
     {
+        if (Partners.On) Partners.AllFull();   // port: several players, the end of a dungeon is everybody's
         if (!Hud.Hud_RefillMagicPower()) overworld_map_state++;
         if (!Hud.Hud_RefillHealth()) overworld_map_state++;
         if (overworld_map_state == 0)

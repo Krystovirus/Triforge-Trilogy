@@ -806,6 +806,7 @@ public static partial class Sprite
         link_prevent_from_moving = 0;
         if (sprite_alert_flag != 0)
             sprite_alert_flag--;
+        if (Partners.On) Partners.EachForgets();   // port
         Ancilla_Main_stub();
         byte flagBefore = flag_unk1;
         bool allHeld = GameHost.Enemies.AllHeld;   // port (modding, Game.Actors.AreHeld)
@@ -850,7 +851,13 @@ public static partial class Sprite
     private static void ExecuteWithBank(int k)
     {
         bool part = DungBigRoom.BeginSprite(k);   // port: a mod's big room: a sprite of one of its parts, with its part's flags
-        if (OpenWorld.HeldForeign(k))
+        if (OpenWorld.HeldForeign(k) && Partners.On && Partners.AnyIn(k) && OpenWorld.BeginVisit(Sprite_GetX(k), Sprite_GetY(k)))
+        {
+            // port: ... where another player is: theirs to take
+            ExecuteWithBankInner(k);
+            OpenWorld.EndVisit();
+        }
+        else if (OpenWorld.HeldForeign(k))
         {
             // port: the open world: another area's own thing (to take, to pull), drawn but held (as during the game's transitions)
             byte held = flag_unk1;
@@ -1055,9 +1062,15 @@ public static partial class Sprite
     {
         ItemOrigin.RunningSprite = k;   // port: where mods' items come from
         FarObjects.Begin(Sprite_GetX(k), Sprite_GetY(k));   // port: far from the console's screen, in a picture a mod's camera made larger
+        int home = Partners.On ? Partners.BeginSprite(k) : 0;   // port: several players, with the nearest one
         SpriteAim.Begin(k);   // port: mods, an enemy after a companion of Link's
         try { RunSingle(k); }
-        finally { SpriteAim.End(); FarObjects.End(); }
+        finally
+        {
+            SpriteAim.End();
+            if (Partners.On) Partners.End(home);
+            FarObjects.End();
+        }
         ItemOrigin.RunningSprite = -1;
     }
 
@@ -2090,7 +2103,7 @@ public static partial class Sprite
         byte bak14 = sprite_ai_state[k], bak15 = sprite_flags3[k], bak16 = sprite_B[k];
         byte bak17 = sprite_C[k], bak18 = sprite_E[k], bak19 = sprite_subtype2[k];
         byte bak20 = sprite_z[k], bak21 = sprite_delay_main[k], bak22 = sprite_I[k];
-        byte bak23 = sprite_ignore_projectile[k];
+        byte bak23 = sprite_ignore_projectile[k], bak24 = sprite_pause[k];
         sprite_state[k] = Get_alt_sprite_state(k);
         sprite_type[k] = Get_alt_sprite_type(k);
         sprite_x_lo[k] = Get_alt_sprite_x_lo(k);
@@ -2116,7 +2129,13 @@ public static partial class Sprite
         sprite_I[k] = Get_alt_sprite_I(k);
         sprite_ignore_projectile[k] = Get_alt_sprite_maybe_ignore_projectile(k);
         Sprite_ExecuteSingle(k);
-        if (sprite_pause[k] != 0) Set_alt_sprite_state(k, 0);
+        if (sprite_pause[k] != 0)
+        {
+            Set_alt_sprite_state(k, 0);
+            // port: the last room's sprite is out of the picture, not the new one in its slot. The C leaves it the mark, gone once it is
+            // drawn: Kholdstare's shell never is, and nothing could hurt it where a mod has Link come to it by a door
+            if (GameHost.PortAdditions) sprite_pause[k] = bak24;
+        }
         sprite_ignore_projectile[k] = bak23; sprite_I[k] = bak22; sprite_delay_main[k] = bak21;
         sprite_z[k] = bak20; sprite_subtype2[k] = bak19; sprite_E[k] = bak18;
         sprite_C[k] = bak17; sprite_B[k] = bak16; sprite_flags3[k] = bak15;
@@ -2208,6 +2227,12 @@ public static partial class Sprite
 
     public static Func<int,bool> DifferentRoute;
     public static byte Sprite_CheckDamageFromLink(int k)
+    {
+        byte struck = CheckDamageFromLink(k);
+        return struck == 0 && Partners.On ? Partners.OthersStrike(k, CheckDamageFromLink) : struck;   // port: several players
+    }
+
+    private static byte CheckDamageFromLink(int k)
     {
         if (DifferentRoute?.Invoke(k) == true) return 0;
         if ((sprite_hit_timer[k] & 0x80) != 0 || sprite_floor[k] != link_is_on_lower_level || player_oam_y_offset == 0x80 || GameHost.Enemies.IsUntouchable(k))   // port: IsUntouchable
@@ -2554,9 +2579,9 @@ public static partial class Sprite
         for (int i = limit; i >= 0; i--)
         {
             if (garnish_type[i] == 0)
-                return i;
+                return GarnishGraphics.Clear(i);
         }
-        return ExtAncillaSlots.FreeGarnish();   // port: -1 unless a mod allowed more garnish
+        return GarnishGraphics.Clear(ExtAncillaSlots.FreeGarnish());   // port: -1 unless a mod allowed more garnish
     }
 
     public static int GarnishAllocForce()
@@ -2566,11 +2591,11 @@ public static partial class Sprite
         while (k >= 0)
         {
             if (garnish_type[k] == 0)
-                return k;
+                return GarnishGraphics.Clear(k);
             k--;
         }
         int ext = ExtAncillaSlots.FreeGarnish();   // port: a slot a mod allowed before taking slot 0
-        return ext >= 0 ? ext : 0;
+        return GarnishGraphics.Clear(ext >= 0 ? ext : 0);
     }
 
     // C: sprite_main.c:9686
@@ -3457,6 +3482,7 @@ public static partial class Sprite
                 ((i ^ frame_counter) & 3 | sprite_ignore_projectile[i] | sprite_hit_timer[i]) == 0 && sprite_floor[k] == sprite_floor[i])
                 ThrownSprite_CheckDamageToSingleSprite(k, i);
         }
+        if (Partners.Strikes) Partners.Thrown(k);   // port: several players, who chose to hurt each other
     }
     private static bool s_byThrown;   // port: told with the blow (OnSpriteHit): a thrown thing and the sword share their classes, 1 and 3
     private static void ThrownSprite_CheckDamageToSingleSprite(int k, int j)
@@ -4207,7 +4233,7 @@ public static partial class Sprite
                 byte_7E0FF8 = 29;
             k = byte_7E0FF8;
         }
-        return k;
+        return GarnishGraphics.Clear(k);
     }
     public static int GarnishAllocLow() { return GarnishAllocLimit(14) /* GarnishAllocLow */; }
     public static int GarnishAlloc() { return GarnishAllocLimit(29) /* GarnishAlloc */; }
@@ -4265,7 +4291,7 @@ public static partial class Sprite
                 byte_7E0FF8 = 14;
             k = byte_7E0FF8;
         }
-        return k;
+        return GarnishGraphics.Clear(k);
     }
 
     public static void Sprite_InitializeSecondaryItemMinigame(int what)

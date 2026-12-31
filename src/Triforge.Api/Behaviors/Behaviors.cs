@@ -177,7 +177,7 @@ public static class Behaviors
     /// What to add to a target's place so that a shot's middle goes to its body's: Link's body is under his head, an arrow is four pixels high at the top of
     /// its picture, and flew over him.
     /// </summary>
-    internal static (int X, int Y) BodyFrom(Actor shot, IPlaced target)
+    public static (int X, int Y) BodyFrom(Actor shot, IPlaced target)
     {
         if (target is not Actor t)
             return (0, 0);

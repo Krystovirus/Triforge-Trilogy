@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input.Touch;
 using Triforge.Presentation.Input;
 
 namespace Triforge.Host;
@@ -25,7 +26,16 @@ public static class SecondScreen
         set => System.Threading.Volatile.Write(ref s_size, (long)value.X << 32 | (uint)value.Y);
     }
 
-    /// <summary>Shows a picture of its size on it, called on the game's thread. False: it could not.</summary>
+    /// <summary>Where a picture shows on it: as large as it can be, its shape kept, in the middle.</summary>
+    public static Rectangle Place(int width, int height)
+    {
+        var size = Size;
+        float by = Math.Min(size.X / (float)Math.Max(1, width), size.Y / (float)Math.Max(1, height));
+        int w = (int)MathF.Round(width * by), h = (int)MathF.Round(height * by);
+        return new Rectangle((size.X - w) / 2, (size.Y - h) / 2, w, h);
+    }
+
+    /// <summary>Shows a picture on it (<see cref="Place"/>), called on the game's thread. False: it could not.</summary>
     public static Func<GraphicsDevice, SpriteBatch, Texture2D, bool> Show { get; set; }
 
     /// <summary>Its pixels per point (<see cref="TouchPad.Density"/>).</summary>
@@ -90,6 +100,47 @@ public static class SecondScreen
         yield return "touches: " + Touches;
         foreach (string note in s_notes)
             yield return note;
+    }
+
+    private static int s_id;
+    private static bool s_down;
+
+    /// <summary>What touched it before is forgotten: another reader takes its fingers from now on.</summary>
+    internal static void Forget()
+    {
+        s_touches.Clear();
+        (s_down, s_finger) = (false, default);
+    }
+
+    /// <summary>
+    /// The game's own picture is on it: its finger as the window's touches are told, in the pixels of that picture (the window's size). One
+    /// step at a time, so that a tap shorter than an update is still a finger down, then up.
+    /// </summary>
+    internal static TouchCollection AsTouches(int width, int height)
+    {
+        var at = s_finger.At;
+        var step = TouchStep.Move;
+        if (s_touches.TryDequeue(out var t))
+        {
+            while (t.Step == TouchStep.Move && s_touches.TryPeek(out var next) && next.Step == TouchStep.Move)
+                s_touches.TryDequeue(out t);
+            var place = Place(width, height);
+            at = (t.At * Size.ToVector2() - place.Location.ToVector2()) * new Vector2(width / (float)Math.Max(1, place.Width), height / (float)Math.Max(1, place.Height));
+            step = t.Step;
+        }
+        if (step == TouchStep.Down)
+        {
+            s_touched++;
+            s_id++;
+        }
+        else if (!s_down)
+            return new TouchCollection(Array.Empty<TouchLocation>());
+        s_down = step != TouchStep.Up;
+        s_finger = s_finger with { At = at };
+        return new TouchCollection(new[] { new TouchLocation(s_id, step switch
+        {
+            TouchStep.Down => TouchLocationState.Pressed, TouchStep.Up => TouchLocationState.Released, _ => TouchLocationState.Moved,
+        }, at) });
     }
 
     /// <summary>What its finger did next, not dealt with yet, in its pixels.</summary>

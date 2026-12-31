@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using static Triforge.ZeldaGame.Ram;
 
 namespace Triforge.ZeldaGame;
@@ -14,6 +15,8 @@ internal static class LinkParts
     private static readonly byte[] s_of = new byte[128];
     private static int s_hidden;
     private static bool s_on;
+    internal static IReadOnlyDictionary<int, int> HookPalette;
+    private static bool s_hookPose;
 
     /// <summary>The pose he was drawn in last: its row and step (as yt, rt in LinkOam_Main), where he faced.</summary>
     public static byte Pose, Step, Facing;
@@ -25,7 +28,8 @@ internal static class LinkParts
     public static void Begin()
     {
         s_hidden = GameHost.Player.LinkHidden || ExtCamera.Active && ExtCamera.LinkOffView ? All : GameHost.Player.HiddenLinkParts & All;
-        s_on = s_hidden != 0 || GameHost.Player.DrawsLinkBody;
+        s_hookPose = false;
+        s_on = s_hidden != 0 || GameHost.Player.DrawsLinkBody || HookPalette != null;
         if (!s_on)
             return;
         for (int e = 0; e < 128; e++)
@@ -51,10 +55,35 @@ internal static class LinkParts
             return;
         int hidden = s_hidden;
         s_on = false;
+        s_hookPose = seen && Pose == 32 && HookPalette != null;
         if ((hidden & Body) == 0)
             hidden |= GameHost.Player.DrawLinkBody(bodyAt, priority);
         for (int e = 0; e < 128; e++)
             if ((s_of[e] & hidden) != 0)
                 g_ram[0x801 + e * 4] = 0xf0;
+    }
+
+    // The hook and chain belong to an ancilla. The matching grip is drawn separately with Link.
+    internal static void ColorHookGrip()
+    {
+        if (!s_hookPose || HookPalette == null) return;
+        s_hookPose = false;
+        var ppu = ZeldaRtl.Env.ppu;
+        for (int e = 0; e < s_of.Length; e++)
+        {
+            if (s_of[e] is not (Held or Shield) || g_ram[0x801 + e * 4] == 0xf0) continue;
+            int flags = g_ram[0x803 + e * 4], tile = g_ram[0x802 + e * 4] | (flags & 1) << 8;
+            if (tile is not (0x09 or 0x0a or 0x19 or 0x1a)) continue;
+            int start = 128 + (flags >> 1 & 7) * 16;
+            var existing = ppu.oamColorsStamp[e] == ppu.oamStamp ? ppu.oamColors[e] : null;
+            var row = new ushort[16];
+            for (int i = 1; i < row.Length; i++)
+            {
+                ushort original = ppu.cgram[start + i];
+                row[i] = HookPalette.TryGetValue(original & 0x7fff, out int color) ? (ushort)(0x8000 | color)
+                    : existing?[i] ?? (ushort)(0x8000 | original);
+            }
+            (ppu.oamColors[e], ppu.oamColorsStamp[e]) = (row, ppu.oamStamp);
+        }
     }
 }

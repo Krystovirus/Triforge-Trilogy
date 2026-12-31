@@ -394,6 +394,12 @@ public sealed partial class ItemRegistry
     // 0x7800) and its colors (Palette_Load_HUD: kHudPalData, the first 32 colors), decoded once from the game's data.
     private ushort[] s_hudChars;
 
+    internal void ForgetMenuPictures()
+    {
+        s_hudChars = null;
+        s_pictures.Clear();
+    }
+
     private ushort HudCharFromData(int vramWord)
     {
         if (s_hudChars == null)

@@ -217,6 +217,9 @@ public static partial class DungBigRoom
     public static int X0 => s_x0;
     public static int Y0 => s_y0;
 
+    /// <summary>The part (its room) under a place of the world; -1: outside, or no big room.</summary>
+    public static int PartUnder(int wx, int wy) => s_active && PartAt(wx, wy) is >= 0 and var at ? IndexRoom(at) : -1;
+
     private static int PartRoom(int dx, int dy) => s_head + dx + dy * 16;
     private static int PartIndex(int room) => ((room >> 4 & 15) - (s_head >> 4 & 15)) * s_w + (room & 15) - (s_head & 15);
     private static int IndexRoom(int i) => PartRoom(i % s_w, i / s_w);
@@ -238,6 +241,26 @@ public static partial class DungBigRoom
         int dx = Math.Clamp((link_x_coord + 8 - s_x0) >> 9, 0, s_w - 1);
         int dy = Math.Clamp((link_y_coord + 12 - s_y0) >> 9, 0, s_h - 1);
         return PartRoom(dx, dy);
+    }
+
+    /// <summary>The part Link is whole in (its room); -1: on the border of two, or no big room.</summary>
+    public static int WholePart()
+    {
+        if (!s_active)
+            return -1;
+        int part = PartAt(link_x_coord, link_y_coord + 8);
+        return part >= 0 && part == PartAt(link_x_coord + 15, link_y_coord + 23) ? IndexRoom(part) : -1;
+    }
+
+    /// <summary>Link is in that part, or one of the other players' Links.</summary>
+    private static bool AnyIn(int room)
+    {
+        if (room == LinkPart())
+            return true;
+        for (int i = 0; Partners.On && i < Partners.Count; i++)
+            if (PartAt(Partners.X(i) + 8, Partners.Y(i) + 12) is >= 0 and int at && IndexRoom(at) == room)
+                return true;
+        return false;
     }
 
     // The attribute of world pixel (wx, wy) in part i (WRAM's for the current part).
@@ -323,6 +346,55 @@ public static partial class DungBigRoom
         if (i >= 0 && IndexRoom(i) != center && IsObject(AttrOf(i, wx, wy, lvl)))
             return IndexRoom(i);
         return center;
+    }
+
+    // ---- Several players, each in a part of the big room ----
+
+    /// <summary>How many big rooms were made since the start: the one shown is the same as before, or not.</summary>
+    public static int Made { get; private set; }
+
+    private static bool s_turned;   // a player's turn had another part than the followed one's
+    private static ushort s_wasRoom;
+
+    /// <summary>
+    /// The turn of a player, his Link in the game's memory: the part he is in (or deals with) is the current room meanwhile, for its doors, its
+    /// objects and its stairs to be his. False: something moves in another part, which stays the current one: he waits, for a moment.
+    /// </summary>
+    public static bool BeginTurn()
+    {
+        if (!s_active || s_ram.Length < 2)
+            return true;
+        if (Locked())
+            return LinkPart() == s_cur;
+        int room = FocusPart();
+        if (room == s_cur)
+            return true;
+        if (!s_turned)
+            (s_turned, s_wasRoom) = (true, BitConverter.ToUInt16(g_ram, 0xA2));
+        Swap(room, false);
+        return true;
+    }
+
+    /// <summary>
+    /// The others' turns are over, the followed Link in the game's memory: the part <paramref name="room"/> is the current one again, unless one of
+    /// them started something in his that the game goes on with (a door that opens, a block that slides).
+    /// </summary>
+    public static void EndTurns(int room)
+    {
+        if (!s_turned)
+            return;
+        s_turned = false;
+        if (s_active && s_cur != room && submodule_index == 0 && main_module_index == 7 && !Locked())
+        {
+            Swap(room, false);
+            BitConverter.TryWriteBytes(g_ram.AsSpan(0xA2), s_wasRoom);
+        }
+        // What they changed in their parts was sent to the picture's memory, where the current one is. One of them leaves the big room: it is no
+        // more by the next frame, and the part he leaves from is the room the game shows.
+        if (s_active)
+            s_uploadPending = true;
+        if (submodule_index != 0 || main_module_index != 7)
+            UploadTilemaps();
     }
 
     // Tiles whose handling reads or changes the current room's objects (TileDetect_ExecuteInner's behaviors): the
@@ -413,6 +485,7 @@ public static partial class DungBigRoom
     private static void Activate(int head, int w, int h)
     {
         s_active = true;
+        Made++;
         ClearMods();
         s_head = head;
         s_w = w;
@@ -620,12 +693,15 @@ public static partial class DungBigRoom
             Swap(room);
         }
         int px = PartX(s_cur), py = PartY(s_cur);
+        if (Partners.Together && !Partners.PictureInside(px, py))
+            goto hold;   // (one picture for all: that one)
         int dx = Math.Clamp((int)BG2HOFS_copy2, px, px + 0x100) - BG2HOFS_copy2;
         int dy = Math.Clamp((int)BG2VOFS_copy2, py, py + 0x110) - BG2VOFS_copy2;
         if (dx == 0 && dy == 0)
             return false;
-        dx = Math.Clamp(dx, -4, 4);
-        dy = Math.Clamp(dy, -4, 4);
+        bool atOnce = Partners.Together;   // (his own view is not shown)
+        if (!atOnce)
+            (dx, dy) = (Math.Clamp(dx, -4, 4), Math.Clamp(dy, -4, 4));
         BG2HOFS_copy2 = (ushort)(BG2HOFS_copy2 + dx);
         BG1HOFS_copy2 = (ushort)(BG1HOFS_copy2 + dx);
         BG2VOFS_copy2 = (ushort)(BG2VOFS_copy2 + dy);
@@ -635,6 +711,10 @@ public static partial class DungBigRoom
         camera_x_coord_scroll_hi = (ushort)(camera_x_coord_scroll_hi + dx);
         camera_y_coord_scroll_low = (ushort)(camera_y_coord_scroll_low + dy);
         camera_y_coord_scroll_hi = (ushort)(camera_y_coord_scroll_hi + dy);
+        if (atOnce)
+            return false;
+        if (Partners.On)
+            Partners.Glides(dx, dy);
     hold:
         // Link waits where he was before this frame's step.
         link_x_coord = (ushort)(link_x_coord - (sbyte)link_x_vel);
@@ -1072,7 +1152,7 @@ public static partial class DungBigRoom
     {
         if (!s_active || s_overlordRoom[k] < 0)
             return true;
-        if (s_overlordRoom[k] != LinkPart())
+        if (!AnyIn(s_overlordRoom[k]))
             return false;
         EndRun();
         s_home = s_overlordRoom[k];
@@ -1122,15 +1202,15 @@ public static partial class DungBigRoom
                 s_waiting.Clear();
                 return;
             }
-        int here = LinkPart();
         for (int i = 0; i < s_waiting.Count; i++)
         {
-            if (s_waiting[i][0] != here)
+            int here = s_waiting[i][0];
+            if (!AnyIn(here))
                 continue;
             int k = 7;
             while (k >= 0 && overlord_type[k] != 0) k--;
             if (k < 0)
-                k = Array.FindIndex(s_overlordRoom, r => r >= 0 && r != here);
+                k = Array.FindIndex(s_overlordRoom, r => r >= 0 && r != here && !AnyIn(r));
             if (k < 0)
                 return;
             var comes = s_waiting[i];
@@ -1208,6 +1288,9 @@ public static partial class DungBigRoom
         int i = PartIndex(LinkPart());
         if (i < s_visited.Length)
             s_visited[i] = true;
+        for (int n = 0; Partners.On && n < Partners.Count; n++)
+            if (PartAt(Partners.X(n) + 8, Partners.Y(n) + 12) is >= 0 and int at && at < s_visited.Length)
+                s_visited[at] = true;
     }
 
     /// <summary>

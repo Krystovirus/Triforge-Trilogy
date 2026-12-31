@@ -15,7 +15,7 @@ Any item as a dungeon's prize, in place of its pendant or crystal ([Dungeon.OwnP
 
 | Member | What it does |
 |---|---|
-| `OwnPrize(ReceiptId item, Func<bool> taken)` | An item as a prize. `item`: What Link gets as he touches it: `PlayerEvents.ItemGiving` is raised for it as for any item. `taken`: Link had it: nothing falls any more, the doors of the boss's room open. The mod keeps it, in its [ModContext.FileData](ModContext). |
+| `OwnPrize(ReceiptId item, Func<bool> taken)` | An item as a prize. `item`: What Link gets as he touches it: [PlayerEvents.ItemGiving](EventHub.PlayerEvents) is raised for it as for any item. `taken`: Link had it: nothing falls any more, the doors of the boss's room open. The mod keeps it, in its [ModContext.FileData](ModContext). |
 
 **Properties**
 

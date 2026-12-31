@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -71,7 +72,9 @@ internal static class SelfTestSend
         var (page, answer, at) = Ask(false, "*.sfc", "*.zip");
         check("a file asked for by the network: its address and its code told", at.StartsWith("http://127.0.0.1:") && (string)page.Last("send")["data"]["code"] == right && page.Last("send")["data"]["qr"]!.AsArray().Count == 29);
         var shown = Say(at + "/", null);
-        check("its page: whole, without the code", shown.Status == HttpStatusCode.OK && shown.Text.Contains("Your ROM") && !shown.Text.Contains("{{") && !shown.Text.Contains(right));
+        // (the logo in it is letters and digits: any four digits may be found there)
+        string words = Regex.Replace(shown.Text, "data:image/png;base64,[A-Za-z0-9+/=]+", "");
+        check("its page: whole, without the code", shown.Status == HttpStatusCode.OK && shown.Text.Contains("Your ROM") && !shown.Text.Contains("{{") && !Regex.IsMatch(words, @"(?<!\\u|#x|\d)" + right + @"(?!\d)"));
         check("a wrong code: refused", Say(at + "/code", wrong).Status == HttpStatusCode.Forbidden && Say(at + "/file?name=a.sfc", null, rom).Status == HttpStatusCode.Forbidden);
         check("the right one: known", Say(at + "/code", right).Status == HttpStatusCode.OK);
         check("another kind of file: refused", Say(at + "/file?name=a.exe", right, rom).Status == HttpStatusCode.UnsupportedMediaType && !answer.IsCompleted);

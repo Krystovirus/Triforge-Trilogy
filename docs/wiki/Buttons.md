@@ -26,3 +26,4 @@ Controller buttons, as the game reads them.
 | `X` | 512 |  |
 | `L` | 1024 |  |
 | `R` | 2048 |  |
+| `FourthItem` | 4096 | Not a button of the Super Nintendo's: the player gave a button of its own to the item put on X in the item menu (the option "Items on L and R"; [GameShortcut.FourthItem](GameShortcut)), and holds it. Never there for the others, whose X uses that item. |

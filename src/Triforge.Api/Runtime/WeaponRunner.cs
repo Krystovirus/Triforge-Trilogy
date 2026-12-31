@@ -539,10 +539,18 @@ internal static class WeaponRunner
             var (hx, hy) = path[0];
             var (tx, ty) = path[^1];
             double angle = Math.Atan2(ty - hy, tx - hx), far = Math.Sqrt((tx - hx) * (tx - hx) + (ty - hy) * (ty - hy)), length = Math.Max(1, image.FrameWidth - w.GripX);
-            // (its tip is where it hits: drawn back it slides through his hand, and it is drawn longer where it reaches further than its picture)
+            // Keep the tip at the hit point. A separate handle takes up the extra reach for fixed-size pixel art.
             double back = Math.Min(0, far - length);
+            double scale = Math.Max(1, far / length);
+            if (w.DrawAtGrip) { back = 0; scale = 1; }
+            else if (w.Handle is { } shaft && far > length)
+            {
+                back = far - length;
+                Put(shaft, 0, 0, shaft.FrameHeight / 2.0, hx, hy, angle, back / shaft.FrameWidth);
+                scale = 1;
+            }
             Put(image, Math.Min(image.FrameCount - 1, (int)(part * image.FrameCount)), w.GripX, w.GripY ?? image.FrameHeight / 2.0,
-                hx + Math.Cos(angle) * back, hy + Math.Sin(angle) * back, angle, Math.Max(1, far / length));
+                hx + Math.Cos(angle) * back, hy + Math.Sin(angle) * back, angle, scale);
             return;
         }
         var piece = w.Link ?? WeaponPictures.Cord;

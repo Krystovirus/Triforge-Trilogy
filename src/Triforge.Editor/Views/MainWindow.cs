@@ -117,7 +117,7 @@ public sealed partial class MainWindow : Window
     public Task Ready { get; }
 
     /// <summary>Changes not saved yet.</summary>
-    public bool Unsaved => !AtSaved;
+    public bool Unsaved => !AtSaved || _inlineDialogueStep != null && BookChanged;
 
     public MainWindow(GameDataChoice data)
     {
@@ -159,6 +159,7 @@ public sealed partial class MainWindow : Window
         _map.CellPressed += MapPressed;
         _map.CellDragged += MapDragged;
         _map.CellReleased += MapReleased;
+        EnablePlacementDrops();
         _search.TextChanged += (_, _) => SearchChanged();
 
         // the map alone on the right (RPG Maker's): only the views that belong to the map over it
@@ -171,11 +172,14 @@ public sealed partial class MainWindow : Window
         AddLinkLayer(mapArea);
 
         var body = new DockPanel();
-        body.Children.Add(Docked(_paintHost = new Panel { Children = { LeftColumn() } }, Dock.Left));
+        _paintHost = new Panel { Children = { LeftColumn() } };
+        body.Children.Add(CreateToolDock());
+        body.Children.Add(Docked(BuildInspector(), Dock.Right));
         body.Children.Add(mapArea);
 
-        var root = new DockPanel { Background = Ui.Bg };
-        root.Children.Add(Docked(_paintBar = new Panel { Children={ ToolStrip() } }, Dock.Top));
+        var root = _workspaceRoot = new DockPanel { Background = Ui.Bg };
+        _paintBar = new Panel { Children = { ToolStrip() } };
+        root.Children.Add(Docked(WorkspaceCommands(), Dock.Top));
         root.Children.Add(Docked(StatusBar(), Dock.Bottom));
         root.Children.Add(Docked(_shelf,Dock.Bottom));
         root.Children.Add(body);
@@ -268,6 +272,8 @@ public sealed partial class MainWindow : Window
         LoadDecor();
         bool variants = TagVariants();
         await GameEngine.Start(_data.DataPath);
+        RoomLook.ResetUsage(_places,_decor);
+        _ro.LoadArt(_places,true);
         if (variants) _sprites ??= await GameSprites.Load(_data.DataPath);   // (their names for the maps; their places written back on Save)
         _areaLooks = await GameEngine.Run(() => Enumerable.Range(0, 0x80).Select(a => Triforge.Api.Game.World.Overworld.GameAreaLook((Triforge.Api.AreaId)a)).ToArray());
         _doorStamps.Clear();
@@ -285,11 +291,42 @@ public sealed partial class MainWindow : Window
         // the first area of the Light World opened, as RPG Maker opens the first map (a project begun empty: its first map)
         var light = Maps[0].Children.FirstOrDefault(c => c.Name == "Light World");
         var first = EmptyProject ? FirstField() : light?.Children.FirstOrDefault(c => c.Id == 0x2c) ?? light?.Children.FirstOrDefault() ?? FirstField();
+        if (!SelfTesting && LegacyStoryEnabled && first != null && Environment.GetCommandLineArgs().Contains("--story-overview"))
+        {
+            _npcStudio = Environment.GetCommandLineArgs().Contains("--npc-studio");
+            var entry = _npcStudio ? _book.Events.FirstOrDefault(e => NpcRole(e) == "Shopkeeper") : _book.Events.FirstOrDefault();
+            bool puzzleStart = Environment.GetCommandLineArgs().Contains("--room-puzzles");
+            await Open(_npcStudio || puzzleStart ? first : StoryMap(entry?.Map) ?? first);
+            string connect = Environment.GetCommandLineArgs().FirstOrDefault(x => x.StartsWith("--connect-room="));
+            if (puzzleStart && Environment.GetCommandLineArgs().Contains("--door-groups") && _book.DoorGroups?.FirstOrDefault() is {} example)
+                _puzzleRoom=example.Room;
+            if (puzzleStart && connect != null && StoryMap("room:" + connect.Split('=').Last()) is {} room && _ro.Has(room.Id))
+                ConnectFromRoom(room, null);
+            else
+            {
+                ShowStory(entry?.Id ?? 0, puzzleStart);
+                if (!puzzleStart && entry!=null && Environment.GetCommandLineArgs().Contains("--scene-stage")) StoryForm(entry);
+            }
+            return;
+        }
         if (!SelfTesting && Environment.GetCommandLineArgs().Contains("--world-overview") &&
             _project.Maps.FirstOrDefault(m=>m.Region!=null && (m.Look==NightLook || !Environment.GetCommandLineArgs().Contains("--dark-overview"))) is {} source && Find(Maps,MapKind.Field,source.Id) is {} initial)
         {
             await Open(initial);
             ShowOverview();
+            return;
+        }
+        if (Environment.GetCommandLineArgs().FirstOrDefault(s=>s.StartsWith("--paint-room=")) is {} startRoom &&
+            int.TryParse(startRoom.Split('=').Last(),System.Globalization.NumberStyles.HexNumber,null,out int paintRoom) &&
+            _ro.Has(paintRoom) && Find(Maps,MapKind.Room,paintRoom) is {} painting)
+        {
+            TerrainTools=true;
+            await Open(painting);
+            SetLayer(EditLayer.Lower);
+            await ChangeWorkspace(1);
+            if(Environment.GetCommandLineArgs().Contains("--carve"))Shapes?.StartCarving();
+            _mapScroll.UpdateLayout();
+            FitMap();
             return;
         }
         if(!SelfTesting && first!=null && Environment.GetCommandLineArgs().Contains("--build-pieces"))
@@ -300,7 +337,23 @@ public sealed partial class MainWindow : Window
             if(Shapes is {BuildWorkspace:true} builder)builder.HouseTool.SelectedIndex=13;
             return;
         }
-        if (first != null) Select(first);
+        if (!SelfTesting && first != null && Environment.GetCommandLineArgs().Contains("--inspect"))
+        {
+            await Open(first);
+            InspectMode();
+            _mapScroll.UpdateLayout();
+            FitMap();
+            return;
+        }
+        if (first != null)
+        {
+            await Open(first);
+            if (!SelfTesting && !LegacyStoryEnabled)
+            {
+                await EnterMapEvents();
+                if (Environment.GetCommandLineArgs().Contains("--campaign")) ShowCampaign();
+            }
+        }
         Avalonia.Threading.Dispatcher.UIThread.Post(TourOnFirstStart, Avalonia.Threading.DispatcherPriority.Background);
     }
 
@@ -310,9 +363,10 @@ public sealed partial class MainWindow : Window
     /// <summary>Opens a map: drawn by the game the first time, then kept (with its changes).</summary>
     public async Task Open(MapNode n)
     {
+        FinishInlineDialogue();
         int request = ++_request;
         if (_open != n) { LeaveAfter(); if (_mirrorView) { _mirrorView = false; _mirrorBonks = null; _map.Overlay = null; } _typeCell = null; if (n.Kind != MapKind.Area) _typesView = false; }
-        if (_open != n) { _evCell = null; _chosenEvent = null; _chosenItem = null; _items = new(); _roomCell = null; _pieces = new(); _selEvents.Clear(); _selItems.Clear(); _selTiles = null; _map.Chosen = null; ResetLayers(); }
+        if (_open != n) { _inspectCell = _roomHit = null; _inspectScroll.Offset = default; _evCell = null; _chosenEvent = null; _chosenItem = null; _items = new(); _roomCell = null; _pieces = new(); _selEvents.Clear(); _selItems.Clear(); _selTiles = null; _map.Chosen = null; ResetLayers(); }
         _open = n;
         for (var p = n.Parent; p != null; p = p.Parent) _treeOpen.Add(OpenKeyOf(p));   // (the map open shown in the tree)
         RefreshTree();
@@ -643,13 +697,13 @@ public sealed partial class MainWindow : Window
     /// <summary>Writes the changes into the game data open.</summary>
     public bool Save()
     {
+        FinishInlineDialogue();
         try { SaveWhole(); }
         catch (Exception e)
         {
             NotSaved(e);
             return false;
         }
-        EventFiles.Clear();
         MarkAllSaved();
         ShowTitle();
         UpdateButtons();
@@ -683,6 +737,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     public bool SaveAs(string name)
     {
+        FinishInlineDialogue();
         try
         {
             string folder = Path.GetDirectoryName(_data.DataPath);
@@ -731,8 +786,9 @@ public sealed partial class MainWindow : Window
     private bool _closeAsked;
     private async void OnClosing(object sender, WindowClosingEventArgs e)
     {
+        if (_storyDraft != null) { e.Cancel = true; _ = Dialogs.Ask(this, "Event draft", "Apply or cancel your event before closing.", "OK"); return; }
         if(PaintingOnMap){ e.Cancel=true; _=AskCancelDraft(); return; }
-        if(Shapes?.Studio==true){ e.Cancel=true; FinishGenerator(false); return; }
+        if(Shapes?.Studio==true){ e.Cancel=true; _=LeaveTerrain(); return; }
         if (!Unsaved || _closeAsked) return;
         e.Cancel = true;
         int a = await Dialogs.Ask(this, "Save the changes?", $"\"{_data.Name}\" has changes that are not saved.", "Save", "Don't save", "Cancel");
@@ -759,7 +815,11 @@ public sealed partial class MainWindow : Window
     /// <summary>Shows a tab of the side column: Place (the palette), Edit (what is chosen on the map), Map (the map itself).</summary>
     public void ShowTab(SideTab t)
     {
+        if (t == SideTab.Place && InspectorVisible) t = SideTab.Edit;
+        if (_tab != t) _inspectScroll.Offset = default;
         _tab = t;
+        _selectionTab.IsChecked = t == SideTab.Edit;
+        _detailsTab.IsChecked = t == SideTab.Map;
         foreach (var (k, b) in _tabButtons) b.IsChecked = k == t;
         // (the palette is always at the left; Edit and Map are the Inspector's)
         if (t != SideTab.Place) _inspectScroll.Content = t == SideTab.Edit ? _editHost : _mapHost;
@@ -856,8 +916,20 @@ public sealed partial class MainWindow : Window
         if (t != PaintTool.Pencil || _brushPiece != null || _placing != null || _templateBrush != null || _doorBrush) ActiveGroup = null;
         if (t is PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill or PaintTool.Eraser or PaintTool.Terrain or PaintTool.Surface) _placing = null;
         if (t != PaintTool.Select && _band != null) { _band = null; _map.Band = null; }
-        if (t != PaintTool.Pencil) { _doorBrush = false; _templateBrush = null; }
+        if (_doorBrush && (t != PaintTool.Pencil || _placing != null || _brushPiece != null || _templateBrush != null))
+        {
+            _doorBrush = false;
+            _map.Floating = null;
+            ShowRoomBoxes();
+        }
+        if (t != PaintTool.Pencil) _templateBrush = null;
+        if (t != PaintTool.Select)
+        {
+            ForgetInspectCell();
+            if (_inspectDock.IsVisible && _tab == SideTab.Edit) HideInspector(false);
+        }
         _tool = t;
+        _map.RightPicks = !EventsOn && !InRoomObjects && t != PaintTool.Select;
         SurfacePicker.IsVisible=t==PaintTool.Surface;
         if (_layer != EditLayer.Events) _lastDrawTool = t;
         foreach (var (k, b) in _toolButtons) b.IsChecked = k == t;
@@ -960,17 +1032,48 @@ public sealed partial class MainWindow : Window
 
     private void OnKey(object sender, KeyEventArgs e)
     {
-        if(_overview!=null)
+        if (_storyDraft != null) return;
+        if (!TourShown && e.Key == Key.F1 && e.KeyModifiers.AsCtrl() == KeyModifiers.Control)
         {
-            if(e.Key==Key.Escape)ShowEditor();
+            OpenGuide();
+            e.Handled = true;
+            return;
+        }
+        if(_overview!=null || _storyView != null || _campaignView != null)
+        {
+            if (_campaignView != null && e.Key == Key.F7) { CampaignAction = EnterMapEvents(); e.Handled = true; }
+            else if (_campaignView != null && !Typing(e.Source) && e.KeyModifiers.AsCtrl() == KeyModifiers.Control && e.Key is Key.Z or Key.Y)
+            {
+                CampaignAction = CampaignHistory(e.Key == Key.Z);
+                e.Handled = true;
+            }
+            else if (e.Key==Key.Escape && _cancelStoryGesture!=null)
+            {
+                _cancelStoryGesture();
+                e.Handled=true;
+            }
+            else if(e.Key==Key.Escape && _overview?.CancelMove()==true)e.Handled=true;
+            else if(e.Key==Key.Escape)ShowEditor();
+            else if(_overview!=null && !Typing(e.Source) && e.KeyModifiers.AsCtrl()==KeyModifiers.Control && e.Key is Key.Z or Key.Y)
+            {_overview.Pending=_overview.History(e.Key==Key.Z);e.Handled=true;}
             else if(e.Key==Key.S && e.KeyModifiers.AsCtrl()==KeyModifiers.Control){_=SaveAsk();e.Handled=true;}
             return;
         }
-        if(GeneratorsOpen && Shapes==null && e.Key==Key.Escape){ HideGenerators(); e.Handled=true; return; }
+        if ((GeneratorsOpen || PaintingOnMap) && !TourShown && Shapes?.Studio != true && !Typing(e.Source))
+        {
+            if (WorkspaceKey(e)) { e.Handled = true; return; }
+        }
+        if(GeneratorsOpen && Shapes==null)
+        {
+            if (e.Key == Key.Escape) { HideGenerators(); e.Handled = true; }
+            else if (e.Key == Key.S && e.KeyModifiers.AsCtrl() == KeyModifiers.Control) { _ = SaveAsk(); e.Handled = true; }
+            else if (e.Key == Key.T && e.KeyModifiers == KeyModifiers.None && !Typing(e.Source)) { SwitchWorkspace(1); e.Handled = true; }
+            return;
+        }
         if(PaintingOnMap) { PaintKey(e); return; }
         if(Shapes?.Studio==true)
         {
-            if(e.Key==Key.Escape) { FinishGenerator(false); e.Handled=true; }
+            if(e.Key==Key.Escape) { _=LeaveTerrain(); e.Handled=true; }
             return;
         }
         // the guided tour: its own keys only
@@ -1018,19 +1121,25 @@ public sealed partial class MainWindow : Window
         {
             if (e.Key == Key.Escape && _browser.IsVisible) { CloseBrowser(); e.Handled = true; return; }
             if (e.Key == Key.Escape && PlanOn) { ClosePlan(); e.Handled = true; return; }
-            if (e.Key == Key.Escape) { if (ActiveGroup != null) SetTool(PaintTool.Select); _placing = null; _templateBrush = null; _doorBrush = false; ClearSelection(); if (EventsOn) SetTool(PaintTool.Select); ShowGuides(); UpdateGhost(); UpdateHint(); e.Handled = true; return; }
-            if (TerrainTools && e.Key == Key.T && (CanPaint || InRoomObjects) && !EventsOn) { StartPaint(); e.Handled = true; return; }
+            if (e.Key == Key.Escape)
+            {
+                bool cancelPlacement = EventsOn || ActiveGroup != null || _doorBrush || _placing != null || _templateBrush != null || InRoomObjects && _brushPiece != null;
+                _placing = null; _templateBrush = null;
+                if (cancelPlacement) { _brushPiece = null; SetTool(PaintTool.Select); _state.Text = "Placement cancelled."; }
+                ClearSelection(); ShowGuides(); UpdateGhost(); UpdateHint(); e.Handled = true; return;
+            }
+            if (TerrainTools && e.Key == Key.T && (InRoomObjects || CanPaint && !EventsOn)) { SwitchWorkspace(1); e.Handled = true; return; }
             if (TerrainTools && e.Key == Key.J && InRoomObjects && !EventsOn) { _ = CaptureGroup(); e.Handled = true; return; }
             if (TerrainTools && e.Key == Key.J && CanPaint && !EventsOn) { _ = BuildBrush(); e.Handled = true; return; }
             if (e.Key == Key.F8) { _ = EditDatabase(); e.Handled = true; }
             else if (e.Key == Key.F9) { _ = TestPlay(); e.Handled = true; }
             else if (e.Key == Key.F5) { SetLayer(EditLayer.Lower); e.Handled = true; }
             else if (e.Key == Key.F6) { SetLayer(EditLayer.Upper); e.Handled = true; }
-            else if (e.Key == Key.F7) { SetLayer(EditLayer.Events); e.Handled = true; }
-            else if (e.Key == Key.F4) { if (_inspector != null) _inspector.Close(); else OpenInspector(SideTab.Edit); e.Handled = true; }
+            else if (e.Key == Key.F7) { ChooseMapLayer(EditLayer.Events); e.Handled = true; }
+            else if (e.Key == Key.F4) { ToggleInspector(); e.Handled = true; }
             else if (e.Key == Key.Enter && HasSelection) { OpenChosen(); e.Handled = true; }
             else if (e.Key is Key.Delete or Key.Back) { DeleteChosen(); e.Handled = true; }
-            else if (e.Key is Key.V or Key.S or Key.A) { SetTool(PaintTool.Select); e.Handled = true; }
+            else if (e.Key is Key.V or Key.S or Key.A) { InspectMode(); e.Handled = true; }
             else if (e.Key is Key.B or Key.P) { SetTool(PaintTool.Pencil); e.Handled = true; }
             else if (e.Key == Key.R) { SetTool(PaintTool.Rectangle); e.Handled = true; }
             else if (e.Key == Key.O) { SetTool(PaintTool.Ellipse); e.Handled = true; }
@@ -1045,7 +1154,7 @@ public sealed partial class MainWindow : Window
             else if (e.Key == Key.H) { ShowMarks(!_showMarksInTiles); e.Handled = true; }
             else if (e.Key is Key.D1 or Key.NumPad1) { SetLayer(EditLayer.Lower); e.Handled = true; }
             else if (e.Key is Key.D2 or Key.NumPad2) { SetLayer(EditLayer.Upper); e.Handled = true; }
-            else if (e.Key is Key.D3 or Key.NumPad3) { SetLayer(EditLayer.Events); e.Handled = true; }
+            else if (e.Key is Key.D3 or Key.NumPad3) { ChooseMapLayer(EditLayer.Events); e.Handled = true; }
             else if (e.Key == Key.M) { OpenInspector(SideTab.Map); e.Handled = true; }
             else if (e.Key is Key.OemPlus or Key.Add) { StepZoom(1); e.Handled = true; }
             else if (e.Key is Key.OemMinus or Key.Subtract) { StepZoom(-1); e.Handled = true; }
@@ -1122,24 +1231,38 @@ public sealed partial class MainWindow : Window
     /// <summary>The database opened at a category (Texts: at a message).</summary>
     public async Task EditDatabase(string category, int message)
     {
+        await Ready;
+        if (_file == null) return;
         _sheets ??= await GameSheets.Load();
         _sprites ??= await GameSprites.Load(_data.DataPath);
         _link ??= LinkModel.Load(_file, _sprites.Gloves);
         _sets ??= await SpriteSetsModel.Load();
+        var stagedBefore = EventFiles.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var step = Begin("Change the database", new[] { "db", "texts", "props", "tables", "rmall", "book", "world" }, MapNode.None);
         var w = new DatabaseWindow(_sheets, _sprites, _link, _sets, _data.Name);
+        w.CanPlaceInventoryChest = CanEditEvents && _openEventWindow == null;
+        w.TrapPlacementProblem = s => _openEventWindow != null ? "Close the event editor to place a trap." : SpritePlacementProblem(s.Id, s.Variant);
         var places = SpritePlaces();
         w.UseWhere(t => places.TryGetValue(t, out var l) ? l : new List<SpritePlace>());
         w.UseWorld(DungeonRooms);
         if (_texts != null) w.UseTexts(_texts, UsedBy, UseLanguage);
         // the window's one Undo: the database and the texts as the editor's journal keeps them
         var parts = new[] { "db", "texts", "props", "tables", "rmall", "book", "world" };
-        w.UseJournal(() => parts.Select(Capture).ToArray(), async v => { var all = (object[])v; for (int i = 0; i < parts.Length; i++) if (!Same(parts[i], Capture(parts[i]), all[i])) await Put(parts[i], all[i]); },
-            (a, b) => Enumerable.Range(0, parts.Length).All(i => Same(parts[i], ((object[])a)[i], ((object[])b)[i])));
+        void BindBook() => w.UseBook(_book, (owner, variable, now, set) => NamePick(owner, variable, now, set));
+        w.UseJournal(() => parts.Select(Capture).ToArray(), async v =>
+        {
+            var all = (object[])v;
+            for (int i = 0; i < parts.Length; i++)
+                if (!Same(parts[i], Capture(parts[i]), all[i])) await Put(parts[i], all[i]);
+            BindBook();
+        }, (a, b) => Enumerable.Range(0, parts.Length).All(i => Same(parts[i], ((object[])a)[i], ((object[])b)[i])));
         w.UseProps(_props);
-        w.UseBook(_book, (owner, variable, now, set) => NamePick(owner, variable, now, set));
+        BindBook();
+        w.PickInventorySprite = PickItemArtwork;
+        w.TryInventoryItem = id => TryInventoryItem(id, () => w.IsVisible || w.Ok);
+        w.EditInventoryCommands = EditItemCommands;
         // the project's name (a game data alone has none: it is not made a project here)
-        w.EditCommon = () => EditCommonEvents(w);
+        w.EditCommon = async () => { await EditCommonEvents(w); BindBook(); };
         w.UseProject(() => _project.Name ?? "", _project.IsEmpty || _worldBroken ? null : v => _project.Name = string.IsNullOrWhiteSpace(v) ? _project.Name : v.Trim(), EmptyProject);
         w.UseRooms(_rm, _tables, DungeonRoomIds);
         w.UseTilesets(() => _project.Tilesets ?? new(), TilesetFile, NewTileset, SetTilesetType, RenameTileset, RemoveTileset, !_project.IsEmpty && !_worldBroken);
@@ -1152,13 +1275,20 @@ public sealed partial class MainWindow : Window
         if (TestDatabaseWindow != null) TestDatabaseWindow(w); else await w.ShowDialog(this);
         if (w.PutBackDone != null) await w.PutBackDone;
         // Cancel: whatever the window could not put back, put back from the journal
-        if (w.Ok) End(step); else await Revert(step);
+        if (w.Ok) End(step);
+        else
+        {
+            await Revert(step);
+            foreach (string file in EventFiles.Keys.Where(key => !stagedBefore.Contains(key)).ToArray()) EventFiles.Remove(file);
+        }
         TilesetsChanged();
-        BuildPalette();   // (the database's own sprites, as they are now)
+        RefreshSpritePreviews();   // the database's current art, colours and size, including Cancel
         // the maps drawn again with the graphics as they are now
         if (w.Ok && step.Before.Count > 0 && _open != null) { foreach (var k in _drawn.Keys.ToList()) if (k != (_open.Kind, _open.Id)) _drawn.Remove(k); }
         ShowTitle();
         UpdateButtons();
+        if (w.Ok && w.InventoryChestReward > 0) await ArmInventoryChest(w.InventoryChestReward);
+        if (w.Ok && w.TrapPlacement is { } trap) await ArmTrap(trap);
     }
 
     /// <summary>
@@ -1299,6 +1429,7 @@ public sealed partial class MainWindow : Window
         }
         RefreshView();
         // followed from another map: the place Link arrives at in view, marked
+        if (EventsOn) BuildPalette();
         if (_cameFrom is { } from)
         {
             _cameFrom = null;
@@ -1330,7 +1461,11 @@ public sealed partial class MainWindow : Window
 
     private void GoTo(PixelPoint c)
     {
-        var ev = _events.FirstOrDefault(e => e.X == c.X && e.Y == c.Y && e.Leads);
+        GoToEvent(_events.FirstOrDefault(e => e.X == c.X && e.Y == c.Y && e.Leads));
+    }
+
+    private void GoToEvent(MapEvent ev)
+    {
         if (ev == null || Find(Maps, ev.ToKind, ev.To) is not { } node) return;
         _cameFrom = ev with { To = _open?.Id ?? -1, ToKind = _open?.Kind ?? MapKind.Folder };
         Select(node);

@@ -56,14 +56,14 @@ internal sealed class PanelMenus
     public static bool Fits(Point page) => string.IsNullOrEmpty(Set.PanelMenu) || Set.PanelMenu[0] == '/' ? 2 * page.Y >= page.X : !UiScreens.IsLow(page);
 
     /// <summary>The page's name on its tab.</summary>
-    public string Title => Chosen?.Name ?? EngineTexts.PanelMenus;
+    public string Title => Chosen.Name;
 
     /// <summary>The list to choose from is asked for, or left.</summary>
     public void Turn()
     {
         bool list = !_listed;
         Leave();
-        if (list || Chosen == null)
+        if (list)
             OpenList();
     }
 
@@ -79,10 +79,7 @@ internal sealed class PanelMenus
     public void Update(double seconds, TouchPad.FingerState finger, float density)
     {
         if (!_listed && _shown == null)
-        {
-            if (Chosen is { } chosen) Open(chosen);
-            else OpenList();
-        }
+            Open(Chosen);
         _age += seconds;
         _still = finger.Down ? 0 : _still + seconds;
         _touched |= finger.Down;

@@ -402,7 +402,7 @@ internal static class PerkRunner
         s_pressed = now & ~s_held;
         s_held = now;
         s_mute = s_choosing != null ? now & ~(Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right) : s_mute & now;   // (he may walk on at once)
-        return s_choosing != null || s_flying > 0 && Playing ? inputs & ~0xfff : inputs & ~(int)s_mute;   // (a text over his flight is read)
+        return s_choosing != null || s_flying > 0 && Playing ? inputs & ~FourthItem.All : inputs & ~(int)s_mute;   // (a text over his flight is read)
     }
 
     /// <summary>Everything stands still for the cards.</summary>

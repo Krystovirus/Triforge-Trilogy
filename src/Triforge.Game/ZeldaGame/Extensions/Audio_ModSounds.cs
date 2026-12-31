@@ -151,12 +151,14 @@ public static partial class Audio
     {
         if (channels != 2)
             return;
-        float vol = AudioMix.EffectsLevel;
+        float all = AudioMix.EffectsLevel;
+        bool gameOff = AudioMix.GameOff;
         for (int v = s_voices.Count - 1; v >= 0; v--)
         {
             var (task, pos, l, r, key, bus, send) = s_voices[v];
             if (!task.IsCompleted)
                 continue;   // still decoding: starts when ready
+            float vol = gameOff && key >= 0 ? 0 : all;   // (a file in the place of one of the game's own effects: the game's too)
             var t = task.IsCompletedSuccessfully ? task.Result : null;
             int frames = t?.Samples.Length / 2 ?? 0;
             int n = Math.Min(samples, frames - pos);

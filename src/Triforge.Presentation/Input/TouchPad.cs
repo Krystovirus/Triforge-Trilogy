@@ -113,13 +113,13 @@ internal static class TouchPad
     public static Rectangle Room { get; private set; }
 
     /// <summary>The player has it over the game as he plays.</summary>
-    public static bool ShownInGame => Set.Buttons switch { TouchButtons.Always => true, TouchButtons.Never => false, _ => Touching };
+    public static bool ShownInGame => Elsewhere == null && Set.Buttons switch { TouchButtons.Always => true, TouchButtons.Never => false, _ => Touching };
 
     /// <summary>The player is moving its buttons (Ui.TouchLayoutScreen), or the HUD beside them: it shows and does nothing.</summary>
     public static bool Editing { get; set; }
 
     /// <summary>The game's joypad bits held on it.</summary>
-    public static int Bits => s_held & kGame;
+    public static int Bits => (s_held & kGame) | (Has(nameof(Shortcut.FourthItem)) ? (Holds(nameof(Shortcut.FourthItem)) ? ZeldaGame.FourthItem.Button : 0) | ((s_held & BitOf(SnesButton.X)) != 0 ? ZeldaGame.FourthItem.XIsTheMap : 0) : 0);
     private static int s_held;   // (with the bits of the buttons that do something else)
 
     /// <summary>A button that does that is held.</summary>
@@ -462,6 +462,69 @@ internal static class TouchPad
 
     // ---------------------------------------------------------------- the fingers
 
+    /// <summary>
+    /// The game shows on another screen than the window's: what touches it there, in the window's pixels (its size, asked at each update).
+    /// The window's own fingers are <see cref="OnWindow"/> then, and there is no pad.
+    /// </summary>
+    public static Func<int, int, TouchCollection> Elsewhere { get; set; }
+
+    /// <summary>While the game is <see cref="Elsewhere"/>: what the window's finger did since the last update, in order.</summary>
+    public static IReadOnlyList<FingerState> OnWindow => s_onWindow;
+    private static readonly List<FingerState> s_onWindow = new();
+    private static int s_windowId = -1;
+    private static FingerState s_windowFinger;
+
+    private static void ReadWindow(TouchCollection touches, List<(Vector2 At, long Down)> ended)
+    {
+        s_onWindow.Clear();
+        void Is(FingerState f) => s_onWindow.Add(s_windowFinger = f);
+        bool there = false;
+        foreach (var t in touches)
+        {
+            bool up = t.State is not (TouchLocationState.Pressed or TouchLocationState.Moved);
+            if (s_windowId < 0 && !up)
+            {
+                s_windowId = t.Id;
+                See(t.Position);
+                Is(new FingerState(true, true, false, t.Position, t.Position, false));
+                there = true;
+            }
+            else if (t.Id == s_windowId)
+            {
+                Is(new FingerState(!up, false, up, t.Position, s_windowFinger.Start, s_windowFinger.Moved || Vector2.Distance(t.Position, s_windowFinger.Start) > 10 * Density));
+                there = !up;
+            }
+        }
+        if (s_windowId >= 0 && !there)
+        {
+            if (s_windowFinger.Down)   // (gone without a word)
+                Is(s_windowFinger with { Down = false, Pressed = false, Released = true });
+            s_windowId = -1;
+        }
+        foreach (var (p, down) in ended)
+            if (!WasSeen(p, down))
+            {
+                Is(new FingerState(true, true, false, p, p, false));
+                Is(s_windowFinger with { Down = false, Pressed = false, Released = true });
+            }
+    }
+
+    private static void See(Vector2 p)
+    {
+        s_seen.Add((p, Environment.TickCount64));
+        if (s_seen.Count > 32)
+            s_seen.RemoveAt(0);
+    }
+
+    // A finger ended that an update had read as it came down.
+    private static bool WasSeen(Vector2 p, long down)
+    {
+        int seen = s_seen.FindIndex(s => s.When >= down && Vector2.Distance(s.At, p) < 60 * Density);
+        if (seen >= 0)
+            s_seen.RemoveAt(seen);
+        return seen >= 0;
+    }
+
     private enum Role { Pad, Cross, Free }
 
     private static readonly Dictionary<int, Role> s_fingers = new();
@@ -517,7 +580,7 @@ internal static class TouchPad
         HasController = controller;
         Touching = !controller && !TvRemote.IsTv;
         bool covered = Ui.UiScreens.Top is { TouchSized: true };
-        Shown = width > 0 && height > 0 && (Editing || !covered && (needed && Touching || Set.Buttons switch
+        Shown = width > 0 && height > 0 && Elsewhere == null && (Editing || !covered && (needed && Touching || Set.Buttons switch
         {
             TouchButtons.Always => true, TouchButtons.Never => false, _ => Touching,
         }));
@@ -573,6 +636,12 @@ internal static class TouchPad
 
         var freeDown = new HashSet<int>();
         var touches = Scripted?.Invoke() ?? TouchPanel.GetState();
+        if (Elsewhere is { } other)
+        {
+            ReadWindow(touches, ended);
+            ended.Clear();
+            touches = other(width, height);
+        }
         foreach (var t in touches)
         {
             var p = t.Position;
@@ -581,9 +650,7 @@ internal static class TouchPad
             {
                 if (up)
                     continue;
-                s_seen.Add((p, Environment.TickCount64));
-                if (s_seen.Count > 32)
-                    s_seen.RemoveAt(0);
+                See(p);
                 role = !pad ? Role.Free : OnCross(p) ? Role.Cross : OnPad(p) ? Role.Pad : Role.Free;
                 if (role == Role.Cross && s_fingers.ContainsValue(Role.Cross))
                     role = Role.Pad;
@@ -623,10 +690,9 @@ internal static class TouchPad
         }
         foreach (var (p, down) in ended)
         {
-            int seen = s_seen.FindIndex(s => s.When >= down && Vector2.Distance(s.At, p) < 60 * Density);
-            if (seen >= 0)
-                s_seen.RemoveAt(seen);
-            else if (pad && OnCross(p))
+            if (WasSeen(p, down))
+                continue;
+            if (pad && OnCross(p))
                 bits |= Ways(p);
             else if (pad && OnPad(p))
             {

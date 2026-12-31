@@ -12,7 +12,7 @@ namespace Triforge.Api;
 /// Frames, a time in frames (60 a second); Target, whom it is about (below 0 this event, 0 Link, else an event's id);
 /// YesNo, 0 or 1; Event, an event's id; Field, a map of the game data's own; OwnItem, an item of the project's own.
 /// </summary>
-public enum ParamKind { Number, Switch, Variable, SwitchValue, SelfSwitch, Receipt, Item, Sprite, Sound, Music, Area, Entrance, Message, Common, Frames, Target, YesNo, Button, Weather, Balloon, Room, Event, Field, Follower, Equipment, OwnItem }
+public enum ParamKind { Number, Switch, Variable, SwitchValue, SelfSwitch, Receipt, Item, Sprite, Sound, Music, Area, Entrance, Message, Common, Frames, Target, YesNo, Button, Weather, Balloon, Room, Event, Field, Follower, Equipment, OwnItem, EnemyTarget, EnemyType, EnemyTemplate, EnemyBehavior, EnemyShot, EnemyAim, EnemyTrait, TraitChange, EnemyTactic, EnemyAppearance, PaletteChange, EnemyPattern, CueTarget }
 
 /// <summary>A command's number: its name, its kind, its range (numbers).</summary>
 public sealed record CommandParam(string Label, ParamKind Kind, int Min = 0, int Max = 9999, int Default = 0);
@@ -36,10 +36,10 @@ public static class EventCommands
     internal static Dictionary<int, string> OwnItemNames { get; } = new();
 
     /// <summary>The groups the commands are shown in, in the editor's order (each <see cref="CommandKind"/>'s Group is one of them).</summary>
-    public static readonly string[] Groups = { "Messages", "Flow", "Game progress", "Link", "The world", "Places & sprites", "Movement", "Sound & screen" };
+    public static readonly string[] Groups = { "Messages", "Flow", "Game progress", "Link", "The world", "Places & sprites", "Movement", "Enemy actions", EventCues.Group, "Sound & screen" };
 
     /// <summary>Every kind of command: its op, its name and help in words, its group, what each of its numbers is, and its text's label when it has one.</summary>
-    public static readonly CommandKind[] All =
+    public static readonly CommandKind[] All = new CommandKind[]
     {
         new("text", "Show text", "Messages", "The text box with a text (the game's notation: [Name], [2], [3], [Scroll], [Waitkey]...)", Array.Empty<CommandParam>(), "Text", 6),
         new("message", "Show a game message", "Messages", "One of the game's own messages", new[] { new CommandParam("Message", ParamKind.Message) }),
@@ -95,7 +95,7 @@ public static class EventCommands
         new("story", "Change the story's step", "The world", "The story's step in the game file: the start, the uncle's sword, Zelda rescued, Agahnim beaten", new[] { new CommandParam("Step", ParamKind.Number, 0, 3, 1) }),
         new("dungeonitem", "Give a dungeon's map, compass or big key", "The world", "A dungeon's map, compass or big key given (or taken)", new[] { new CommandParam("Dungeon", ParamKind.Number, -1, 13, -1), new CommandParam("What", ParamKind.Number, 0, 2), new CommandParam("Give", ParamKind.Number, 0, 1, 1) }),
         new("prize", "Give a pendant or a crystal", "The world", "A pendant or a crystal given (or taken), as when a dungeon's boss is beaten", new[] { new CommandParam("Kind", ParamKind.Number, 0, 1), new CommandParam("Number (0: the dungeon's own)", ParamKind.Number, 0, 7, 1), new CommandParam("Give", ParamKind.Number, 0, 1, 1) }),
-        new("transfer", "Transfer Link", "Places & sprites", "Takes Link to an area's tile, through an entrance, into a room onto a tile, or onto a tile of a map of the game's own; facing a way, the screen faded or not", new[]
+        new("transfer", "Transfer Link", "Places & sprites", "Choose where Link arrives on another map or through a game entrance", new[]
             { new CommandParam("Kind", ParamKind.Number, 0, 3), new CommandParam("Area, entrance, room or map", ParamKind.Number, 0, 0xffff), new CommandParam("X", ParamKind.Number, 0, 255, 16), new CommandParam("Y", ParamKind.Number, 0, 255, 16),
               new CommandParam("Facing", ParamKind.Number, 0, 4), new CommandParam("Fade", ParamKind.Number, 0, 1) }),
         new("memorize", "Memorize a place", "Places & sprites", "Link's map and tile kept in three variables (the map as a number: an area, 2000 + a room, 3000 + a map of the game data's own), to go back there later", new[]
@@ -113,7 +113,7 @@ public static class EventCommands
             { new CommandParam("Who", ParamKind.Target, -1, 99999, -1), new CommandParam("Over and over", ParamKind.Number, 0, 1, 0), new CommandParam("Skip a blocked step", ParamKind.Number, 0, 1, 1), new CommandParam("Wait until done", ParamKind.Number, 0, 1, 1) }, "Steps", 6),
         new("waitroutes", "Wait for all movement", "Movement", "Waits until every move route given (Link's, the events') is done", Array.Empty<CommandParam>()),
         new("sound", "Play a sound", "Sound & screen", "One of the game's sound effects", new[] { new CommandParam("Sound", ParamKind.Sound, 0, 255, 0x0b) }),
-        new("music", "Play music", "Sound & screen", "One of the game's musics (or the music fading out)", new[] { new CommandParam("Music", ParamKind.Music, -1, 255, 2) }),
+        new("music", "Change music", "Sound & screen", "Play music by name. Choose a game track, project file, or playback action for the background music (BGM).", new[] { new CommandParam("Music", ParamKind.Music, -1, 255, 2) }),
         new("flash", "Flash the screen", "Sound & screen", "A flash of light", Array.Empty<CommandParam>()),
         new("musicvolume", "Music volume", "Sound & screen", "The music at full volume, or at half as in the game's houses", new[] { new CommandParam("Volume", ParamKind.Number, 0, 1) }),
         new("memorizemusic", "Memorize the music", "Sound & screen", "The music playing now kept (in the game file), to play again with Resume the music", Array.Empty<CommandParam>()),
@@ -139,7 +139,7 @@ public static class EventCommands
         new("camera", "Scroll the camera", "Sound & screen", "The camera goes to a tile of this map (or back to Link), and the commands wait until it is there", new[]
             { new CommandParam("To (0: a tile, 1: back to Link)", ParamKind.Number, 0, 1), new CommandParam("X", ParamKind.Number, 0, 255, 8), new CommandParam("Y", ParamKind.Number, 0, 255, 7), new CommandParam("Speed (pixels a frame)", ParamKind.Number, 1, 8, 2) }),
         new("fade", "Fade the screen", "Sound & screen", "The screen goes dark, or comes back (the engine's grading)", new[] { new CommandParam("To", ParamKind.Number, 0, 1), new CommandParam("Frames", ParamKind.Frames, 1, 600, 30) }),
-    };
+    }.Concat(EventCombat.Commands).Concat(EventCues.Commands).ToArray();
 
     // the parts of blocks: shown in the list, made with their block
     /// <summary>The ops that are parts of a block and not kinds of their own (not in <see cref="All"/>): "else" of an "if", "when" of "choices", and the "end" closing any block.</summary>
@@ -204,6 +204,8 @@ public static class EventCommands
     /// <summary>A command in words, one line (the list's).</summary>
     public static string Describe(EventCommand c, EventBook book, Func<int, string> words = null)
     {
+        if (EventCombat.Describe(c, book, words) is { } combat) return combat;
+        if (EventCues.Describe(c, book) is { } cue) return cue;
         string Sw(int n) => $"[{n:D4}{(book.SwitchName(n) is { Length: > 0 } s ? ": " + s : "")}]";
         string Var(int n) => $"[{n:D4}{(book.VariableName(n) is { Length: > 0 } s ? ": " + s : "")}]";
         string W(ParamKind k, int v) => words?.Invoke(((int)k << 16) | (v & 0xffff)) ?? v.ToString();

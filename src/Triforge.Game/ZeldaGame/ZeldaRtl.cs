@@ -265,7 +265,7 @@ public static partial class ZeldaRtl
     // overworld's scrolling moves its overlay (the parallax of the camera's steps: a quarter for 0x95 / 0x9E, the Lost
     // Woods' canopy; none for the drifting fog 0x97 / 0x9D, but all where it is pinned to the ground; all for 0x9C; a half
     // for the others).
-    private static int Bg1ShiftQuarters()
+    internal static int Bg1ShiftQuarters()
     {
         if (Ram.player_is_indoors != 0)
         {
@@ -329,6 +329,8 @@ public static partial class ZeldaRtl
         ComputeSideSpace(true, out _, out _, out _, out _, out _);
         if (Env.ppu.Grown)
             ComputeOwnShift(true, out _, out _);
+        if (Partners.On)
+            Partners.SeeAround();
     }
 
     // Where the player's own picture would be in a larger one (a mod's camera farther away).
@@ -337,6 +339,15 @@ public static partial class ZeldaRtl
         s_asOwn = true;
         try { ComputeSideSpace(commit, out _, out _, out _, out x, out y); }
         finally { s_asOwn = false; }
+    }
+
+    /// <summary>Works something out as if the picture drawn were the player's own.</summary>
+    internal static T AsOwn<T>(Func<T> what)
+    {
+        bool was = s_asOwn;
+        s_asOwn = true;
+        try { return what(); }
+        finally { s_asOwn = was; }
     }
 
     // A linked field supplies a continuous camera in local map coordinates.
@@ -350,7 +361,14 @@ public static partial class ZeldaRtl
     private static void ConfigurePpuSideSpace()
     {
         MoveView();
-        ComputeSideSpace(false, out int extraLeft, out int extraRight, out int extraBottom, out int shiftX, out int shiftY);
+        bool another = Partners.Viewing >= 0 && Partners.Viewing != Partners.Here;   // (the view of another Link than the one the game follows)
+        int extraLeft, extraRight, extraBottom, shiftX, shiftY;
+        if (Partners.ShowsAll)
+            Partners.ViewAll(out extraLeft, out extraRight, out extraBottom, out shiftX, out shiftY);
+        else if (another)
+            Partners.View(Partners.Viewing, out extraLeft, out extraRight, out extraBottom, out shiftX, out shiftY);
+        else
+            ComputeSideSpace(false, out extraLeft, out extraRight, out extraBottom, out shiftX, out shiftY);
         // port (motion smoothing): the wide camera's shift between the last frame's and this one's too (it moves with
         // the camera near an area's edge: smoothed scrolling on a shift jumping a frame at a time waved)
         if (!RepeatPicture) GameHost.Services.NoteViewShift(shiftX, shiftY);
@@ -365,12 +383,20 @@ public static partial class ZeldaRtl
         int ownX = shiftX, ownY = shiftY;
         if (Env.ppu.Grown)
             ComputeOwnShift(false, out ownX, out ownY);
+        if (Env.ppu.Grown && Partners.ShowsAll)
+            Partners.ViewOwn(out ownX, out ownY);
         Env.ppu.blankTop = Env.ppu.Grown ? blank : 0;
         if (!RepeatPicture)
             (Env.ppu.ownShiftWasX, Env.ppu.ownShiftWasY, Env.ppu.ownShiftX, Env.ppu.ownShiftY) = (Env.ppu.ownShiftX, Env.ppu.ownShiftY, ownX, ownY);
-        ShiftBg1(!RepeatPicture, ownX, ownY);
+        ShiftBg1(!RepeatPicture && !another, ownX, ownY);
         if (Env.ppu.Grown)
             Env.ppu.SetBg1Shift(Env.ppu.bg1ShiftX + shiftX - ownX, Env.ppu.bg1ShiftY + shiftY - ownY);
+        if (another && Ram.player_is_indoors != 0 && Ram.hdr_dungeon_dark_with_lantern != 0 && Partners.Apart)
+        {
+            var (lampX, lampY, _, _) = Partners.Lamp(Partners.Viewing);   // (his own lamp's light)
+            Env.ppu.SetBg1Shift(lampX + shiftX + smoothX, lampY + shiftY + smoothY);
+        }
+        Partners.OthersLamps(Env.ppu, shiftX + smoothX, shiftY + smoothY);
         Env.ppu.SetExtraSideSpace(extraLeft, extraRight, extraBottom);
         Env.ppu.spriteWrapCentered = GameHost.PortAdditions;
     }
@@ -381,7 +407,7 @@ public static partial class ZeldaRtl
     private static bool s_asOwn;
     private static bool Larger => Env.ppu.Grown && !s_asOwn;
     // The wide camera's ways; a larger picture always has them: it stays inside the area or the room.
-    private static bool FollowsWide => Config.Instance.WideCamera || Larger;
+    private static bool FollowsWide => Config.Instance.WideCamera || Larger || Partners.Together;
     private static int SideSpace => s_asOwn ? Env.ppu.ownLeftRight : Env.ppu.extraLeftRight;
     private static int BottomSpace => s_asOwn ? Env.ppu.ownBottomMax : Env.ppu.extraBottomMax;
     // How many of a larger picture's rows are above the player's own, where there is as much of the place above as below.
@@ -896,6 +922,7 @@ public static partial class ZeldaRtl
 
     private static void LoadSnesState(SaveLoadFunc func, object ctx)
     {
+        StatesLoaded++;
         // Do the actual loading
         Audio.ZeldaApuLock();
         InternalSaveLoad(func, ctx);
@@ -1006,6 +1033,30 @@ public static partial class ZeldaRtl
 
     /// <summary>A hash of the game's memory (WRAM and SRAM): two games with the same one are at the same moment.</summary>
     public static ulong StateHash() => Fnv(Env.sram, Fnv(Env.ram, 14695981039346656037UL));
+
+    /// <summary>The same made fast, with the other players' Links too: two devices that play together compare it at every frame.</summary>
+    public static ulong MomentHash()
+    {
+        static ulong Of(ReadOnlySpan<byte> data, ulong h)
+        {
+            foreach (ulong w in System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(data))
+                h = System.Numerics.BitOperations.RotateLeft((h ^ w) * 0x9E3779B97F4A7C15UL, 29);
+            return h;
+        }
+        // (not the sprites' tiles waiting for the screen, 0x800-0xa9f: made again at every frame, read by none, and a picture drawn may put some away)
+        // (nor the sounds asked for, 0x12c-0x12f: an achievement's is one device's own)
+        // (nor the colors, and that they go to the screen, 0x15: each player keeps the hair, the clothes, the look they chose for Link, and the game reads none of them to play)
+        ulong h = Of(Env.ram.AsSpan(0, 0x10), 14695981039346656037UL) ^ BitConverter.ToUInt64(Env.ram, 0x10) & ~0xff0000000000UL;
+        h = Of(Env.ram.AsSpan(0x18, 0x128 - 0x18), h);
+        h = Of(Env.ram.AsSpan(0x130, 0x800 - 0x130), h ^ BitConverter.ToUInt32(Env.ram, 0x128));
+        h = Of(Env.ram.AsSpan(0xaa0, Ram.aux_palette_buffer_offset - 0xaa0), h);
+        h = Of(Env.ram.AsSpan(Ram.main_palette_buffer_offset + 0x200, Ram.mapbak_palette_offset - Ram.main_palette_buffer_offset - 0x200), h);
+        h = Of(Env.ram.AsSpan(Ram.mapbak_palette_offset + 0x200), h);
+        return Partners.Hash(Of(Env.sram, h));
+    }
+
+    /// <summary>How many times the game's state was put in place of another (a state loaded, a reset) since the start.</summary>
+    public static int StatesLoaded { get; private set; }
 
     /// <summary>FNV-1a 64 of <paramref name="data"/> on from <paramref name="h"/>.</summary>
     public static ulong Fnv(ReadOnlySpan<byte> data, ulong h = 14695981039346656037UL)
@@ -1494,6 +1545,7 @@ public static partial class ZeldaRtl
                 StateRecorder_Load(state_recorder, f, cmd == kSaveLoad_Replay);
                 GameHost.Events.OnStateLoaded(name);   // port: the mods' part of the state
                 PaletteFade.KeepWanted();   // port
+                Partners.AfterFileState();   // port: several players
                 if (GameHost.PortAdditions)
                     LinkColors.AfterStateLoad();   // port: the colors chosen for Link now
             }

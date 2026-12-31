@@ -177,7 +177,7 @@ public sealed partial class MainWindow
 
     // ---------------------------------------------------------------- where Link starts
 
-    /// <summary>The marks of a project's map: where a new game starts (the gold S), when it is there.</summary>
+    /// <summary>The marks of a project's map: where a new game starts (the gold star), when it is there.</summary>
     private List<MapEvent> FieldMarks(int id)
     {
         var l = new List<MapEvent>();
@@ -187,7 +187,7 @@ public sealed partial class MainWindow
         return l;
     }
 
-    /// <summary>The marks of a room made: where a new game starts (the gold S), when it is there.</summary>
+    /// <summary>The marks of a room made: where a new game starts (the gold star), when it is there.</summary>
     private IEnumerable<MapEvent> RoomStartMark(int room)
     {
         if (_project.Start is { Room: int r } s && r == room)

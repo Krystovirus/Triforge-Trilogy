@@ -308,7 +308,7 @@ public sealed partial class MainWindow
             var cells=Patches(free,power*(crag?.0034:.0066),crag?851:15,scale*(crag?.67:1.33),
                 crag?Dial("Erosion")*.004:.15,crag?8:9);
             var result=new Dictionary<PixelPoint,Hill>();
-            int step=2+(100-grade)/27,tiers=crag?1:Studio?Dial("Height"):3;
+            int step=2+(100-grade)/27,tiers=crag?1:Studio?Dial("Height"):Math.Clamp(WildHeight.SelectedIndex+1,1,MaxHill);
             var distance=new Dictionary<PixelPoint,int>();
             var queue=new Queue<PixelPoint>();
             foreach(var p in cells)
@@ -319,7 +319,10 @@ public sealed partial class MainWindow
                     var q=Move(p,d);
                     if(cells.Contains(q) && distance.TryAdd(q,distance[p]+1))queue.Enqueue(q);
                 }
-            foreach(var p in cells)result[p]=new(Math.Min(tiers,1+distance[p]/step),false,0);
+            // More tiers in the same footprint. Keep the original integer
+            // spacing for presets and leave a walkable summit on small hills.
+            double spacing=tiers<=3?step:Math.Max(1.0,step*3.0/tiers);
+            foreach(var p in cells)result[p]=new(Math.Min(tiers,1+(int)(distance[p]/spacing)),false,0);
             // A summit needs space for both its lip and its walkable center.
             // Lower isolated slivers before the ramp search.
             for(int level=tiers;level>1;level--)

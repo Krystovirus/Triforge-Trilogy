@@ -72,7 +72,7 @@ internal static class WorldMapCoast
             int x = i % n, y = i / n;
             if (x < 2 || y < 2 || x >= n - 2 || y >= n - 2)
                 continue;
-            foreach (int j in new[] { i - 1, i + 1, i - n, i + n })
+            foreach (int j in (ReadOnlySpan<int>)[i - 1, i + 1, i - n, i + n])
             {
                 if (kind[j] != kLand)
                     continue;
@@ -119,7 +119,7 @@ internal static class WorldMapCoast
         {
             var next = new List<int>();
             foreach (int i in front)
-                foreach (int j in new[] { i - 1, i + 1, i - n, i + n })
+                foreach (int j in (ReadOnlySpan<int>)[i - 1, i + 1, i - n, i + n])
                     if (j > n && j < n * (n - 1) && kind[j] == kSea && dist[j] == 0)
                     {
                         dist[j] = d;
@@ -153,29 +153,26 @@ internal static class WorldMapCoast
     // to be one shape is cut by the line as it is. Then each outline stays only beside land.
     private static void RemoveCutShapes(uint[] px, byte[] kind, float[] shore, int n)
     {
-        var label = new int[n * n];
+        var seen = new bool[n * n];
         var ground = new bool[n * n];
         var piece = new List<int>();
         var stack = new Stack<int>();
         // the ground: the flat stretches of one color, wide or going on inland
-        int next = 0;
         for (int start = 0; start < px.Length; start++)
         {
-            if (label[start] != 0 || !InBand(start) || Edge(start) || !IsFlat(px, start, n))
+            if (seen[start] || !InBand(start) || Edge(start) || !IsFlat(px, start, n))
                 continue;
-            uint c = px[start] & 0xffffff;
-            bool wide = Flood(start, ++next, j => (px[j] & 0xffffff) == c && IsFlat(px, j, n));
+            bool wide = FloodColor(start, px[start] & 0xffffff);
             if (wide || piece.Count >= kGroundMin)
                 foreach (int i in piece)
                     ground[i] = true;
         }
-        Array.Clear(label);
-        next = 0;
+        Array.Clear(seen);
         for (int start = 0; start < px.Length; start++)
         {
-            if (label[start] != 0 || !InBand(start) || Separates(start))
+            if (seen[start] || !InBand(start) || Separates(start))
                 continue;
-            bool wide = Flood(start, ++next, j => !Separates(j));
+            bool wide = Flood(start, j => !Separates(j));
             if (wide || piece.Count > kShapeMax)
                 continue;
             int past = 0;
@@ -206,33 +203,35 @@ internal static class WorldMapCoast
         foreach (int k in keep)
             kind[k >= 0 ? k : -k - 1] = k >= 0 ? kLand : kSea;
         // the islands left off the shore (bits of the shapes gone): small land not joined to the land inland
-        Array.Clear(label);
-        next = 0;
+        Array.Clear(seen);
         for (int start = 0; start < px.Length; start++)
         {
-            if (label[start] != 0 || !InBand(start) || Edge(start) || kind[start] != kLand)
+            if (seen[start] || !InBand(start) || Edge(start) || kind[start] != kLand)
                 continue;
-            if (!Flood(start, ++next, j => kind[j] == kLand) && piece.Count < kShapeMax)
+            if (!Flood(start, j => kind[j] == kLand) && piece.Count < kShapeMax)
                 foreach (int i in piece)
                     kind[i] = kSea;
         }
 
+        // (a method of its own: in the loop above, what the color is kept in would be made anew for every pixel of the map)
+        bool FloodColor(int start, uint c) => Flood(start, j => (px[j] & 0xffffff) == c && IsFlat(px, j, n));
+
         // fills `piece` with the band's pixels joined to start that `joins` lets in; true when it reaches inland
-        bool Flood(int start, int id, Func<int, bool> joins)
+        bool Flood(int start, Func<int, bool> joins)
         {
             piece.Clear();
             bool wide = false;
             stack.Push(start);
-            label[start] = id;
+            seen[start] = true;
             while (stack.Count > 0)
             {
                 int i = stack.Pop();
                 piece.Add(i);
                 wide |= shore[i] >= kBand - 1;
-                foreach (int j in new[] { i - 1, i + 1, i - n, i + n })
-                    if (label[j] == 0 && InBand(j) && !Edge(j) && joins(j))
+                foreach (int j in (ReadOnlySpan<int>)[i - 1, i + 1, i - n, i + n])
+                    if (!seen[j] && InBand(j) && !Edge(j) && joins(j))
                     {
-                        label[j] = id;
+                        seen[j] = true;
                         stack.Push(j);
                     }
             }

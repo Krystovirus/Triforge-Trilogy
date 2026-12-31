@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using Microsoft.Xna.Framework;
@@ -58,6 +58,7 @@ public sealed class TriforgeEngine : Game
     private FrameRenderer _renderer;
     private ShaderPipeline _shaders;
     private World3D _world3D;   // A Link to the Past in three dimensions (the UHD 3D style)
+    private SplitScreen _split;   // (several players on this computer)
     private Overlays _overlays;
     private ModStartup _mods;
     private bool _exitConfirmed;
@@ -136,11 +137,13 @@ public sealed class TriforgeEngine : Game
         _pixel = new Texture2D(GraphicsDevice, 1, 1, false, SurfaceFormat.Color);
         _pixel.SetData(new[] { Color.White });
 
+        WorldView.Current = WorldView.Make?.Invoke(GraphicsDevice, Content);
         _hd = new HdLayers(GraphicsDevice, Content);
         _renderer = new FrameRenderer(GraphicsDevice, _hd);
         _renderer.Create(_display.SnesWidth, _display.SnesHeight, _runner.RenderFlags);
         _shaders = new ShaderPipeline(GraphicsDevice, Content, _spriteBatch, _hd);
         _world3D = new World3D(GraphicsDevice, _spriteBatch);
+        _split = new SplitScreen(GraphicsDevice, Content, _spriteBatch);
         _overlays = new Overlays(GraphicsDevice, _spriteBatch, _pixel);
 
         _audio.Start(Config.Instance);
@@ -159,6 +162,7 @@ public sealed class TriforgeEngine : Game
         _runner.ApplySettings();
         _display.ApplyLiveChanges(GraphicsDevice);
         _renderer.Invalidate();
+        _split.Invalidate();
     }
 
     // Once the mods are loaded (they may change the game's data): their startup screens, the saves, the test aids.
@@ -192,7 +196,13 @@ public sealed class TriforgeEngine : Game
         BenchmarkMenu.Start(NewBenchmark, Leave);
         BenchmarkMaker.FromCommandLine(Leave);
         BugReport.FromCommandLine();
+        _runner.Lan = _lan = new Host.Lan.LanPlay(_runner, _audio.Lock, ApplyLiveSettings, WhyNotShared);
     }
+
+    private Host.Lan.LanPlay _lan;   // (the game played with the other devices of the network)
+
+    // Why the game cannot be shared, nor another joined, in words for the player; null: it can.
+    private static string WhyNotShared() => BenchmarkRun.Refusal() ?? (ReplayPlayer.Active ? Language.Say("End the replay first.") : null);
 
     private SpeedTest NewSpeedTest() => new(GraphicsDevice, _display, _audio.Lock, ApplyLiveSettings, () => _scenes?.Making != true)
         { TestSlow = LaunchArgs.Get("TF_SPEEDTEST")?.Split(',') is [_, var slow] ? slow : null };
@@ -220,6 +230,12 @@ public sealed class TriforgeEngine : Game
     private bool SaveAndQuit(bool lastTime)
     {
         var screens = Api.ModScreens.Instance;
+        if (Presentation.Input.NetParty.IsGuest)
+        {
+            if (!Presentation.Ui.UiScreens.IsOpen)
+                OpenPauseMenu("Reset");
+            return true;   // (out of the others' game: asked first)
+        }
         // (a mod's screen opened just now: Start, pressed a little before the others, opened its item menu)
         bool leaves = Presentation.Ui.UiScreens.OnlyMenus || Presentation.Ui.UiScreens.Count == 1 && Presentation.Ui.UiScreens.Top is Api.ModHdScreen { Age: < 1 };
         if (Engine.Settings.SettingsStore.CurrentFile == 0 || Presentation.Ui.UiScreens.IsOpen && !leaves || screens.IsOpen)
@@ -233,6 +249,8 @@ public sealed class TriforgeEngine : Game
         Presentation.Ui.UiScreens.CloseAll();
         lock (_audio.Lock) { GameSave.Save(); }
         _runner.Reset();
+        if (Presentation.Input.NetParty.Running)
+            return true;   // (others see the title's pictures pass: at their pace)
         const int kFiles = 1, kMost = 3000;
         int frames = 0;
         for (long began = Environment.TickCount64; frames < kMost && ZeldaGame.Ram.main_module_index != kFiles && Environment.TickCount64 - began < 4000; frames++)
@@ -296,14 +314,18 @@ public sealed class TriforgeEngine : Game
         {
             if (ask == "Hud") Presentation.Ui.UiScreens.Open(new Presentation.Ui.HudLayoutScreen());
             else if (ask == "Touch") Presentation.Ui.UiScreens.Open(new Presentation.Ui.TouchLayoutScreen());
+            else if (ask == "Buttons") Presentation.Ui.ButtonsScreen.Show();
             else OpenPauseMenu(ask);
         }
         _input.Update(IsActive || scriptedKeys, _testRun.Active ? _testRun.HeldButtons(_runner.FrameCount) : 0);
+        _lan.Update();
         ReplayPlayer.Update(IsActive || scriptedKeys);
         if (!_testRun.Active && !HiddenRun.Active || LaunchArgs.Has("TF_BUGTELL"))   // (a run nobody sees would wait for its answer for ever)
             ReportBug.TellOnce();
         if (!_testRun.Active && !HiddenRun.Active && !ReplayPlayer.Active || LaunchArgs.Has("TF_PADASK"))
             Presentation.Ui.PadLayoutScreen.AskOnce();
+        if (Presentation.Input.Party.Missing >= 0 && !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen && !ReplayPlayer.Active)
+            Presentation.Ui.UiScreens.Open(new Presentation.Ui.LostControllerScreen());   // (several players, one's controller unplugged)
         if (_speedAt <= _runner.FrameCount)   // (--TF_SPEEDTEST=FRAME: the speed test from that frame of the game)
         {
             _speedAt = null;
@@ -312,7 +334,7 @@ public sealed class TriforgeEngine : Game
         IsMouseVisible = Presentation.Ui.UiScreens.IsOpen || Api.GameMouse.Instance.ShowsPointer;
 
         bool paused = Presentation.Ui.UiScreens.IsOpen && !Presentation.Ui.UiScreens.RunsGame
-                      || Api.ModScreens.Instance.IsOpen && !Api.ModScreens.Instance.RunsGame || _input.Paused;
+                      || Api.ModScreens.Instance.IsOpen && !Api.ModScreens.Instance.RunsGame && !Presentation.Input.NetParty.Running || _input.Paused;
         if (paused != _pausedSeen)
         {
             _pausedSeen = paused;
@@ -343,7 +365,7 @@ public sealed class TriforgeEngine : Game
     private void UpdateModScreen(GameTime gameTime)
     {
         int buttons = _input.ScreenButtons;
-        bool runs = Api.ModScreens.Instance.RunsGame;
+        bool runs = Api.ModScreens.Instance.RunsGame || Presentation.Input.NetParty.Running;
         if (_testRun.Active)
         {
             buttons |= Presentation.Input.InputBindings.ScriptedInMenus(_testRun.HeldButtons(_runner.FrameCount));
@@ -421,6 +443,7 @@ public sealed class TriforgeEngine : Game
         if (_testRun.Active && !underScreen)
             _testRun.InjectPresses(_runner.FrameCount);
         // the autotest's and TF_HOLD's buttons on top of the player's
+        bool guest = Presentation.Input.NetParty.IsGuest;
         int scripted = _autoTest.GetFrameInput() | _testRun.HeldButtons(_runner.FrameCount) | (_sceneMaker?.Buttons(_runner.FrameCount) ?? 0);
         int inputs = underScreen ? 0 : Host.Rendering.WorldMapCamera.Filter(ZeldaGame.MirrorWorld.Buttons(_input.GameButtons(scripted)));   // (the HD map's view takes its buttons)
 
@@ -433,7 +456,9 @@ public sealed class TriforgeEngine : Game
 
         var cfg = Config.Instance;
         double now = _clock.Now;
-        int baseSpeed = cfg.GameSpeed >= 2 ? 2 : 1;
+        if (guest)
+            _lan.Holds(inputs);
+        int baseSpeed = cfg.GameSpeed >= 2 && !Presentation.Input.NetParty.Running ? 2 : 1;
         int speed = _input.Turbo ? Math.Max(baseSpeed, (int)cfg.TurboSpeed) : _runner.LastWasReplay && ReplayTurbo ? 8 : baseSpeed;
         if (ReplayPlayer.Active)
             speed = Math.Max(1, (int)ReplayPlayer.Speed);
@@ -450,6 +475,12 @@ public sealed class TriforgeEngine : Game
         _clock.FixedStep = _testRun.Active ? _testRun.SmoothStep(_runner.FrameCount) : 0;
         _clock.Advance(now, speed, Recorder.Active);
         int maxFrames = 4 * speed, ran = 0;
+        bool hurries = false;
+        if (guest)
+        {
+            _clock.GameFrames = _lan.Pace(_clock.GameFrames, out hurries);
+            maxFrames = Math.Max(maxFrames, (int)_clock.GameFrames);
+        }
         // Recording (TF_REC) or TF_FAST: the frames before the next picture wanted run at once, none drawn.
         uint skipTo = Recorder.SkipTo(_runner.FrameCount, _testRun.NextShotFrame);
         if (skipTo > _runner.FrameCount)
@@ -481,7 +512,7 @@ public sealed class TriforgeEngine : Game
                 inputs = played.Buttons;   // (each frame's own: the same game however many run at once)
             if (_sceneMaker != null)
                 inputs = _input.GameButtons(_sceneMaker.Buttons(_runner.FrameCount));
-            RunGameFrame(inputs, speed, covered || skipped || readying || _sceneMaker != null || _clock.Rate < 1);
+            RunGameFrame(inputs, speed, hurries || covered || skipped || readying || _sceneMaker != null || _clock.Rate < 1);
             if (_sceneMaker != null)
             {
                 _sceneMaker.AfterFrame(_runner.FrameCount, _display.SnesWidth, _display.SnesHeight);
@@ -510,6 +541,7 @@ public sealed class TriforgeEngine : Game
     private void RunGameFrame(int inputs, int speed, bool silent = false)
     {
         CrashReport.Frame(_runner.FrameCount);
+        _split.SetSides(_display.PictureRect(GraphicsDevice.Viewport, out _), Config.Instance.ExtendedAspectRatio, _display.SnesHeight);
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
         _world3D.BeforeFrame();
         _runner.RunFrame(inputs);
@@ -517,6 +549,7 @@ public sealed class TriforgeEngine : Game
         SpeedTest.Running?.FrameRun(began);
         BenchmarkRun.Running?.FrameRun(began);
         _renderer.NewGameFrame();
+        _split.NewGameFrame();
         if (silent) _audio.SilentFrame();
         else _audio.AfterGameFrame(speed);
     }
@@ -526,6 +559,7 @@ public sealed class TriforgeEngine : Game
         if (_over)
             return;
         WindowPicture.Begin(GraphicsDevice);
+        TextureUpload.PictureBegins();
         if (_mods.Loading)
         {
             _mods.Draw(_spriteBatch);
@@ -542,28 +576,39 @@ public sealed class TriforgeEngine : Game
             if (_scenes != null && Presentation.Ui.UiScreens.IsOpen && _scenes.Draw(GraphicsDevice, Content, _spriteBatch, _runner.RenderFlags))
                 _renderer.Invalidate();
             if (Presentation.Ui.HudPlaces.TakeRedraw())
+            {
                 _renderer.Invalidate();   // (the player moves the HUD's pieces, the game waiting)
+                _split.Invalidate();
+            }
             _sidePanel.Prepare(GraphicsDevice, _spriteBatch, _shaders);
             GpuTimes.Mark(null);
-            _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
+            bool split = SplitScreen.Shown;
+            _split.SetSides(_display.PictureRect(GraphicsDevice.Viewport, out _), Config.Instance.ExtendedAspectRatio, h);   // (a menu opened since the frame began)
+            if (!split)
+                _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
 
             // a side panel (the inspector) keeps the window's right: the picture fits in the rest
             var view = GraphicsDevice.Viewport;
             int reserved = Presentation.Ui.UiScreens.ReservedRight(view.Width, view.Height);
             var picture = _display.PictureRect(reserved > 0 ? new Viewport(0, 0, view.Width - reserved, view.Height) : view, out int scale);
             Presentation.Ui.HudPlaces.Shown(picture, w, h);
-            _shaders.PaintUnder(picture.Size, w, h);
+            if (!split)
+                _shaders.PaintUnder(picture.Size, w, h);
             // (the mods begin to draw under the HUD: the picture made again, with where its HUD is)
-            _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
+            if (!split)
+                _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
             // (the game's picture alone, before anything over it; none in the tests, the rushes, a menu or turbo)
             bool noPicture = _testRun.Active && !LaunchArgs.Has("TF_PREVIEWS") || Presentation.Ui.UiScreens.IsOpen || Api.ModScreens.Instance.IsOpen || _input.Paused || _clock.Speed != 1 || reserved > 0
                              || _titleClip != null;
             _previews.Look(_grab, noPicture);
             _moments.Look(_grab, _runner.FrameCount, noPicture);
+            Presentation.Ui.UiScreens.Views = null;
             var kept = _shaders.Output = _grab.Target(GraphicsDevice);
             try
             {
-                if (!_world3D.Draw(_renderer.Picture, picture, kept))
+                if (split)
+                    _split.Draw(picture, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames, h);
+                else if (Partners.On || !_world3D.Draw(_renderer.Picture, picture, kept))   // (the 3D world shows one player)
                     _shaders.Draw(_renderer.Picture, picture, _runner.FrameCount, w, h, _renderer.Hud);
             }
             finally { _shaders.Output = null; }
@@ -719,6 +764,7 @@ public sealed class TriforgeEngine : Game
         if (_over)
             return;
         _over = true;
+        _lan?.Quit();   // (another's game left first: what is saved is the player's own)
         BugLog.WriteNow("the game was closed");
         if (Modding.ModHooks.Started)
             Modding.ModHooks.Quitting();

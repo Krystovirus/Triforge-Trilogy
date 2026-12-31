@@ -43,6 +43,7 @@ public sealed partial class MainWindow
         var before = _map.TranslatePoint(keep, _mapScroll) ?? default;
         _map.Scale = now;
         _zoomText.Text = ZoomText(z);
+        ShowZoomButtons();
         if (_open?.Kind == MapKind.Area) PadForBeside(_showBeside && BesideParts().Count > 0);   // (the strips' room first: it moves the map)
         _mapScroll.UpdateLayout();
         var after = _map.TranslatePoint(new Point(keep.X / old * now, keep.Y / old * now), _mapScroll) ?? default;
@@ -91,7 +92,7 @@ public sealed partial class MainWindow
     private void Hovered(PixelPoint? c)
     {
         _hoverCell = c;
-        HoverItem(c);
+        if (Shapes is not {RoomCanvas:true}) HoverItem(c);
         if (c is { } p)
         {
             string name = ThingName(c);
@@ -110,6 +111,7 @@ public sealed partial class MainWindow
     {
         StandardCursorType t;
         if (_map.Panning || _space) t = StandardCursorType.Hand;
+        else if (Shapes is { RoomCanvas:true }) t=StandardCursorType.Cross;
         else if (_tool == PaintTool.Select && _hoverCell is { } hc && HandleAt(hc) is { } hd) t = HandleCursor(hd);
         else if (_tool == PaintTool.Select) t = ThingName(_hoverCell) != null || InSelection(_hoverCell) ? StandardCursorType.SizeAll : StandardCursorType.Arrow;
         else if (_alt) t = StandardCursorType.DragCopy;
@@ -120,6 +122,7 @@ public sealed partial class MainWindow
     /// <summary>The hint over the map's top right: what the tool does where the mouse is, or what is chosen.</summary>
     private void UpdateHint()
     {
+        UpdateEventPlacementHint();
         if(GeneratorsOpen){_eventInfo.Text="Generate   •   Choose a tool or press Esc to return to Stamp";return;}
         if(Shapes is {Inline:true} draft){ _eventInfo.Text=draft.MapHint; return; }
         ShowBrushStatus();
@@ -132,14 +135,15 @@ public sealed partial class MainWindow
             if (_band != null) text = "Release: choose the events inside";
             else if (under != null) text = $"{under}: double click opens it · drag moves it · right click: menu" + (LeadsUnder(_hoverCell) is { } to ? $" · Ctrl+click: go to {to.Name}" : "");
             else if (HasSelection) text = $"Chosen: {SelectionName()} · Enter opens it · arrows move it · Ctrl+C / X / V · Del";
-            else text = "Double click: a new event · or choose one at the left, then click the map · right click: menu";
+            else text = "Drag a template here · double-click to create or edit · right-click for actions";
         }
         else if (_tool == PaintTool.Select)
         {
             if (_band != null) text = "Release: choose what is inside";
             else if (under != null) text = $"{under}: drag to move · double click: its settings";
             else if (HasSelection) text = $"Chosen: {SelectionName()} · drag or arrows move it · Ctrl+C / X / V / D · Del";
-            else text = "Drag: choose a rectangle of the map · right click: take what is under";
+            else if (EventsOn) text = "Click to inspect · double-click an event to edit it or an empty tile to create one.";
+            else text = "Click to inspect · drag to select · right-click for actions · Alt+click to sample";
         }
         else
         {
@@ -153,7 +157,7 @@ public sealed partial class MainWindow
                 PaintTool.Surface => RegionSurface ? "Drag: paint "+RegionMaterial.Names[SurfacePicker.SelectedIndex]+" with connected surface blends" : SurfaceSampleReady ? "Drag: blend the sampled surface into its ground" : "Choose a surface tile, or right-drag ground and surface",
                 PaintTool.Terrain => TerrainSampleReady ? "Drag: grow connected terrain" : "Right-drag a 3 x 3 sample, or 5 x 3 with inward corners",
                 PaintTool.Pencil when _templateBrush != null && InRoomObjects => $"{TemplateName(_templateBrush.Value)}: click a part of the room to put it there",
-                PaintTool.Pencil when _doorBrush && InRoomObjects => "Door: click near a wall - it goes to the nearest of the game's places there",
+                PaintTool.Pencil when _doorBrush && InRoomObjects => "Click a wall to place a door · Esc cancels",
                 _ when what != null => $"Click: put {what} · Esc: stop",
                 _ when InRoomObjects && ActiveGroup != null => "Drag to repeat " + ActiveGroup.Name + " · T: fill a shape",
                 _ when InRoomObjects => "Choose a piece at the left, then click the room",
@@ -161,7 +165,7 @@ public sealed partial class MainWindow
                 _ when Spaced => "Drag: repeat whole brushes · J: build brush · Shift+click: line",
                 _ => "Click and drag: paint · Shift+click: a straight line",
             };
-            if (!EventsOn) text += " · right click: take what is under";
+            if (!EventsOn) text += InRoomObjects ? " · right-click for actions · Alt+click to sample" : " · right-click to sample";
         }
         _eventInfo.Text = text;
         chip.IsVisible = text.Length > 0;
@@ -345,7 +349,7 @@ public sealed partial class MainWindow
 
     private void MapContext(PixelPoint c, Point at)
     {
-        if(PaintingOnMap)return;
+        if (PaintingOnMap || GeneratorsOpen || _eventCreationPending || _openEventWindow != null) return;
         if (_open == null) return;
         var items = ContextItems(c);
         LastMenu = items.OfType<MenuItem>().Select(i => (string)i.Header).ToList();
@@ -384,25 +388,53 @@ public sealed partial class MainWindow
         }
         var ec = EventCell(c);
         var here = _events.Where(e => e.X == ec.X && e.Y == ec.Y).ToList();
+        void RoomPieces()
+        {
+            if (!InRoomObjects) return;
+            var onDoor = _items.FirstOrDefault(i => i.Kind == RoomItemKind.Door && i.Contains(c.X * 8 + 4, c.Y * 8 + 4)
+                && !_layerHidden[i.Layer] && !_layerLocked[i.Layer]);
+            if (onDoor != null)
+                Item("Edit wall door…", () => InspectWallDoor(onDoor));
+            else if (DoorAtSlot(c) is { } existing)
+                Item("Inspect nearest door…", () => InspectWallDoor(existing));
+            else
+                Item("Place wall door here", () => PutDoor(c, (int)RoomDoorType.Normal), null, DoorLayerAvailable());
+            if (!EventsOn && ItemAt(c) is { Kind: RoomItemKind.Object } piece)
+            {
+                Item($"Inspect {piece.Name}…", () => { ChooseOnly(item: piece); OpenInspector(SideTab.Edit); });
+                Item("Use as brush", () => PickAt(c));
+            }
+        }
+        if (here.Count == 0) RoomPieces();   // (an event under the mouse comes first)
         // RPG Maker 2003's menu of the event layer: the event here, a new one, the clipboard, Link's start, a test
         foreach (var ev in here)
         {
             var e = ev;
             Item($"Open: {e.Title}…", () => _ = EditEvent(e), "Enter", CanEditEvents && e.Source != null);
         }
+        if (here.Count > 0) RoomPieces();
         // (one that hides something is an event here already)
         if (PotAt(c) >= 0 && here.All(e => e.Source is not RmSecret))
             Item("What this pot hides…", () => _ = NewEvent(() => HideInRoom(c, -1)), null, CanEditEvents);
         if (here.Count == 0)
-            Item("New event…", () => _ = NewEvent(() => NewScript(ec.X, ec.Y)), null, CanEditEvents);
+        {
+            void Create(string kind)
+            {
+                if (!EventsOn) SetLayer(EditLayer.Events);
+                int preset = Array.FindIndex(QuickEvents, q => q.Kind == kind) + 1;
+                CampaignAction = PlaceEventPreset(new PlaceBrush(PlaceKind.Script, preset, EventPreset(kind).Title), ec);
+            }
+            Item("New event…", () => Create("blank"), null, CanEditEvents && !_bookBroken);
+            Item("Travel event here…", () => Create("door"), null, CanEditEvents && !_bookBroken);
+        }
         var quick = new MenuItem { Header = "Quick event", IsEnabled = CanEditEvents };
         foreach (var n in NewItems(ec)) quick.Items.Add(n);
         l.Add(quick);
-        if (InRoomObjects && ItemAt(c) is { } it && !EventsOn)
+        if (InRoomObjects && ItemAt(c) is { Kind: RoomItemKind.Block or RoomItemKind.Torch } it && !EventsOn)
             Item($"Settings of {it.Name}…", () => { ChooseOnly(item: it); OpenInspector(SideTab.Edit); });
         l.Add(new Separator());
         // the things chosen (or the one under the mouse)
-        if (!HasSelection || !InSelection(c)) ChooseUnder(c, add: false);
+        if (!InSelection(c) && !ChooseUnder(c, add: false)) ClearSelection();
         bool chosen = HasSelection;
         Item("Cut", () => CutSelection(), "Ctrl+X", chosen);
         Item("Copy", () => CopySelection(), "Ctrl+C", chosen);
@@ -411,6 +443,8 @@ public sealed partial class MainWindow
         Item("Delete", () => DeleteSelection(), "Delete", chosen);
         Item("Select all", SelectAll, "Ctrl+A");
         l.Add(new Separator());
+        if (_openPicture != null && _open?.Kind is MapKind.Field or MapKind.Area or MapKind.Room)
+            Item($"Play from here ({ec.X}, {ec.Y})", () => _ = TestHere(ec));
         if (CanStartHere) Item("Set Link's start here", () => SetStart(ec));
         else Item("Set Link's start here (on your own maps)", () => { }, null, false);
         Item("Test play", () => _ = TestPlay(), "F9");
@@ -426,6 +460,7 @@ public sealed partial class MainWindow
 
     private void MapDoubleClicked(PixelPoint c)
     {
+        if (_eventCreationPending || _openEventWindow != null) return;
         if(PaintingOnMap)return;
         if (_open == null) return;
         var ec = EventCell(c);
@@ -435,7 +470,7 @@ public sealed partial class MainWindow
             var ev = _events.FirstOrDefault(e => e.X == ec.X && e.Y == ec.Y && e.Source != null);
             if (ev != null) { if (CanEditEvents) _ = EditEvent(ev); return; }
             if (PotAt(c) >= 0) { if (CanEditEvents) _ = NewEvent(() => HideInRoom(c, -1)); return; }   // (a pot: what it hides)
-            if (CanEditEvents && _events.All(e => e.X != ec.X || e.Y != ec.Y)) _ = NewEvent(() => NewScript(ec.X, ec.Y));
+            if (CanEditEvents && _events.All(e => e.X != ec.X || e.Y != ec.Y)) CampaignAction = PlaceEventPreset(new PlaceBrush(PlaceKind.Script, 0, "Blank event"), ec);
             return;
         }
         // a room's piece: its settings (a door's type, a chest's content...)

@@ -60,7 +60,7 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 | `SpotRegistry Spots { get; }` | The things of the mods that answer to Link: plates, switches... ([SpotKind](SpotKind)). |
 | `TileRegistry Tiles { get; }` | The mods' tiles: behaviors and pictures. |
 | `TrapRegistry Traps { get; }` | The hidden traps where Link is: floors that fall away, Wallmasters, cannon balls... |
-| `(int, int, int, int) View { get; }` | The part of the world on the screen now (world pixels), the wide sides included. With a mod's own zoom ([GameCamera.ZoomTo](GameCamera)) the part the game draws: more than shows when the camera is nearer, a little more when it is farther away. |
+| `(int, int, int, int) View { get; }` | The part of the world on the screen now (world pixels), the wide sides included. With a mod's own zoom ([GameCamera.ZoomTo](GameCamera)) the part the game draws: more than shows when the camera is nearer, a little more when it is farther away. Several players on a split screen: while the game runs, all they see together ([WorldRegistry.IsOnScreen](WorldRegistry) asks each view); in a drawing made for each view ([HudDrawings.AddFixed](HudDrawings), [HudDrawings.AddUnder](HudDrawings)), that one. |
 
 **Methods**
 

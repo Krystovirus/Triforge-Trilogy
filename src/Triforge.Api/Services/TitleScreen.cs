@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Microsoft.Xna.Framework;
+using Triforge.Modding;
 using Triforge.Presentation.Ui;
 using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
@@ -50,6 +51,91 @@ public sealed class TitleScreen
             return false;   // (its first steps clear the memory the file select needs)
         Ending.FadeMusicAndResetSRAMMirror();
         return true;
+    }
+
+    /// <summary>
+    /// The number of the game file (1-3) the game goes straight into, with no title, no file select and no question where to start; null (at
+    /// first): the game's own way. A new game file is made when that one is empty (<see cref="GameStory.NewFile"/> says what it
+    /// begins with). For a mod that is a game of its own: set it as the mod loads. It counts each time the game would show its title, after a
+    /// Reset or a Game over too. The screen stays black meanwhile, and nothing is heard.
+    /// </summary>
+    /// <example><code>
+    /// Game.Ui.Title.StraightToFile = 1;
+    /// Game.Sound.GameOff = true;       // the mod has its own music and sounds
+    /// </code></example>
+    public int? StraightToFile
+    {
+        get => _straight;
+        set
+        {
+            if (value is < 1 or > 3)
+                throw new ArgumentOutOfRangeException(nameof(value), "a game file is 1, 2 or 3");
+            _straight = value;
+            GameStory.Instance.Refresh();   // (where to start: not asked)
+            GameSound.Instance.Refresh();
+            if (value != null && !_coverAdded)
+            {
+                _coverAdded = true;
+                HudDrawings.Instance.AddFixed(p =>
+                {
+                    if (IsGoingStraight)
+                        p.Fill(p.GameView, Color.Black);
+                });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Leaves the title, or the file select, straight for that game file (1-3), made when it is empty: "Continue" and "New game" of a title of the
+    /// mod's own (<see cref="Replace"/>). False when neither shows.
+    /// </summary>
+    public bool ToFile(int file)
+    {
+        if (file is < 1 or > 3)
+            throw new ArgumentOutOfRangeException(nameof(file), "a game file is 1, 2 or 3");
+        if (!Engine.Play.FileStart.IsPossible)
+            return false;
+        _to = file;
+        return true;
+    }
+
+    private int? _straight, _to;
+    private bool _coverAdded, _asking, _choosing;   // (choosing: the player did not want that file, the file select is theirs)
+
+    /// <summary>On the way straight into a game file: nothing of the title is seen nor heard.</summary>
+    internal bool IsGoingStraight => _straight != null && !_choosing && !GameStarts.Making && !EditorTest.Started && main_module_index is 0 or 1 or 5 or 0x14;
+
+    /// <summary>After a frame of the game, before anything looks at it: into the game file asked for.</summary>
+    internal void AfterFrame()
+    {
+        if (main_module_index == 0 && submodule_index < 2)
+            _choosing = false;
+        if (_straight != null)
+            GameSound.Instance.Refresh();
+        if ((_to ?? (IsGoingStraight ? _straight : null)) is not int file || !Engine.Play.FileStart.IsPossible)
+            return;
+        // (a file saved with other mods: the player is asked, as on the file select, which they have if they say no)
+        if (!Engine.Play.Replay.Playing)
+        {
+            bool allowed = SaveMods.IsAllowed(file);
+            if (_asking && !allowed)
+            {
+                (_asking, _choosing, _to) = (false, true, null);
+                if (main_module_index == 0)
+                    ToFileSelect();
+                return;
+            }
+            _asking = SaveMods.Choosing(file, 0x80) == 0;
+            if (_asking)
+                return;
+        }
+        _to = null;
+        if (!GameFile.Instance.HasSave(file))
+        {
+            Engine.Play.FileStart.MakeNew(file);
+            ModHooks.FileMadeNew(file);
+        }
+        Engine.Play.FileStart.Play(file);
     }
 
     private Action<UiPainter> s_own;

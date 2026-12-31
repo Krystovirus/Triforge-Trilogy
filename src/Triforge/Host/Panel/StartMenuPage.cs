@@ -120,6 +120,11 @@ internal sealed class StartMenuPage : StartPage
             Pieces(p, Box(p, box, Yellow, EngineTexts.StartTriforce), quest.TriforceMask);
             return;
         }
+        if (Game.Items.Inventory.PrizesTogether)
+        {
+            AllPrizes(p, Box(p, box, Yellow, null));
+            return;
+        }
         bool pendants = Game.Memory.sram_progress_indicator < 3;   // (as the game chooses)
         var room = Box(p, box, Yellow, pendants ? EngineTexts.StartPendants : EngineTexts.StartCrystals);
         if (pendants)
@@ -148,6 +153,27 @@ internal sealed class StartMenuPage : StartPage
                 p.Image(Kept($"crystal {d.Number} {d.Has}", () => d.Icon), 0,
                     new Rectangle((int)(room.Center.X + (i - rows[row] / 2f) * w * 1.15f), room.Y + room.Height * (2 * row + 1) / 6 - h / 2, w, h));
             }
+    }
+
+    // A game where they come in any order (a randomizer's): the pendants on a line, the crystals on two under it.
+    private static void AllPrizes(UiPainter p, Rectangle room)
+    {
+        int high = room.Height * 45 / 100, side = Whole(Math.Min(high, room.Width / 3f), 16);
+        var three = Game.Items.Pendants.OrderBy(d => d.Bit).ToList();
+        for (int i = 0; i < three.Count && i < 3; i++)
+        {
+            var d = three[i];
+            p.Image(Kept($"pendant {d.Number} {d.Has}", () => d.Icon), 0, Third(room, i, room.Y, high, side));
+        }
+        var crystals = Game.Items.Crystals.OrderBy(d => d.Bit).ToList();
+        int line = (room.Height - high) / 2, scale = Math.Max(1, (int)Math.Min(line / 9f, room.Width / 4f / 18)), w = 16 * scale, h = 8 * scale;
+        for (int i = 0; i < crystals.Count; i++)
+        {
+            var d = crystals[i];
+            bool under = i >= 4;
+            p.Image(Kept($"crystal {d.Number} {d.Has}", () => d.Icon), 0,
+                new Rectangle((int)(room.Center.X + (i % 4 - (under ? 1.5f : 2f)) * w * 1.12f), room.Y + high + (under ? line : 0) + (line - h) / 2, w, h));
+        }
     }
 
     private void Bottles(UiPainter p, Rectangle box)

@@ -73,6 +73,11 @@ public static class ViewReach
         var ppu = ZeldaRtl.Env.ppu;
         if (!GameHost.PortAdditions || ppu == null || !WideSprites || (ppu.extraLeftRight == 0 && ppu.extraBottomMax == 0))
             return;
+        if (Partners.On && Partners.Reach is { } all)
+        {
+            (Left, Right, Top, Bottom) = (System.Math.Max(all.Left, 0), System.Math.Max(all.Right, 0), System.Math.Max(all.Top, 0), System.Math.Max(all.Bottom, 0));
+            return;
+        }
         ZeldaRtl.ComputeSideSpace(false, out int l, out int r, out int b, out int sx, out int sy);
         l = System.Math.Clamp(l, 0, ppu.extraLeftRight);
         r = System.Math.Clamp(r, 0, ppu.extraLeftRight);

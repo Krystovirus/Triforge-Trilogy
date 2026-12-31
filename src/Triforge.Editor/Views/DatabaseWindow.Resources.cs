@@ -137,7 +137,7 @@ public sealed partial class DatabaseWindow
         void AddItem(string what, Action a) { var i = new MenuItem { Header = what }; i.Click += (_, _) => a(); flyout.Items.Add(i); }
         AddItem("A music for one of the game's tracks (Music)", () => ShowCategory("Music"));
         AddItem("A sound for one of the game's sounds (Sounds)", () => ShowCategory("Sounds"));
-        AddItem("An item of your own and its icon (Items)", () => { _ownItem = _sprites.More.OwnItems.Count; ShowCategory("Items"); });
+        AddItem("An item of your own and its icon (Items)", () => { if (NewOwnItem()) ShowCategory("Items"); });
         AddItem("A tileset from a PNG (Tilesets)", () => { _tilesetAt = (_tilesets?.Invoke() ?? new()).Count; ShowCategory("Tilesets"); });
         AddItem("A title picture (System)", () => ShowCategory("System"));
         AddItem("A character of your own and its look (Enemies › New...)", () => ShowCategory("Enemies"));

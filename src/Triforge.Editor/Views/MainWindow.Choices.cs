@@ -32,7 +32,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A window of values to choose from: a search by words, each with its picture; the one chosen (null: none).</summary>
-    private async Task<int?> FindChoice(Window owner, List<(int Value, string Name)> values, Func<int, Task<IImage>> picture, string what, int now)
+    private async Task<int?> FindChoice(Window owner, List<(int Value, string Name)> values, Func<int, Task<IImage>> picture, string what, int now,
+        string instructions = null, string accept = "OK")
     {
         int? chosen = null;
         var search = new TextBox { Name = "ChoiceSearch", Watermark = $"Search a {what} by its name", FontSize = 13, Margin = new Thickness(0, 0, 0, 8) };
@@ -53,14 +54,18 @@ public sealed partial class MainWindow
                     new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center },
                 } };
                 var item = new ListBoxItem { Content = row, Tag = v, Padding = new Thickness(6, 3) };
+                if (picture != null)
+                {
+                    // Load the picture when its row comes into view.
+                    img.AttachedToVisualTree += (_, _) => { if (img.Source == null) _ = Show(img, v); };
+                }
                 list.Items.Add(item);
                 if (v == now) list.SelectedItem = item;
-                if (picture != null) _ = Show(img, v);
             }
         }
         async Task Show(Image img, int v) { try { img.Source = await picture(v); } catch { } }
         search.TextChanged += (_, _) => Fill();
-        list.SelectionChanged += (_, _) => chosen = list.SelectedItem is ListBoxItem { Tag: int v } ? v : chosen;
+        list.SelectionChanged += (_, _) => chosen = list.SelectedItem is ListBoxItem { Tag: int v } ? v : null;
         list.DoubleTapped += (_, _) => { if (chosen != null) win?.Accept(); };
         search.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Down) { list.Focus(); e.Handled = true; } };
         Fill();
@@ -68,7 +73,11 @@ public sealed partial class MainWindow
         DockPanel.SetDock(search, Dock.Top);
         body.Children.Add(search);
         body.Children.Add(new Border { Classes = { "well" }, Child = list });
-        win = new EventWindow($"Find a {what}", $"Type a part of its name; a double click (or OK) takes it", _ => body) { Width = 620, Height = 720 };
+        win = new EventWindow($"Find a {what}", instructions ?? "Search by name. Double-click a result to choose it.", _ => body)
+        {
+            Width = 620, Height = 720, AcceptLabel = accept,
+            OkCheck = () => chosen == null ? $"Choose a {what} from the list." : null,
+        };
         win.Opened += (_, _) => search.Focus();
         if (TestFindWindow != null) TestFindWindow(win); else await win.ShowDialog(owner);
         return win.Ok ? chosen : null;

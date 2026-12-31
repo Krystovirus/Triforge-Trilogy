@@ -39,6 +39,7 @@ public sealed class GameActivity : AndroidGameActivity
             DeviceInfo.GraphicsCard = () => Android.Opengl.GLES20.GlGetString(Android.Opengl.GLES20.GlRenderer);
             CrashReport.Watch();
             Host.Rendering.World3D.Folder = ApplicationInfo!.NativeLibraryDir;
+            Host.Lan.LanLink.Used = on => AwakeWifi.Keep(this, on);
             if (!ZeldaGame.GameFolders.Chosen || !System.IO.File.Exists(ZeldaGame.GameFolders.AssetsFile))
             {
                 Finish();
@@ -299,11 +300,11 @@ public sealed class GameActivity : AndroidGameActivity
     // The phone's Files app, on that folder (FilesProvider).
     private bool ShowFolder(string folder)
     {
-        if (FilesProvider.Of(System.IO.Path.Combine(TriforgeApp.Folder, "Profiles"), folder) is not { } uri)
+        if ((FilesProvider.Of(System.IO.Path.Combine(TriforgeApp.Folder, "Profiles"), folder) is { } uri ? FilesProvider.Shows(uri) : SharedStorage.Shows(folder)) is not { } shows)
             return false;
         RunOnUiThread(() =>
         {
-            try { StartActivity(FilesProvider.Shows(uri)); }
+            try { StartActivity(shows); }
             catch (Exception ex) when (ex is ActivityNotFoundException or Java.Lang.SecurityException)
             {
                 Android.Widget.Toast.MakeText(this, Language.Say("Open the Files app: Triforge is in its menu."), Android.Widget.ToastLength.Long)!.Show();

@@ -17,7 +17,7 @@ Download: [the latest release](https://github.com/Lejiww/Triforge/releases/lates
 | Linux (x64), one file to start, nothing to install | `Triforge-<version>-linux-x64.AppImage` | A system of 2022 or later (Ubuntu 22.04, Debian 12, Fedora 36, Arch...). The file brings the rest. |
 | SteamOS (Steam Deck) | `Triforge-<version>-linux-x64.flatpak`, or `Triforge-<version>-linux-x64.AppImage` | Nothing: SteamOS has Flatpak, and starts an AppImage as it is. |
 | Linux (x64), without Flatpak | `Triforge-<version>-linux-x64.tar.gz` | A recent system (Ubuntu 24.04, Debian 13, Fedora 39 or later), with WebKitGTK (`libwebkit2gtk-4.1-0`) and `libnotify4` for the launcher's window, and OpenSSL 3. Most desktops have them; the newest Arch has OpenSSL 4 only: take the AppImage there. |
-| Linux on a 64-bit ARM processor | `Triforge-<version>-linux-arm64.tar.gz` | On trial. The same systems and libraries, for ARM. See [On a Linux ARM device](#on-a-linux-arm-device). |
+| Linux on a 64-bit ARM processor | `Triforge-<version>-linux-arm64.flatpak` | On trial. Flatpak. The file brings the rest. See [On a Linux ARM device](#on-a-linux-arm-device). |
 | macOS, Apple silicon (M1 and later) | `Triforge-<version>-osx-arm64.tar.gz` | macOS 14 or later. |
 | macOS, Intel | `Triforge-<version>-osx-x64.tar.gz` | macOS 14 or later. |
 | Android 8 or later | `Triforge-<version>-android.apk` | A 64-bit phone or tablet. See [On Android](#on-android). |
@@ -68,18 +68,19 @@ tar -xzf Triforge-<version>-linux-x64.tar.gz
 
 ### On a Linux ARM device
 
-For a computer or a handheld whose **Linux** runs on a 64-bit ARM processor (`uname -m` says `aarch64`). It is on trial: it was only
-tried in a simulated ARM system, never on a real device, so nobody can say yet how fast it is. On Android, take the `.apk` instead.
+For a computer or a handheld whose **Linux** runs on a 64-bit ARM processor (`uname -m` says `aarch64`). A player installed it and plays with it on a
+Retroid Pocket 6 with ArmadaOS. It is still on trial: no other device was tried. On Android, take the `.apk` instead.
 
-1. Install the launcher's libraries. On Ubuntu and Debian: `sudo apt install libwebkit2gtk-4.1-0 libnotify4`.
-2. Unpack the archive and start `Launcher/TriforgeLauncher`:
+Open `Triforge-<version>-linux-arm64.flatpak` with the software center, or type:
 
-   ```sh
-   tar -xzf Triforge-<version>-linux-arm64.tar.gz
-   ./Triforge/Launcher/TriforgeLauncher
-   ```
+```sh
+flatpak install --user Triforge-<version>-linux-arm64.flatpak
+```
 
-3. If the game is slow, take **Fast** in the options' picture presets.
+It brings everything the launcher needs. It takes the place of the archive of Triforge 1.11.0, which did not open on a handheld without
+WebKitGTK; if you play with that one, [your profiles and your saves](#where-your-files-are) can be copied to the Flatpak's folder.
+
+If the game is slow, take **Fast** in the options' picture presets.
 
 Tell us how it goes, with the name of your device, in the Discord's `#bug-reports`: it is the best help there is for this one.
 
@@ -159,12 +160,13 @@ Menus are used with a finger: tap a line, drag a page to scroll it.
 
 **In portrait, or on two screens.** Under **Video**, set **Screen orientation** to **Portrait** (or **Auto**, which turns
 with the phone): the game is at the top, the buttons at the bottom. Between them are the hearts, the magic and the
-counters, and where the screen is long enough two pages. **Items** shows what you have: touch an item, or one of the
+counters, and where the screen is long enough three pages. **Items** shows what you have: touch an item, or one of the
 bottles, to put it on Y. When mods add more items than fit, the tall buttons on the sides turn the pages. **Map** is the world as the **World map** option has it, or the dungeon Link
 is in: its rooms in their own shapes as he finds them, the others dim once he has the dungeon's map. The golden triangles go up and
-down its floors. On a console with a
+down its floors. The third page holds the game's own **Start menu**, where a touch puts an item on Y too; touch its tab again to have the
+achievements there instead, or a menu of your mods. On a console with a
 second screen, such as the AYN Thor, the Ayaneo Pocket DS or the Retroid Pocket Duo, all this fills the lower screen and the game keeps the
-upper one to itself. If it does not show there, set **Lower screen** to **Always**. **Show the HUD on** chooses which of the two has the hearts
+upper one to itself. If it does not show there, set **Lower screen** to **Always**. A second screen above the console, such as the Retroid Dual Screen Add-on: turn on **Swap the screens**, and the game goes up there. **Show the HUD on** chooses which of the two has the hearts
 and the counters.
 
 What differs from a computer:
@@ -174,7 +176,8 @@ What differs from a computer:
 - Your profiles are in the phone's Files app, under **Triforge** in its menu. A profile's page opens its folder there
   (the three dots at the top, then **Show in Files**): copy into a mod's folder the files it asks for, or copy your saves out.
 - The HD effects ask much of a phone. If the game slows down, turn some off in the profile's options.
-- **Removing the app removes your profiles and saves**: export them first. Installing a newer `.apk` over it keeps them.
+- **Removing the app removes your profiles and saves**: export them first, or keep them in
+  [a folder of the phone](Profiles#on-android). Installing a newer `.apk` over it keeps them.
 
 ### On a TV
 
@@ -201,12 +204,14 @@ the few other devices in the same case.
 - It is on trial: it has not been tried on every device, and what it is made with is no longer looked after for 32-bit systems. It may stop at a later
   version.
 - It is slow. In the profile's options, choose the **Fast** graphics; the HD effects are too much for it. On a Fire TV Cube, a player measured 38 to 50 pictures a second that way.
-- **What a player saw on other TVs and boxes**, with version 1.10:
+- **What James Lovelace saw on other TVs and boxes**:
 
   | Device | Result |
   |---|---|
-  | Sony Bravia TV of 2021 (Android 14), Chromecast HD | It installs and plays, very slowly, with everything at its lowest. |
-  | Toshiba Fire TV, Fire TV Stick (Fire OS 7) | Too slow to play. |
+  | Toshiba Fire TV, 65 inches (Fire OS 8.1.8.5), version 1.11 | The game plays, with no mod and no HD effect. The sound crackles at times. |
+  | An older Toshiba Fire TV (Fire OS 7), version 1.11 | Plays badly, and the sound crackles, with everything at its lowest. |
+  | Sony Bravia TV of 2022 (Android 14), Chromecast HD, version 1.10 | It installs and plays, very slowly, with everything at its lowest. |
+  | Fire TV Stick (Fire OS 7), version 1.10 | Too slow to play. |
 
 - **On a TV that is too slow, stream the game instead**: play on your computer, and show it on the TV with an app made for that, such as Steam Link. The same player had it
   working perfectly on their Fire TV, with a wired network.

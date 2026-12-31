@@ -20,6 +20,7 @@ public sealed partial class MainWindow
         private bool Cascades=>AutoFalls.IsChecked==true;
         private readonly TextBlock _replacementNote=Muted("");
         private readonly Slider _hillAmount=new(){Minimum=1,Maximum=100,Value=55,Height=34,MinHeight=0};
+        internal readonly ComboBox WildHeight=Options(Enumerable.Range(1,MaxHill).Select(n=>$"Maximum hill level · {n}").ToArray());
         private readonly TextBlock _hillAmountLabel=Muted("");
         private int[,] _workingGround,_workingTop;
         private Dictionary<int,DecorBook.Mark> _workingMarks;
@@ -49,6 +50,9 @@ public sealed partial class MainWindow
             rows.Children.Add(SkyOptions());
             if(!Studio)
             {
+                WildHeight.SelectedIndex=2;
+                rows.Children.Add(WildHeight);
+                WildHeight.SelectionChanged+=(_,_)=>Change();
                 _hillAmountLabel.Width=110;
                 _hillAmountLabel.VerticalAlignment=VerticalAlignment.Center;
                 rows.Children.Add(new DockPanel{Children={Docked(_hillAmountLabel,Dock.Left),_hillAmount}});
@@ -75,7 +79,7 @@ public sealed partial class MainWindow
             SpanSaved.IsEnabled=AutoLinks.IsEnabled && AutoLinks.IsChecked==true;
             AutoFalls.IsEnabled=Locks.GetValueOrDefault("Water")?.IsChecked!=true;
             _hillAmountLabel.Text=$"Hills  {(int)_hillAmount.Value}%";
-            _hillAmountLabel.IsVisible=_hillAmount.IsVisible=HillsEnabled;
+            _hillAmountLabel.IsVisible=_hillAmount.IsVisible=WildHeight.IsVisible=HillsEnabled;
             _replacementNote.Text=locked?"Unlock preview sections to change replacement options.":
                 (ResetHeights?(HillsEnabled?"Rebuild hills. ":"Flatten hills. "):"Keep saved heights. ")+
                 (ResetTerrain?"Replace paths, water and growth.":"Keep saved paths and water.");
@@ -203,8 +207,8 @@ public sealed partial class MainWindow
             _seed=(int)(WildSeed.Value??0);
             var protectedCells=new HashSet<PixelPoint>();
             ReserveCrossings(protectedCells);
-            foreach(var ev in _w._events)protectedCells.Add(new(ev.X,ev.Y));
-            if(_w._project.Start is {Room:null} start && start.Map==_w._open.Id)protectedCells.Add(new(start.X,start.Y));
+            var occupied=_w._events.Select(ev=>new PixelPoint(ev.X,ev.Y)).ToHashSet();
+            if(_w._project.Start is {Room:null} start && start.Map==_w._open.Id)occupied.Add(new(start.X,start.Y));
             // Protect the high ground supporting a span and the original
             // route through it, including its access ramps.
             bool Pool(DecorBook.Mark m)=>m?.Terrain is "auto:lake" or "dark:pool";
@@ -233,7 +237,7 @@ public sealed partial class MainWindow
                 bool InArea(PixelPoint p)=>whole || _mask.Contains(p);
                 bool Candidate(PixelPoint p,DecorBook.Mark m)
                 {
-                    if(!InArea(p) || protectedCells.Contains(p))return false;
+                    if(!InArea(p) || protectedCells.Contains(p) || occupied.Contains(p))return false;
                     int up=SourceTop[p.Y,p.X];
                     if(up>=0 && up!=m.Detail && up!=m.Crown)return false;
                     if(m.Stamp!=null && m.Terrain!="wild:tree")return false;
@@ -302,6 +306,7 @@ public sealed partial class MainWindow
                     {
                         var room=HillRoom(OpenCells());
                         room.ExceptWith(protectedCells);
+                        room.ExceptWith(occupied);
                         if(!whole)room.IntersectWith(_mask);
                         var hills=Heights(room,4+Level(4)*.17,false);
                         PaintHills(hills);
@@ -325,7 +330,13 @@ public sealed partial class MainWindow
                 foreach(var p in clearedTop)if(Included(p))Canopy.TryAdd(p,-1);
                 foreach(var p in Output.Keys.Concat(Canopy.Keys).Distinct().ToArray())
                 {
-                    if(Included(p) && !protectedCells.Contains(p))continue;
+                    // OpenCells allows ordinary grass at an event or start to
+                    // share the surrounding floor palette. Keep that safe floor
+                    // instead of punching a square hole in the finished region.
+                    bool safeFloor=Studio && SourceMap[p.Y,p.X]==52 && SourceTop[p.Y,p.X]<0 && !_known.ContainsKey(p) &&
+                        Output.GetValueOrDefault(p) is {Terrain:"wild:soil",Rise:0,Surface:<1,Crown:<0,Detail:<0,Stamp:null} &&
+                        !Canopy.ContainsKey(p);
+                    if(Included(p) && !protectedCells.Contains(p) && (!occupied.Contains(p) || safeFloor))continue;
                     Output.Remove(p);Canopy.Remove(p);
                 }
                 foreach(var (p,m) in seated)Output[p]=m;

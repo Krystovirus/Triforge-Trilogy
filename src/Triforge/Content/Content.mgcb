@@ -32,6 +32,30 @@
 /processorParam:DebugMode=Auto
 /build:Shaders/HdPrep.fx
 
+#begin Shaders/Cards3D.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/Cards3D.fx
+
+#begin Shaders/Finish3D.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/Finish3D.fx
+
+#begin Shaders/Water3D.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/Water3D.fx
+
+#begin Shaders/World3D.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/World3D.fx
+
 #begin Shaders/WorldMap.fx
 /importer:EffectImporter
 /processor:EffectProcessor

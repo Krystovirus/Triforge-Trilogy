@@ -25,6 +25,38 @@ internal sealed class RoomBook
     public int Version { get; set; } = 1;
     public List<BookPlace> Places { get; set; } = new();
     public List<BookRoom> Rooms { get; set; } = new();
+    // Room object commands are only three bytes long. Keep the API's per-object looks alongside
+    // them, checking both position in the list and command bytes before attaching a look.
+    public Dictionary<int,List<PieceLook>> ObjectLooks { get; set; }
+    internal sealed record PieceLook(int Layer,int Index,int Bytes,string Look)
+    {
+        private static int Key(RoomObject o)=>o.B0<<16 | o.B1<<8 | o.B2;
+
+        internal static List<PieceLook> Capture(List<RoomObject>[] layers)
+        {
+            List<PieceLook> result=null;
+            for(int l=0;l<layers.Length;l++)
+                for(int i=0;i<layers[l].Count;i++)
+                    if(layers[l][i] is {Look:{} look} o)
+                        (result??=new()).Add(new(l,i,Key(o),look.ToString()));
+            return result;
+        }
+
+        internal static bool Restore(List<RoomObject>[] layers,List<PieceLook> saved)
+        {
+            if(saved==null)return false;
+            bool changed=false;
+            foreach(var p in saved)
+            {
+                if(p==null || (uint)p.Layer>=layers.Length || (uint)p.Index>=layers[p.Layer].Count)continue;
+                var o=layers[p.Layer][p.Index];
+                if(Key(o)!=p.Bytes || !TileLook.TryParse(p.Look,out var look) || look.IsHere || look.IsOfArea)continue;
+                layers[p.Layer][p.Index]=o with {Look=look};
+                changed=true;
+            }
+            return changed;
+        }
+    }
     /// <summary>The next place's id: ids are never given twice.</summary>
     public int NextPlaceId { get; set; } = 1;
 
@@ -46,7 +78,7 @@ internal sealed class RoomBook
     internal static FieldOverlay EffectAt(int room)=>_effects?.GetValueOrDefault(room);
     internal static bool HasEffects=>_themes.Count>0 || _effects?.Count>0 || RoomRelief.Any;
     public Dictionary<int, FieldOverlay> Overlays { get; set; }
-    public bool IsEmpty => Places.Count == 0 && Rooms.Count == 0 && Overlays is not { Count: > 0 };
+    public bool IsEmpty => Places.Count == 0 && Rooms.Count == 0 && Overlays is not { Count: > 0 } && ObjectLooks is not {Count:>0};
 
     internal FieldOverlay Overlay(int room) => Overlays?.GetValueOrDefault(room);
     internal void SetOverlay(int room, FieldOverlay value)
@@ -55,7 +87,7 @@ internal sealed class RoomBook
         else if (Overlays?.Remove(room) == true && Overlays.Count == 0) Overlays = null;
     }
 #else
-    public bool IsEmpty => Places.Count == 0 && Rooms.Count == 0;
+    public bool IsEmpty => Places.Count == 0 && Rooms.Count == 0 && ObjectLooks is not {Count:>0};
 #endif
 
     private static readonly JsonSerializerOptions kJson = new()
@@ -157,9 +189,26 @@ internal sealed class RoomBook
         if (book.IsEmpty) return false;
         foreach (var r in book.Rooms)
         {
-            try { Game.World.Rooms[(RoomId)r.Id].Set(r.Definition()); }
+            try
+            {
+                var d=r.Definition();
+                PieceLook.Restore(d.Objects,book.ObjectLooks?.GetValueOrDefault(r.Id));
+                Game.World.Rooms[(RoomId)r.Id].Set(d);
+            }
             catch (Exception e) { Game.Log.Error("Rooms", $"Room {r.Id:X}: " + e.Message); }
         }
+        if(book.ObjectLooks!=null)
+            foreach(var (id,looks) in book.ObjectLooks)
+            {
+                if((uint)id>=Triforge.ZeldaGame.RoomStore.GameRooms)continue;
+                try
+                {
+                    var room=Game.World.Rooms[(RoomId)id];
+                    var d=room.Definition;
+                    if(PieceLook.Restore(d.Objects,looks))room.Set(d);
+                }
+                catch(Exception e){Game.Log.Error("Rooms",$"Room {id:X} object graphics: "+e.Message);}
+            }
         foreach (var p in book.Places.Where(p => p.Kind == PlaceKind.Dungeon))
         {
             var d = Game.World.Dungeons.CreateForData("p" + p.Id, string.IsNullOrWhiteSpace(p.Name) ? "Dungeon" : p.Name);
@@ -236,6 +285,8 @@ internal sealed class BookRoom
     public List<int> Torches { get; set; } = new();
     /// <summary>The high bytes of its hole's and stairs' rooms (-1: the room's own bank).</summary>
     public int[] TravelHigh { get; set; } = { -1, -1, -1, -1, -1 };
+    // The room registry rebuilds the game's pit table when it installs custom rooms.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PitsHurt { get; set; }
 
     /// <summary>The room as the game takes it.</summary>
     public RoomDefinition Definition()
@@ -243,6 +294,7 @@ internal sealed class BookRoom
         byte[] data = Convert.FromHexString(Data ?? "0000FFFFFFFFF0FFFFFF"), hdr = Convert.FromHexString(Header ?? new string('0', 28));
         byte[] spr = Convert.FromHexString(Sprites ?? "00FF"), sec = Convert.FromHexString(Secrets ?? "FFFF");
         var d = RoomDefinition.Decode(data, 0, hdr, 0, spr, 0, sec, 0);
+        d.PitsHurt = PitsHurt;
         foreach (var c in Chests) if (c.Length >= 2) d.Chests.Add(new RoomChest((ReceiptId)c[0], c[1] != 0));
         foreach (int b in Blocks) d.Blocks.Add(RoomBlock.FromStored((ushort)b));
         foreach (int t in Torches) d.Torches.Add(RoomTorch.FromStored((ushort)t));

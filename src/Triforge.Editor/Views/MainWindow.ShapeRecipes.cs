@@ -6,6 +6,9 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class MainWindow
 {
+    // Mountain looks use a different animated graphics bank.
+    private bool LakeAvailable => (LookArea & 63) is not (3 or 5 or 7);
+
     internal sealed partial class ShapeWindow
     {
         private int[] _local = Array.Empty<int>();
@@ -55,7 +58,7 @@ public sealed partial class MainWindow
             if(!_w.UpperPainting)
             {
                 // Mountain looks use a different animated graphics bank.
-                if((area & 63) is not (3 or 5 or 7)) _styles.Add("Lake");
+                if(_w.LakeAvailable) _styles.Add("Lake");
                 _styles.Add("Cliff");
             }
             if(_trees.Count>0)_styles.Add("Grove");
@@ -242,7 +245,7 @@ public sealed partial class MainWindow
         private void RoomStyles()
         {
             _styles.AddRange(new[]{"Pillared hall","Walled chamber","Columns","Pot clusters","Floor · Room surface","Furnish room"});
-            foreach(var g in _w._decor.Groups.Where(g=>g.Style==_w._props.Header(_w._open.Id)[2]))
+            foreach(var g in _w._decor.Groups.Where(_w.StampFitsRoom))
                 if(_groups.TryAdd("Stamp · "+g.Name,g))_styles.Add("Stamp · "+g.Name);
             foreach(var p in _w._pieces.Where(p=>p.Here && p.Family==1 && p.Id is 0xc5 or 0xc6 or 0xc7 or 0xc8 or 0xc9 or 0xca or 0xd1 or 0xd2 or 0xd9 or 0xe0 or 0xe1 or 0xe2 or 0xe3))
             {
@@ -293,7 +296,7 @@ public sealed partial class MainWindow
                     while(nx<4 && Fits(x+nx*4,y))nx++;
                     while(ny<4 && Enumerable.Range(0,nx).All(i=>Fits(x+i*4,y+ny*4)))ny++;
                     for(int j=0;j<ny;j++)for(int i=0;i<nx;i++)used.Add(new(x+4*i,y+4*j));
-                    list.Add(new(y+4*ny,new(){new Ent { O=RoomObjectBytes.Make(1,piece?.Id??0xdb,x,y,nx-1,ny-1) }}));
+                    list.Add(new(y+4*ny,new(){new Ent { O=RoomObjectBytes.Make(1,piece?.Id??0xdb,x,y,nx-1,ny-1) with { Look=piece?.Look } }}));
                 }
                 return list;
             }
@@ -310,7 +313,7 @@ public sealed partial class MainWindow
                 int family=piece?.Family??(Style=="Columns"?1:3);
                 if(u<0 || u>RoomObjectBytes.MaxX(family) || v<0 || v>63)continue;
                 var o=RoomObjectBytes.Make(family,piece?.Id??(Style=="Columns"?0x39:0x2f),u,v,floor?0:piece?.Sx??0,floor?0:piece?.Sy??0);
-                list.Add(new(y+ph,new(){new Ent{O=o}}));
+                list.Add(new(y+ph,new(){new Ent{O=o with { Look=piece?.Look }}}));
             }
             return list;
         }

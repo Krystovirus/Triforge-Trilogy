@@ -46,23 +46,25 @@ public sealed class GameRunner
         uint features = cfg.Features0;
         if (!GameSettings.OriginalGame)
             features &= ~GameSettings.OriginalGameFeatureMask;  // original-game-only options off
-        ZeldaRtl.g_wanted_zelda_features = features;
+        ZeldaRtl.g_wanted_zelda_features = GivenFeatures ?? features | MoreFeatures;
     }
+
+    /// <summary>The features of the game joined (<see cref="Host.Lan.LanPlay"/>), whatever the settings here say; null: the settings'.</summary>
+    internal uint? GivenFeatures;
+
+    /// <summary>Those a player of the network needs, in the game open here.</summary>
+    internal uint MoreFeatures;
+
+    /// <summary>The game played with the other devices of the network.</summary>
+    internal Lan.LanPlay Lan;
 
     /// <summary>One frame of the game with the given joypad buttons.</summary>
     public void RunFrame(int inputs)
     {
         lock (_audio.Lock)
         {
-            Engine.Play.Trial.Before();   // a mod's trial: put back to a moment, or over
-            Engine.Play.Replay.Controls = Modding.ModHooks.Started ? Modding.ModControls.HeldByPlayer() : 0;
-            Engine.Play.Replay.Pointer = Modding.ModHooks.Started ? Api.GameMouse.Instance.OfPlayer() : default;
-            Engine.Play.Replay.Others = Modding.ModHooks.Started ? Modding.PlayerControllers.HeldByPlayers() : null;
-            inputs = ReplayPlayer.Before(inputs);
-            if (!Engine.Play.Replay.Playing && !ReplayPlayer.Active)
-                inputs = Modding.ModHooks.PlayerButtons(inputs);   // a mod that plays: a replay keeps its buttons as the player's
-            inputs = Engine.Play.Replay.Frame(inputs);   // a replay played gives the frame's input; one recorded keeps it
-            inputs = Engine.Play.Rewind.Frame(inputs);   // the last seconds kept; going back, the frame is one of theirs
+            inputs = Engine.Play.LocalPlayers.Follows ? Lan.Take() : OwnInputs(inputs);
+            Engine.Play.LocalPlayers.Give(Engine.Play.Replay.Others);
             BenchmarkMaker.Before(inputs);
             long pt = Profiler.Begin();
             BugLog.Before(inputs);
@@ -81,6 +83,7 @@ public sealed class GameRunner
             Modding.ModHooks.InFrame = false;
             Profiler.End("mods after frame", pt);
             Engine.Play.Replay.AfterFrame();
+            Lan?.AfterFrame();
         }
         Engine.Settings.GameFileWatch.AfterFrame();   // the game file played: its options
         Engine.Achievements.AchievementBook.AfterFrame();   // and its achievements
@@ -100,6 +103,22 @@ public sealed class GameRunner
         Recorder.ApplySets(FrameCount);
     }
 
+    // The frame's buttons in the game played here, with all that goes with them (another device's game gives its own: LanPlay.Take).
+    private int OwnInputs(int inputs)
+    {
+        Engine.Play.Trial.Before();   // a mod's trial: put back to a moment, or over
+        Engine.Play.Replay.Controls = Modding.ModHooks.Started ? Modding.ModControls.HeldByPlayer() : 0;
+        Engine.Play.Replay.Pointer = Modding.ModHooks.Started ? Api.GameMouse.Instance.OfPlayer() : default;
+        Engine.Play.Replay.Others = Engine.Play.LocalPlayers.Scripted?.Invoke() ?? Presentation.Input.Party.HeldByOthers() ?? (Modding.ModHooks.Started ? Modding.PlayerControllers.HeldByPlayers() : null);
+        inputs = ReplayPlayer.Before(inputs);
+        if (!Engine.Play.Replay.Playing && !ReplayPlayer.Active)
+            inputs = Modding.ModHooks.PlayerButtons(inputs);   // a mod that plays: a replay keeps its buttons as the player's
+        inputs = Engine.Play.Replay.Frame(inputs);   // a replay played gives the frame's input; one recorded keeps it
+        inputs = Engine.Play.Rewind.Frame(inputs);   // the last seconds kept; going back, the frame is one of theirs
+        Lan?.Give(inputs);
+        return inputs;
+    }
+
     /// <summary>
     /// A frame of the game run by itself, for nobody to see (a benchmark's starts are made, its stretches played through): the mods' hooks
     /// around it as ever, the replay played gives its buttons, and nothing of the program follows it.
@@ -111,6 +130,7 @@ public sealed class GameRunner
             (Engine.Play.Replay.Controls, Engine.Play.Replay.Pointer) = (0, default);
             bool given = Engine.Play.Replay.Playing;
             int inputs = given ? Engine.Play.Replay.Frame(0) : 0;
+            Engine.Play.LocalPlayers.Give(given ? Engine.Play.Replay.Others : null);
             if (!given)
                 ZeldaRtl.MusicPlayingGiven = 1;   // (the same on every device, whatever its sound does)
             (Modding.ModHooks.InFrame, Engine.Play.Replay.Aside) = (true, true);

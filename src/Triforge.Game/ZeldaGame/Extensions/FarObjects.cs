@@ -60,5 +60,8 @@ public static class FarObjects
     {
         BG2HOFS_copy2 = (ushort)(BG2HOFS_copy2 + x);
         BG2VOFS_copy2 = (ushort)(BG2VOFS_copy2 + y);
+        // (the arrows, the hookshot, the boomerang... are placed from the other copy)
+        BG2HOFS_copy = (ushort)(BG2HOFS_copy + x);
+        BG2VOFS_copy = (ushort)(BG2VOFS_copy + y);
     }
 }

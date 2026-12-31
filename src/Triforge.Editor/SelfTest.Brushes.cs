@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Triforge.Editor.Engine;
 using Triforge.Editor.Views;
 using Triforge.Editor.Controls;
@@ -39,7 +40,7 @@ internal static partial class SelfTest
             var top=(int[,])w.OpenUpper.Clone();
             var old=w.DecorModel.ToJson();
             var act=w.ShapePaint();Pause();var d=w.Shapes;
-            d.Material.SelectedItem="Hills & ramps";d.HillTool.SelectedIndex=3;d.Shape.SelectedIndex=1;
+            d.Material.SelectedItem="Hills & ramps";d.HillTool.SelectedIndex=MainWindow.OpenRamp;d.Shape.SelectedIndex=1;
             var timer=System.Diagnostics.Stopwatch.StartNew();
             Drag(d.CanvasMap,93,53,96,62);Pump(d.Pending);
             log($"Conversion: {d.Output.Count} changes, {d.Extra.Count} new tiles in {timer.ElapsedMilliseconds}ms");
@@ -235,6 +236,8 @@ internal static partial class SelfTest
         void PaintShape(string style,int shape,PixelPoint a, PixelPoint z,string file,bool apply)
         {
             var action=w.ShapePaint(); Pause(); var win=w.Shapes;
+            if(action.IsFaulted)action.GetAwaiter().GetResult();
+            if(win==null)log("Shape unavailable: "+w.StateText);
             Check(win!=null,"Shape dialog");
             win.Material.SelectedItem=style;
             Check(win.Style==style,"Choose "+style);
@@ -271,15 +274,65 @@ internal static partial class SelfTest
             if(Environment.GetCommandLineArgs().Contains("--speed")) { SpeedTest(w,folder,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--generator")) { GeneratorTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--crossings")) { CrossingTest(w,folder,assets,log);return; }
+            if(Environment.GetCommandLineArgs().Contains("--sevenhills")) { SevenHillTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--hills")) { HillTest(w,folder,assets,log);return; }
+            if(Environment.GetCommandLineArgs().Contains("--hill-edges")) { HillEdgesTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--regions")) { RegionTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--wilderness")) { WildernessTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--blend"))
             {
                 var untouched=(int[,])w.OpenTiles.Clone();
                 void ClickMode(Button b){b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pause();}
+                T FindPart<T>(Window host,string name) where T:Control =>
+                    host.GetVisualDescendants().OfType<T>().FirstOrDefault(x=>x.Name==name);
+                void OpenChapter(string title)
+                {
+                    w.TestKey(Avalonia.Input.Key.F1, KeyModifiers.Control);Pause();
+                    Check(w.GuideWindow?.IsVisible==true && FindPart<TextBlock>(w.GuideWindow,"GuideTitle")?.Text==title,"Guide opens "+title);
+                }
+                void EndLesson()
+                {
+                    var end=w.GetVisualDescendants().OfType<Button>().First(b=>b.Content is "End guide" or "Finish");
+                    ClickMode(end);
+                }
+                OpenChapter("Inspect before editing");
+                var search=FindPart<TextBox>(w.GuideWindow,"GuideSearch");
+                search.Text="resize divider";Pause();
+                Check(FindPart<TextBlock>(w.GuideWindow,"GuideTitle")?.Text=="Arrange your workspace","Full text guide search");
+                search.Text="xyzdoesnotexist";Pause();
+                Check(FindPart<TextBlock>(w.GuideWindow,"GuideTitle")==null,"Empty search result clears the old chapter");
+                w.GuideWindow.Close();Pause();
+                var oldWidth=w.Width;
+                w.Width=900;Pause();
+                Check(w.GenerateMode.TranslatePoint(new Point(w.GenerateMode.Bounds.Width,0),w)?.X < w.Bounds.Width-70,"All workflow tabs fit at minimum width");
+                Snap(w,Path.Combine(folder,"small-stamp.png"));
+                w.Width=oldWidth;Pause();
+                w.StartPractice("Stamp");
+                w.TestKey(Avalonia.Input.Key.S);Pause();
+                map.TestMove(new(8,8));map.TestButton(MouseButton.Left,new(8,8));map.TestUp(new(8,8));Pause();
+                string step=FindPart<TextBlock>(w,"FirstEditHint")?.Text;
+                Check(step?.Contains("Inspected!")==true,"Stamp practice responds to inspecting a tile. "+step);
+                EndLesson();
+                w.ResizeInspector(394);ClickMode(w.MoveTools);
+                var inspector=FindPart<Border>(w,"MapInspector");
+                Check(inspector.IsEffectivelyVisible && inspector.Bounds.Width>=393 && inspector.TranslatePoint(default,w)?.X<10,"Inspector stretches and follows the opposite side");
+                Snap(w,Path.Combine(folder,"two-docks.png"));
+                ClickMode(w.MoveTools);w.ResizeInspector(0);
+                w.TestKey(Avalonia.Input.Key.F4);Pause();
+                Check(w.Tool==PaintTool.Select,"Hiding inspector leaves Inspect selected");
+                w.TestKey(Avalonia.Input.Key.B);
+                Check(w.Tool==PaintTool.Pencil,"B resumes pencil stamping after inspection");
+                w.SetLayer(EditLayer.Events);
                 ClickMode(w.GenerateMode);
-                Check(w.GenerateMode.IsChecked==true,"Generator library");
+                Check(w.GenerateMode.IsChecked==true && w.GeneratorButtons["Terrain"].IsEnabled,"Generator library selects the ground from Events");
+                w.TestKey(Avalonia.Input.Key.F7);Pause();
+                Check(w.GeneratorButtons["Terrain"].IsEnabled && w.Layer==EditLayer.Lower,"Stamp hotkeys cannot invalidate the gallery");
+                OpenChapter("Preview a landscape");
+                Snap(w.GuideWindow,Path.Combine(folder,"guide.png"));
+                ClickMode(FindPart<Button>(w.GuideWindow,"PracticeLesson"));
+                Pump(Task.Delay(260));
+                Check(FindPart<TextBlock>(w,"FirstEditHint")?.Text.Contains("Wilderness")==true,"Guided practice follows the open gallery");
+                EndLesson();
                 Snap(w,Path.Combine(folder,"library-gen.png"));
                 ClickMode(w.CanvasLayout);
                 Drag(map,5,12,21,12);
@@ -310,8 +363,20 @@ internal static partial class SelfTest
                 }
                 ClickMode(w.GeneratorButtons["Wilderness"]);
                 Check(w.Shapes is {Inline:true,AreaGenerator:true} && w.Shapes.Style=="Wilderness" && w.GenerateMode.IsChecked==true,"Wilderness stays in Generate");
+                var wilderness=w.Shapes;
+                ClickMode(w.GenerateMode);
+                Check(w.Shapes==wilderness && w.GenerateMode.IsChecked==true,"Clicking Generate again keeps the wilderness preview");
                 w.TestKey(Avalonia.Input.Key.Escape);Pause();
                 Check(w.GeneratorButtons.Count>0 && w.GenerateMode.IsChecked==true,"Return from Wilderness to Generate");
+                ClickMode(w.StampMode);
+                ClickMode(w.BuildMode);
+                Check(w.Shapes?.BuildWorkspace==true,"Build on current field");
+                Pump(w.Shapes.SamplesReady);Pause();
+                OpenChapter("Place a building");
+                ClickMode(FindPart<Button>(w.GuideWindow,"PracticeLesson"));Pump(Task.Delay(255));
+                Check(FindPart<TextBlock>(w,"FirstEditHint")?.Text.Contains("House")==true,"Build practice starts at the catalog");
+                EndLesson();
+                Snap(w,Path.Combine(folder,"build-dock.png"));
                 ClickMode(w.StampMode);
                 w.TestKey(Avalonia.Input.Key.T); Pause(); var dialog=w.Shapes;
                 Check(dialog is {Inline:true} && !dialog.IsVisible && map.PaintDraft==dialog.CanvasMap,"T opens the material panel on the map");
@@ -345,9 +410,32 @@ internal static partial class SelfTest
                 Snap(w,Path.Combine(folder,"drag.png"));
                 var live=dialog.Output.Keys.ToHashSet();
                 map.TestRelease(new(21,12)); Pump(dialog.Pending);
+                OpenChapter("Paint a path");w.GuideWindow.Close();
+                ClickMode(w.MoveTools);w.ResizeTools(395);Pause();
+                Check(w.ToolsOnRight && FindPart<DockPanel>(w,"WorkspaceDock").Bounds.Width>=394 && w.Shapes==dialog && live.SetEquals(dialog.Output.Keys),"Dock right and stretch with live preview");
+                Snap(w,Path.Combine(folder,"dock-right.png"));
+                w.TestSwitchChoice=canApply=>canApply?2:-1;
+                ClickMode(w.BuildMode);Pump(w.WorkspaceSwitch);
+                Check(w.Shapes==dialog && w.PaintMode.IsChecked==true && live.SetEquals(dialog.Output.Keys),"Keep editing when switching tabs preserves draft");
+                w.TestSwitchChoice=null;
+                ClickMode(w.MoveTools);w.ResizeTools(312);
+                int prompts=0;
+                MainWindow.TestDiscardChoice=()=>{prompts++;return Task.FromResult(false);};
+                try
+                {
+                    w.TestKey(Avalonia.Input.Key.Escape);Pause();
+                    Check(prompts==1 && w.Shapes==dialog && live.SetEquals(dialog.Output.Keys),"Keep editing preserves preview on Escape");
+                    ClickMode(dialog.CancelPreviewButton);
+                    Check(prompts==2 && w.Shapes==dialog && live.SetEquals(dialog.Output.Keys),"Cancel button protects the same preview");
+                }
+                finally {MainWindow.TestDiscardChoice=null;}
                 ClickMode(w.CanvasLayout);
                 Check(w.Shapes==dialog && live.SetEquals(dialog.Output.Keys) && w.CanvasLayout.IsChecked==true,"Layout switch retains live stroke");
                 Snap(w,Path.Combine(folder,"canvas.png"));
+                w.TestKey(Avalonia.Input.Key.Tab);Pause();
+                var compact=FindPart<Button>(w,"CompactApply");
+                Check(compact?.IsEffectivelyVisible==true && compact.IsEnabled && live.SetEquals(dialog.Output.Keys),"Settings can be hidden without losing Apply");
+                Snap(w,Path.Combine(folder,"compact.png"));
                 ClickMode(w.LibraryLayout);
                 var path=dialog.Output.Keys.ToHashSet();
                 Check(dialog.ApplyButton.IsEnabled && path.Count>16,"Freehand preview uses stroke width");
@@ -364,8 +452,25 @@ internal static partial class SelfTest
                 log($"Tree {tw}x{h}: "+string.Join(",",tree.Cast<int>()));
                 w.TestKey(Avalonia.Input.Key.Escape);Pause();
                 Check(w.Shapes==null && untouched.Cast<int>().SequenceEqual(w.OpenTiles.Cast<int>()),"Cancel leaves the field unchanged");
+                ClickMode(w.PaintMode);
+                Check(!w.Shapes.Instant && w.Shapes.Shape.SelectedIndex==2 && w.Shapes._size.Value==5,"Reopen with the same draft settings");
+                w.Shapes.Shape.SelectedIndex=0;
+                Drag(map,5,12,21,12); Pump(w.Shapes.Pending);
+                w.TestSwitchChoice=canApply=>canApply?1:0;
+                ClickMode(w.BuildMode); Pump(w.WorkspaceSwitch);
+                Check(w.Shapes?.BuildWorkspace==true && untouched.Cast<int>().SequenceEqual(w.OpenTiles.Cast<int>()),"Discard and switch changes no tiles");
+                ClickMode(w.PaintMode);
+                Drag(map,5,12,21,12); Pump(w.Shapes.Pending);
+                w.TestSwitchChoice=canApply=>canApply?0:-1;
+                ClickMode(w.GenerateMode);Pump(w.WorkspaceSwitch);
+                w.TestSwitchChoice=null;
+                Check(w.GenerateMode.IsChecked==true && !untouched.Cast<int>().SequenceEqual(w.OpenTiles.Cast<int>()),"Apply and switch commits path");
+                ClickMode(w.StampMode);
+                Pump(w.UndoStep(true));Pause();
+                Check(untouched.Cast<int>().SequenceEqual(w.OpenTiles.Cast<int>()),"Undo after switching restores the field");
                 w.TestKey(Avalonia.Input.Key.T); Pause();
                 ClickMode(w.CanvasLayout);
+                w.Shapes._instant.IsChecked=true;
                 w.TestKey(Avalonia.Input.Key.Tab);Pause();
                 Check(w.Shapes.Instant,"Direct strokes enabled");
                 Drag(map,5,12,21,12); Pump(w.PaintCommit); Pause();
@@ -397,6 +502,7 @@ internal static partial class SelfTest
                 Check(w.Shapes.ApplyButton.IsEnabled && untouched.Cast<int>().SequenceEqual(w.OpenTiles.Cast<int>()),"Biome preview leaves the field intact");
                 Snap(w,Path.Combine(folder,"biome-direct.png"));
                 w.TestKey(Avalonia.Input.Key.Escape);Pause();
+                Check(w.Tool==PaintTool.Pencil && w.Shapes==null,"Return from Paint to the Stamp pencil");
                 w.TestSetBrush(tree);
                 foreach(var c in new PixelPoint[]{new(3,11-h),new(10,10-h),new(5,16),new(10,22-h),new(18,22-h),new(24,20)})
                     Drag(map,c.X,c.Y,c.X,c.Y);

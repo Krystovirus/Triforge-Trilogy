@@ -12,6 +12,7 @@ namespace Triforge.Modding;
 // cell still contains its tile. A hand-edited upper always takes precedence.
 internal sealed partial class FieldTerrain
 {
+    internal const int MaxHillLevel = 7;
     internal sealed record Mark(int Tile,int Foot,string Terrain,string Stamp,int Under=-1,
         int Crown=-1,int Detail=-1,int Bank=0,int Surface=-1,int Rise=0,int Plant=0,Passage Crossing=null,BookWaterfall Cascade=null,byte[] TreeDepth=null,int Biome=0,Building Design=null,bool Trail=false);
     // A read-only subset of the editor's existing structure metadata.
@@ -155,7 +156,7 @@ internal sealed partial class FieldTerrain
             int glow=SpectralMotion.Kind(mark.Terrain,mark.Plant);
             // Hills are baked into the lower tile. A plant or a tree can own
             // the upper image without changing the ledge under its canopy.
-            bool hill=mark.Rise is >=1 and <=3 && Custom(mark.Tile) &&
+            bool hill=mark.Rise is >=1 and <=MaxHillLevel && Custom(mark.Tile) &&
                 solid?.Contains(mark.Tile)!=true && (up<0 || solid?.Contains(up)!=true) &&
                 !(mark.Terrain is "wild:tree" or "wild:plant" && mark.Tile!=mark.Under);
             if(hill || owns && (shore || mark.Terrain=="auto:cliff" || glow is SpectralMotion.Pool or SpectralMotion.Lava))

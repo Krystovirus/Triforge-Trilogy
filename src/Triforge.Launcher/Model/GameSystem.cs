@@ -43,11 +43,17 @@ public class GameSystem
     /// desktop's (its buttons typing Escape and Enter) while the game is played.
     /// </summary>
     public virtual bool IsSteamDeck => LaunchArgs.Get("TF_DECK") != null || OperatingSystem.IsLinux()
-        && OnSteamOS(TextOf(File.Exists("/.flatpak-info") ? "/run/host/os-release" : "/etc/os-release"), TextOf("/sys/devices/virtual/dmi/id/product_name"));
+        && OnSteamOS(TextOf(File.Exists("/.flatpak-info") ? "/run/host/os-release" : "/etc/os-release"), Machine);
+
+    /// <summary>A Steam Deck itself, with its own controller: not another machine on SteamOS.</summary>
+    public bool HasDeckController => LaunchArgs.Get("TF_DECK") != null || OperatingSystem.IsLinux() && IsDeck(Machine);
+
+    private static string Machine => TextOf("/sys/devices/virtual/dmi/id/product_name");
+    private static bool IsDeck(string machine) => machine.Trim() is "Jupiter" or "Galileo";
 
     /// <summary>What a system says of itself (its os-release file) and of its machine is SteamOS's, or a Steam Deck's with another Linux.</summary>
     internal static bool OnSteamOS(string osRelease, string machine) =>
-        osRelease.Split('\n').Any(l => l.Trim().Replace("\"", "") == "ID=steamos") || machine.Trim() is "Jupiter" or "Galileo";
+        osRelease.Split('\n').Any(l => l.Trim().Replace("\"", "") == "ID=steamos") || IsDeck(machine);
 
     private static string TextOf(string file)
     {
@@ -96,6 +102,15 @@ public class GameSystem
 
     /// <summary>A newer version's file, downloaded and checked, put in place. True: it starts, this launcher closes.</summary>
     public virtual bool InstallUpdate(string file, string version) => ProgramUpdate.Install(file, version);
+
+    /// <summary>The player's own folders may be read and written: a phone gives an app its own only, until the player allows it the others.</summary>
+    public virtual bool MayUseFolders => true;
+
+    /// <summary>Asks the player for them, in the system's own way, and waits: allowed or not.</summary>
+    public virtual bool AskForFolders() => true;
+
+    /// <summary>One of the system's own folders (a phone's Documents, Download...), for all the apps: the profiles go in one of theirs inside, empty or not.</summary>
+    public virtual bool IsForAll(string folder) => false;
 
     /// <summary>A folder shown in the system's file manager.</summary>
     public virtual void OpenFolder(string folder)

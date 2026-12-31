@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Triforge.Editor.Engine;
 using Triforge.Editor.Views;
+using Triforge.Api;
 
 namespace Triforge.Editor;
 
@@ -14,6 +15,9 @@ internal static partial class SelfTest
         void Wait()=>Pump(Task.Delay(145));
         void Image(string name){Wait();Snap(w,Path.Combine(folder,name+".png"));}
         w.DecorModel.Depth.Clear();
+        var actor=new ScriptEvent{Id=w.BookModel.NewEventId(),Name="Terrain landing",Map=EventBook.FieldKey(w.OpenNode.Id),X=10,Y=12};
+        w.BookModel.Events.Add(actor);
+        Pump(w.Open(w.OpenNode));
         var original=(int[,])w.OpenTiles.Clone();
         var unedited=w.DecorModel.ToJson();
         Image("tools");
@@ -72,6 +76,16 @@ internal static partial class SelfTest
         }
         Check(d.Output.Values.Any(m=>m.Plant==25) && d.Output.Values.Any(m=>m.Plant==24),"Crystal Fen uses local mushrooms and seams");
         Check(w.World.Start is {} home && d.Output.TryGetValue(new(home.X,home.Y),out var start) && start.Terrain=="wild:soil" && start.Surface<1 && start.Crown<0,"Starting grass blends without blocking movement");
+        var floor=d.Output[new(actor.X,actor.Y)];
+        var startFloor=d.Output[new(w.World.Start.X,w.World.Start.Y)];
+        foreach(var replace in new[]{(true,false),(false,true),(true,true)})
+        {
+            d.OverwriteHeight.IsChecked=replace.Item1;d.OverwriteTerrain.IsChecked=replace.Item2;Ready();
+            Check(d.Output.GetValueOrDefault(new(actor.X,actor.Y))==floor &&
+                d.Output.GetValueOrDefault(new(w.World.Start.X,w.World.Start.Y))==startFloor,
+                $"Replacement {replace} keeps continuous walkable floor at the actor and player start");
+        }
+        d.OverwriteHeight.IsChecked=d.OverwriteTerrain.IsChecked=false;Ready();
         d.Climate.SelectedIndex=5;
         d.Sliders["Hill frequency"].Value=90;d.Sliders["Rivers"].Value=0;d.Sliders["Lake size"].Value=0;
         d.Sliders["Connections"].Value=0;d.Sliders["Steepness"].Value=100;

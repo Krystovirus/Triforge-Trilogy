@@ -43,15 +43,17 @@ internal static partial class ModHooks
     /// <summary>A frame of the game is being played: what the mods do now comes from it (host).</summary>
     public static bool InFrame { get; set; }
 
+    private const int kButtons = 0xfff | FourthItem.Button;   // (the bits of a frame's inputs that Api.Buttons names)
+
     /// <summary>The frame's buttons as the mods press them in the player's place: before a replay keeps them.</summary>
     public static int PlayerButtons(int inputs)
     {
         var e = Game.Events.Input.Player;
         if (!Started || !e.HasHandlers)
             return inputs;
-        var args = new PlayerInputArgs((Buttons)(inputs & 0xfff));
+        var args = new PlayerInputArgs((Buttons)(inputs & kButtons));
         e.Raise(args);
-        return inputs & ~0xfff | (int)args.Held & 0xfff;
+        return inputs & ~kButtons | (int)args.Held & kButtons;
     }
 
     /// <summary>The mods' frame count (Game.Events' FrameArgs), kept in the states held in memory.</summary>
@@ -92,6 +94,7 @@ internal static partial class ModHooks
     // (withMods: the state had them), or those of its game file as last saved.
     private static void StateReplaced(bool withMods)
     {
+        ItemEffectRunner.Clear();
         if (!withMods)
         {
             ModSpriteRunner.Instance.Clear();
@@ -171,6 +174,7 @@ internal static partial class ModHooks
     // what a mod holds of the game for a moment (the sprites waiting, Link's pose): never into another game file or state
     private static void LetGo()
     {
+        ItemEffectRunner.Clear();
         ModHost.Enemies.AllHeld = false;
         ModHost.World.WhirlpoolRow = -1;   // (a passage cut short by a save state)
         ModHost.Player.LinkPose = -1;
@@ -192,7 +196,7 @@ internal static partial class ModHooks
         Started = true;
         Triforge.Engine.Play.SessionFingerprint.ModsProvider = () => System.Linq.Enumerable.Select(ModLoader.Contexts, c =>
             new Triforge.Engine.Play.ModPrint(c.Mod.Id, c.Mod.Name, c.Mod.Version?.ToString() ?? "",
-                Triforge.Engine.Play.SessionFingerprint.HashFile(c.Mod.GetType().Assembly.Location)));   // a game played together: the mods it has
+                Triforge.Engine.Play.SessionFingerprint.HashFile(c.CodeFile)));   // a game played together: the mods it has
         ModHost.Menus.InventoryMenuOpened = Inventory.Instance.OnMenuOpen;
         ModHost.Menus.InventoryMenuInput = Inventory.Instance.MenuInput;
         ModHost.Menus.InventoryPageCount = () => Inventory.Instance.Pages.Count;
@@ -500,7 +504,7 @@ internal static partial class ModHooks
         GraphicsRegistry.Instance.BeginFrame();
         LinkMoves.BeforeFrame();
         RawPrevious = HeldButtons;
-        HeldButtons = (Buttons)(inputs & 0xfff);
+        HeldButtons = (Buttons)(inputs & kButtons);
         inputs=RegionScroll.Step(inputs);
         FieldTerrain.TrackRoutes();
         ModControls.BeforeFrame();
@@ -510,20 +514,23 @@ internal static partial class ModHooks
         {
             s_input.Frame = s_frame;
             s_input.Previous = s_prevButtons;
-            s_input.Held = (Buttons)(inputs & 0xfff);
+            s_input.Held = (Buttons)(inputs & kButtons);
+            s_input.XIsTheMap = (inputs & FourthItem.XIsTheMap) != 0;
+            s_input.Player = GamePlayers.Instance.LinkOf(0);
             EventHub.Instance.Input.Read.Raise(s_input);
-            inputs = (inputs & ~0xfff) | ((int)s_input.Held & 0xfff);
+            inputs = (inputs & ~kButtons) | ((int)s_input.Held & kButtons);
         }
-        inputs = ItemUsing(inputs);
+        inputs = ItemUsing(inputs, 0, s_prevButtons);
+        OthersBeforeFrame();
         inputs = GameCutscenes.Instance.Inputs(inputs);
         inputs = PerkRunner.Inputs(inputs);
         inputs = WeaponRunner.Inputs(inputs);
         inputs = CompanionRunner.Inputs(inputs);
-        s_prevButtons = (Buttons)(inputs & 0xfff);
+        s_prevButtons = (Buttons)(inputs & kButtons);
         LightRegistry.Instance.NewFrame();
         EventHub.Instance.Frame.Starting.Raise(new FrameArgs(s_frame));
         inputs = PlayerControllers.WithoutJoining(inputs);
-        s_prevButtons = (Buttons)(inputs & 0xfff);
+        TakenButtons = s_prevButtons = (Buttons)(inputs & kButtons);
         LinkBonusHealth.Instance.Apply();
         LinkWornGear.Instance.BeforeFrame();
         LinkLimits.Instance.BeforeFrame();
@@ -531,10 +538,41 @@ internal static partial class ModHooks
         return inputs;
     }
 
+    /// <summary>The first player's buttons as the game takes them this frame.</summary>
+    internal static Buttons TakenButtons;
+
+    private static readonly InputArgs s_other = new();
+    private static readonly Buttons[] s_otherPrevious = new Buttons[ZeldaGame.Partners.Most];
+
+    // Several players in the game: the others' buttons, with the same events as the first one's.
+    private static void OthersBeforeFrame()
+    {
+        for (int i = 1; i < ZeldaGame.Partners.Most; i++)
+        {
+            if (i >= ZeldaGame.Partners.Count)
+            {
+                s_otherPrevious[i] = 0;
+                continue;
+            }
+            int held = ZeldaGame.Partners.Held(i);
+            if (EventHub.Instance.Input.ReadOther.HasHandlers)
+            {
+                (s_other.Frame, s_other.Player, s_other.Previous, s_other.Held) = (s_frame, GamePlayers.Instance.LinkOf(i), s_otherPrevious[i], (Buttons)(held & kButtons));
+                s_other.XIsTheMap = (held & FourthItem.XIsTheMap) != 0;
+                EventHub.Instance.Input.ReadOther.Raise(s_other);
+                held = held & ~kButtons | (int)s_other.Held & kButtons;
+            }
+            held = ItemUsing(held, i, s_otherPrevious[i]);
+            s_otherPrevious[i] = (Buttons)(held & kButtons);
+            ZeldaGame.Partners.Hold(i, held);
+        }
+    }
+
     /// <summary>After a game frame: the events of what changed, then Game.Events.Frame.Ended, then the mods' pictures are sorted.</summary>
     public static void AfterFrame()
     {
         var f = new FrameArgs(s_frame);
+        TitleScreen.Instance.AfterFrame();
         LinkLimits.Instance.AfterFrame();
         PlayerCharacter.Instance.DrawHeldPicture();
         if (!s_started)
@@ -766,8 +804,10 @@ internal static partial class ModHooks
         PerkRunner.AfterFrame();
         WeaponRunner.AfterFrame();
         ToolRunner.AfterFrame();
+        ItemEffectRunner.AfterFrame();
         BlowRunner.AfterFrame();
         SpotRunner.AfterFrame();
+        MapEventRunner.Instance.SyncPuzzleRoom();
         PuzzleRunner.AfterFrame();
         LootRunner.AfterFrame();
         QuestRunner.AfterFrame();

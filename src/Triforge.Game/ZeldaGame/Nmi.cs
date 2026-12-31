@@ -162,7 +162,7 @@ public static partial class Nmi
         {
             Ram.nmi_boolean = 1;
             NMI_DoUpdates();
-            NMI_ReadJoypads(joypadInput);
+            NMI_ReadJoypads(Partners.On ? Partners.ButtonsOfHere(joypadInput) : joypadInput);   // port: several players on one computer
         }
 
         if (Ram.is_nmi_thread_active != 0)
@@ -474,8 +474,8 @@ public static partial class Nmi
     // C: NMI_UpdateBG1Wall (lines 318-322)
     public static void NMI_UpdateBG1Wall()
     {
-        CopyToVramVertical(Ram.nmi_load_target_addr, 0xc880, 0x40);
-        CopyToVramVertical(Ram.nmi_load_target_addr + 0x800, 0xc8c0, 0x40);
+        CopyToVramVertical(Ram.nmi_load_target_addr, Hud.MovingWallTiles, 0x40);
+        CopyToVramVertical(Ram.nmi_load_target_addr + 0x800, Hud.MovingWallTiles + 0x40, 0x40);
     }
 
     // C: NMI_TileMapNothing (lines 324-325)

@@ -123,7 +123,7 @@ public sealed partial class GraphicsRegistry
     }
 
     /// <summary>A sprite sheet in colors: <paramref name="colors"/>[1..7] for the indexes 1-7 (index 0 is transparent).</summary>
-    internal ModImage SpriteSheet(int sheet, uint[] colors, int frameWidth = 0, int frameHeight = 0)
+    public ModImage SpriteSheet(int sheet, uint[] colors, int frameWidth = 0, int frameHeight = 0)
     {
         if (colors == null || colors.Length < 8)
             throw new ArgumentException("8 colors (the first one unused)", nameof(colors));
@@ -139,7 +139,7 @@ public sealed partial class GraphicsRegistry
     /// "kPalette_MainSpr", "kPalette_SpriteAux3"): <paramref name="count"/> colors from color <paramref name="first"/>
     /// (the game's 15-bit colors), as opaque RGBA (0xAABBGGRR).
     /// </summary>
-    internal uint[] Palette(string asset, int first, int count)
+    public uint[] Palette(string asset, int first, int count)
     {
         var b = GameData.Instance.Assets.Get(asset);
         if (first < 0 || count < 0 || (first + count) * 2 > b.Length)
@@ -154,7 +154,7 @@ public sealed partial class GraphicsRegistry
     /// The 8 colors a sprite palette row uses, as <see cref="SpriteSheet"/> takes them: [0] transparent, then the 7
     /// colors of <paramref name="asset"/> from color <paramref name="first"/> (the game stores the sprites' rows as 7).
     /// </summary>
-    internal uint[] SpriteColors(string asset, int first)
+    public uint[] SpriteColors(string asset, int first)
     {
         var c = new uint[8];
         Array.Copy(Palette(asset, first, 7), 0, c, 1, 7);

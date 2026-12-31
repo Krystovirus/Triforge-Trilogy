@@ -17,9 +17,23 @@ public static partial class TileDetect
     private static readonly byte[] kDetectTiles_tab5 = { 0, 0, 8, 8 };
     private static readonly byte[] kDetectTiles_tab6 = { 15, 15, 23, 23 };
 
+    // Port (the option "Bug fixes"): the blocks of a crystal switch may come up under two opposite corners of Link. Each pushes him back
+    // onto the other, and he never leaves (the original game's). They do not stop him then: once one corner is off, the game gets him out as ever.
+    private static bool s_heldByBlocks;
+    private static bool HeldByRaisedBlocks()
+    {
+        if (Ram.player_is_indoors == 0 || (Features.enhanced_features0 & Features.kFeatures0_MiscBugFixes) == 0)
+            return false;
+        bool Raised(int x, int y) => Ram.Get_dung_bg2_attr_table((Ram.link_is_on_lower_level != 0 ? 0x1000 : 0)
+            + ((Ram.link_y_coord_prev + y & 0x1f8) << 3) + ((Ram.link_x_coord_prev + x & 0x1f8) >> 3)) == 0x67;
+        const int left = 0, right = 15, top = 8, bottom = 23;   // (his feet)
+        return Raised(left, top) && Raised(right, bottom) || Raised(right, top) && Raised(left, bottom);
+    }
+
     public static void TileDetect_Movement_Y(ushort direction)
     {
         Debug.Assert(direction < 4);
+        s_heldByBlocks = HeldByRaisedBlocks();
         TileDetect_ResetState();
         Ram.tiledetect_pit_tile = 0;
 
@@ -32,11 +46,13 @@ public static partial class TileDetect
         TileDetection_Execute(x0, y, 1);
         TileDetection_Execute(x1, y, 2);
         TileDetection_Execute(x2, y, 4);
+        s_heldByBlocks = false;
     }
 
     public static void TileDetect_Movement_X(ushort direction)
     {
         Debug.Assert(direction < 4);
+        s_heldByBlocks = HeldByRaisedBlocks();
         TileDetect_ResetState();
         Ram.tiledetect_pit_tile = 0;
 
@@ -49,6 +65,7 @@ public static partial class TileDetect
         TileDetection_Execute(x, y0, 1);
         TileDetection_Execute(x, y1, 2);
         TileDetection_Execute(x, y2, 4);
+        s_heldByBlocks = false;
     }
 
     public static void TileDetect_Movement_VerticalSlopes(ushort direction)
@@ -662,7 +679,8 @@ public static partial class TileDetect
                 Ram.R14 |= bits;
                 break;
             case 0x67:
-                Ram.R14 |= bits;
+                if (!s_heldByBlocks)   // port
+                    Ram.R14 |= bits;
                 Ram.tiledetect_misc_tiles |= bits;
                 Ram.bitfield_spike_cactus_tiles |= (byte)(bits << 4);
                 break;

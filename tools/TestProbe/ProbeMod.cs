@@ -48,6 +48,10 @@ public sealed class ProbeMod : Mod
         string p = Game.Launch.Get("PROBE") ?? "";
         StateChecks.Start(ctx);
         ProbePad.Start(ctx);
+        ProbePartners.Start(ctx);
+        ProbeWalk.Start(ctx);
+        ProbePads.Start(ctx);
+        ProbeRaised.Start(ctx);
         ProbeControls.Start(ctx);
         ProbeStates.Start(ctx);
         ProbeBreak.Start(ctx);
@@ -241,6 +245,8 @@ public sealed class ProbeMod : Mod
             ProbeBus.Start(ctx);
         if (p == "echo")
             ProbeKeys.Start_(ctx);
+        if (p == "owngame")
+            ProbeOwnGame.Start(ctx);
         if (p == "busreverb")
             ProbeReverb.Start(ctx);
         if (p == "rooms")
@@ -281,7 +287,7 @@ public sealed class ProbeMod : Mod
             {
                 var d = Game.World.Rooms[(RoomId)r].Original;
                 var doors = d.Doors.SelectMany((l, i) => l.Select(x => $"{i}:{x.Side}.{x.Position}.{x.Type:x2}"));
-                ctx.Log($"roomdoors {r:x3} layout {d.Layout} doors {string.Join(" ", doors)}");
+                ctx.Log($"roomdoors {r:x3} layout {d.Layout} tags {(int)d.Tag1:x2} {(int)d.Tag2:x2} doors {string.Join(" ", doors)}");
             }
         }
         // PARRIVE=X:Y:F (room pixels, facing U/D/L/R) with PROBE=room:RRRR: once in the room, Link put there (a test arrival).
@@ -554,6 +560,8 @@ public sealed class ProbeMod : Mod
                 ctx.Log($"spawnat {n}: slot {slot} state {m.sprite_state[slot]} type {m.sprite_type[slot]:x} at {Triforge.ZeldaGame.Sprite.Sprite_GetX(slot):x4},{Triforge.ZeldaGame.Sprite.Sprite_GetY(slot):x4} camera {m.BG2HOFS_copy2:x4}, big room {Triforge.ZeldaGame.DungBigRoom.Active}, alive there {Triforge.ZeldaGame.ViewReach.KeepsAlive((ushort)v[1], (ushort)v[2])}, paused {Triforge.ZeldaGame.Ram.sprite_pause[slot]}: shown {string.Join(" ", eyes)}");
             });
         }
+        if (Game.Launch.Get("PSHUFFLE") is { Length: > 0 } shuffle && p.StartsWith("room:"))
+            ProbeShuffle.Start(ctx, shuffle, Convert.ToInt32(p[5..], 16));
         // PARRGHUS=1 with PROBE=room:0006 (PENEMIES=1, PGOD=1): Arrghus able to stand on the ground, as the Randomizer's boss shuffle has him.
         if (Game.Launch.Get("PARRGHUS") == "1")
             Game.Rules.Bosses.ArrghusOnGround = true;

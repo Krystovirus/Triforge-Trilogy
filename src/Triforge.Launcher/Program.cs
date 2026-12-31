@@ -18,6 +18,7 @@ internal static class Program
         catch (Exception ex)
         {
             Crash(ex);
+            LinuxDesktop.TellWhy(ex, Path.Combine(ProfileStore.LauncherFolder, "launcher-error.log"));
             return 1;
         }
     }
@@ -159,6 +160,12 @@ internal static class Program
             set.Save();
             return false;   // (true would keep it open)
         });
+        window.RegisterWindowCreatedHandler((s, e) => SdlControllers.Start(pads =>
+        {
+            bool isInFront = false;
+            window.Invoke(() => isInFront = LinuxDesktop.IsInFront("Triforge"));
+            bridge.Tell("pads", new { isInFront, pads });
+        }, () => bridge.IsPlaying));
         window.RegisterWebMessageReceivedHandler((s, m) => bridge.Receive(s, m));
         using var looking = new System.Threading.Timer(_ => bridge.LookForFiles(), null, 1000, 1000);
         // the page, from inside the program, straight into the web view (no file, no address of its own); its pictures

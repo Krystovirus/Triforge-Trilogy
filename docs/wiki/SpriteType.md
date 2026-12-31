@@ -23,6 +23,7 @@ Game.Sprites[SpriteId.Octorok].Health = 8;
 
 | Member | What it does |
 |---|---|
+| `EnemyCombatSettings Combat { get; set; }` | How it moves and attacks besides what the game makes it do (null: only that). |
 | `int ContactDamage { get; set; }` | The damage group (0-9) its touch deals Link: the group's damage by mail is `Game.Rules.Enemies[group, mail]`. |
 | `ContactTraits ContactTraits { get; set; }` | What the game keeps for the type beside its [SpriteType.ContactDamage](SpriteType). |
 | `int Health { get; set; }` | Its health when it appears, in hit points (the fighter sword does 2, the master sword 4; 255: never hurt). |
@@ -51,4 +52,4 @@ Game.Sprites[SpriteId.Octorok].Health = 8;
 
 **From [ActorType](ActorType):** `Behavior`, `Instances`, `Kind`, `Look`, `Name`, `Properties`, `Removed`, `Scale`, `Spawned`, `ToString()`
 
-**Types used here:** [ActorKind](ActorKind), [ContactTraits](ContactTraits), [Sprite](Sprite), [SpriteId](SpriteId), [SpritePictures](SpritePictures)
+**Types used here:** [ActorKind](ActorKind), [ContactTraits](ContactTraits), [EnemyCombatSettings](EnemyCombatSettings), [Sprite](Sprite), [SpriteId](SpriteId), [SpritePictures](SpritePictures)

@@ -122,7 +122,7 @@ internal static partial class SelfTest
     private static void Insert(Hand h, EventWindow ev, int at, string command, string text, string mark)
     {
         Line(h, ev, at);
-        h.Click(h.Find<Button>(ev, b => Txt(b) == "Insert..."), mark + ": insert", 1.0);
+        h.Click(h.Find<Button>(ev, b => Txt(b) == "Add command"), mark + ": insert", 1.0);
         var pick = h.Dialog<EventWindow>();
         h.Click(h.Find<Button>(pick, b => Txt(b) == command), mark + ": " + command, 1.0);
         var cw = h.Dialog<EventWindow>();
@@ -140,7 +140,7 @@ internal static partial class SelfTest
     private static void InsertItem(Hand h, EventWindow ev, int at)
     {
         Line(h, ev, at);
-        h.Click(h.Find<Button>(ev, b => Txt(b) == "Insert..."), "item: insert", 1.0);
+        h.Click(h.Find<Button>(ev, b => Txt(b) == "Add command"), "item: insert", 1.0);
         var pick = h.Dialog<EventWindow>();
         h.Click(h.Find<Button>(pick, b => Txt(b) == "Give an item"), "item: give", 1.0);
         var cw = h.Dialog<EventWindow>();
@@ -151,7 +151,7 @@ internal static partial class SelfTest
     private static void InsertSwitch(Hand h, EventWindow ev, int at)
     {
         Line(h, ev, at);
-        h.Click(h.Find<Button>(ev, b => Txt(b) == "Insert..."), "switch: insert", 1.0);
+        h.Click(h.Find<Button>(ev, b => Txt(b) == "Add command"), "switch: insert", 1.0);
         var pick = h.Dialog<EventWindow>();
         h.Click(h.Find<Button>(pick, b => Txt(b) == "Control switches"), "switch: control", 1.0);
         var cw = h.Dialog<EventWindow>();

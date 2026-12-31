@@ -101,7 +101,7 @@ internal static partial class SelfTest
             return;
         }
         Open("Hills & ramps");Draw(2,3,10,15);Draw(19,3,27,15);Draw(5,20,24,26);
-        d.HillTool.SelectedIndex=3;Draw(4,13,6,17);Draw(22,13,24,17);
+        d.HillTool.SelectedIndex=MainWindow.OpenRamp;Draw(4,13,6,17);Draw(22,13,24,17);
         Image("before");Commit();
         bool river=Environment.GetCommandLineArgs().Contains("--river");
         if(river)

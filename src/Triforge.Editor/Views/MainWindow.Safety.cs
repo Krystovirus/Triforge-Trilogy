@@ -34,7 +34,7 @@ public sealed partial class MainWindow
     private IEnumerable<string> OwnedNames => new[]
     {
         DatName, Path.ChangeExtension(DatName, ".tables"), EventBook.FileName, RoomBook.FileName, GameDatabase.FileName, GameDatabase.PicturesFolder, "rom.json", DecorBook.FileName,
-        WorldBook.FileName, BookTileset.Folder,
+        WorldBook.FileName, BookTileset.Folder, SceneSetupsName,
     };
 
     // ---------------------------------------------------------------- the models into the game data
@@ -64,16 +64,26 @@ public sealed partial class MainWindow
         _file.Save(dataPath);
         _sets?.WriteTo(dataPath, copy: true);
         if (_sprites != null) _sprites.Placed = PlacedVariants();
-        if (_sprites != null && (!_databaseBroken || _sprites.Changed)) _sprites.WriteTo(dataPath, copy: true);
+        if (_sprites != null && (!_databaseBroken || _sprites.Changed))
+            _sprites.WriteTo(dataPath, copy: true, events: _bookBroken && _book.IsEmpty ? null : _book, stagedFiles: EventFiles.Keys);
         if (!_bookBroken || !_book.IsEmpty) _book.WriteBeside(dataPath);
         WritePlaces(dataPath);
         WriteWorld(dataPath);
         _decor.WriteBeside(dataPath);
+        // Save, Test draft, Save As and recovery all write the same pending resources.
+        string databaseFolder = Path.Combine(Path.GetDirectoryName(dataPath)!, GameDatabase.PicturesFolder);
+        foreach (var (relative, bytes) in EventFiles)
+        {
+            string path = Path.Combine(databaseFolder, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, bytes);
+        }
     }
 
     /// <summary>Everything said saved (after a save that went through).</summary>
     private void MarkAllSaved()
     {
+        EventFiles.Clear();
         _tilesetSources.Clear();   // (their pictures beside the game data now)
         _link?.MarkSaved();
         _sets?.MarkSaved();
@@ -97,13 +107,6 @@ public sealed partial class MainWindow
         Directory.CreateDirectory(staging);
         foreach (var n in OwnedNames) CopyEntry(Path.Combine(folder, n), Path.Combine(staging, n));
         WriteDataInto(Path.Combine(staging, DatName));
-        // the files the events brought in (Link's looks, pictures), beside the database's pictures
-        foreach (var (rel, bytes) in EventFiles)
-        {
-            string to = Path.Combine(staging, GameDatabase.PicturesFolder, rel);
-            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            File.WriteAllBytes(to, bytes);
-        }
         MarkEdited(staging);
         // from here on: the files as they were kept first, then the new ones put in place
         string backup = NewBackupFolder(folder);

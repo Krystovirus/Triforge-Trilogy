@@ -428,7 +428,7 @@ public static partial class Overworld
     private static void Main_ShowTextMessage_() { Misc.Main_ShowTextMessage(); }
 
     // ========== ROM data accessors ==========
-    private static byte KOverworldMapIsSmall(int i) => GameHost.InModWorld?.IsSmall(i & 0x3f) ?? GetAssetU8(kOverworldMapIsSmall_idx, i);   // port: a mod's world's layout
+    internal static byte KOverworldMapIsSmall(int i) => GameHost.InModWorld?.IsSmall(i & 0x3f) ?? GetAssetU8(kOverworldMapIsSmall_idx, i);   // port: a mod's world's layout
     // Port: the per-area layout tables, from a mod's world's own layout while Link is in one.
     /// <summary>The game's own layout: the area (its top left cell) cell <paramref name="cell"/> (0-63) belongs to.</summary>
     public static int GameAreaHead(int cell) => OwLayout.Custom ? OwLayout.Head(cell) : kOverworldAreaHeads[cell & 0x3f];   // port: the data's layout (OwLayout)
@@ -535,6 +535,7 @@ public static partial class Overworld
         BG1VOFS_copy2 = (ushort)bg1y;
 
         PlayerOam.LinkOam_Main();
+        if (Partners.On && submodule_index == 0) Partners.DrawOthers(PlayerOam.DrawPartner);   // port
         Hud.Hud_RefillLogic();
         OverworldOverlay_HandleRain();
     }
@@ -693,6 +694,7 @@ public static partial class Overworld
     }
 
     // ========== Module 9 submodules ==========
+    private static readonly System.Action s_partnerTurn = Module09_00_PlayerControl;   // port
     public static void Module09_00_PlayerControl()
     {
         if ((flag_custom_spell_anim_active | flag_is_link_immobilized | flag_block_link_menu | trigger_special_entrance) == 0)
@@ -742,6 +744,7 @@ public static partial class Overworld
         if (trigger_special_entrance != 0)
             Overworld_AnimateEntrance();
         Link_Main();
+        if (Partners.On && Partners.EachOther(s_partnerTurn)) return;   // port: several players on one computer
         if (super_bomb_indicator_unk2 != 0xff)
             Hud_SuperBombIndicator();
         current_area_of_player = (ushort)((link_y_coord & 0x1e00) >> 5 | (link_x_coord & 0x1e00) >> 8);
@@ -795,6 +798,7 @@ public static partial class Overworld
         {
             // after
             y >>= 1;
+            OpenWorld.Settle();   // port: another player, who had walked on into the next area: it is the game's from now on
             OwWalls.GiveBack();   // port: the transition counts on the game's own camera
             if (GameHost.InModWorld is { } mw && !mw.EnterCell(((current_area_of_player + kSwitchAreaTab3[y]) >> 1) & 0x3f, y))
                 return;   // port: the edge of a mod's world
@@ -1884,12 +1888,14 @@ public static partial class Overworld
     public static void TakeDamageFromPit()
     {
         link_visibility_status = 12;
-        submodule_index = (byte)(player_is_indoors != 0 ? 20 : 42);
+        if (!Partners.On)   // port: several players: he comes back by himself, the others play on
+            submodule_index = (byte)(player_is_indoors != 0 ? 20 : 42);
         byte fall = GameHost.Player.DamageFromFall(8);   // port: mods
-        if (ExtStats.On) { link_health_current = ExtStats.Damage(fall); return; }   // port: Link's counters past the game's limits (mods)
+        if (ExtStats.On) { link_health_current = ExtStats.Damage(fall); if (Partners.On) Partners.ComesBack(); return; }   // port: Link's counters past the game's limits (mods)
         link_health_current -= fall;
         if (link_health_current >= 0xa8)
             link_health_current = 0;
+        if (Partners.On) Partners.ComesBack();   // port
     }
 
     // ========== Weathervane ==========
@@ -3775,6 +3781,8 @@ public static partial class Overworld
             foreach (var p in own) Set_dung_bg2(XY(p[0], p[1]), (ushort)p[2]);   // port: the game data's own (EventOverlays)
             return;
         }
+        if (ParallelWorlds.On && si != 0x70)
+            return;   // (0E:F664: its table has nothing for any other area)
         switch (si)
         {
             case 0: case 1: case 2:

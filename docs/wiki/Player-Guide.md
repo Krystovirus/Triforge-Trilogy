@@ -37,6 +37,7 @@ ROM, and the launcher builds the game data from it on your computer.
 | [Controls](Controls) | Keyboard and controller. |
 | [Saves and backups](Saves-and-Backups) | Game files, the copies the launcher makes, bringing one back, exporting and importing. |
 | [Achievements](Achievements) | The achievements of the game and of the mods. |
+| [Playing together](Playing-Together) | Two to four players in one game: the screen in parts, one picture for all, or each on their own device of the same network. |
 | [Playing online](Playing-Online) | Hosting and joining a game. |
 | [Dedicated server](Dedicated-Server) | Running a server without a player. |
 | [Translating Triforge](Translating) | The launcher and the menus in your language: choosing it, adding it. |

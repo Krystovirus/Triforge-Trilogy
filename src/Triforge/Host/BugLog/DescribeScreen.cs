@@ -24,9 +24,10 @@ internal sealed class DescribeScreen : UiScreen
 
     /// <summary>What it asks.</summary>
     /// <param name="What">the second field's label, null: there is only the name</param>
-    /// <param name="Needs">the field that cannot stay empty, and what is said then</param>
+    /// <param name="Needs">the field that cannot stay empty (-1: none), and what is said then</param>
     /// <param name="Text">what is typed already; kept as it is typed</param>
-    internal sealed record Words(string Title, string Name, string What, (int Field, string Missing) Needs, string Yes, string[] Text);
+    /// <param name="Most">the name's letters, at most</param>
+    internal sealed record Words(string Title, string Name, string What, (int Field, string Missing) Needs, string Yes, string[] Text, int Most = kMostName);
 
     private static readonly string[] s_report = { "", "" };   // typed and not reported yet
 
@@ -177,7 +178,7 @@ internal sealed class DescribeScreen : UiScreen
         if (_row == Buttons)
             Go(_field, 0);
         string text = _text[_field] + new string(typed.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
-        int most = _field == kName ? kMostName : kMostWhat;
+        int most = _field == kName ? _words.Most : kMostWhat;
         _text[_field] = text.Length > most ? text[..most] : text;
         _missing = false;
     }
@@ -191,8 +192,8 @@ internal sealed class DescribeScreen : UiScreen
 
     private void Done()
     {
-        string name = _text[kName].Trim(), what = _text[kWhat].Trim();
-        if (_text[_words.Needs.Field].Trim().Length == 0)
+        string name = _text[kName].Trim(), what = _words.What == null ? "" : _text[kWhat].Trim();
+        if (_words.Needs.Field >= 0 && _text[_words.Needs.Field].Trim().Length == 0)
         {
             _missing = true;
             Go(_words.Needs.Field, 0);

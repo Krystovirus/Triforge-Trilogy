@@ -52,6 +52,7 @@ public sealed partial class MainWindow
                 while(fringe.TryDequeue(out var p))
                     foreach(var q in Continent.Adjacent(p))if(a.Water.Contains(q) && sea.Add(q))fringe.Enqueue(q);
             }
+            int ceiling=Math.Max(3,a.Geography.MaxTier);
             bool vegetation=On("Vegetation");
             var roads=new HashSet<PixelPoint>();
             for(int n=0;n<Land.World.Maps.Count;n++)
@@ -83,7 +84,7 @@ public sealed partial class MainWindow
                     if(!water)
                     {
                         if(On("Biomes"))g=g with{Biome=_biomes[Math.Clamp((int)((Field(x,y,7)+1)*.5*_biomes.Length),0,_biomes.Length-1)]};
-                        if(On("Elevation") && !g.Road)g=g with{Height=h=Math.Clamp((int)((Field(x,y,17)+.1)*3),0,3)};
+                        if(On("Elevation") && !g.Road)g=g with{Height=h=Math.Clamp((int)((Field(x,y,17)+.1)*ceiling),0,ceiling),Sheer=false};
                         if(On("Vegetation"))g=g with{Cover=Field(x,y,19)>.15?1:-1};
                         if(On("Roads") && h==0)
                         {

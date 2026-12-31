@@ -19,6 +19,9 @@ internal sealed class GameDatabase
 {
     public const string FileName = "zelda3_database.json";
 
+    [JsonPropertyName("attackPatterns"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<string, EnemyAttackPlan> AttackPatterns { get; set; }
+
     /// <summary>Each sprite type changed, by its number ("0x08"): only what differs from the game.</summary>
     [JsonPropertyName("sprites")] public SortedDictionary<string, SpriteNumbers> Sprites { get; set; } = new();
 
@@ -75,6 +78,7 @@ internal sealed class GameDatabase
 
     internal sealed class SpriteNumbers
     {
+        [JsonPropertyName("combat"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EnemyCombatSettings Combat { get; set; }
         [JsonPropertyName("health"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Health { get; set; }
         [JsonPropertyName("damage"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Damage { get; set; }
         [JsonPropertyName("look"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public LookData Look { get; set; }
@@ -88,7 +92,7 @@ internal sealed class GameDatabase
         [JsonPropertyName("speed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Speed { get; set; }
         /// <summary>How big it is, in percent of the game's (null: the game's).</summary>
         [JsonPropertyName("size"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Size { get; set; }
-        [JsonIgnore] public bool Empty => Health == null && Damage == null && Look == null && Prize == null && Name == null && Colors == null && Speed == null && Size == null;
+        [JsonIgnore] public bool Empty => Health == null && Damage == null && Look == null && Prize == null && Name == null && Colors == null && Speed == null && Size == null && Combat == null;
     }
 
     /// <summary>The prize packs' things (7 packs of 8 sprite types: what defeated enemies drop), when changed.</summary>
@@ -170,6 +174,19 @@ internal sealed class GameDatabase
 
     internal sealed class VariantData
     {
+        [JsonPropertyName("combat"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EnemyCombatSettings Combat { get; set; }
+        [JsonPropertyName("traits"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[] Traits { get; set; }
+
+        internal SpriteVariant MakeVariant()
+        {
+            var made = new SpriteVariant((SpriteId)Base) { Health = Health, ContactDamage = Damage, PrizePack = Prize,
+                Speed = Speed, Scale = Size / 100.0, Colors = Colors, Combat = Combat?.Copy() };
+            foreach (var id in (Traits ?? Array.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase))
+                if (Game.Traits.Find(id) is { } trait) made.Traits.Add(trait);
+            return made;
+        }
+
         /// <summary>The game's sprite type it is made from (its behavior, its pictures).</summary>
         [JsonPropertyName("base")] public int Base { get; set; }
         [JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string Name { get; set; }
@@ -290,7 +307,7 @@ internal sealed class GameDatabase
     [JsonIgnore] public bool Empty => Sprites.Values.All(s => s.Empty) && Effects.Values.All(e => e.Look == null) && (Link == null || Link.Empty) && PrizePacks == null && (Start == null || Start.Empty)
         && ShopPrices == null && (Shops == null || Shops.Count == 0) && MagicCosts == null && WeaponDamages == null && (Limits == null || Limits.Empty) && (DungeonPrizes == null || DungeonPrizes.Count == 0) && (DungeonNames == null || DungeonNames.Count == 0) && (AreaNames == null || AreaNames.Count == 0) && (Gifts == null || Gifts.Count == 0) && (Variants == null || Variants.Count == 0) && (Drops == null || Drops.Empty) && (Credits == null || Credits.Empty) && (ItemNames == null || ItemNames.Count == 0) && (ItemPictures == null || ItemPictures.Count == 0)
         && (Music == null || Music.Count == 0) && (Sounds == null || Sounds.Count == 0) && (Hud == null || Hud.Count == 0)
-        && (World == null || World.Empty) && Project == null && (OwnItems == null || OwnItems.Count == 0);
+        && (World == null || World.Empty) && Project == null && (OwnItems == null || OwnItems.Count == 0) && (AttackPatterns == null || AttackPatterns.Count == 0);
 
     /// <summary>The project's system (GD Editor 2, phase 6): its title screen.</summary>
     [JsonPropertyName("system"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SystemData Project { get; set; }
@@ -304,6 +321,9 @@ internal sealed class GameDatabase
         [JsonPropertyName("name")] public string Name { get; set; } = "";
         /// <summary>Its 16 x 16 icon, in the database's folder ("items/own_1.png").</summary>
         [JsonPropertyName("icon"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string Icon { get; set; }
+        [JsonPropertyName("effect"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ItemEffect Effect { get; set; }
+        [JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ItemParts Parts { get; set; }
+        [JsonPropertyName("palette"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ItemPalette Palette { get; set; }
         /// <summary>What it does: "arrow", "bomb", "firerod", "icerod", "somaria", "blast", "common" (<see cref="Common"/>).</summary>
         [JsonPropertyName("does")] public string Does { get; set; } = "";
         [JsonPropertyName("common"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Common { get; set; }
@@ -359,6 +379,9 @@ internal sealed class GameDatabase
     public static bool Apply(string assetsFile)
     {
         var db = Read(assetsFile);
+        EnemyCombatSettings.ClearAll();
+        foreach (var (id, plan) in db.AttackPatterns ?? new())
+            if (!string.IsNullOrWhiteSpace(id) && plan != null && plan.Problem() == null) EnemyAttackPlan.Shared[id] = plan.Copy();
         string folder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(assetsFile)) ?? "", PicturesFolder);
         int n = 0, looks = 0, prizes = 0;
         foreach (var (key, s) in db.Sprites)
@@ -369,6 +392,7 @@ internal sealed class GameDatabase
             if (s.Damage is int d) { type.ContactDamage = d; n++; }
             if (s.Prize is int pz) { type.PrizePack = pz; n++; prizes++; }
             if (s.Speed is int spd) { type.Speed = spd; n++; }
+            if (s.Combat != null) type.Combat = s.Combat.Copy();
             if (s.Size is int size) { type.Scale = size / 100.0; looks++; }   // (the hooks draw it at its size)
             if (s.Colors is { Length: 15 } cols) { Game.Graphics.SpritePalettes.SetColors((SpriteId)id, -1, cols); n++; prizes++; }   // (the hooks draw them)
             if (s.Look != null && DatabaseLook.Make(s.Look, folder, id) is { } look) { type.Look = look; looks++; }
@@ -443,6 +467,7 @@ internal sealed class GameDatabase
                     Game.Items.SetHeldPicture((ReceiptId)r, Path.Combine(folder, f));
             n++;
         }
+        SpriteVariant.ClearNumbers();
         if (db.Variants is { Count: > 0 } vs)
         {
             SpriteVariant.ClearAll();
@@ -450,8 +475,9 @@ internal sealed class GameDatabase
             foreach (var (key, v) in vs)
                 if (int.TryParse(key, out int id) && v.Base is >= 0 and <= 0xF2)
                 {
-                    var made = own[id] = new SpriteVariant((SpriteId)v.Base) { Health = v.Health, ContactDamage = v.Damage, PrizePack = v.Prize, Speed = v.Speed, Scale = v.Size / 100.0, Colors = v.Colors };
+                    var made = own[id] = v.MakeVariant();
                     if (v.Look != null && DatabaseLook.Make(v.Look, folder, v.Base) is { } vl) { made.Look = vl; looks++; }
+                    made.Register(id);
                 }
             foreach (var (place, id) in db.Placed ?? new())
             {
@@ -553,7 +579,9 @@ internal sealed class GameDatabase
         if (db.OwnItems is { Count: > 0 } ownItems)
             n += ProjectItems.Use(ownItems.Where(o => o.Id > 0).Select(o => new ProjectItems.Item
             {
-                Number = o.Id, Label = o.Name, Does = o.Does ?? "", Common = o.Common, Magic = Math.Clamp(o.Magic, 0, 128),
+                Number = o.Id, Label = o.Name, Does = o.Does ?? "", Common = o.Common, Magic = Math.Clamp(o.Magic, 0, 128), Effect = o.Effect?.ForPlay(),
+                Parts = o.Parts?.ForPlay(),
+                Palette = o.Palette?.Copy(),
                 IconFile = string.IsNullOrEmpty(o.Icon) ? null : Path.Combine(folder, o.Icon),
             }).ToList());
         // the title screen: the database's choice, else the project's (an empty project: its name; the real game: the game's)
@@ -566,7 +594,7 @@ internal sealed class GameDatabase
 #if TRIFORGE_ENGINE
         else if (project.Maps.Count > 0) SpriteFit.Start(null, loadedIsOriginal: true);
 #endif
-        return looks > 0 || prizes > 0 || edited;   // (a prize pack is given to each new sprite by the hooks)
+        return looks > 0 || prizes > 0 || edited || db.OwnItems is { Count: > 0 };
     }
 
     /// <summary>The original game data an edited one was made from (rom.json's base, followed back), or null.</summary>

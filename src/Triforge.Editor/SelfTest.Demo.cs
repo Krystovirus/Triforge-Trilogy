@@ -48,7 +48,7 @@ internal static partial class SelfTest
                 {
                     win.UpdateLayout();
                     win.GetVisualDescendants().OfType<ListBox>().First().SelectedIndex = at;
-                    Press(win, "Insert...");
+                    Press(win, "Add command");
                     for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); Pump(Task.Delay(10)); }
                 }
                 Insert(0);   // choices: 0 choices, 1 when 1, 2 when 2, 3 end

@@ -23,7 +23,7 @@ internal static class Trial
     public static event Action Ended;
 
     /// <summary>The game can be put aside now.</summary>
-    public static bool Can => !Running && !ZeldaRtl.ForeignGame && !Replay.Playing && !Rewind.Going && Ram.main_module_index is > 5 and not 0x14 and not 0x1b;
+    public static bool Can => !Running && !LocalPlayers.OnNetwork && !ZeldaRtl.ForeignGame && !Replay.Playing && !Rewind.Going && Ram.main_module_index is > 5 and not 0x14 and not 0x1b;
 
     public static ZeldaRtl.GameSnapshot Begin()
     {

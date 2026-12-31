@@ -55,7 +55,7 @@ public sealed class TextsWindow : Window
         // a text typed: checked by the game once the typing pauses (the window never waits for it), kept or refused
         _edit.TextChanged += (_, _) =>
         {
-            if (_filling || _current < 0) return;
+            if (_stopped || _filling || _current < 0) return;
             _ = Typed(_current, _edit.Text ?? "");
             Preview();
         };
@@ -91,7 +91,7 @@ public sealed class TextsWindow : Window
         var cancel = new Button { Content = "Cancel", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
         ok.Click += (_, _) => { Flush(); Ok = true; Close(); };
         cancel.Click += (_, _) => Close();
-        Closed += (_, _) => { if (!Ok) _texts.Restore(_before); };
+        Closed += (_, _) => { StopEditing(); if (!Ok) _texts.Restore(_before); };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(18, 10, 18, 16), Children = { cancel, ok } };
         var head = new TextBlock { Text = "Game texts", Classes = { "title" }, FontSize = 18, Margin = new Thickness(18, 16, 18, 10) };
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
@@ -129,6 +129,15 @@ public sealed class TextsWindow : Window
     }
 
     private int _asked;
+    private bool _stopped;
+
+    // The embedded editor can outlive the database dialog. Do not let a
+    // delayed validation put a cancelled edit back into the shared text bank.
+    internal void StopEditing()
+    {
+        _stopped=true;
+        ++_asked;
+    }
 
     private async Task Typed(int i, string text)
     {

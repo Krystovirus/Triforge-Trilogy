@@ -47,6 +47,7 @@ public sealed partial class MainWindow
     private MapNode Neighbour(int side)
     {
         if (_open?.Kind == MapKind.Area) return AreaBeside(side);   // (an area: the one the game scrolls to on that side)
+        if (_open?.Kind == MapKind.Field) return MapBeside(_open.Id, side) is { } mine ? Find(Maps, MapKind.Field, mine.Id) : null;   // (a map of the project's: the one put there)
         if (_open?.Kind != MapKind.Room || !_ro.Has(_open.Id)) return null;
         int id = _open.Id, to = GridStep(id, side);
         if (to < 0 || !_ro.Has(to) || Find(Maps, MapKind.Room, to) is not { } node) return null;
@@ -83,7 +84,7 @@ public sealed partial class MainWindow
             _edges[side].IsVisible = n != null;
             if (n == null) continue;
             _edges[side].Content = $"{kEdgeArrows[side]} {n.Name}";
-            ToolTip.SetTip(_edges[side], $"{MapCatalog.Title(n.Id)} (Ctrl+{kEdgeArrows[side]})");
+            ToolTip.SetTip(_edges[side], $"{(n.Kind == MapKind.Field ? n.Name : MapCatalog.Title(n.Id))} (Ctrl+{kEdgeArrows[side]})");
         }
     }
 

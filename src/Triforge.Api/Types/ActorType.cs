@@ -230,6 +230,13 @@ public class SpriteType : CreatureType
     public int OriginalPrizePack => Triforge.ZeldaGame.Sprite.kSpriteInit_Flags5[(int)Id] & 0x0f;
     private int? _prize;
 
+    /// <summary>How it moves and attacks besides what the game makes it do (null: only that).</summary>
+    public EnemyCombatSettings Combat
+    {
+        get => Triforge.Modding.EnemyCombatLibrary.OfType(Id);
+        set => Triforge.Modding.EnemyCombatLibrary.SetType(Id, value);
+    }
+
     /// <summary>
     /// The sprite type whose wounds it takes: what each weapon does to it is what it does to that one (itself: the
     /// game's; a thief hurt like a green eyegore can be beaten).

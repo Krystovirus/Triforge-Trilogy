@@ -30,7 +30,7 @@ public static class HudView
     private static readonly ushort[] s_shown = new ushort[Hud.kStatusTilesMost];   // the HUD's tiles last sent to the video memory
     private static bool s_sent;
     private static readonly List<(int At, ushort Tile)> s_left = new();
-    private static readonly Ppu.ExtImage[] s_images = new Ppu.ExtImage[kPieces];
+    private static readonly Ppu.ExtImage[] s_images = new Ppu.ExtImage[kPieces * Partners.Most];
     private static readonly HudSheet s_sheet = new();
     private static Ppu.ExtImage s_rest;   // the tiles that are in no piece
 
@@ -55,7 +55,7 @@ public static class HudView
     // ---------------------------------------------------------------- the magic's bar on its side
 
     private const int kSign = 2;   // the sign of the magic used by half or by a quarter, that the game puts at the bar's top: beside it
-    private static Ppu.ExtImage s_lying;
+    private static readonly Ppu.ExtImage[] s_lying = new Ppu.ExtImage[Partners.Most];
 
     /// <summary>The bar of the magic lies under the hearts (<see cref="IHostServices.HudBarLies"/>).</summary>
     internal static bool BarLies => GameHost.PortAdditions && !Hud.StatusIsHigh && GameHost.Services.HudBarLies;
@@ -63,16 +63,17 @@ public static class HudView
     private static bool HasLessMagicSign => !Sample && link_magic_consumption >= 1;
 
     // The bar as it stands, turned: its foot at the left, what is left of the magic from there.
-    private static Ppu.ExtImage Lying(Ppu.ExtImage standing, int sign)
+    private static Ppu.ExtImage Lying(Ppu.ExtImage standing, int sign, int player)
     {
         int wide = standing.Height + sign, high = standing.Width;
-        if (s_lying == null || s_lying.Width != wide)
-            s_lying = new Ppu.ExtImage(wide, high, new ushort[wide * high]);
-        Array.Clear(s_lying.Pixels);
+        ref var lying = ref s_lying[player];
+        if (lying == null || lying.Width != wide)
+            lying = new Ppu.ExtImage(wide, high, new ushort[wide * high]);
+        Array.Clear(lying.Pixels);
         for (int y = 0; y < standing.Height; y++)
             for (int x = 0; x < standing.Width; x++)
-                s_lying.Pixels[x * wide + standing.Height - 1 - y] = standing.Pixels[y * standing.Width + x];
-        return s_lying;
+                lying.Pixels[x * wide + standing.Height - 1 - y] = standing.Pixels[y * standing.Width + x];
+        return lying;
     }
 
     /// <summary>The HUD's tiles went to the video memory (NMI).</summary>
@@ -117,10 +118,25 @@ public static class HudView
         ppu.hudKept = null;
         ppu.hudSheet = null;
         ppu.hudAlways = Sample = false;
+        int whose = Partners.Viewing >= 0 ? Partners.Viewing : Partners.Together ? 0 : Partners.Here;
+        if (whose != Partners.Here && HudIsThere(ppu))
+        {
+            // (several players: his own hearts and item in his view)
+            s_firsts = (ppu.vram.AsSpan(kMap, Size).ToArray(), s_shown.AsSpan(0, Size).ToArray());
+            var his = Partners.Bar(whose);
+            for (int i = 0; i < Size; i++)
+                if (ppu.vram[kMap + i] == s_shown[i])
+                    ppu.vram[kMap + i] = his[i];
+            Sent(his);
+        }
         HeartColors.BeginDrawing(ppu);
         bool away = !Editing && GameHost.Services.HudAway, colored = HeartColors.Chosen >= 0;
         if (!GameHost.PortAdditions || !Editing && !away && !colored && !GameHost.Services.HudMoved)
+        {
+            if (GameHost.PortAdditions && ExtStats.On && HudIsThere(ppu))
+                MoreHearts(ppu, whose, HudSpot.Usual);
             return;
+        }
         bool there = HudIsThere(ppu);
         if (!there && !Editing)
             return;
@@ -152,9 +168,22 @@ public static class HudView
         if (!there)
             LoadOwn();
         bool lies = BarLies;
+        if (Partners.Together)
+            Fade();
         for (int i = 0; i < kPieces; i++)
             if (Editing || lies || spot[i] != HudSpot.Usual || apart && i < 2 || Large((HudPiece)i) || colored && i == (int)HudPiece.Life)
                 Piece(ppu, tiles, (HudPiece)i, spot[i], apart, there);
+        if (there)
+            MoreHearts(ppu, whose, spot[(int)HudPiece.Life]);
+        for (int p = 1; there && Partners.Together && p < Partners.Count; p++)
+        {
+            if (GameHost.Services.HudPlaceOf(p, HudPiece.Life) is var life && life != HudSpot.None)
+                MoreHearts(ppu, p, life);
+            var his = Partners.Bar(p);   // (several players in one picture: each one's own, in his corner)
+            foreach (var piece in s_ofEach)
+                if (GameHost.Services.HudPlaceOf(p, piece) is var at && at != HudSpot.None)
+                    Piece(ppu, his, piece, at, true, true, p);
+        }
         if (there && GameHost.Services.HudSize != 1)
             Rest(ppu, tiles);
         if (there)   // (once they are all read: two pieces may share a tile)
@@ -186,13 +215,23 @@ public static class HudView
         foreach (var (at, tile) in s_left)
             ppu.vram[at] = tile;
         s_left.Clear();
+        if (s_firsts is { } firsts)
+        {
+            firsts.Map.CopyTo(ppu.vram.AsSpan(kMap));
+            Sent(firsts.Shown);
+            s_firsts = null;
+        }
     }
+    private static (ushort[] Map, ushort[] Shown)? s_firsts;
 
     // (Parallel Worlds: its rupees and keys are that high already; the bombs and arrows are counted at the foot of the item's box)
     private static bool Large(HudPiece piece) => (piece is HudPiece.Rupees or HudPiece.Bombs or HudPiece.Arrows or HudPiece.Keys
         || piece == HudPiece.ItemBox && Hud.StatusIsHigh) && GameHost.Services.HudLargeNumbers;
 
-    private static void Piece(Ppu ppu, ushort[] tiles, HudPiece piece, HudSpot spot, bool apart, bool there)
+    private static readonly HudPiece[] s_ofEach = { HudPiece.Magic, HudPiece.ItemBox, HudPiece.Life };
+
+    // (player: whose of several in one picture; the first one's tiles are those in the video memory)
+    private static void Piece(Ppu ppu, ushort[] tiles, HudPiece piece, HudSpot spot, bool apart, bool there, int player = 0)
     {
         var (x0, y0, w, h) = Hud.PieceTiles(piece);
         var (dx, dy, hidden) = Moved(piece);
@@ -200,14 +239,14 @@ public static class HudView
             return;
         (x0, y0) = (x0 + dx, y0 + dy);
         bool lies = BarLies;
-        if (lies && there && piece == HudPiece.Life && y0 > 0)
+        if (lies && there && player == 0 && piece == HudPiece.Life && y0 > 0)
             for (int at = (y0 - 1) * kColumns + x0; at < (y0 - 1) * kColumns + x0 + w; at++)   // (the word over them)
                 if ((uint)at < Size && (tiles[at] & 0x3ff) != 0x7f)
                     s_left.Add((kMap + at, tiles[at]));
         bool sign = lies && piece == HudPiece.Magic && HasLessMagicSign;
-        int side = apart && piece == HudPiece.ItemBox ? 1 : 0;   // (a column more on its left)
+        int side = apart && piece == HudPiece.ItemBox && !Hud.StatusIsHigh ? 1 : 0;   // (a column more on its left)
         int wide = (w + side) * 8, high = h * 8;
-        ref var image = ref s_images[(int)piece];
+        ref var image = ref s_images[player * kPieces + (int)piece];
         if (image == null || image.Width != wide || image.Height != high)
             image = new Ppu.ExtImage(wide, high, new ushort[wide * high]);
         Array.Clear(image.Pixels);
@@ -217,13 +256,13 @@ public static class HudView
             for (int x = 0; x < w; x++)
             {
                 ushort tile = At(x, y);
-                if (there && (tile & 0x3ff) != 0x7f && (uint)(x0 + x) < kColumns && !WrittenOver(ppu, (y0 + y) * kColumns + x0 + x))
+                if (there && player == 0 && (tile & 0x3ff) != 0x7f && (uint)(x0 + x) < kColumns && !WrittenOver(ppu, (y0 + y) * kColumns + x0 + x))
                     s_left.Add((kMap + (y0 + y) * kColumns + x0 + x, tile));
                 if (Editing)
                     tile = Hud.SampleTile(piece, x, y, tile);
                 if (sign && y == 0)
                     tile = x switch { 0 => 0x2850, 1 => 0xa856, _ => 0x6850 };   // (the bar's top without the sign)
-                else if (apart && piece == HudPiece.Magic && x == w - 1)
+                else if (apart && piece == HudPiece.Magic && x == w - 1 && !Hud.StatusIsHigh)
                     tile = (ushort)(At(0, y) ^ 0x4000);
                 if (HudDigits.Is(tile) && Large(piece))
                     HudDigits.Draw(image, (x + side) * 8, Hud.StatusIsHigh ? (y + 1) * 8 - HudDigits.Height : y * 8, tile, (there ? ppu.cgram : s_ownColors).AsSpan((tile >> 10 & 7) * 4 + 1, 3), Hud.StatusIsHigh);
@@ -233,14 +272,78 @@ public static class HudView
             if (side != 0)
                 Tile(ppu, image, 0, y * 8, (ushort)(At(w - 1, y) ^ 0x4000), there);
         }
+        if (piece == HudPiece.ItemBox && there && GameHost.Services.HudColorOf(player) is var color and >= 0)
+            PutFrame(image, color);
         var shown = image;
         if (lies && piece == HudPiece.Magic)
         {
-            shown = Lying(image, sign ? kSign * 8 : 0);
+            shown = Lying(image, sign ? kSign * 8 : 0, player);
             if (sign)
                 HudDigits.DrawFraction(shown, high + 1, 7, link_magic_consumption >= 2, (there ? ppu.cgram : s_ownColors).AsSpan((At(0, 0) >> 10 & 7) * 4 + 1, 3));
         }
-        Show(ppu, new Ppu.ExtObj { Image = shown, Width = shown.Width, Height = shown.Height, X = (x0 - side) * 8, Y = (y0 + kTopRow) * 8 - 1 }, spot);
+        Show(ppu, new Ppu.ExtObj { Image = shown, Width = shown.Width, Height = shown.Height, X = (x0 - side) * 8, Y = (y0 + kTopRow) * 8 - 1 }, spot, there ? CornerOf(player, piece) : -1);
+    }
+
+    // The hearts past the rows the game's tiles have room for (a mod lifted the limit), under the first ones; several players: each one's own.
+    private static readonly Ppu.ExtImage[] s_more = new Ppu.ExtImage[Partners.Most];
+    private static void MoreHearts(Ppu ppu, int player, HudSpot spot)
+    {
+        var (dx, dy, hidden) = Moved(HudPiece.Life);
+        if (!ExtStats.On || hidden || Editing || !ExtZoom.ShowsWorld)
+            return;
+        int row = Hud.ExtHeartsPerRow, first = Hud.ExtHeartsShown, all = (ExtStats.MaxHealth + 7) / 8, rows = (all - first + row - 1) / row;
+        if (all <= first)
+            return;
+        ref var image = ref s_more[player];
+        if (image == null || image.Width != row * 8 || image.Height != rows * 8)
+            image = new Ppu.ExtImage(row * 8, rows * 8, new ushort[row * 8 * rows * 8]);
+        Array.Clear(image.Pixels);
+        int filled = Partners.Health(player) + 3 & ~3;
+        for (int i = first; i < all; i++)
+            Tile(ppu, image, i % row * 8, (i - first) / row * 8, (ushort)(filled - i * 8 >= 5 ? 0x24A0 : filled - i * 8 > 0 ? 0x24A1 : 0x24A2), true);
+        Show(ppu, new Ppu.ExtObj { Image = image, Width = image.Width, Height = image.Height, X = (Hud.ExtHeartsX + dx) * 8, Y = (Hud.ExtHeartsY + first / row + dy + kTopRow) * 8 - 1 },
+             spot, CornerOf(player, HudPiece.Life));
+    }
+
+    // Several players in one picture: a player's part of the HUD lets those behind it be seen, all of it together, little by little.
+    private static readonly byte[] s_faint = new byte[Partners.Most + 1];   // of 16; the last one: what belongs to all
+    private static readonly bool[] s_behind = new bool[Partners.Most + 1];
+    private const byte kFaintest = 10;
+
+    private static int CornerOf(int player, HudPiece piece) => !Partners.Together || Editing ? -1 : Array.IndexOf(s_ofEach, piece) >= 0 ? player : Partners.Most;
+
+    private static void Fade()
+    {
+        for (int i = 0; i < s_faint.Length; i++)
+        {
+            s_faint[i] = (byte)Math.Clamp(s_faint[i] + (s_behind[i] ? 2 : -1), 0, kFaintest);
+            s_behind[i] = false;
+        }
+    }
+
+    private static bool AnyoneAt(int x, int y, int w, int h)
+    {
+        if (!Partners.ShowsAll)
+            return false;
+        for (int i = 0; i < Partners.Count; i++)
+            if (!Partners.IsDown(i) && Partners.InPicture(Partners.X(i), Partners.Y(i)) is var (left, top) && left < x + w && left + 16 > x && top < y + h && top + 24 > y)
+                return true;
+        return false;
+    }
+
+    // Several players in one picture: the item's box in its player's color, its gold as dark or as light as it was. (The frame is in the outer tiles.)
+    private static void PutFrame(Ppu.ExtImage image, int color)
+    {
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++)
+            {
+                ref ushort at = ref image.Pixels[y * image.Width + x];
+                int r = at & 31, g = at >> 5 & 31, b = at >> 10 & 31;
+                if (at == 0 || r <= b + 8 || y >= 8 && y < image.Height - 8 && x >= 8 && x < image.Width - 8)
+                    continue;
+                int Of(int part) => Math.Min(31, (color >> part & 31) * Math.Max(r, g) / 24);
+                at = (ushort)(0x8000 | Of(0) | Of(5) << 5 | Of(10) << 10);
+            }
     }
 
     // What a mod writes of its own among the HUD's tiles, in none of its pieces: at another size it goes with what is there.
@@ -264,11 +367,16 @@ public static class HudView
     }
 
     // A piece or a mods' picture (its place the game's) at its spot: by the PPU, or at another size in the sheet.
-    private static void Show(Ppu ppu, Ppu.ExtObj part, HudSpot spot)
+    private static void Show(Ppu ppu, Ppu.ExtObj part, HudSpot spot, int corner = -1)
     {
         var (x, y, w, h) = spot.Of(part.X, part.Y, part.Width, part.Height);
         if (!Editing && Covered(ppu, x, y, w, h))
             return;
+        if (corner >= 0)
+        {
+            part.Faint = s_faint[corner];
+            s_behind[corner] |= AnyoneAt(x, y, w, h);
+        }
         if (spot.Size == 1)
         {
             (part.X, part.Y) = (x, y);

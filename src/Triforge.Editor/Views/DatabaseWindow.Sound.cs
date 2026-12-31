@@ -91,7 +91,7 @@ public sealed partial class DatabaseWindow
 
     // ---------------------------------------------------------------- Music
 
-    private static List<(int Id, string Name)> Tracks => Enum.GetValues<MusicTrack>().Select(t => ((int)t, Events.Words(t.ToString()))).Where(t => t.Item1 is >= 1 and < 0xf0).DistinctBy(t => t.Item1).OrderBy(t => t.Item1).ToList();
+    internal static List<(int Id, string Name)> Tracks => Enum.GetValues<MusicTrack>().Select(t => ((int)t, Events.Words(t.ToString()))).Where(t => t.Item1 is >= 1 and < 0xf0).DistinctBy(t => t.Item1).OrderBy(t => t.Item1).ToList();
 
     private void ShowMusic()
     {

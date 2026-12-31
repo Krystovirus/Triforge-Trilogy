@@ -52,7 +52,7 @@ public static class Rewind
     /// </summary>
     public static int Go(int frames)
     {
-        if (Going || Replay.Playing || Replay.Recording || ZeldaRtl.ForeignGame)
+        if (Going || Replay.Playing || Replay.Recording || ZeldaRtl.ForeignGame || LocalPlayers.OnNetwork)
             return 0;
         var to = s_moments.Find(m => s_frame - m.Frame <= frames);
         if (to == null || to.Frame == s_frame)

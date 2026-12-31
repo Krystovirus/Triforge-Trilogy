@@ -154,6 +154,73 @@ public static class ExtStats
         return had;
     }
 
+    /// <summary>What belongs to one Link alone, his hearts and his magic, while another one is in the game's memory (<see cref="Partners"/>).</summary>
+    internal readonly record struct Own(int Health, int Magic, int Carry, bool Full, int Pending, int HealthSeen, int MagicSeen);
+
+    /// <summary>The Link in the game's memory is about to leave it: his own.</summary>
+    internal static Own TakeOwn()
+    {
+        Pull();
+        return new(Health, Magic, s_magicCarry, FullHeal, PendingHeal, s_health, s_magic);
+    }
+
+    /// <summary>He is back in the game's memory (his stand-ins say what he had, for one who came since or was healed meanwhile).</summary>
+    internal static void GiveOwn(Own own)
+    {
+        int health = link_health_current, magic = link_magic_power;
+        Health = health == own.HealthSeen ? own.Health : MaxHealth <= 160 ? health : health * MaxHealth / 160;
+        Magic = magic == own.MagicSeen ? own.Magic : magic * MaxMagic / 128;
+        (s_magicCarry, FullHeal, PendingHeal) = (own.Carry, own.Full, own.Pending);
+        Push();
+    }
+
+    /// <summary>A frame of his hearts and his magic filling, for a Link whose bar the game does not draw (as Hud_RefillLogicExt).</summary>
+    internal static void FillsAside()
+    {
+        Pull();
+        if (link_magic_filler != 0)
+        {
+            if (Magic >= MaxMagic)
+                link_magic_filler = 0;
+            else
+            {
+                link_magic_filler--;
+                MagicRefillStep();
+                if ((frame_counter & 3) == 0 && sound_effect_1 == 0)
+                    sound_effect_1 = 45;
+            }
+        }
+        if (PendingHeal > 0 && link_hearts_filler < 0x98)
+        {
+            int m = Math.Min(PendingHeal, 0x98 - link_hearts_filler);
+            link_hearts_filler += (byte)m;
+            PendingHeal -= m;
+        }
+        if ((link_hearts_filler != 0 || FullHeal) && (frame_counter & 7) == 0)
+        {
+            FullHeal |= link_hearts_filler >= 0xa0;
+            if (Health < MaxHealth)
+            {
+                Health = Math.Min(Health + 8, MaxHealth);
+                if (!FullHeal)
+                    link_hearts_filler = (byte)Math.Max(link_hearts_filler - 8, 0);
+                if (sound_effect_2 == 0)
+                    sound_effect_2 = 13;
+            }
+            else
+                (link_hearts_filler, FullHeal) = (0, false);
+        }
+        Push();
+    }
+
+    /// <summary>The hearts of a Link who gets up again, in eighths.</summary>
+    internal static void GetsUpWith(int health)
+    {
+        Pull();
+        Health = health;
+        Push();
+    }
+
     public static void AddMagic(int amount)
     {
         Pull();

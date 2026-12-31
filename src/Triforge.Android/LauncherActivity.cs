@@ -30,7 +30,7 @@ namespace Triforge.Droid;
 public sealed class LauncherActivity : Activity, ILauncherWindow
 {
     private const string kMessage = "triforge:";
-    private const int kGame = 1, kOpen = 2, kSave = 3;
+    private const int kGame = 1, kOpen = 2, kSave = 3, kFolder = 4, kAllow = 5;
 
     private WebView _web;
     private Bridge _bridge;
@@ -263,7 +263,46 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         return done.Task.Result;
     }
 
-    public string OpenFolder(string title) => null;   // (the profiles stay in the app's own folder)
+    // A folder of the storage all the apps see, by its path (null: cancelled).
+    public string OpenFolder(string title)
+    {
+        if (Ask(new Intent(Intent.ActionOpenDocumentTree), kFolder)?.Data is not { } tree)
+            return null;
+        return SharedStorage.PathOf(this, tree) ?? throw new InvalidOperationException("Choose a folder of this device's own storage, or of its card.");
+    }
+
+    /// <summary>Asks the player for the access to that storage, and waits for the answer.</summary>
+    internal bool AskForFolders()
+    {
+        if (SharedStorage.MayUse(this))
+            return true;
+        if (!OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            var done = new TaskCompletionSource<Intent>();
+            RunOnUiThread(() =>
+            {
+                _dialog?.TrySetResult(null);
+                _dialog = done;
+                RequestPermissions(SharedStorage.Asked, kAllow);
+            });
+            done.Task.Wait();
+        }
+        else
+            foreach (var page in SharedStorage.Settings(this))
+                if (page.ResolveActivity(PackageManager!) != null)
+                {
+                    Ask(page, kAllow);
+                    break;
+                }
+        return SharedStorage.MayUse(this);
+    }
+
+    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+    {
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == kAllow)
+            _dialog?.TrySetResult(null);
+    }
 
     public string[] OpenFiles(string title, bool several, params (string Name, string[] Patterns)[] kinds)
     {

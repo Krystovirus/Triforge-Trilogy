@@ -23,7 +23,7 @@ public static class JoypadButtons
     public const int R      = 1 << 11;
 
     public const int Directions = Up | Down | Left | Right;
-    public const int All = 0xfff;
+    public const int All = ZeldaGame.FourthItem.All;   // (with the fourth item's own button)
 
     /// <summary>"A+Up", or "None".</summary>
     public static string Names(int b)
@@ -41,6 +41,7 @@ public static class JoypadButtons
         if ((b & Down) != 0) parts.Add("Down");
         if ((b & Left) != 0) parts.Add("Left");
         if ((b & Right) != 0) parts.Add("Right");
+        if ((b & ZeldaGame.FourthItem.Button) != 0) parts.Add("Item4");
         return parts.Count > 0 ? string.Join("+", parts) : "None";
     }
 }

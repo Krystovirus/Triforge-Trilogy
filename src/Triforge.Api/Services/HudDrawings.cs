@@ -47,7 +47,10 @@ public sealed partial class HudDrawings
     /// <param name="draw">What draws it; it draws at the usual place, moved by the player or not (<see cref="UiPainter.Moved"/>).</param>
     public ModHudPart Add(string id, string name, Action<UiPainter> draw) => new(id, name, draw ?? throw new ArgumentNullException(nameof(draw)));
 
-    /// <summary>The same for what is no part of the HUD, that the player does not move: a mark on something in the world, a darkness, a message in the middle.</summary>
+    /// <summary>
+    /// The same for what is no part of the HUD, that the player does not move: a mark on something in the world, a darkness, a message in the middle.
+    /// Several players on a split screen: called for each view, the painter's window being that view, and <see cref="WorldRegistry.View"/> what it shows.
+    /// </summary>
     public void AddFixed(Action<UiPainter> draw) => UiScreens.AddHud(draw ?? throw new ArgumentNullException(nameof(draw)), isFixed: true);
 
     /// <summary>

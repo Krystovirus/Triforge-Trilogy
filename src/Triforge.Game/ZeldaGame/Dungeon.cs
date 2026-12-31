@@ -117,7 +117,7 @@ public static partial class Dungeon
     private static readonly ushort[] kDoorPositionToTilemapOffs_Left = { 0x784, 0xf84, 0x1784, 0x78a, 0xf8a, 0x178a, 0x7c4, 0xfc4, 0x17c4, 0x7ca, 0xfca, 0x17ca };
     private static readonly ushort[] kDoorPositionToTilemapOffs_Right = { 0x7b4, 0xfb4, 0x17b4, 0x7ae, 0xfae, 0x17ae, 0x7f4, 0xff4, 0x17f4, 0x7ee, 0xfee, 0x17ee };
 
-    private static readonly sbyte[] kSpiralTab1 = { 0, 1, 1, -1, 1, 1, 1, 1 };
+    internal static readonly sbyte[] kSpiralTab1 = { 0, 1, 1, -1, 1, 1, 1, 1 };
     private static readonly sbyte[] kTeleportPitLevel1 = { 0, 1, 1 };
     private static readonly sbyte[] kTeleportPitLevel2 = { 0, 0, 1 };
 
@@ -205,12 +205,12 @@ public static partial class Dungeon
     private static readonly ushort[] kUploadBgSrcs = { 0x0, 0x1000, 0x0, 0x40, 0x40, 0x1040, 0x1000, 0x1040, 0x1000, 0x0, 0x40, 0x0, 0x1040, 0x40, 0x1040, 0x1000 };
     private static readonly byte[] kUploadBgDsts = { 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15, 4, 8, 12, 16 };
 
-    private static readonly byte[] kDungeon_DrawObjectOffsets_BG1 = {
+    internal static readonly byte[] kDungeon_DrawObjectOffsets_BG1 = {
         0, 0x20, 0x7e, 2, 0x20, 0x7e, 4, 0x20, 0x7e, 6, 0x20, 0x7e, 0x80, 0x20, 0x7e, 0x82,
         0x20, 0x7e, 0x84, 0x20, 0x7e, 0x86, 0x20, 0x7e, 0, 0x21, 0x7e, 0x80, 0x21, 0x7e, 0, 0x22,
         0x7e,
     };
-    private static readonly byte[] kDungeon_DrawObjectOffsets_BG2 = {
+    internal static readonly byte[] kDungeon_DrawObjectOffsets_BG2 = {
         0, 0x40, 0x7e, 2, 0x40, 0x7e, 4, 0x40, 0x7e, 6, 0x40, 0x7e, 0x80, 0x40, 0x7e, 0x82,
         0x40, 0x7e, 0x84, 0x40, 0x7e, 0x86, 0x40, 0x7e, 0, 0x41, 0x7e, 0x80, 0x41, 0x7e, 0, 0x42,
         0x7e,
@@ -537,6 +537,7 @@ public static partial class Dungeon
         BG1VOFS_copy2 = (ushort)bg1y;
 
         PlayerOam.LinkOam_Main();
+        if (Partners.Apart) Partners.DrawOthers(PlayerOam.DrawPartner);   // port
         Hud.RefillLogic();
         Hud.Hud_FloorIndicator();
     }

@@ -100,7 +100,10 @@ internal sealed class Bridge
         _window.Send(json);
     }
 
-    private void Tell(string evt, object data)
+    /// <summary>A game is being played: the launcher leaves it the controllers.</summary>
+    public bool IsPlaying => _game is { HasExited: false };
+
+    public void Tell(string evt, object data)
     {
         string json = JsonSerializer.Serialize(new { @event = evt, data }, State.Json);
         _window.Send(json);
@@ -281,9 +284,18 @@ internal sealed class Bridge
             case "data.rename":
                 GameData.Rename(Str(a, "sha1"), Str(a, "name"));
                 return State.Of(_playing, true);
+            case "data.folder":
+            {
+                var entry = GameData.Find(Str(a, "sha1")) ?? throw new InvalidOperationException("This project is no longer there.");
+                if (!Directory.Exists(entry.Folder)) throw new InvalidOperationException("The project folder cannot be found.");
+                OpenFolder(entry.Folder);
+                return null;
+            }
             case "data.remove":
             {
                 string sha = Str(a, "sha1");
+                if (GameData.Find(sha) is { } entry && EditorHolds(entry.Folder))
+                    throw new InvalidOperationException("Close this project in the GD Editor before removing it.");
                 if (_game is { HasExited: false } && _playing != null && string.Equals(_playing.RomBefore ?? _playing.Rom, sha, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Close the game before taking its data away.");
                 GameData.Remove(sha);
@@ -481,6 +493,10 @@ internal sealed class Bridge
                 return State.Of(_playing, true);
             }
             // ------------------------------------------------------------ the profiles' folder (a cloud drive's, shared by the player's computers)
+            case "profiles.may":
+                return GameSystem.Current.MayUseFolders;
+            case "profiles.allow":
+                return GameSystem.Current.AskForFolders();
             case "profiles.look":
             {
                 string folder = _window.OpenFolder(Language.Say("Choose a folder for your profiles"));
@@ -749,6 +765,13 @@ internal sealed class Bridge
             {
                 NotWhilePlaying();
                 var done = ModsBridge.UpdateAll(ProfileOf(a), Tell, (a["mods"] as JsonArray)?.Select(m => m!.GetValue<string>()).ToArray());
+                ProfileStore.Reload();
+                return new { result = done, state = State.Of(_playing, true) };
+            }
+            case "mods.updateAll":   // (in every profile)
+            {
+                NotWhilePlaying();
+                var done = ModsBridge.UpdateEverywhere(Tell);
                 ProfileStore.Reload();
                 return new { result = done, state = State.Of(_playing, true) };
             }

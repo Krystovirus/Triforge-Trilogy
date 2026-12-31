@@ -22,6 +22,8 @@ var here = TileLook.Here.WithColorsOf(ice);                                   //
 | Member | What it does |
 |---|---|
 | `AreaId? Area { get; }` | The area it is, when it is one's own look and nothing else. |
+| `bool IsHere { get; }` | Its pictures are those of the place it is in. |
+| `bool IsOfArea { get; }` | Its pictures are an area's of the overworld. |
 | `static TileLook Here { get; }` | The look the place has by itself: a start for [TileLook.WithColorsOf](TileLook), [TileLook.WithPalette](TileLook) and [TileLook.WithColors](TileLook). |
 | `static int Palettes { get; }` | How many palettes the rooms have to choose from. |
 | `static int TileSets { get; }` | How many tile sets the rooms have to choose from. |

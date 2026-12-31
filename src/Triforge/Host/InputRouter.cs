@@ -92,6 +92,7 @@ public sealed class InputRouter
         Modding.ModControls.ScreenOpen();
         Api.GameMouse.Instance.ScreenOpen();
         Modding.PlayerControllers.ScreenOpen();
+        Presentation.Input.Party.ScreenOpen();
     }
 
     /// <summary>Reads the keyboard and the controllers, only while the window has the focus (the controllers behind another
@@ -105,6 +106,7 @@ public sealed class InputRouter
         KeyboardState kb = windowActive ? Presentation.Input.PlayerKeys.State : default;
         GamePad.GetState(PlayerIndex.One);
         Presentation.Input.OtherPads.Update();
+        Presentation.Input.Party.Update(kb);
 
         int padBits = Presentation.Input.InputBindings.ControllerBits();
         _inputState = Presentation.Input.InputBindings.KeyboardBits(kb) | padBits & ~0xf0;
@@ -113,13 +115,16 @@ public sealed class InputRouter
 
         // the inspector types and has its own keys: the host's wait (only Ctrl+I closes it)
         bool keysFree = !Presentation.Ui.UiScreens.TakesKeyboard;
-        if (keysFree && Pressed(kb, Keys.P))
+        if (keysFree && Pressed(kb, Keys.P) && !Presentation.Input.Party.SharesKeyboard)   // (a key of one of two players then)
             Paused = !Paused;
+        if (Presentation.Input.NetParty.Running)
+            (Paused, TurboLatched) = (false, false);   // (others play in it)
         _keyboard = kb;
         bool listens = keysFree && reads;
         Turbo = TurboLatched || Presentation.Input.InputBindings.TurboKept || Config.Instance.TurboKey && listens
                     && Presentation.Input.InputBindings.ShortcutHeld(Presentation.Input.Shortcut.Turbo, kb)
                 || Presentation.Input.TouchPad.FastForward;   // the key left of 1 (² on AZERTY), or the player's own
+        Turbo &= !Presentation.Input.NetParty.Running;
         Presentation.Input.InputBindings.RunsFaster = Turbo;
         if (Shortcut(Presentation.Input.Shortcut.Screenshot, listens, kb)
             || keysFree && OperatingSystem.IsMacOS() && Pressed(kb, Keys.G) && (kb.IsKeyDown(Keys.LeftWindows) || kb.IsKeyDown(Keys.RightWindows)))
@@ -127,8 +132,16 @@ public sealed class InputRouter
             PictureWanted = true;   // (Cmd+G on a Mac too, whose system keeps F11 for itself)
             Presentation.Ui.QuickNote.Hide();
         }
-        bool playing = listens && HasStates && !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen;
-        if (Shortcut(Presentation.Input.Shortcut.SaveState, playing, kb))
+        bool playing = listens && HasStates && !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen, guest = Presentation.Input.NetParty.IsGuest;
+        if (Presentation.Input.NetParty.Running && Shortcut(Presentation.Input.Shortcut.Talk, playing, kb))
+            Presentation.Input.NetParty.Now.Talk();
+        if (guest)
+        {
+            // (another device's game: no state of it is saved here, none is loaded)
+            if (Shortcut(Presentation.Input.Shortcut.SaveState, playing, kb) | Shortcut(Presentation.Input.Shortcut.LoadState, playing, kb))
+                Presentation.Ui.QuickNote.Show(Presentation.Ui.EngineTexts.NetNotHere);
+        }
+        else if (Shortcut(Presentation.Input.Shortcut.SaveState, playing, kb))
         {
             if (State(ZeldaRtl.kSaveLoad_Save, OwnSlot))
                 Presentation.Ui.QuickNote.Show(Presentation.Ui.EngineTexts.StateSaved);
@@ -161,7 +174,7 @@ public sealed class InputRouter
         if (keysFree && Pressed(kb, Keys.F12))
             _toggleAutoTest();
 
-        for (int i = 0; i < 10 && keysFree && HasStates; i++)
+        for (int i = 0; i < 10 && keysFree && HasStates && !guest; i++)
         {
             if (Pressed(kb, Keys.F1 + i))
             {
@@ -169,7 +182,8 @@ public sealed class InputRouter
                 bool ctrl = kb.IsKeyDown(Keys.LeftControl) || kb.IsKeyDown(Keys.RightControl);
                 if (i == 2 && !shift && !ctrl && Triforge.Engine.Settings.DebugMode.IsOn)
                     continue;   // F3 alone: the debug overlay (below)
-                State(shift ? ZeldaRtl.kSaveLoad_Save : ctrl ? ZeldaRtl.kSaveLoad_Replay : ZeldaRtl.kSaveLoad_Load, i);
+                if (!ctrl || !Presentation.Input.NetParty.Running)
+                    State(shift ? ZeldaRtl.kSaveLoad_Save : ctrl ? ZeldaRtl.kSaveLoad_Replay : ZeldaRtl.kSaveLoad_Load, i);
             }
         }
         if (keysFree && Triforge.Engine.Settings.DebugMode.IsOn)

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,7 +9,7 @@ namespace Triforge.Editor.Views;
 
 /// <summary>
 /// Test play (F9, the green button), as RPG Maker's: the game played the normal way, a new game from its start, Link on
-/// the project's "Link starts here" tile (the gold S: right click a tile of a map, Set Link's start here). A project
+/// the project's "Link starts here" tile (the gold star: right click a tile of a map, Set Link's start here). A project
 /// with no start (or one on a map gone, or off its map) is refused with why, before anything is made; a project of the
 /// real game with no start of its own starts where the game does (its own starting points). The game data being changed,
 /// with every change not saved yet, is written as a copy for the test (the game's LauncherData\editor-test\data, its
@@ -18,7 +18,7 @@ namespace Triforge.Editor.Views;
 /// touched, nor the game data open): the game's own Triforge.Modding.EditorTest (--TF_TESTHERE=start). The editor follows
 /// the test (testhere.log, the game's errors): once Link is there it says so; when he cannot be, or the game closes or
 /// stalls first, it says why. A test still running is closed for the new one, and with the editor.
-/// (<see cref="TestHere"/>, Link put on a tile of the map open: only the self tests and tools/editor-play use it.)
+/// (<see cref="TestHere"/>, Link put on a tile of the map open: also available from the map context menu.)
 /// </summary>
 public sealed partial class MainWindow
 {
@@ -27,6 +27,7 @@ public sealed partial class MainWindow
     private bool _testMaking;
     private System.Threading.Timer _testWatch;
     private readonly StringBuilder _testErrors = new();
+    private MapNode _testRoom;
     private PixelPoint? _testAt;     // the tile asked for the test going on (the self tests' TestHere)
     private bool _testFromStart;     // the test going on plays the game from its start (Test play)
     private Button _testButton;
@@ -45,11 +46,13 @@ public sealed partial class MainWindow
     internal static string GameFolderOverride { get => s_gameFolder; set { s_gameFolder = value; s_playerFiles = null; } }
     private static string s_gameFolder;
 
-    private static string TestRoot => Path.Combine(PlayerFiles, "LauncherData", "editor-test");
+    internal static string TestRootOverride;
+    private static string TestRoot => TestRootOverride ?? Path.Combine(PlayerFiles, "LauncherData", "editor-test");
 
-    /// <summary>Where Link starts a self test's TestHere: the map open's tile (16 pixels) asked, under the mouse, or its middle.</summary>
+    /// <summary>Where Link starts a temporary test: the map open's tile (16 pixels) asked, under the mouse, or its middle.</summary>
     internal (bool Room, int Map, int X, int Y) TestTarget()
     {
+        if (_testRoom != null && _testAt is { } start) return (true, _testRoom.Id, start.X, start.Y);
         bool room = _open.Kind == MapKind.Room;
         PixelPoint? c = _testAt ?? (_lastHover is { } h ? EventCell(h) : _evCell ?? (room && _roomCell is { } rc ? new PixelPoint(rc.X / 2, rc.Y / 2) : null));
         int w = _openPicture.Picture.Width / 16, ht = _openPicture.Picture.Height / 16;
@@ -97,7 +100,7 @@ public sealed partial class MainWindow
         var s = _project.Start;
         if (s == null)
             return EmptyProject
-                ? "no map of the project holds Link's start. Open a map, right click the tile where the game begins: Set Link's start here (the gold S)."
+                ? "no map of the project holds Link's start. Open a map, right click the tile where the game begins: Set Link's start here (the gold star)."
                 : null;   // (the real game's project: the game's own start)
         if (s.Room is int room)
             return _places.Room(room) != null ? null
@@ -116,14 +119,15 @@ public sealed partial class MainWindow
     internal Task<bool> TestHere(PixelPoint? at = null) => _open == null || _openPicture == null ? Task.FromResult(false) : RunTest(at, false);
 
     // the copy made in the background, then the game started
-    private async Task<bool> RunTest(PixelPoint? at, bool fromStart)
+    private async Task<bool> RunTest(PixelPoint? at, bool fromStart, MapNode testRoom = null, Func<bool> continueTest = null, int? tryItem = null)
     {
         if (_testMaking) return false;
         string exe = Path.Combine(GameFolder, OperatingSystem.IsWindows() ? "Triforge.exe" : "Triforge");
         if (!File.Exists(exe)) { _state.Text = "Test play plays the game beside the editor: it is not there."; return false; }
+        _testRoom = testRoom;
         _testAt = at;
         _testFromStart = fromStart;
-        if (!fromStart)
+        if (!fromStart && testRoom == null)
         {
             var (room, map, x, y) = TestTarget();
             if (WallAt(room, x, y) is { } why) { _state.Text = why; return false; }
@@ -133,10 +137,13 @@ public sealed partial class MainWindow
         _state.Text = "Making the test (a copy of the game data with your changes)...";
         try
         {
+            if (BeforeTestCopy != null) await BeforeTestCopy();
             await PrepareTestAsync(TestRoot);
+            if (tryItem.HasValue) TestArguments.Add("--TF_TESTITEM=" + tryItem.Value);
         }
         catch (Exception e) { _state.Text = "The test could not be made: " + e.Message; return false; }
-        finally { _testMaking = false; }
+        finally { _testMaking = false; _testRoom = null; }
+        if (continueTest?.Invoke() == false) { _state.Text = "Test cancelled. Continue editing."; return false; }
         var psi = new ProcessStartInfo(exe) { WorkingDirectory = GameFolder, UseShellExecute = false, RedirectStandardError = true };
         foreach (var a in TestArguments) psi.ArgumentList.Add(a);
         if (TestStart != null) { TestStart(psi); return true; }
@@ -240,6 +247,7 @@ public sealed partial class MainWindow
             if (Directory.Exists(Path.Combine(profile, d))) Directory.Delete(Path.Combine(profile, d), true);
         Directory.CreateDirectory(profile);
         File.Delete(Path.Combine(profile, "testhere.log"));
+        File.Delete(Path.Combine(profile, Triforge.Api.PuzzleMonitor.FileName));
     }
 
     // the changes written into the copy (the editor's models: on the window's thread), the game's arguments
@@ -248,7 +256,14 @@ public sealed partial class MainWindow
         string dataDir = Path.Combine(root, "data"), profile = Path.Combine(root, "profile");
         string data = Path.Combine(dataDir, Path.GetFileName(_data.DataPath));
         WriteTestRomJson(dataDir, root);
-        WriteDataInto(data);   // (the changes still to save: the editor's dot stays)
+        WriteDataInto(data);
+        if (_sceneTest is {} replay)
+        {
+            var copy=Triforge.Api.EventBook.Beside(data);
+            PrepareSceneReplay(copy,replay.Id,replay.Setup);
+            copy.WriteBeside(data);
+        }
+        // (the changes still to save: the editor's dot stays)
         if (_testFromStart)
         {
             TestArguments = new() { "--profile", profile, "--assets", data, "--TF_TESTHERE=start", "--TF_NOTOASTS=1" };
@@ -257,7 +272,8 @@ public sealed partial class MainWindow
         var (room, map, x, y) = TestTarget();
         string at = $"{(room ? "r" : _open?.Kind == MapKind.Field ? "m" : "a")}:{map:X}:{x}:{y}:{Math.Clamp(_spriteStep, 0, 2)}{(room && MapCatalog.IsDarkWorldRoom(map) ? ":d" : "")}";
         TestArguments = new() { "--profile", profile, "--assets", data, "--TF_TESTHERE=" + at, "--TF_NOTOASTS=1" };
-        if (_open?.Name is { Length: > 0 } name) TestArguments.Add("--TF_TESTNAME=" + name);
+        if (_testRoom != null) TestArguments.Add("--TF_TESTKIT=magic=128;keys=3;bigkeys=1;items=Lamp:1,FireRod:1");
+        if ((_testRoom ?? _open)?.Name is { Length: > 0 } name) TestArguments.Add("--TF_TESTNAME=" + name);
         return at;
     }
 
@@ -283,6 +299,7 @@ public sealed partial class MainWindow
 
     // ---- the self test's hands
     internal Action<ProcessStartInfo> TestStart;
+    internal Func<Task> BeforeTestCopy;
     internal Action<string> TestReported;
     internal IReadOnlyList<string> TestArgs => TestArguments;
     internal PixelPoint? LastHover { get => _lastHover; set => _lastHover = value; }

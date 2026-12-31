@@ -519,6 +519,10 @@ public sealed partial class RoomRegistry
     }
 
     // The game's own tables, kept before any change (the assets are replaced by extended copies).
+    // Editor sessions can load another asset file in the same process. Its offsets
+    // must never be used against the previous project's room data.
+    internal void ForgetEditorTables() => s_game = default;
+
     private void GameTables()
     {
         if (s_game.data != null)

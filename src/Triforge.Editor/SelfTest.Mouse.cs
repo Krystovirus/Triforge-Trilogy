@@ -279,7 +279,9 @@ internal static partial class SelfTest
         g.TestUp(new PixelPoint(pc.X + 2, pc.Y)); Settle();
         Check("room: dropped 2 tiles right", w.ChosenRoomItem is { } dropped && dropped.X == px0 + 16, $"{px0} -> {w.ChosenRoomItem?.X}");
         Click(new PixelPoint(pc.X + 2, pc.Y), MouseButton.Right);
-        Check("room: right click on a piece (lower layer): taken as the brush", w.BrushPiece != null && w.Tool == PaintTool.Pencil, w.BrushPiece?.Name ?? "none");
+        Check("room: right-click on a piece offers sampling and inspection", w.LastMenu.Contains("Use as brush") && w.LastMenu.Any(item => item.StartsWith("Inspect ")));
+        w.TestMenuClick("Use as brush"); Settle();
+        Check("room: Use as brush takes the clicked piece", w.BrushPiece != null && w.Tool == PaintTool.Pencil, w.BrushPiece?.Name ?? "none");
         w.TestKey(Avalonia.Input.Key.Escape); w.SetTool(PaintTool.Select);
         Drag(new PixelPoint(6, 24), new PixelPoint(26, 34), KeyModifiers.Shift);
         int many = w.SelectedItems;

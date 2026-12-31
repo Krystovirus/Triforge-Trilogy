@@ -158,6 +158,8 @@ project, only these are listed.
      floors). House and Dungeon open the window of a new place instead: see [A dungeon of your own](#a-dungeon-of-your-own).
    - **Size** in tiles, from 16 × 15 to 256 × 256, with ready sizes: **One screen 16×15**, **30×30**,
      **Like the game 32×32**, **Big 64×64**, **Huge 128×128**.
+   - **Place**: beside one of your maps, so that Link walks from one to the other, or **Nowhere yet**. You can change it
+     later: see [Put your maps side by side](GD-Editor-Paint-and-Generate#put-your-maps-side-by-side).
    - **Tiles**: the game area whose tiles, colours and animated water the map has. The most used areas are shown
      as cards; **or any area** lists them all.
    - **Own tileset**: one of your tilesets, or **None (the game's tiles only)**.

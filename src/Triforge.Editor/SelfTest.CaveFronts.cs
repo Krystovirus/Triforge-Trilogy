@@ -22,7 +22,7 @@ internal static partial class SelfTest
             var rock=new int[32,32];var walk=new bool[32,32];
             for(int y=0;y<32;y++)for(int x=0;x<32;x++)
             {
-                if(rise>0 && y<at.Y && y>=at.Y-5 && x>at.X-width/2 && x<=at.X+width/2)
+                if(rise>0 && y<at.Y && y>=at.Y-MW.FaceRows(MW.MaxHill) && x>at.X-width/2 && x<=at.X+width/2)
                     rock[y,x]=y==at.Y-1?rise:-rise;
                 walk[y,x]=rock[y,x]==0;
             }
@@ -44,7 +44,13 @@ internal static partial class SelfTest
         var oldCliff=MW.CaveMark(source,28101,source.Tile,15,411,0,true);
         Check(oldCliff.Tile==source.Tile && oldCliff.Detail==28101 && oldCliff.Terrain=="auto:cliff" &&
             oldCliff.Surface==source.Surface && oldCliff.Stamp=="dungeon:411","Cliff detail replacement keeps the lower bank and quadrants");
-        for(int rise=1;rise<=3;rise++)
+        Check(MW.RockFace(bank with{Surface=0,Rise=4},bank.Tile,-1,true)==-4 && MW.CanopyBlock < -MW.MaxHill,
+            "A level-four shelf is distinct from blocked scenery");
+        var high=Field(7);
+        Check(MW.CaveSnap(high,new(at.X,at.Y-MW.FaceRows(7)))==at,"Snap from the top of a seven-level bank");
+        high.Rock[at.Y-3,at.X]=MW.CanopyBlock;
+        Check(MW.CaveSnap(high,new(at.X,at.Y-4))!=at,"Snapping cannot pass through blocked scenery");
+        for(int rise=1;rise<=MW.MaxHill;rise++)
         foreach(int width in new[]{4,6,8})
         {
             var ledge=Field(rise,width);

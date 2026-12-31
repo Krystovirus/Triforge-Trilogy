@@ -74,7 +74,7 @@ Not to play alone. The launcher uses the internet for two things, and works with
 
 A link in the news or on a mod's page opens in your web browser, only when you click it.
 
-Playing with others needs a network connection between the players: see [Playing online](Playing-Online).
+Playing with others on one device needs nothing. Each on their own device: the same network is enough, without internet (see [Playing together](Playing-Together)).
 
 ### Where are my files?
 
@@ -132,9 +132,14 @@ Yes. A mod is written once and runs on every playable version.
 Most often because it was made for another version of Triforge's modding API, because its file is damaged, or
 because a mod it needs is missing. See [Troubleshooting](Troubleshooting#mods).
 
+### Can we play together?
+
+Yes, two to four: on one screen, or each on their own device of the same network. See [Playing together](Playing-Together). From
+one house to another: not yet.
+
 ### Do players need the same mods to play together?
 
-Yes: the same game and exactly the same mods at the same versions. See [Playing online](Playing-Online).
+Yes: the same game and exactly the same mods at the same versions. See [Playing together](Playing-Together#what-everybody-needs).
 
 ### Can I make my own game?
 

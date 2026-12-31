@@ -14,7 +14,7 @@ namespace Triforge.Api;
 public sealed class OwnPrize
 {
     /// <summary>An item as a prize.</summary>
-    /// <param name="item">What Link gets as he touches it: <see cref="PlayerEvents.ItemGiving"/> is raised for it as for any item.</param>
+    /// <param name="item">What Link gets as he touches it: <see cref="EventHub.PlayerEvents.ItemGiving"/> is raised for it as for any item.</param>
     /// <param name="taken">Link had it: nothing falls any more, the doors of the boss's room open. The mod keeps it, in its <see cref="ModContext.FileData"/>.</param>
     public OwnPrize(ReceiptId item, Func<bool> taken)
     {

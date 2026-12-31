@@ -20,7 +20,7 @@ namespace Triforge.ZeldaGame;
 /// Off (no port additions, the option off, a mod's world, the special areas 0x80+): nothing here runs, the game is the C;
 /// turned off on the way, the view and the area's map are first put back as the C has them (<see cref="BackToOneArea"/>).
 /// </summary>
-public static class OpenWorld
+public static partial class OpenWorld
 {
     private const int kCells = 8, kTiles = kCells * 32;   // a world: 8 x 8 cells of 32 x 32 tiles of 16 pixels
     /// <summary>Two areas look alike when at most this many thousandths of the pixels differ (IWorldRules.AreaLookDifference).</summary>
@@ -817,6 +817,8 @@ public static class OpenWorld
     // What the picture can show, its wide bands too (a larger one, a mod's camera farther away: as many rows above).
     private static (int X0, int X1, int Y0, int Y1) Seen()
     {
+        if (Partners.Seen is { } all)
+            return (all.Left, all.Right, all.Top, all.Bottom);   // (several players: all their views)
         var ppu = ZeldaRtl.Env.ppu;
         int wide = ppu != null ? ppu.extraLeftRight : 0, tall = ppu != null ? ppu.extraBottomMax : 0;
         return (BG2HOFS_copy2 - wide, BG2HOFS_copy2 + 256 + wide, BG2VOFS_copy2 - (ppu is { Grown: true } ? tall : 0), BG2VOFS_copy2 + 224 + tall);
@@ -1020,7 +1022,7 @@ public static class OpenWorld
             return null;
         int home = s_home[k];
         int loaded = Active ? sprite_graphics_index : Get_overworld_sprite_gfx(s_liveArea);   // (the mirror: the index is the other world's already)
-        if (Get_overworld_sprite_gfx(home) == loaded && Get_overworld_sprite_palettes(home) == Get_overworld_sprite_palettes(s_liveArea))
+        if (Get_overworld_sprite_gfx(home) == loaded && Get_overworld_sprite_palettes(home) == Get_overworld_sprite_palettes(s_visitFrom >= 0 ? s_visitFrom : s_liveArea))
             return null;   // its sprite set is the one in video memory
         return s_banks[home & 0x3f];
     }
@@ -1182,6 +1184,8 @@ public static class OpenWorld
         int area = overworld_area_index, to = AreaOfCell(area & 0x40, cy * 8 + cx);
         if (to == area || !LooksAlike(area, to))
             return false;
+        if (Partners.OthersTurn)
+            return true;   // (another player walks on: the game's area stays the followed one's, Visits)
         SwitchArea(to);
         return true;
     }
@@ -1211,6 +1215,7 @@ public static class OpenWorld
     private static void SwitchArea(int to)
     {
         int from = s_liveArea;
+        CrossedTo = to;
         StoreLive();
         s_dirty[s_liveArea & 0x3f] = true;   // its changes stay while it shows; regrown once out of the view
         // Not Dungeon_ResetTorchBackgroundAndPlayerInner, which the C's transition begins with: Link walks on, so his

@@ -19,6 +19,10 @@ public static partial class Hud
     internal static int StatusDisplayTiles => PwStatus ? kStatusTilesMost : 165;
     internal const int kStatusTilesMost = 0x300;
 
+    /// <summary>The 64 tiles that take a moving wall's place (01:92D7, 00:8E22, 00:8E40), in WRAM: Parallel Worlds and Parallel Remodel have
+    /// them at 7E:CD80, their status display being where the original keeps them.</summary>
+    internal static int MovingWallTiles => PwStatus ? 0xCD80 : moving_wall_arr1_offset;
+
     /// <summary>The status display has parts at the picture's foot too, and its own places for them all (PwPieceTiles).</summary>
     internal static bool StatusIsHigh => PwStatus;
 
@@ -165,6 +169,14 @@ public static partial class Hud
     /// <summary>UpdateHUDBuffer from its hearts on (0D:FB94), then the place's name (20:A7D3): each frame.</summary>
     private static void PwStatus_EachFrame()
     {
+        // Port: a game saved in the middle by Triforge 1.11.0 or before may hold a moving wall's tiles there (MovingWallTiles): empty again
+        const int strip = (moving_wall_arr1_offset - 0xC700) / 2;
+        if (Get_hud_tile_indices_buffer(strip) == 0x1ec)
+        {
+            for (int i = 0; i < 64; i++)
+                hud_write(strip + i, 0x207f);
+            flag_update_hud_in_nmi++;
+        }
         PwStatus_Hearts();
         PwStatus_Counters();
         PwStatus_PlaceName();

@@ -137,6 +137,8 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public byte DamageFromFall(byte game) => game;
     public bool FairyRevives(int bottle) => true;
     public void OnShieldStopped(int k) { }
+    public void DrawPartner(int player, int x, int y, ushort[] tiles) { }
+    public void DrawPartnerMark(int player, int x, int y, bool small) { }
 
     // IWorldRules
     public bool HidesChests(int room) => false;
@@ -277,6 +279,7 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     // ISoundHost
     public int RecordingFor(int track, System.Func<int, bool> isThere) => track;
     public bool MusicOff => false;
+    public bool GameOff => false;
     public bool FanfaresAreShort => false;
     public EffectTables Effects => null;
     public byte EffectSent(int channel, byte value) => value;

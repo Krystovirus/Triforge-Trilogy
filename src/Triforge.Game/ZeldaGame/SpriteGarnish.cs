@@ -7,6 +7,8 @@ namespace Triforge.ZeldaGame;
 /// </summary>
 public static partial class Sprite
 {
+    private static readonly byte[] s_garnishBeforeBank = new byte[0x200];
+    internal static void GarnishGraphicsFor(int effect, int sprite) => GarnishGraphics.Set(effect, sprite);
     private static readonly byte[] kGarnish_OamMemSize = {
         0, 4, 4, 4, 4, 4,  4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
         8, 4, 4, 4, 8, 16,
@@ -60,11 +62,23 @@ public static partial class Sprite
         {
             Oam_AllocateFromRegionA(sprsize);
         }
+        var bank = GarnishGraphics.Of(k);
+        var previousBank = ExtSpriteSlots.CurrentBank;
+        if (bank != null) System.Array.Copy(g_ram, 0x800, s_garnishBeforeBank, 0, s_garnishBeforeBank.Length);
+        ExtSpriteSlots.CurrentBank = bank;
         FarObjects.Begin(garnish_x_lo[k] | garnish_x_hi[k] << 8, garnish_y_lo[k] | garnish_y_hi[k] << 8);   // port
         try { kGarnish_Funcs[garnish_type[k] - 1](k); }
         finally
         {
             OamOverflow.End();   // port
+            if (bank != null)
+                for (int e = 0; e < 128; e++)
+                {
+                    int o = e * 4;
+                    if (System.BitConverter.ToUInt32(g_ram, 0x800 + o) == System.BitConverter.ToUInt32(s_garnishBeforeBank, o)) continue;
+                    OamBank[e] = bank; OamBankEntry[e] = System.BitConverter.ToUInt32(g_ram, 0x800 + o);
+                }
+            ExtSpriteSlots.CurrentBank = previousBank;
             FarObjects.End();    // port
         }
     }

@@ -163,6 +163,24 @@ public sealed partial class GameSound
         set => Triforge.Modding.ModHost.Sound.MusicOff = value;
     }
 
+    /// <summary>
+    /// The game's own music, sound effects and ambient loops are not heard, nor the files that mods put in their place; what mods play themselves is
+    /// (<see cref="PlayMusicFile"/>, <see cref="PlayEffectFile(ModContext, string, float)"/>, <see cref="PlayLoop"/>, their <see cref="SoundBus"/>es). For a mod that is a game of its own.
+    /// The game goes on as if they played.
+    /// </summary>
+    public bool GameOff
+    {
+        get => _gameOff;
+        set
+        {
+            _gameOff = value;
+            Refresh();
+        }
+    }
+
+    private bool _gameOff;
+    internal void Refresh() => Triforge.Modding.ModHost.Sound.GameOff = _gameOff || TitleScreen.Instance.IsGoingStraight;
+
     /// <summary>The game does not wait for the end of a pendant's or a crystal's music: Link lowers it at once.</summary>
     public bool ShortFanfares
     {

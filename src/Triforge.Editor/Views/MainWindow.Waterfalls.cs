@@ -65,15 +65,16 @@ public sealed partial class MainWindow
             var columns=new HashSet<(int x,int row,int lip,int foot,bool pink,bool wet,bool lava)>();
             IEnumerable<PixelPoint> sources=_mask;
             if(auto)sources=SpanSaved.IsChecked==true?Output.Keys.Union(_known.Keys):Output.Keys;
+            int[] probes=auto?[0]:[0,1,-1,..Enumerable.Range(2,FaceRows(MaxHill)-2)];
             foreach(var p in sources)
             {
                 int x=p.X;
-                foreach(int dy in auto?new[]{0}:new[]{0,1,-1,2})
+                foreach(int dy in probes)
                 {
                     int row=p.Y+dy;
                     if((uint)row>=_height)continue;
                     int level=Height(x,row),drop=level-Height(x,row+1);
-                    if(drop<=0 || Height(x,row-1)<level)continue;
+                    if(drop<=0 || Height(x,row-1)<level || dy>2 && (drop<=3 || dy>=FaceRows(drop)))continue;
                     var ledge=At(x,row);
                     if(ledge.Terrain is not ("auto:hill" or "auto:cliff") || ledge.Surface==0 || !Free(new(x,row)))continue;
                     var pool=At(x,row+1);
@@ -82,7 +83,7 @@ public sealed partial class MainWindow
                     if(auto && !wet && Height(x,row+1)<=0)continue;
                     if(wet && !Free(new(x,row+1)))continue;
                     int bottom=16*(row+1);
-                    int lip=bottom-(ledge.Terrain=="auto:cliff"?16:21+11*(drop-1));
+                    int lip=bottom-(ledge.Terrain=="auto:cliff"?16:drop<=3?21+11*(drop-1):FaceHeight(drop));
                     int foot=bottom+(wet?7:-4);
                     bool clear=true;
                     for(int y=(lip-7)>>4;y<=row;y++)

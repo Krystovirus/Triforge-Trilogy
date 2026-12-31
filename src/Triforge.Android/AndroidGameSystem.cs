@@ -120,17 +120,21 @@ internal sealed class AndroidGameSystem(LauncherActivity launcher) : GameSystem
             catch (ActivityNotFoundException) { }
         });
 
-    // The phone's Files app, on that folder (FilesProvider).
+    public override bool MayUseFolders => SharedStorage.MayUse(launcher);
+    public override bool AskForFolders() => launcher.AskForFolders();
+    public override bool IsForAll(string folder) => SharedStorage.IsForAll(folder);
+
+    // The phone's Files app, on that folder (FilesProvider; SharedStorage).
     public override void OpenFolder(string folder)
     {
-        var uri = FilesProvider.Of(Path.Combine(TriforgeApp.Folder, "Profiles"), folder);
-        if (uri == null)
+        var shows = FilesProvider.Of(Path.Combine(TriforgeApp.Folder, "Profiles"), folder) is { } uri ? FilesProvider.Shows(uri) : SharedStorage.Shows(folder);
+        if (shows == null)
             throw new InvalidOperationException("This folder is inside the app: the Files app cannot show it.");
         launcher.RunOnUiThread(() =>
         {
             try
             {
-                launcher.StartActivity(FilesProvider.Shows(uri));
+                launcher.StartActivity(shows);
             }
             catch (Exception ex) when (ex is ActivityNotFoundException or Java.Lang.SecurityException)
             {

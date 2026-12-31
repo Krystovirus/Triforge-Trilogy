@@ -15,9 +15,9 @@ public sealed partial class MainWindow
     internal ShapeWindow Shapes;
     private Button ShapeButton()
     {
-        var b = new Button { Content=new TextBlock {Text="Paint terrain  ·  T",Foreground=Ui.GoldInk,FontWeight=FontWeight.Bold}, Classes={"accent"},
+        var b = new Button { Content=new TextBlock {Text=InRoomObjects?"Paint room  ·  T":"Paint terrain  ·  T",Foreground=Ui.GoldInk,FontWeight=FontWeight.Bold}, Classes={"accent"},
             HorizontalAlignment=HorizontalAlignment.Stretch, HorizontalContentAlignment=HorizontalAlignment.Center, Margin=new Thickness(4,2,4,4) };
-        ToolTip.SetTip(b,"Choose a material and paint on the map. Turn off Apply each stroke to refine a draft.");
+        ToolTip.SetTip(b,InRoomObjects?"Carve walls and paint floors, railings, pits and furniture on the room.":"Choose a material and paint on the map. Turn off Apply each stroke to refine a draft.");
         b.Click += (_,_)=> StartPaint();
         return b;
     }
@@ -122,7 +122,7 @@ public sealed partial class MainWindow
         internal readonly ComboBox Material=new() { HorizontalAlignment=HorizontalAlignment.Stretch, MaxDropDownHeight=360 };
         internal readonly ComboBox Shape=new() { ItemsSource=new[]{"Freehand","Rectangle","Ellipse"}, SelectedIndex=0, HorizontalAlignment=HorizontalAlignment.Stretch };
         internal readonly Slider _size=new() { Minimum=1, Maximum=15, Value=5, TickFrequency=1, IsSnapToTickEnabled=true };
-        private readonly Slider _density=new() { Minimum=10, Maximum=100, Value=70, TickFrequency=5, IsSnapToTickEnabled=true };
+        internal readonly Slider _density=new() { Minimum=10, Maximum=100, Value=70, TickFrequency=5, IsSnapToTickEnabled=true };
         internal readonly CheckBox Refine=new() { Content="Refine existing terrain" };
         private bool Polishing=>Style=="Polish field";
         private bool Refining => Polishing || AutoTerrain && Refine.IsChecked==true;
@@ -168,6 +168,7 @@ public sealed partial class MainWindow
         private readonly bool _worldCanvas;
         internal ShapeWindow(MainWindow w,bool studio=false,bool village=false,bool encounters=false,Continent continent=null,bool inline=false,string generator=null,bool build=false)
         {
+            if (!inline && !studio && continent == null) ProtectWindow(this,()=>Accepted,"Your preview and settings");
             Inline=inline; BuildWorkspace=build; _w=w; _room=w.InRoomObjects; _cell=_room?8:16;
             _original=w._openPicture.Picture;
             _worldCanvas=continent?.Hubs.Length>1;
@@ -179,6 +180,12 @@ public sealed partial class MainWindow
             if(_room && w.HasHomeLinks(w._open.Id) && w._ro.Get(w._open.Id).LayoutByte==0)
                 CanvasMap.Scale=2.25;
             CanvasMap.Bitmap=Bitmaps.From(_original);
+            if (RoomCanvas)
+            {
+                ApplyButton=ActionButton("Apply room",()=>_w.ApplyPaint(false));
+                PaintPanel=RoomPaintPanel();
+                return;
+            }
             if (_room) RoomStyles(); else { if (w.UpperPainting) _=w.Painted; AreaStyles(); }
             if(!_room && CustomField)_styles.InsertRange(Math.Min(2,_styles.Count),["Hills & ramps","Waterfalls","Bridges & tunnels","Structures","Wilderness","Biome brush","Blend biomes","Erase vegetation","Reset ground","Blend terrain","Shuffle vegetation"]);
             if(inline)
@@ -223,10 +230,10 @@ public sealed partial class MainWindow
             ApplyButton=ActionButton("Apply shape",()=>{ if (ApplyButton.IsEnabled) { if (Inline) _w.ApplyPaint(false); else { Accepted=true; Close(); } } });
             ApplyButton.Classes.Add("accent"); ApplyButton.Content=new TextBlock { Text="Apply shape", Foreground=Ui.GoldInk, FontWeight=FontWeight.Bold };
             ApplyButton.IsEnabled=false;
-            var cancel=ActionButton("Cancel",()=>{ if(Inline)_w.CancelDraft();else Close(); }); cancel.IsCancel=!Inline;
+            var cancel=ActionButton("Cancel",()=>{ if(Inline)_=_w.AskCancelDraft();else Close(); }); cancel.IsCancel=!Inline;
             var biomeTools=BiomeTools();
             var tools=new StackPanel { Spacing=5, Margin=new Thickness(0,0,12,0), Children={
-                title,subtitle,Head("Paint with"),Material,ResetFloor,BlendScope,EraseKind,BankStyle,DarkCollection,biomeTools,RegionPicker,HillTool,FallTool,CrossTool,AutoBridge,StructureTools(),FurnitureTools(),_note,_drawTitle,Shape,_dimensions,_size,_amount,_density,ShowSlopes,
+                title,subtitle,Head("Paint with"),Material,ResetFloor,BlendScope,EraseKind,BankStyle,DarkCollection,biomeTools,RegionPicker,HillTool,TerraceHeight,RebuildHills,FallTool,CrossTool,AutoBridge,StructureTools(),FurnitureTools(),_note,_drawTitle,Shape,_dimensions,_size,_amount,_density,ShowSlopes,
                 _protect,Blends,Refine,Strays,Thin,(_sketchRow=Row(undo,clear,reroll)),_help,_count } };
             if(inline) PaintPanel=BuildPaintPanel(tools,cancel);
             else
@@ -244,7 +251,10 @@ public sealed partial class MainWindow
             CanvasMap.CellPressed+=(p,r)=>{ if(Polishing)return; ShowEdited(); _dragging=true; if(Building)_lotId=Guid.NewGuid().ToString("N"); if(Generating && _whole.IsChecked==true)_drawnArea.IsChecked=true; _regionErase=r; _subtract=r && !BlendingRegions && !Hills && !Building && !Furnishing; _before=new(_mask); _anchor=_last=p; _generation++; ApplyButton.IsEnabled=false; Stroke(p); };
             CanvasMap.CellDragged+=p=>{ if (_dragging) Stroke(p); };
             CanvasMap.CellReleased+=p=>{ if(!_dragging)return; Stroke(p); _dragging=false; if(Furnishing)RecordFurniture();else if(Building)CommitStructure();else if(Hills)CommitHills();else if(BlendingRegions)CommitRegions();else _undo.Push(_before); var overlay=CanvasMap.Overlay; CanvasMap.Overlay=null; (overlay as IDisposable)?.Dispose(); Refresh(); };
+            TerraceHeight.SelectedIndex=2;
             HillTool.SelectionChanged+=(_,_)=>Settings();
+            RebuildHills.Click+=(_,_)=>RebuildSavedHills();
+            ToolTip.SetTip(RebuildHills,"Refresh the artwork on saved hills using their existing heights and ramps. Preview first, then Apply. Undo restores the previous edges.");
             FallTool.SelectionChanged+=(_,_)=>{Settings();Refresh();};
             ShowSlopes.IsCheckedChanged+=(_,_)=>Refresh();
             Shape.SelectionChanged+=(_,_)=>Settings();
@@ -563,7 +573,7 @@ public sealed partial class MainWindow
                     if(Village && HomeLots.Count>0)_count.Text+=$"\n{HomeLots.Sum(h=>h.Floors)} linked interior floors";
                     if(Building && HomeLots.Any(h=>h.Populate))
                     {
-                        int hosts=HomeLots.Count(h=>h.Populate),wares=3*HomeLots.Count(h=>h.Populate && h.Kind==1);
+                        int hosts=HomeLots.Count(h=>h.Populate),wares=2*HomeLots.Count(h=>h.Populate && h.Kind==1);
                         _count.Text+=$"\n{hosts} indoor resident{(hosts==1?"":"s")}"+(wares>0?$"  ·  {wares} items for sale":"");
                     }
                     if(Extra.Count>0) _count.Text+=$"\n{Extra.Count} custom blends";

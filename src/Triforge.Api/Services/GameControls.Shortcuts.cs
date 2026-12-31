@@ -27,6 +27,10 @@ public enum GameShortcut
     MenuConfirm,
     /// <summary>Goes back, in the menus only.</summary>
     MenuBack,
+    /// <summary>One game played on several devices: small pictures and phrases for the other players.</summary>
+    Talk,
+    /// <summary>The item put on X in the item menu (the option "Items on L and R"), where it has a button of its own: X is then the map's alone. <see cref="Buttons.FourthItem"/> tells a mod that it is held.</summary>
+    FourthItem,
 }
 
 // What is not a button of the game: Triforge's own shortcuts, the turbo, the mods' controls; and what is held now.
@@ -52,6 +56,7 @@ public sealed partial class GameControls
     {
         GameShortcut.Turbo => Presentation.Input.Shortcut.Turbo, GameShortcut.SaveState => Presentation.Input.Shortcut.SaveState,
         GameShortcut.LoadState => Presentation.Input.Shortcut.LoadState, GameShortcut.Screenshot => Presentation.Input.Shortcut.Screenshot,
+        GameShortcut.Talk => Presentation.Input.Shortcut.Talk, GameShortcut.FourthItem => Presentation.Input.Shortcut.FourthItem,
         _ => throw new ArgumentOutOfRangeException(nameof(what)),
     };
 

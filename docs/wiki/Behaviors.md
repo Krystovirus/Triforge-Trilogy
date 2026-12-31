@@ -28,6 +28,7 @@ Speeds in 1/16 pixel per frame (16 = one pixel each frame); places in world pixe
 | Member | What it does |
 |---|---|
 | `static Behavior All(params IBehavior[] parts)` | Several behaviors each frame, in order (the moving ones run the game's look once). |
+| `static (int, int) BodyFrom(Actor shot, IPlaced target)` | What to add to a target's place so that a shot's middle goes to its body's: Link's body is under his head, an arrow is four pixels high at the top of its picture, and flew over him. |
 | `static MoveBehavior Chase(int speed, IPlaced target = null)` | Goes straight at the target. |
 | `static MoveBehavior Flee(int speed, IPlaced from = null)` | Runs away from the target. |
 | `static MoveBehavior Hunt(int speed, IPlaced target = null, int reach = 512)` | Goes to the target by a way of its own, around walls, pits and water ([Sprite.WalkTo](Sprite)). When there is no way it goes as near as it can. `reach`: how far from itself it looks for one, in pixels ([Sprite.FindWay](Sprite)). |

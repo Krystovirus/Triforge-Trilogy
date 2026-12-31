@@ -210,6 +210,17 @@ public sealed partial class ModItemRegistry
     /// <summary>Link has the mod's item (the game file played).</summary>
     public bool Has(ModItemType type) => type != null && OwnedIds.Contains(type.FullId);
 
+    // A disposable editor trial can contain hundreds of items. Set inventory and refresh the HUD once.
+    internal void EquipPracticeItems(IEnumerable<ModItemType> items, ModItemType selected)
+    {
+        var owned = OwnedIds;
+        var present = owned.ToHashSet();
+        foreach (var item in items)
+            if (present.Add(item.FullId)) owned.Add(item.FullId);
+        Data.Set("ModItems.Owned", owned);
+        Equip(selected);
+    }
+
     /// <summary>Gives Link the item (it appears in the menu; nothing else happens: show a text or play a sound yourself).</summary>
     public void Give(ModItemType type)
     {

@@ -20,6 +20,9 @@ internal static class GameStarts
     private const int kStill = 40;      // frames the place is still before it is the start
     private const int kLongest = 3000;
 
+    /// <summary>One is being made: the game is taken there by this alone.</summary>
+    public static bool Making { get; private set; }
+
     private static byte[] s_port;       // the engine's own state before any game was played
 
     /// <summary>Once, before the first frame of the game.</summary>
@@ -65,8 +68,13 @@ internal static class GameStarts
         (empty.Port, empty.Upper) = (s_port, null);
         ZeldaRtl.RestoreState(empty);
         ModHooks.StartAfresh();
-        for (int i = 0; i < kBoot; i++)
-            run();
+        Making = true;
+        try
+        {
+            for (int i = 0; i < kBoot; i++)
+                run();
+        }
+        finally { Making = false; }
         NewFile();
         Wait(run, () => main_module_index is 7 or 9, "the new game did not begin");
         start.Items.CopyTo(g_ram, 0xf000 + GameStart.ItemsAt);

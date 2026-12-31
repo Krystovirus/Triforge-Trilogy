@@ -19,7 +19,9 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 
 | Member | What it does |
 |---|---|
+| `EnemyCombatSettings Combat { get; set; }` | This encounter's attacks and tactics. Null inherits its enemy definition. |
 | `List<EventCommand> Commands { get; set; }` | Its commands, run first to last. |
+| `int EnemyVariant { get; set; }` | An Enemy Studio variant of Sprite, 0 uses its base definition. |
 | `bool FixedFacing { get; set; }` | It keeps facing the same way as it moves (RPG Maker's "Direction fix"). |
 | `bool GameBehavior { get; set; }` | Its look plays the game's own behavior (the sprite's AI: it moves, animates, fights as in the game), or is the event's own figure moved by [EventPage.Move](EventPage) (false, the default: a person, as in RPG Maker - a soldier chosen does not attack). Drawn with its own pictures where it is not loaded. |
 | `BlowKind? HitBy { get; set; }` | What must hit it ([EventTrigger.Hit](EventTrigger)); null: anything. |
@@ -39,4 +41,4 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 | `int Variable { get; set; }` | Variable at least [EventPage.VariableAtLeast](EventPage) (0: no condition). |
 | `int VariableAtLeast { get; set; }` | The least value [EventPage.Variable](EventPage) must have for the page to be at work. |
 
-**Types used here:** [BlowKind](BlowKind), [EventCommand](EventCommand), [EventMove](EventMove), [EventPriority](EventPriority), [EventTrigger](EventTrigger)
+**Types used here:** [BlowKind](BlowKind), [EnemyCombatSettings](EnemyCombatSettings), [EventCommand](EventCommand), [EventMove](EventMove), [EventPriority](EventPriority), [EventTrigger](EventTrigger)

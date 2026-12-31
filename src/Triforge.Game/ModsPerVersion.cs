@@ -25,6 +25,8 @@ internal static class ModsPerVersion
     {
         [("pw", "LivingWorld", "DarkWorldNight")] = false,   // its Dark World is a second full world of its own
         [("pr", "LivingWorld", "DarkWorldNight")] = false,
+        [("pw", "DynamicControllerPrompts", "StartMenuIcons")] = false,   // it draws its buttons over pieces of the original item menu: here they are its frame and the digits
+        [("pr", "DynamicControllerPrompts", "StartMenuIcons")] = false,
     };
 
     /// <summary>The mod is for the original game only: what it says itself, else the list.</summary>

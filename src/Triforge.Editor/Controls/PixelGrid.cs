@@ -117,6 +117,7 @@ public class PixelGrid : Control
     // A live terrain draft already contains the ground and canopy. Keep the real
     // bitmap untouched so cancelling never has to reconstruct a layer.
     internal PixelGrid PaintDraft { get; set; }
+    internal int RoomSnap { get; set; }
     public IImage Overlay { get => _overlay; set { _overlay = value; InvalidateVisual(); } }
     private IImage _overlay;
 
@@ -383,10 +384,11 @@ public class PixelGrid : Control
                 ctx.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), 1), at.Deflate(0.5));
                 return;
             }
+            if (RoomSnap > 1) h = new PixelPoint(h.X / RoomSnap * RoomSnap, h.Y / RoomSnap * RoomSnap);
             var r = new Rect((h.X + HoverOffset.X) * c, (h.Y + HoverOffset.Y) * c, _hoverSize.Width * c, _hoverSize.Height * c).Deflate(0.5);
             var tint = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255));
             var outline = new Pen(new SolidColorBrush(Color.FromArgb(220, 255, 230, 80)), 1);
-            if (PaintDraft != null && _hoverSize.Width > 1) ctx.DrawEllipse(tint, outline, r);
+            if (PaintDraft != null && RoomSnap == 0 && _hoverSize.Width > 1) ctx.DrawEllipse(tint, outline, r);
             else ctx.DrawRectangle(tint, outline, r);
         }
     }
@@ -403,7 +405,7 @@ public class PixelGrid : Control
     }
 
     /// <summary>The cell at a point of the control (clamped inside the picture when <paramref name="clamp"/>).</summary>
-    private PixelPoint? CellAt(Point p, bool clamp = false)
+    internal PixelPoint? CellAt(Point p, bool clamp = false)
     {
         if (_bitmap == null) return null;
         int x = (int)Math.Floor(p.X / (_cell * _zoom)), y = (int)Math.Floor(p.Y / (_cell * _zoom));
@@ -499,12 +501,13 @@ public class PixelGrid : Control
                 return true;
             }
             if (_pressed || _swallow || _panning) return true;
-            if (button == MouseButton.Right && !RightPicks)
+            bool pick = RightPicks || PaintDraft != null;
+            if (button == MouseButton.Right && !pick)
             {
                 if (CellAt(p) is { } rc) { _hover = rc; ContextAt?.Invoke(rc, p); }
                 return false;
             }
-            if (button != MouseButton.Left && !(button == MouseButton.Right && RightPicks)) return false;
+            if (button != MouseButton.Left && !(button == MouseButton.Right && pick)) return false;
         }
         else if (button is not (MouseButton.Left or MouseButton.Right)) return false;
         if (CellAt(p) is not { } c) return false;

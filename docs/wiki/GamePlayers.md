@@ -25,12 +25,20 @@ A Link is seen where both play the same place; the picture is the one the game d
 |---|---|
 | `IReadOnlyList<Player> All { get; }` | The players, by their number (this PC's among them); empty outside a session. |
 | `int Count { get; }` | How many players are in the session. |
+| `LinkPlayer Current { get; }` | The one `Game.Link` is now: the one an event is about, and the one the game follows the rest of the time. |
 | `bool IsRemote { get; }` | The server is another game's: joined to it. |
 | `bool IsServer { get; }` | This game is the server (as Minecraft's): playing alone, or hosting. Joined to another's game, the server is there ([GamePlayers.IsRemote](GamePlayers)). The mods' server parts run where it is ([Mod.LoadServer](Mod)). |
 | `GameEvent<Player> Joined { get; }` | A player came into the session. |
 | `GameEvent<Player> Left { get; }` | A player left the session (their Link goes from the screens). |
+| `IReadOnlyList<LinkPlayer> Links { get; }` | The Links of the file being played, one for each who plays in it: on one computer with several controllers, or each on their own device on the same network. One player alone: that one, so a mod needs no other case. `var trap = new Box(1200, 640, 32, 32); foreach (var p in Game.Players.Links) if (!p.IsDown && p.HitBox.Overlaps(trap)) p.Do(link => link.Damage(8));` |
 | `Player Me { get; }` | This PC's player (null outside a session). |
 | `NetSession Session { get; }` | The session the players are in (the network's own). |
 | `bool ShowsLinks { get; set; }` | This PC's Link is sent to the others (his place, the picture the game drew of him) and theirs drawn here where they play the same place, in their colors, their names over them. |
 
-**Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [NetSession](NetSession), [Player](Player)
+**Methods**
+
+| Member | What it does |
+|---|---|
+| `LinkPlayer Nearest(int x, int y)` | The one standing nearest to a place of the world, in pixels; those who lost their last heart are left out. |
+
+**Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [LinkPlayer](LinkPlayer), [NetSession](NetSession), [Player](Player)

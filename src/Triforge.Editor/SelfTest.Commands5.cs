@@ -55,7 +55,7 @@ internal static partial class SelfTest
                 win.UpdateLayout();
                 var list = win.GetVisualDescendants().OfType<ListBox>().First();
                 list.SelectedIndex = i;
-                Press(win, "Insert...");
+                Press(win, "Add command");
                 for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); Pump(Task.Delay(10)); }
             }
             Snap(win, Path.Combine(folder, "commands5_page.png"));

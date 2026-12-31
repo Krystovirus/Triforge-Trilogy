@@ -10,7 +10,19 @@ namespace Triforge.Editor.Views;
 public static class Dialogs
 {
     /// <summary>A question with buttons; the button chosen (its place), -1 when the window is closed.</summary>
-    public static async Task<int> Ask(Window owner, string title, string text, params string[] buttons)
+    public static async Task<int> Ask(Window owner, string title, string text, params string[] buttons) =>
+        await AskCore(owner,title,text,true,buttons);
+
+    internal static async Task<bool> DiscardPreview(Window owner,string subject) =>
+        await AskCore(owner,"Discard preview?",subject+" will be lost. Your applied edits will stay on the map.",false,"Discard preview","Keep editing")==0;
+
+    internal static Task<int> SwitchPreview(Window owner, string destination, bool canApply) =>
+        canApply ? AskCore(owner, "Switch to " + destination + "?", "You have an unapplied preview. Applied edits will stay on the map.",
+            false, "Apply & switch", "Discard & switch", "Keep editing") :
+        AskCore(owner, "Switch to " + destination + "?", "This preview cannot be applied yet. Keep editing to review it or discard just the preview.",
+            false, "Discard & switch", "Keep editing");
+
+    private static async Task<int> AskCore(Window owner,string title,string text,bool firstDefault,params string[] buttons)
     {
         int chosen = -1;
         var w = Make(title);
@@ -18,7 +30,7 @@ public static class Dialogs
         for (int i = 0; i < buttons.Length; i++)
         {
             int k = i;
-            var b = new Button { Content = buttons[i], MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = i == 0, IsCancel = i == buttons.Length - 1 };
+            var b = new Button { Content = buttons[i], MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = firstDefault ? i == 0 : i == buttons.Length - 1, IsCancel = i == buttons.Length - 1 };
             b.Click += (_, _) => { chosen = k; w.Close(); };
             row.Children.Add(b);
         }

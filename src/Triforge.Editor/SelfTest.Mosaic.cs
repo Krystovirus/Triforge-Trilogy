@@ -213,7 +213,7 @@ namespace Triforge.Editor
             }
             d.TestMosaic(landscape);Pump(d.Pending);Finish(true);
             Again("Hills & ramps");d._size.Value=3;
-            Draw(2,3,10,15);Draw(19,3,27,15);d.HillTool.SelectedIndex=3;Draw(4,13,6,17);Draw(22,13,24,17);
+            Draw(2,3,10,15);Draw(19,3,27,15);d.HillTool.SelectedIndex=MainWindow.OpenRamp;Draw(4,13,6,17);Draw(22,13,24,17);
             Finish(true);
             Again("Dirt path");d._size.Value=3;Draw(6,9,23,9,0);
             Check(d.Output.Values.Any(m=>m.Crossing!=null),"Bridge fixture");Finish(true);

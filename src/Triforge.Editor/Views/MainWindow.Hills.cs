@@ -7,12 +7,22 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class MainWindow
 {
+    internal const int MaxHill = FieldTerrain.MaxHillLevel;
+    internal const int OpenRamp = MaxHill, CloseRamp = MaxHill+1, HangVines = MaxHill+2,
+        TrimVines = MaxHill+3, FlattenHill = MaxHill+4, AutoTerrace = MaxHill+5;
+    // The south-facing lip recedes 10.7 pixels per additional level.
+    internal static int FaceHeight(int drop) => 21 + (int)Math.Round(10.7 * (Math.Clamp(drop,1,MaxHill)-1));
+    internal static int FaceRows(int drop) => (FaceHeight(drop)+8+15)/16;
+
     internal sealed partial class ShapeWindow
     {
         private bool Hills=>Style=="Hills & ramps";
         internal readonly ComboBox HillTool=Options("Level 1 · Foothill","Level 2 · Ridge","Level 3 · Summit",
+            "Level 4","Level 5","Level 6","Level 7 · High peak",
             "Open ramp","Close ramp","Hang vines","Trim vines","Flatten to ground","Terraced hill · auto ramp");
+        internal readonly ComboBox TerraceHeight=Options(Enumerable.Range(1,MaxHill).Select(n=>$"Up to level {n}").ToArray());
         internal readonly CheckBox ShowSlopes=new(){Content="Show ledges and crossings"};
+        internal readonly Button RebuildHills=new(){Content="Rebuild saved edges"};
         private readonly record struct Hill(int Level,bool Ramp,int Ivy,bool Trail=false);
         private Dictionary<PixelPoint,Hill> _hillDraft=new();
         private readonly Dictionary<PixelPoint,Hill> _trail=new();
@@ -20,36 +30,38 @@ public sealed partial class MainWindow
         private int _newRamps,_converted;
         private void HillSettings()
         {
-            HillTool.IsVisible=ShowSlopes.IsVisible=Hills;
+            HillTool.IsVisible=ShowSlopes.IsVisible=RebuildHills.IsVisible=Hills;
+            RebuildHills.IsEnabled=Hills && _w._decor.Depth.GetValueOrDefault(_w.DepthKey)?.Values.Any(m=>Elevation(m).Level>0)==true;
+            TerraceHeight.IsVisible=Hills && HillTool.SelectedIndex==AutoTerrace;
             if(!Hills)return;
             _amount.IsVisible=_density.IsVisible=_shuffle.IsVisible=_protect.IsVisible=false;
             _note.Text=HillTool.SelectedIndex switch {
-                3=>"Drag from low ground across a ledge onto the top. Leave 3 or more tiles of width for a broad ramp.",
-                4=>"Brush across an existing ramp to rebuild the rock face.",
-                5=>"Brush over a ledge. Vines trail down the exposed rock and stop at crossings.",
-                6=>"Brush over a ledge to clear its trailing vines.",
-                7=>"Restore the ground beneath a hill. Nearby rock faces reshape automatically.",
-                8=>"Draw a broad shape. Try a 24 × 24 ellipse for three levels. The brush looks for a clear approach and cuts a route up.",
-                _=>"Draw a broad hill, then choose a higher level and draw inside it. Use Open ramp to connect levels."};
+                OpenRamp=>"Drag from low ground across a ledge onto the top. Leave 3 or more tiles of width for a broad ramp.",
+                CloseRamp=>"Brush across an existing ramp to rebuild the rock face.",
+                HangVines=>"Brush over a ledge. Vines trail down the exposed rock and stop at crossings.",
+                TrimVines=>"Brush over a ledge to clear its trailing vines.",
+                FlattenHill=>"Restore the ground beneath a hill. Nearby rock faces reshape automatically.",
+                AutoTerrace=>"A broad stroke steps inward and opens a ramp. Try 24 × 24 for three levels or 28 × 28 for seven.",
+                _=>"Draw one level for a sheer face. Nest smaller strokes to shape each terrace. Drag Open ramp from the foot to the top."};
             _help.Text=ShowSlopes.IsChecked==true?"Red marks solid ledges. Gold marks open ramps. Scenery can still block movement.":
                 "Change tools between strokes. Right-drag lifts a draft. Touching an old cliff converts it to a hill.";
         }
         private static Hill Elevation(DecorBook.Mark m)=>m?.Rise>0?
-            new(Math.Clamp(m.Rise,1,3),m.Ramp,m.Ivy,m.Trail):m?.Terrain=="auto:cliff"?new(1,false,0):default;
+            new(Math.Clamp(m.Rise,1,MaxHill),m.Ramp,m.Ivy,m.Trail):m?.Terrain=="auto:cliff"?new(1,false,0):default;
         private void CommitHills(bool record=true)
         {
             if(_propsOnMap==null)FindProps();
             if(record && _mask.Count>0)_hillUndo.Push(new(_hillDraft));
-            if(!_regionErase && HillTool.SelectedIndex==8){Terrace();_mask.Clear();return;}
+            if(!_regionErase && HillTool.SelectedIndex==AutoTerrace){Terrace();_mask.Clear();return;}
             foreach(var p in _mask)
             {
                 if(_regionErase){_hillDraft.Remove(p);continue;}
                 var old=_hillDraft.GetValueOrDefault(p,Elevation(_known.GetValueOrDefault(p)));
                 int mode=HillTool.SelectedIndex;
-                if(old.Level==0 && mode>=3)continue;
+                if(mode<0 || old.Level==0 && mode>=MaxHill)continue;
                 _hillDraft[p]=mode switch {
-                    3=>old with {Ramp=true},4=>old with {Ramp=false,Trail=false},
-                    5=>old with {Ivy=1},6=>old with {Ivy=-1},7=>default,
+                    OpenRamp=>old with {Ramp=true},CloseRamp=>old with {Ramp=false,Trail=false},
+                    HangVines=>old with {Ivy=1},TrimVines=>old with {Ivy=-1},FlattenHill=>default,
                     _=>old with {Level=mode+1,Ramp=old.Trail || old.Level==mode+1 && old.Ramp}};
             }
             _mask.Clear();
@@ -88,8 +100,10 @@ public sealed partial class MainWindow
                     if(cells.Contains(q) && distance.TryAdd(q,distance[p]+1))wave.Enqueue(q);
                 }
             int max=distance.Values.Max();
-            int step=Math.Max(3,(max+1)/3);
-            int levels=max>=8?3:max>=5?2:1;
+            int limit=Math.Clamp(TerraceHeight.SelectedIndex+1,1,MaxHill);
+            int spacing=limit>3?2:3;
+            int step=Math.Max(spacing,(max+1)/limit);
+            int levels=Math.Clamp((max+1)/spacing,1,limit);
             foreach(var p in cells)
                 _hillDraft[p]=new(Math.Min(levels,1+distance[p]/step),false,0);
             double cx=cells.Average(p=>p.X),cy=cells.Average(p=>p.Y);
@@ -130,6 +144,14 @@ public sealed partial class MainWindow
         private void ClearHills()
         {
             if(_hillDraft.Count>0){_hillUndo.Push(_hillDraft);_hillDraft=new();}
+            Refresh();
+        }
+        private void RebuildSavedHills()
+        {
+            if(_known==null)FindProps();
+            _hillUndo.Push(new(_hillDraft));
+            foreach(var (p,m) in _known)
+                if(Elevation(m) is {Level:>0} h)_hillDraft.TryAdd(p,h);
             Refresh();
         }
         private void UndoHills()
@@ -207,7 +229,7 @@ public sealed partial class MainWindow
                         if(m?.Terrain!=null || m?.Stamp!=null || !RegionalGround(map[p.Y,p.X]))continue;
                     }
                 }
-                if(At(p.X,p.Y)==h && m?.Terrain!="auto:cliff" && !Output.ContainsKey(p) && !_trail.ContainsKey(p))continue;
+                if(!Hills && At(p.X,p.Y)==h && m?.Terrain!="auto:cliff" && !Output.ContainsKey(p) && !_trail.ContainsKey(p))continue;
                 levels[p.Y,p.X]=h;
                 changed.Add(p);
             }
@@ -224,21 +246,26 @@ public sealed partial class MainWindow
                     if(_known.GetValueOrDefault(n)?.Terrain!="auto:cliff" || !visited.Add(n))continue;
                     changed.Add(n);visit.Enqueue(n);
                 }
+            int peak=1;
+            foreach(var h in levels)peak=Math.Max(peak,h.Level);
+            // A lowered wall still needs its original full footprint redrawn.
+            foreach(var p in changed)peak=Math.Max(peak,Elevation(_known.GetValueOrDefault(p)).Level);
+            int radius=peak<=3?5:FaceRows(peak)+3;
             var dirty=new HashSet<PixelPoint>(changed);
             foreach(var p in changed)
-                for(int j=-5;j<=5;j++)for(int i=-5;i<=5;i++)
+                for(int j=-radius;j<=radius;j++)for(int i=-radius;i<=radius;i++)
                 {
                     var q=new PixelPoint(p.X+i,p.Y+j);
                     if(At(q.X,q.Y).Level>0 && (_known.GetValueOrDefault(q)?.Terrain!="auto:cliff" || changed.Contains(q)))dirty.Add(q);
                 }
             var faces=new Dictionary<PixelPoint,HillTile>();
-            var layers=new[]{1,2,3}.Select(n=>new Contour((x,y)=>At(x,y).Level>=n,range:64)).ToArray();
+            var layers=HillContours(At,peak);
             // Keep a placed event or the player start on a continuous floor.
             // Cutting a one-cell hole here would enclose it in a circular wall.
             foreach(var p in blocked.Where(dirty.Contains))
             {
                 var h=At(p.X,p.Y);
-                if(h.Level>0 && layers[h.Level-1].Sample(p.X*16+8,p.Y*16+8).d<28)
+                if(h.Level>0 && layers[h.Level-1].Sample(p.X*16+8,p.Y*16+8).d<(h.Level<=3?28:FaceHeight(h.Level)+8))
                     levels[p.Y,p.X]=h with {Ramp=true};
             }
             var ramp=new Contour((x,y)=>At(x,y).Ramp ||

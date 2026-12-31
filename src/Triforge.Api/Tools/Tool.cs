@@ -60,6 +60,9 @@ public enum ToolWork
 /// </summary>
 public sealed class Tool
 {
+    /// <summary>A tool of nobody's, used by the code that made it and listed nowhere (a mod's own: <c>ctx.AddTool</c>).</summary>
+    public Tool(string id, string name) : this(null, id, name) { }
+
     internal Tool(Mod mod, string id, string name) => (Mod, Id, Name) = (mod, id, name ?? id);
 
     /// <summary>The mod that added it; null: it is the game's.</summary>

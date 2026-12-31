@@ -50,7 +50,6 @@ public static class DungeonWideView
     private static readonly int[] s_coreX = new int[2], s_coreY = new int[2];
     private static bool s_source;
     private static bool s_cone;                   // BG1 is the light cone (a dark room lit by the lamp), not the room
-    private static int s_coneX, s_coneY;          // Link's place in the cones' map: in the quarter of his own cone
     private static int s_coneDark;                // the cones' map's entry with no light
     private static readonly Snes.Ppu.RoomTileSource s_tileSource = TileAt;
 
@@ -302,14 +301,23 @@ public static class DungeonWideView
         ppu.roomTileSource = s_tileSource;
         if (s_cone)
         {
-            s_coneX = link_x_coord + 8 - BG2HOFS_copy2 + BG1HOFS_copy2;
-            s_coneY = link_y_coord + 12 - BG2VOFS_copy2 + BG1VOFS_copy2;
+            ConeOfLink();
             s_coneDark = ppu.vram[ppu.bgLayer[0].tilemapAdr & 0x7fff];
         }
         ppu.roomWorldX[0] = s_coreX[0] = BG1HOFS_copy2;
         ppu.roomWorldY[0] = s_coreY[0] = BG1VOFS_copy2;
         ppu.roomWorldX[1] = s_coreX[1] = BG2HOFS_copy2;
         ppu.roomWorldY[1] = s_coreY[1] = BG2VOFS_copy2;
+    }
+
+    /// <summary>Where the Link who holds the lamp stands in its light's own map (several players: the one whose view, or whose lamp, is drawn).</summary>
+    internal static int ConeX, ConeY;
+    internal static void ConeOfLink()
+    {
+        if (Partners.Viewing >= 0 && Partners.Viewing != Partners.Here && Partners.Apart)
+            (_, _, ConeX, ConeY) = Partners.Lamp(Partners.Viewing);
+        else
+            (ConeX, ConeY) = (link_x_coord + 8 - BG2HOFS_copy2 + BG1HOFS_copy2, link_y_coord + 12 - BG2VOFS_copy2 + BG1VOFS_copy2);
     }
 
     // A point of that area's picture while it scrolls to the other one, or back. The camera stops 16 pixels above the lower side
@@ -325,7 +333,7 @@ public static class DungeonWideView
     private static int TileAt(int layer, int wx, int wy)
     {
         if (layer == 0 && s_cone)
-            return ((wx ^ s_coneX) & 0x100) == 0 && ((wy ^ s_coneY) & 0x100) == 0 ? -1 : s_coneDark;
+            return ((wx ^ ConeX) & 0x100) == 0 && ((wy ^ ConeY) & 0x100) == 0 ? -1 : s_coneDark;
         if (!s_source)
             return -1;
         if (wx >= s_coreX[layer] && wx < s_coreX[layer] + 256 && wy >= s_coreY[layer] && wy < s_coreY[layer] + 224)

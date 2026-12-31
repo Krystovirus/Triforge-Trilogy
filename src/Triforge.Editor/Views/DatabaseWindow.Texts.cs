@@ -52,6 +52,7 @@ public sealed partial class DatabaseWindow
         var t = await _textsIn(lang);
         _texts = t;
         if (!_textsBefore.ContainsKey(t)) _textsBefore[t] = t.Snapshot();
+        _textsEditor?.StopEditing();
         _textsEditor = null;
         if (_cat == "Texts") ShowTexts();
     }

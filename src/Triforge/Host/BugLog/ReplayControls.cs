@@ -62,6 +62,7 @@ internal sealed class ReplayControls : UiScreen
             new(() => $"Speed {ReplayPlayer.Speeds[ReplayPlayer.SpeedAt].ToString(System.Globalization.CultureInfo.InvariantCulture)}x", () => Speed((ReplayPlayer.SpeedAt + 1) % ReplayPlayer.Speeds.Length)),
             new(() => Language.Say("Buttons"), Choose, () => !ReportBug.Closing && !BenchmarkMaker.On, () => s_choosing),
             new(() => Language.Say("Play from here"), PlayFromHere, () => !ReportBug.Closing),
+            new(() => Language.Say("Back to the recording"), Rejoin, () => ReplayPlayer.CanRejoin),
             new(() => Language.Say("Start here"), BenchmarkMaker.StartHere, () => BenchmarkMaker.On),
             new(() => Language.Say("End here"), BenchmarkMaker.EndHere, () => BenchmarkMaker.On),
             new(() => Language.Say("Split here"), BenchmarkMaker.Split, () => BenchmarkMaker.On),
@@ -246,6 +247,13 @@ internal sealed class ReplayControls : UiScreen
     // The frame at that place of the bar.
     private int OnBar(int x) => (int)Math.Clamp((long)(x - _bar.X) * ReplayPlayer.Total / Math.Max(1, _bar.Width), 0, ReplayPlayer.Total);
 
+    // (its button goes away: Play is chosen, as when the controls open)
+    private void Rejoin()
+    {
+        ReplayPlayer.Rejoin();
+        _action = 3;
+    }
+
     private Action[] Shown() => _all.Where(a => a.Shown?.Invoke() != false).ToArray();
 
     private void Pointer(UiInput input)
@@ -325,7 +333,8 @@ internal sealed class ReplayControls : UiScreen
         if (Environment.TickCount64 < s_saidUntil)
             text = s_said;
         float left = 0;
-        string right = ReplayPlayer.Parted ? Language.Say("Differs from the recording") : ReplayPlayer.Skipping(out _) ? Language.Say("Going there...") : JoypadButtons.Names(ReplayPlayer.Buttons);
+        string right = ReplayPlayer.RightAgain is > 0 and var again ? string.Format(Language.Say("Differs from the recording until {0}"), ReplayPlayer.Clock(again))
+            : ReplayPlayer.Parted ? Language.Say("Differs from the recording") : ReplayPlayer.Skipping(out _) ? Language.Say("Going there...") : JoypadButtons.Names(ReplayPlayer.Buttons);
         if (ReportBug.Count is { Length: > 0 } count)
         {
             p.Text(count, x, y, UiTheme.Gold, UiTextSize.Small);

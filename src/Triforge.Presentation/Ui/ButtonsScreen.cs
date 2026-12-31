@@ -8,7 +8,7 @@ namespace Triforge.Presentation.Ui;
 
 /// <summary>
 /// The buttons (the options' Controls, Change buttons): a line per Super Nintendo button, one for the pause menu, one to save
-/// and quit, Triforge's shortcuts (the turbo, a state saved, a state loaded, a picture), one to mark a moment for a bug report, and the two of the menus (what confirms, what goes back), each with what it does, its keyboard key and its
+/// and quit, Triforge's shortcuts (the turbo, a state saved, a state loaded, a picture, the players' talk, the fourth item), one to mark a moment for a bug report, and the two of the menus (what confirms, what goes back), each with what it does, its keyboard key and its
 /// controller input. Choose a cell, confirm, then press the new key (the keyboard column) or the new controller input (the
 /// controller column): taken at once and saved. The pause menu, saving and quitting, the shortcuts take several inputs held together: they
 /// are taken when one of them is let go. An input another button had moves there (the two swap); the engine's own keys are
@@ -27,11 +27,11 @@ internal sealed class ButtonsScreen : UiScreen
         SnesButton.Y, SnesButton.L, SnesButton.R, SnesButton.Start, SnesButton.Select,
     };
     private const int MenuRow = 12, QuitRow = 13, TurboRow = 14, SaveStateRow = 15, LoadStateRow = 16, PictureRow = 17, RewindRow = 18,
-        MarkRow = 19, ConfirmRow = 20, BackRow = 21, FirstModRow = 22;
+        TalkRow = 19, FourthItemRow = 20, MarkRow = 21, ConfirmRow = 22, BackRow = 23, FirstModRow = 24;
     private static int RestoreRow => FirstModRow + ExtraControls.All.Count;
     private static int Rows => RestoreRow + 1;
 
-    private static bool IsShortcut(int row) => row is >= TurboRow and <= RewindRow;
+    private static bool IsShortcut(int row) => row is >= TurboRow and <= FourthItemRow;
     private static bool TakesSeveral(int row) => row is MenuRow or QuitRow or MarkRow || IsShortcut(row) || ModOf(row) != null;
     private static Shortcut ShortcutOf(int row) => (Shortcut)(row - TurboRow);
     private static ExtraControl ModOf(int row) => row >= FirstModRow && row < RestoreRow ? ExtraControls.All[row - FirstModRow] : null;
@@ -301,7 +301,7 @@ internal sealed class ButtonsScreen : UiScreen
     private static string RowName(int row) => row switch
     {
         MenuRow => EngineTexts.ButtonsMenu, QuitRow => EngineTexts.ButtonsQuit, TurboRow => EngineTexts.ButtonsTurbo,
-        SaveStateRow => EngineTexts.ButtonsSaveState, LoadStateRow => EngineTexts.ButtonsLoadState, PictureRow => EngineTexts.ButtonsPicture, RewindRow => EngineTexts.ButtonsRewind, MarkRow => EngineTexts.ButtonsMark, ConfirmRow => EngineTexts.ButtonsConfirm,
+        SaveStateRow => EngineTexts.ButtonsSaveState, LoadStateRow => EngineTexts.ButtonsLoadState, PictureRow => EngineTexts.ButtonsPicture, RewindRow => EngineTexts.ButtonsRewind, TalkRow => EngineTexts.ButtonsTalk, FourthItemRow => EngineTexts.ButtonsFourthItem, MarkRow => EngineTexts.ButtonsMark, ConfirmRow => EngineTexts.ButtonsConfirm,
         BackRow => EngineTexts.ButtonsBack, _ => ModOf(row)?.Name ?? ButtonName(kOrder[row]),
     };
 
@@ -309,7 +309,7 @@ internal sealed class ButtonsScreen : UiScreen
     {
         MenuRow => EngineTexts.ButtonsMenuHelp, QuitRow => EngineTexts.ButtonsQuitHelp, TurboRow => EngineTexts.ButtonsTurboHelp,
         SaveStateRow => EngineTexts.ButtonsSaveStateHelp, LoadStateRow => EngineTexts.ButtonsLoadStateHelp,
-        PictureRow => EngineTexts.ButtonsPictureHelp, RewindRow => EngineTexts.ButtonsRewindHelp, MarkRow => EngineTexts.ButtonsMarkHelp, ConfirmRow => EngineTexts.ButtonsConfirmHelp,
+        PictureRow => EngineTexts.ButtonsPictureHelp, RewindRow => EngineTexts.ButtonsRewindHelp, TalkRow => EngineTexts.ButtonsTalkHelp, FourthItemRow => EngineTexts.ButtonsFourthItemHelp, MarkRow => EngineTexts.ButtonsMarkHelp, ConfirmRow => EngineTexts.ButtonsConfirmHelp,
         BackRow => EngineTexts.ButtonsBackHelp,
         _ => row == RestoreRow ? EngineTexts.ButtonsRestoreHelp : ModOf(row) is not { } mods ? EngineTexts.ButtonsHelp
             : mods.Help.Length != 0 ? mods.Help : EngineTexts.ButtonsModsHelp.Format(mods.Owner),
@@ -318,7 +318,7 @@ internal sealed class ButtonsScreen : UiScreen
     private static string RowWhat(int row) => row switch
     {
         MenuRow or MarkRow => EngineTexts.ButtonsMenuWhat, QuitRow => EngineTexts.ButtonsQuitWhat, TurboRow => EngineTexts.ButtonsTurboWhat,
-        SaveStateRow => EngineTexts.ButtonsSaveStateWhat, LoadStateRow => EngineTexts.ButtonsLoadStateWhat, PictureRow => EngineTexts.ButtonsPictureWhat, RewindRow => EngineTexts.ButtonsRewindWhat,
+        SaveStateRow => EngineTexts.ButtonsSaveStateWhat, LoadStateRow => EngineTexts.ButtonsLoadStateWhat, PictureRow => EngineTexts.ButtonsPictureWhat, RewindRow => EngineTexts.ButtonsRewindWhat, TalkRow => EngineTexts.ButtonsTalkWhat, FourthItemRow => EngineTexts.ButtonsFourthItemWhat,
         ConfirmRow or BackRow => EngineTexts.ButtonsInMenusWhat,
         >= FirstModRow => ModOf(row)?.Owner,
         _ => WhatOf(kOrder[row]),
@@ -522,7 +522,7 @@ internal sealed class ButtonsScreen : UiScreen
         {
             MenuRow => InputBindings.MenuInputs(keyboard),
             QuitRow => InputBindings.QuitInputs(keyboard),
-            >= TurboRow and <= RewindRow => InputBindings.ShortcutInputs(ShortcutOf(row), keyboard),
+            >= TurboRow and <= FourthItemRow => InputBindings.ShortcutInputs(ShortcutOf(row), keyboard),
             MarkRow => InputBindings.MarkInputs(keyboard),
             >= FirstModRow => ModOf(row)?.Inputs(keyboard) ?? Array.Empty<InputBinding>(),
             ConfirmRow => new[] { InputBindings.InMenus(keyboard)[(int)SnesButton.A] },

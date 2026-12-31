@@ -304,7 +304,7 @@ internal static class HdScene
     // What a room's tile is on a layer: 0 no ice, 1 the palace's floor, 2 a slippery one, 3 its walls.
     private static uint IceOf(int wx, int wy, int table) => RoomTiles.Attr(wx, wy, table) switch
     {
-        0x0e => 2,
+        0x0e or 0x0f => 2,   // (the game has two slippery floors: 0x0f is the palace's teal squares)
         0x00 or 0x0c or 0x1c when main_tile_theme_index == kIcePalace => 1,   // (0x0c, 0x1c: a floor over or under the other background)
         0x01 or 0x02 or 0x03 or 0x04 or (>= 0x10 and <= 0x13) when main_tile_theme_index == kIcePalace => 3,
         _ => 0,
@@ -635,16 +635,27 @@ internal static class HdScene
             {
                 float rx = Rows[row * 2], ry = Rows[row * 2 + 1];
                 int src = row * ppu.roomWidth + k - e;
-                for (int x = DrawnFrom; x < DrawnTo; x++)
-                    if ((TileAt((int)rx + x, ry) & 0xff) != 0)
+                for (int x = DrawnFrom, next; x < DrawnTo; x = next)
+                {
+                    // (a tile's run of pixels, as below)
+                    int wx = (int)rx + x;
+                    next = System.Math.Min(DrawnTo, x + (8 - (wx & 7)));
+                    if ((TileAt(wx, ry) & 0xff) == 0)
+                        continue;
+                    for (int i = x; i < next; i++)
                     {
-                        int layer = ppu.EnhLayer(src + x);
+                        int layer = ppu.EnhLayer(src + i);
                         if (layer == 0) bg1++;
                         else if (layer == 1) bg2++;
                     }
+                }
             }
             WaterOnBg1 = bg1 > bg2 || FloorSolid(ppu) && !LowerWater();
         }
+        uint ground = WaterOnBg1 ? 0u : 1u;
+        // the last colors met, each in a place of its own: s_colorCount is asked only when another one takes it
+        System.Span<int> colors = stackalloc int[1024], counts = stackalloc int[1024];
+        counts.Clear();
         for (int row = 0; row < Height; row++)
         {
             float rx = Rows[row * 2], ry = Rows[row * 2 + 1];
@@ -656,20 +667,37 @@ internal static class HdScene
                 int runEnd = System.Math.Min(DrawnTo, x + (8 - (wx & 7)));
                 // (in a room: a tile at the water's edge - a pool's rim drawn on it - teaches no color)
                 if ((TileAt(wx, ry) & 0xff) != 0 && !(Indoors && EdgeTile(wx, ry)))
-                    for (int i = x; i < runEnd; i++)
+                {
+                    var info = new System.ReadOnlySpan<uint>(ppu.enhInfo, src + x, runEnd - x);
+                    var shown = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(new System.ReadOnlySpan<byte>(pixels, row * scale * pitch + x * scale * 4, ((runEnd - x - 1) * scale + 1) * 4));
+                    for (int i = 0; i < info.Length; i++)
                     {
-                        int layer = ppu.EnhLayer(src + i);
-                        if (!(layer == 5 || (WaterOnBg1 ? layer == 0 : layer == 1)))
+                        uint layer = info[i] & 0xf;
+                        if (layer != 5 && layer != ground)
                             continue;
-                        int o = row * scale * pitch + i * scale * 4;
-                        int c = pixels[o + 2] | pixels[o + 1] << 8 | pixels[o] << 16;   // (BGRA bytes)
-                        s_colorCount[c] = s_colorCount.TryGetValue(c, out int n) ? n + 1 : 1;
-                        s_indexCount[ppu.enhInfo[src + i] >> 16 & 0xff]++;
+                        s_indexCount[info[i] >> 16 & 0xff]++;
                         total++;
+                        uint c = System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(shown[i * scale]) >> 8;   // (BGRA bytes)
+                        int at = (int)(c * 2654435769u >> 22);
+                        if (counts[at] == 0 || colors[at] != (int)c)
+                        {
+                            if (counts[at] != 0)
+                                Count(colors[at], counts[at]);
+                            Count((int)c, 0);   // (the colors stay in the order they are met)
+                            colors[at] = (int)c;
+                            counts[at] = 0;
+                        }
+                        counts[at]++;
                     }
+                }
                 x = runEnd;
             }
         }
+        for (int i = 0; i < counts.Length; i++)
+            if (counts[i] != 0)
+                Count(colors[i], counts[i]);
+        static void Count(int c, int times) =>
+            System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(s_colorCount, c, out _) += times;
         HasWater = total != 0;
         WaterPixels = total;
         int min = System.Math.Max(16, total / 1000);
@@ -1050,17 +1078,38 @@ internal static class HdScene
 
     // ---- lights
 
+    /// <summary>The Link whose view is drawn (several players: each one's own): his place in the world, where the smoothed picture has him, how high
+    /// he is, and where he faces (0 up, 1 down, 2 left, 3 right).</summary>
+    public static (int X, int Y, int Z, int Face) LinkShown
+    {
+        get
+        {
+            if (Partners.Viewing < 0 || Partners.Viewing == Partners.Here || !Partners.Apart)
+                return (link_x_coord + MotionSmoothing.LinkDX, link_y_coord + MotionSmoothing.LinkDY, (sbyte)link_z_coord, link_direction_facing >> 1 & 3);
+            int who = Partners.Viewing;
+            return (Partners.X(who), Partners.Y(who), (sbyte)Partners.Of(who, 0x24), Partners.Of(who, 0x2F) >> 1 & 3);
+        }
+    }
+
+    /// <summary>The other players' lamps: their places in the picture, and where each one faces.</summary>
+    public static readonly List<(float X, float Y, int Face)> OtherLamps = new();
+
     private static void UpdateLantern(Ppu ppu, int frame)
     {
         int e = ppu.extraLeftRight;
         Ambient = System.Math.Min(System.Math.Max(0.06f + 0.22f * LitTorches, GameHost.World.DarkRoomLight), 0.95f);
         bool lamp = GameHost.World.LampLights(link_item_torch != 0);
         Flicker = 1f + 0.04f * (float)System.Math.Sin(frame * 0.21) + 0.03f * (float)System.Math.Sin(frame * 0.123 + 1.7);
-        LightX = link_x_coord + MotionSmoothing.LinkDX - BG2HOFS_copy2 - MotionSmoothing.CamDX - ppu.viewShiftX + e + 8;
-        LightY = link_y_coord + MotionSmoothing.LinkDY - BG2VOFS_copy2 - MotionSmoothing.CamDY + ppu.viewShiftY + 12;
-        int face = (link_direction_facing >> 1) & 3;   // 0 up, 1 down, 2 left, 3 right
+        var link = LinkShown;
+        LightX = link.X - BG2HOFS_copy2 - MotionSmoothing.CamDX - ppu.viewShiftX + e + 8;
+        LightY = link.Y - BG2VOFS_copy2 - MotionSmoothing.CamDY + ppu.viewShiftY + 12;
+        int face = link.Face;   // 0 up, 1 down, 2 left, 3 right
         FaceX = face == 2 ? -1 : face == 3 ? 1 : 0;
         FaceY = face == 0 ? -1 : face == 1 ? 1 : 0;
+        OtherLamps.Clear();
+        for (int i = 0; lamp && Partners.ShowsAll && Partners.Apart && i < Partners.Count; i++)   // (several players in the picture: each one's)
+            if (i != Partners.Here && !Partners.IsDown(i))
+                OtherLamps.Add((LightX + Partners.X(i) - link.X, LightY + Partners.Y(i) - link.Y, Partners.Of(i, 0x2F) >> 1 & 3));
         // Link's light is his lamp's cone only: none without the lamp (LightR2 its length), and only where it is dark
         LightR1 = 0;
         LightR2 = lamp ? 88 : 0;
@@ -1188,7 +1237,8 @@ internal static class HdScene
                 n = n % 4 + 1;
             s_lastThunder = n;
             string file = System.IO.Path.Combine(System.AppContext.BaseDirectory, "Content", "Sounds", $"thunder{n}.ogg");
-            Audio.PlayEffect(file, s_thunderPan, volume: s_thunderVolume);
+            if (!AudioMix.GameOff)
+                Audio.PlayEffect(file, s_thunderPan, volume: s_thunderVolume);
         }
     }
 

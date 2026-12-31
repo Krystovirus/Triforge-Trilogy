@@ -42,6 +42,8 @@ internal static class PerfCounter
     // The game file's time played ("1:23:45", "+" when counted since after its start), null when none is played.
     private static string PlayTime()
     {
+        if (Engine.Play.LocalPlayers.Follows)
+            return null;   // (the game of another device: its file is not here)
         var (frames, fromStart) = Engine.Achievements.AchievementBook.PlayTimeOf(Engine.Settings.SettingsStore.CurrentFile);
         return frames < 0 ? null : Engine.Achievements.AchievementBook.FormatTime(frames) + (fromStart ? "" : "+");
     }

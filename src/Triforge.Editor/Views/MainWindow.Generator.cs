@@ -22,6 +22,8 @@ public sealed partial class MainWindow
         var w=Shapes=new ShapeWindow(this,true);
         var host=(Panel)Content;
         _generatorView=w.GeneratorView();
+        _terrainTouched=false;
+        WatchPreview(_generatorView,()=>_terrainTouched=true);
         host.Children.Add(_generatorView);
         host.Children[0].IsEnabled=false;
         w.Climate.Focus();
@@ -72,7 +74,7 @@ public sealed partial class MainWindow
             ("Ground","Region size",0,100,56,"Larger values join small patches into broad areas."),
             ("Ground","Bare ground",0,100,28,"Amount of exposed earth, gravel or dark veins."),
             ("Elevation","Hill frequency",0,100,42,"Cover more of the open field in connected hills."),
-            ("Elevation","Height",1,3,2,"Maximum number of tiers. Narrow hills have fewer tiers."),
+            ("Elevation","Height",1,MaxHill,2,"Maximum number of tiers. Narrow hills have fewer tiers."),
             ("Elevation","Steepness",0,100,57,"Move the next ledge closer to the edge."),
             ("Elevation","Ramps",0,100,65,"Open approaches from low ground onto each hill."),
             ("Water","Lake size",0,100,34,"Expand pools from the lowest patches of terrain."),
@@ -233,7 +235,7 @@ public sealed partial class MainWindow
                 Row(all,defaults,unlock)}};
             ApplyButton.Classes.Add("accent");
             ApplyButton.Content=new TextBlock{Text="Apply terrain",Foreground=Ui.GoldInk,FontWeight=FontWeight.Bold};
-            var cancel=ActionButton(_w.GeneratorsOpen?"Back to Generate":"Cancel",()=>_w.FinishGenerator(false));
+            var cancel=ActionButton(_w.GeneratorsOpen?"Back to Generate":"Cancel",()=>_=_w.LeaveTerrain());
             var footer=new StackPanel{Margin=new Thickness(0,6,8,0),Children={GeneratorStatus,Row(ApplyButton,cancel)}};
             var left=new Border{Width=348,Padding=new Thickness(12,12,3,12),Background=Ui.Head,Child=
                 new DockPanel {Children={Docked(header,Dock.Top),Docked(footer,Dock.Bottom),
@@ -255,15 +257,20 @@ public sealed partial class MainWindow
                 if(canvas.Bounds.Width>0)CanvasMap.Scale=Math.Min(4,Math.Min((canvas.Bounds.Width-22)/_original.Width,(canvas.Bounds.Height-22)/_original.Height));
             }
             canvas.SizeChanged+=(_,_)=>{if(fit)Fit();};
+            var dock = new Button();
+            void DockSettings()
+            {
+                dock.Content = _w._dockRight ? "Dock left" : "Dock right";
+                DockPanel.SetDock(left,_w._dockRight ? Dock.Right : Dock.Left);
+            }
+            dock.Click += (_,_) => { _w.SetToolSide(!_w._dockRight); DockSettings(); };
+            DockSettings();
             var bar=new DockPanel{Margin=new Thickness(12,9),Children={
-                Docked(Row(ActionButton("A / B",()=>{
-                    _w.ChangeLayout(!_w._canvasFirst);
-                    DockPanel.SetDock(left,_w._canvasFirst?Dock.Right:Dock.Left);
-                }),Compare,ShowSlopes,grid,ActionButton("−",()=>{fit=false;CanvasMap.Scale/=1.25;}),
+                Docked(Row(dock,Compare,ShowSlopes,grid,ActionButton("−",()=>{fit=false;CanvasMap.Scale/=1.25;}),
                     ActionButton("Fit",Fit),ActionButton("+",()=>{fit=false;CanvasMap.Scale*=1.25;})),Dock.Right),_live}};
             var legend=_routeLegend;
             legend.Margin=new Thickness(14,8);
-            var view=new DockPanel{Background=Ui.Bg,Children={Docked(left,_w._canvasFirst?Dock.Right:Dock.Left),Docked(bar,Dock.Top),Docked(legend,Dock.Bottom),
+            var view=new DockPanel{Background=Ui.Bg,Children={left,Docked(bar,Dock.Top),Docked(legend,Dock.Bottom),
                 new Border{Background=Ui.MapBack,Child=canvas}}};
             Defaults();
             return view;

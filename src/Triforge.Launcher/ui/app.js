@@ -600,7 +600,11 @@ function toolsPage() {
   const projects = S.data.roms.filter(r => r.edited).sort((a, b) => String(b.added || '').localeCompare(String(a.added || '')));
   const rows = projects.map(r => `<div class="trow"><i class="${r.project === 'Empty' ? 'pk-field' : 'pk-game'}"></i>
       <div class="ti"><div class="nm">${esc(r.name)}</div><div class="muted">${txt(dataKind(r))} · ${r.usedBy.length ? `played by ${esc(r.usedBy.join(', '))}` : 'in no profile yet'}</div></div>
-      <button class="btn" data-act="projectOpen" data-r="${esc(r.sha1)}">Open</button></div>`).join('');
+      <div class="project-actions">
+        <button class="btn" data-act="projectFolder" data-r="${esc(r.sha1)}">Open folder</button>
+        <button class="btn" data-act="dataRemove" data-r="${esc(r.sha1)}">Delete…</button>
+        <button class="btn gold" data-act="projectOpen" data-r="${esc(r.sha1)}">Open</button>
+      </div></div>`).join('');
   return `<section class="screen opts"><div class="ohead"><div><h1>Tools</h1>
       <p class="muted">Make a game of your own from A Link to the Past, without writing code.</p></div></div>
     <div class="panel tfeat"><div class="tic">${I.map}</div>
@@ -610,7 +614,8 @@ function toolsPage() {
           <li>Your game is a project of its own: your copy of the game stays as it is.</li>
           <li>Play it in any profile, and share it with other players.</li></ul></div>
       <button class="btn gold" data-act="toolOpen" data-tool="map">Open the GD Editor</button></div>
-    <h3 class="sec" aria-level="2" style="margin-top:22px">Your projects</h3>
+    <div class="project-heading"><h3 class="sec" aria-level="2">Your projects</h3>
+      <button class="btn" data-act="lfolder" data-text="deleted" data-tip="Open the launcher’s deleted files">Deleted files</button></div>
     ${rows ? `<div class="tlist">${rows}</div>` : `<div class="panel estate"><b>No project yet.</b><p class="muted">Open the GD Editor and choose “New project” to start one. It will be listed here.</p></div>`}</section>`;
 }
 
@@ -619,7 +624,7 @@ function toolsPage() {
 function toolData(tool) {
   const roms = S.data.roms;
   let tab = 'new', base = (roms.find(r => !r.edited && !r.nes) || {}).sha1, pick = (roms.find(r => r.edited) || roms[0] || {}).sha1;
-  let kind = 'empty', fw = 30, fh = 30, find = '';
+  let kind = 'empty', fw = '30', fh = '30', find = '', draftName = 'My game', named = false;
   const originals = roms.filter(r => !r.edited && !r.nes);
   // the Open tab: cards in two groups (the player's projects first, then the original game data), newest first,
   // a search when there are many; the list scrolls inside the window, the buttons stay in sight
@@ -641,72 +646,121 @@ function toolData(tool) {
     const bg = document.createElement('div');
     bg.className = 'dlg-bg';
     const body = () => tab === 'new'
-      ? `<label class="tlabel" for="tname">Name</label><input type="text" id="tname" maxlength="60" value="${esc(bg.querySelector('#tname')?.value ?? 'My game')}">
+      ? `<label class="tlabel" for="tname">Name</label><input type="text" id="tname" maxlength="60" value="${esc(draftName)}">
          <div class="pkinds three">
-           <button data-kind="empty" class="${kind === 'empty' ? 'on' : ''}"><i class="pk-field"></i><b>Empty game</b>
-             <span>One field of grass, ${fw} × ${fh}. Link stands in the middle with nothing. No story, no one around. All the game's tiles, sprites, music and sounds are yours.</span></button>
-           <button data-kind="game" class="${kind === 'game' ? 'on' : ''}"><i class="pk-game"></i><b>The real game</b>
-             <span>A Link to the Past whole: its maps, its people, its dungeons, ready to change like an RPG Maker project. It plays the same.</span></button>
-           <button data-kind="example" class="${kind === 'example' ? 'on' : ''}"><i class="pk-example"></i><b>An example</b>
-             <span>“The Lost Gem”: a small game made with the GD Editor from an empty one: two maps of its own tiles, an elder, a cave, a chest, an item of its own. Open it to see how it is done.</span></button>
+           <button data-kind="empty" class="${kind === 'empty' ? 'on' : ''}"><i class="pk-field"></i><b>Start blank</b>
+             <span>Start on a grass field with Link in the middle. Paint a path or build a house using the game’s artwork.</span></button>
+           <button data-kind="game" class="${kind === 'game' ? 'on' : ''}"><i class="pk-game"></i><b>Edit a copy</b>
+             <span>Start with the complete game. Change its maps, characters and story in a separate project.</span></button>
+           <button data-kind="example" class="${kind === 'example' ? 'on' : ''}"><i class="pk-example"></i><b>Learn with The Lost Gem</b>
+             <span>Try a short two-map adventure. Press F9 to play, then explore how the elder, cave and chest work.</span></button>
          </div>
          ${kind === 'empty' ? `<div class="psize"><span class="tlabel">First map</span><input type="number" id="tw" aria-label="First map: width in tiles" min="16" max="256" value="${fw}"><span>×</span><input type="number" id="th" aria-label="First map: height in tiles" min="15" max="256" value="${fh}"><span class="muted">tiles (one tile = 16 pixels)</span></div>` : ''}
          ${originals.length > 1 ? `<label class="tlabel" for="tbase">From your copy of the game</label><select id="tbase" class="tsel">${originals.map(r => `<option value="${esc(r.sha1)}" ${r.sha1 === base ? 'selected' : ''}>${esc(r.name)} · ${txt(dataKind(r))}</option>`).join('')}</select>` : ''}
-         <p class="tnote">The project is a copy: your game data stays as it is.</p>`
+         <p class="tnote">Your changes stay in the new project. The original stays safe.</p>`
       : openBody();
-    // the first map's size typed (kept between drawings, within what the editor allows)
-    const readSize = () => {
-      const w = bg.querySelector('#tw'), h = bg.querySelector('#th');
-      if (w) fw = Math.min(256, Math.max(16, parseInt(w.value, 10) || 30));
-      if (h) fh = Math.min(256, Math.max(15, parseInt(h.value, 10) || 30));
+    // Store the draft independently of the tab's replaceable DOM, including partial input.
+    const readDraft = () => {
+      const field = id => bg.querySelector('#' + id)?.value;
+      draftName = field('tname') ?? draftName;
+      fw = field('tw') ?? fw;
+      fh = field('th') ?? fh;
+      base = field('tbase') ?? base;
+    };
+    const selected = () => roms.find(r => r.sha1 === pick);
+    const updateActions = () => {
+      const original = tab === 'open' && !selected()?.edited;
+      const goButton = bg.querySelector('[data-go1]');
+      goButton.disabled = tab === 'open' && !bg.querySelector('[data-r].on');
+      goButton.textContent = tab === 'new' ? 'Create and open' : original ? 'Make a copy…' : 'Open project';
+      bg.querySelector('[data-original]').hidden = !original || goButton.disabled;
+      bg.querySelector('.tfoot').textContent = goButton.disabled ? 'Select a project or original to continue.' :
+        original ? 'Make a copy to keep the original safe. Editing the original changes its game data directly.' : '';
     };
     const draw = () => {
       bg.querySelector('.tabs').innerHTML = `<button role="tab" aria-selected="${tab === 'new'}" class="${tab === 'new' ? 'on' : ''}" data-tab="new">New project</button><button role="tab" aria-selected="${tab === 'open'}" class="${tab === 'open' ? 'on' : ''}" data-tab="open">Open a project or game data</button>`;
       const tb = bg.querySelector('.tbody'), top = tb.scrollTop, typing = document.activeElement?.id === 'dfind';
       tb.innerHTML = body();
       if (tab === 'open') tb.scrollTop = top;
-      bg.querySelector('.tfoot').innerHTML = tab === 'open' && !(roms.find(r => r.sha1 === pick) || {}).edited
-        ? '<p class="tnote warn">An original game data: your changes go into it. Make a new project to keep it as it is.</p>' : '';
-      bg.querySelector('[data-go1]').textContent = tab === 'new' ? 'Create and open' : 'Open';
-      if (typing) { const i = bg.querySelector('#dfind'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+      updateActions();
+      if (typing && tab === 'open') { const i = bg.querySelector('#dfind'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
     };
     bg.innerHTML = `<div class="dlg romdlg tooldlg"><div class="thead"><h2>${esc(tool)}</h2>
       <div class="explain"><b>A project is a game of your own</b>, made from your copy of A Link to the Past, as in RPG Maker.
         The tool changes only the project you open; to play it, choose it as the game data when you press Play.</div>
       <div class="tabs" role="tablist"></div></div><div class="tbody"></div><div class="tfoot"></div>
-      <div class="btns"><button class="btn" data-cancel="1">Cancel</button><button class="btn gold" data-go1="1"></button></div></div>`;
+      <div class="btns"><button class="btn" data-cancel="1">Cancel</button><button class="btn" data-original hidden>Edit original…</button><button class="btn gold" data-go1="1"></button></div></div>`;
     let release = () => {};
     const done = v => { bg.remove(); document.removeEventListener('keydown', key, true); release(); resolve(v); };
     const key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
     const go = async () => {
-      if (tab === 'open') return done(pick);
-      const name = bg.querySelector('#tname').value.trim();
-      readSize();
-      const r = await run('data.createProject', { base: originals.some(o => o.sha1 === base) ? base : (originals[0] || roms[0]).sha1, name, kind, width: fw, height: fh });
+      if (tab === 'open') {
+        if (!bg.querySelector('[data-r].on')) return;
+        if (selected()?.edited) return done(pick);
+        base = pick;
+        tab = 'new';
+        kind = 'game';
+        if (!named) draftName = 'My game';
+        draw();
+        bg.querySelector('#tname').select();
+        return;
+      }
+      readDraft();
+      const name = draftName.trim();
+      const width = Math.min(256, Math.max(16, parseInt(fw, 10) || 30));
+      const height = Math.min(256, Math.max(15, parseInt(fh, 10) || 30));
+      const r = await run('data.createProject', { base: originals.some(o => o.sha1 === base) ? base : (originals[0] || roms[0]).sha1, name, kind, width, height });
       if (!r) return;
       setState(r.state);
       toast(`✓ Made: ${r.name}`);
       done(r.sha1);
     };
+    const editOriginal = async () => {
+      const source = selected();
+      if (tab !== 'open' || !source || source.edited || !bg.querySelector('[data-r].on') || bg.inert) return;
+      // The confirmation owns Escape and Tab until the author decides.
+      release();
+      document.removeEventListener('keydown', key, true);
+      bg.inert = true;
+      const answer = await ask({ title: 'Edit original game data?', text: `Saving will change “${source.name}” directly. To keep it unchanged, go back and make a copy.`,
+        buttons: ['Go back', 'Edit original'], main: 0 });
+      bg.inert = false;
+      if (answer === 1) return done(source.sha1);
+      document.addEventListener('keydown', key, true);
+      release = modal(bg);
+      bg.querySelector('[data-go1]').focus();
+    };
     bg.addEventListener('click', e => {
+      if (e.target.closest('[data-original]')) return editOriginal();
       if (e.target.closest('[data-cancel]')) return done(null);
       if (e.target.closest('[data-go1]')) return go();
       const t = e.target.closest('[data-tab]');
-      if (t) { tab = t.dataset.tab; return draw(); }
+      if (t) {
+        readDraft();
+        tab = t.dataset.tab;
+        draw();
+        bg.querySelector('[data-tab].on').focus();
+        return;
+      }
       const k = e.target.closest('[data-kind]');
       if (k) {
-        readSize();
-        const nm = bg.querySelector('#tname');
-        if (nm && k.dataset.kind === 'example' && (nm.value.trim() === '' || nm.value === 'My game')) nm.value = 'The Lost Gem';
-        else if (nm && k.dataset.kind !== 'example' && nm.value === 'The Lost Gem') nm.value = 'My game';
-        kind = k.dataset.kind; return draw();
+        readDraft();
+        kind = k.dataset.kind;
+        if (!named) draftName = kind === 'example' ? 'The Lost Gem' : 'My game';
+        draw();
+        bg.querySelector('[data-kind].on').focus({ preventScroll: true });
+        return;
       }
       const r = e.target.closest('[data-r]');
-      if (r) { if (tab === 'new') base = r.dataset.r; else pick = r.dataset.r; draw(); }
+      if (tab === 'open' && r) {
+        pick = r.dataset.r;
+        bg.querySelectorAll('[data-r]').forEach(card => card.classList.toggle('on', card === r));
+        updateActions();
+      }
     });
-    bg.addEventListener('input', e => { if (e.target.id === 'dfind') { find = e.target.value; draw(); } });
+    bg.addEventListener('input', e => { if (e.target.id === 'tname') named = true; if (e.target.id === 'dfind') { find = e.target.value; draw(); } });
     bg.addEventListener('change', e => { if (e.target.id === 'tbase') base = e.target.value; });
-    bg.addEventListener('dblclick', e => { if (tab === 'open' && e.target.closest('[data-r]')) done(pick); });
+    bg.addEventListener('dblclick', e => { if (tab === 'open' && e.target.closest('[data-r]')?.dataset.r === pick) go(); });
     bg.addEventListener('mousedown', e => { if (e.target === bg) done(null); });
     document.addEventListener('keydown', key, true);
     document.body.appendChild(bg);
@@ -1105,8 +1159,8 @@ async function tellUpdate() {
 
 // the folder chosen for the profiles is not there: said in their place, on Home and on the Profiles page
 const foldersGone = () => `<div class="panel estate"><b>Your profiles' folder cannot be found.</b>
-      <p class="muted">${esc(S.data.launcher.profilesFolder)}</p><p class="muted">Is the drive plugged in, or your cloud drive started? Nothing is lost: your profiles are still in that folder.</p>
-      <div class="es-b"><button class="btn gold" data-act="profAgain">Try again</button><button class="btn" data-act="profFolder">Choose another folder…</button><button class="btn" data-act="profOwn">Use this computer's folder</button></div></div>`;
+      <p class="muted">${esc(placeWords(S.data.launcher.profilesFolder))}</p><p class="muted">${onPhone() ? 'Is its card in, and may Triforge still use your files? Nothing is lost: your profiles are still in that folder.' : 'Is the drive plugged in, or your cloud drive started? Nothing is lost: your profiles are still in that folder.'}</p>
+      <div class="es-b"><button class="btn gold" data-act="profAgain">Try again</button><button class="btn" data-act="profFolder">Choose another folder…</button><button class="btn" data-act="profOwn">${onPhone() ? 'Use the app\'s own folder' : 'Use this computer\'s folder'}</button></div></div>`;
 
 function home() {
   const P = selected();
@@ -1160,7 +1214,7 @@ function profiles() {
   const coming = S.data.launcher.profilesComing;
   if (S.data.launcher.profilesMissing) return `<section class="screen mymods"><div class="head"><h1>Profiles</h1></div>${foldersGone()}</section>`;
   return `<section class="screen plist"><div class="head"><h1>Profiles</h1><div class="htools"><button class="btn" data-act="importProfile">Import a profile</button><button class="btn gold" data-act="new">+ New profile</button></div></div>
-    ${coming ? `<div class="notice" role="status">${coming === 1 ? 'One more profile is' : `${coming} more profiles are`} still coming from your other computer.</div>` : none}<div class="pgrid2">${cards}<button class="plc new" data-act="new"><div aria-hidden="true">+</div><span>New profile</span></button></div></section>`;
+    ${coming ? `<div class="notice" role="status">${coming === 1 ? 'One more profile is' : `${coming} more profiles are`} still coming from your other ${onPhone() ? 'device' : 'computer'}.</div>` : none}<div class="pgrid2">${cards}<button class="plc new" data-act="new"><div aria-hidden="true">+</div><span>New profile</span></button></div></section>`;
 }
 
 // ---- a profile (its picture, then one bar for what is done with it, then its tabs)
@@ -1414,9 +1468,12 @@ async function loadMod(id) {
   if (S.page === 'mod' && S.modId === id) render();
 }
 
+// a mod "Update all" brings to its newest version: in a profile, or only in the library (not one a profile keeps at a version)
+const updatable = m => m.profiles.some(p => p.update) || !!m.newer && !m.profiles.some(p => p.kept);
 function myMods() {
+  const all = (S.mods || []).filter(updatable).length;
   const head = `<div class="head"><h1>My mods</h1><div class="htools"><input type="text" id="modsearch" aria-label="Search my mods" placeholder="Search…" value="${esc(S.modSearch)}">
-      <button class="btn" data-go="browse">Browse</button><button class="btn gold" data-act="addMods">+ Add a .tfmod</button></div></div>
+      ${all ? `<button class="btn" data-act="modsUpdateEverywhere">Update all (${all})</button>` : ''}<button class="btn" data-go="browse">Browse</button><button class="btn gold" data-act="addMods">+ Add a .tfmod</button></div></div>
 `;
   if (!S.mods) return `<section class="screen mymods">${head}<div class="loading" role="status">Reading the mods…</div></section>`;
   const hasUpdate = m => !!m.newer || m.profiles.some(p => p.update);
@@ -1604,7 +1661,21 @@ function browsePage() {
 }
 
 // ---- the profiles' folder: a folder of the player's cloud drive, the same on each of their computers
+// (a phone's own storage has a long name that says nothing to its player)
+const placeWords = folder => onPhone() ? folder.replace(/^\/storage\/emulated\/0\//, '') : folder;
+// A phone gives an app its own folder only: the player allows Triforge the others, in the system's settings.
+async function mayUseFolders() {
+  if (!onPhone()) return true;
+  const may = await run('profiles.may', {});
+  if (may !== false) return may === true;
+  if (await ask({ title: 'Let Triforge use your files?', buttons: ['Cancel', 'Open the settings'], main: 1,
+    text: 'Android keeps each app in its own folder. To use one that your other apps see too, allow Triforge to access all files on the next screen, then come back here.\n\nTriforge only uses the folder you choose.' }) !== 1) return false;
+  if (await run('profiles.allow', {}) === true) return true;
+  toast('Triforge was not allowed to use your files', true);
+  return false;
+}
 async function changeFolder() {
+  if (!await mayUseFolders()) return;
   const at = await run('profiles.look', {});
   if (!at) return;
   if (at.same) { toast('Your profiles are there already'); return; }
@@ -1612,7 +1683,7 @@ async function changeFolder() {
   const mine = S.data.profiles.length, there = at.there.length;
   if (!there) {
     if (await ask({ title: 'Keep your profiles in this folder?', buttons: ['Cancel', 'Use this folder'], main: 1,
-      text: `${at.folder}\n\n${at.coming ? 'Profiles of your other computer are still coming in it. ' : ''}${mine ? `Your ${plural(mine, 'profile')} ${mine === 1 ? 'goes' : 'go'} there. ` : ''}On your other computers, choose this same folder.` }) === 1) await useFolder(at.folder, true);
+      text: `${placeWords(at.folder)}\n\n${!at.coming ? '' : onPhone() ? 'Profiles of your other device are still coming in it. ' : 'Profiles of your other computer are still coming in it. '}${mine ? `Your ${plural(mine, 'profile')} ${mine === 1 ? 'goes' : 'go'} there. ` : ''}${onPhone() ? 'On your other devices, choose this same folder.' : 'On your other computers, choose this same folder.'}` }) === 1) await useFolder(at.folder, true);
     return;
   }
   const names = at.there.slice(0, 6).join(', ') + (there > 6 ? '…' : '');
@@ -1624,7 +1695,7 @@ async function useFolder(folder, copy) {
   if (copy) progressDlg = progressDialog('Copying your profiles');
   const data = await run('profiles.use', { folder, copy });
   if (progressDlg) { progressDlg.close(); progressDlg = null; }
-  if (data) { S.keepScroll = true; setState(data); toast(folder ? 'Your profiles are in this folder' : 'Your profiles are on this computer'); }
+  if (data) { S.keepScroll = true; setState(data); toast(folder ? 'Your profiles are in this folder' : onPhone() ? 'Your profiles are in the app' : 'Your profiles are on this computer'); }
 }
 // Before playing a profile of a shared folder: one open on another computer, or whose last game has not come yet, would lose a game.
 async function freeToPlay(p) {
@@ -1632,7 +1703,12 @@ async function freeToPlay(p) {
     const e = await run('play.elsewhere', { profile: p.id });
     if (e === undefined) return false;
     if (!e) return true;
-    const a = await ask(e.what === 'open'
+    const a = await ask(onPhone() ? (e.what === 'open'
+      ? { title: 'Still open on another device?', buttons: ['Cancel', 'Play anyway', 'Look again'], main: 2,
+        text: `This profile was opened on your other device ${when(e.at)}, and its game is not closed yet.\n\nClose it there first. If you play here too, only one of the two games is kept.` }
+      : { title: 'Your last game is still coming', buttons: ['Cancel', 'Play anyway', 'Look again'], main: 2,
+        text: `You played on your other device until ${when(e.at)}. ${e.files === 1 ? 'A file' : `${e.files} files`} of that game ${e.files === 1 ? 'is' : 'are'} not here yet.\n\nWait for them to come. If you play now, you may lose that game.` })
+      : e.what === 'open'
       ? { title: 'Still open on another computer?', buttons: ['Cancel', 'Play anyway', 'Look again'], main: 2,
         text: `This profile was opened on your other computer ${when(e.at)}, and its game is not closed yet.\n\nClose it there first. If you play here too, only one of the two games is kept.` }
       : { title: 'Your last game is still coming', buttons: ['Cancel', 'Play anyway', 'Look again'], main: 2,
@@ -1840,6 +1916,19 @@ function optionsOf(p) {
       <div class="ofoot"><button class="btn" data-act="optReset" ${resettable ? '' : 'disabled'}>Back to the original game's</button></div></div>${side}</div>`;
 }
 
+// "Update all", a profile's or My mods' (then: the page read again before its answer is said)
+async function updateMods(what, args, then) {
+  S.keepScroll = true;
+  progressDlg = progressDialog('Updating the mods');
+  const r = await run(what, args);
+  progressDlg.close(); progressDlg = null;
+  if (!r) return;
+  setState(r.state);
+  if (then) await then();
+  if (r.result.problems.length) await ask({ title: r.result.done.length ? 'Updated, with problems' : 'The mods could not be updated', text: r.result.problems.join('\n') });
+  else toast(`✓ Updated: ${r.result.done.join(', ')}`);
+}
+
 // ------------------------------------------------------------------ what the buttons do
 const ACTS = {
   async rom() { const p = profileById(S.profile); if (p) await romDialog(p); },
@@ -1858,19 +1947,10 @@ const ACTS = {
     await useRom(p, el.dataset.r);
   },
   moreMenu() { S.moreOpen = !S.moreOpen; S.dataMenu = false; S.keepScroll = true; render(); },
-  async modsUpdateAll() {
-    const p = profileById(S.profile);
-    if (!p) return;
-    S.keepScroll = true;
-    progressDlg = progressDialog('Updating the mods');
-    const r = await run('mod.updateAll', { profile: p.id });
-    progressDlg.close(); progressDlg = null;
-    if (!r) return;
-    setState(r.state);
-    if (r.result.problems.length) await ask({ title: r.result.done.length ? 'Updated, with problems' : 'The mods could not be updated', text: r.result.problems.join('\n') });
-    else toast(`✓ Updated: ${r.result.done.join(', ')}`);
-  },
+  async modsUpdateAll() { const p = profileById(S.profile); if (p) await updateMods('mod.updateAll', { profile: p.id }); },
+  async modsUpdateEverywhere() { await updateMods('mods.updateAll', {}, () => { S.modFilter = 'all'; return loadMods(); }); },
   async projectOpen(el) { const st = await run('editor.open', { sha1: el.dataset.r }, 'Opening the GD Editor…'); if (st) setState(st); },
+  projectFolder(el) { return run('data.folder', { sha1: el.dataset.r }); },
   async license(el) {
     let r;
     try { r = await Bridge.call('license.text', { which: el.dataset.text }); } catch (e) { return ask({ title: 'Not shown', text: e.message }); }
@@ -1943,8 +2023,13 @@ const ACTS = {
     const r = S.data.roms.find(x => x.sha1 === el.dataset.r);
     if (!r) return;
     const used = r.usedBy.length ? `\n${r.usedBy.join(', ')} will ask for game data before playing.` : '';
-    if (await ask({ title: `Remove “${r.name}”?`, text: `It can be added again from its ROM.${used}`, buttons: ['Cancel', 'Remove'], main: 1, danger: true }) === 1)
-      setState(await run('data.remove', { sha1: r.sha1 }));
+    const message = r.edited
+      ? { title: `Delete project “${r.name}”?`, text: `The project and its backups will move to Deleted files. Your original game data stays in place. Adding the ROM again will not restore your edits.${used}`,
+          buttons: ['Cancel', 'Move to Deleted files'], main: 0 }
+      : { title: `Remove “${r.name}”?`, text: `It can be added again from its ROM.${used}`, buttons: ['Cancel', 'Remove'], main: 1, danger: true };
+    if (await ask(message) !== 1) return;
+    const state = await run('data.remove', { sha1: r.sha1 });
+    if (state) setState(state);
   },
   async remake() {
     const p = profileById(S.profile);
@@ -2156,7 +2241,7 @@ const ACTS = {
     const p = profileById(el && el.dataset.p || S.profile);
     if (!p) return;
     const n = await ask({ title: `Delete "${p.name}"?`, danger: true, main: 1, buttons: ['Cancel', 'Delete'],
-      text: 'Its mods, game files, settings and notes go with it.' + (S.data.launcher.profilesShared ? '\n\nIt goes away on your other computers too.' : '') });
+      text: 'Its mods, game files, settings and notes go with it.' + (S.data.launcher.profilesShared ? (onPhone() ? '\n\nIt goes away on your other devices too.' : '\n\nIt goes away on your other computers too.') : '') });
     if (n !== 1) return;
     const data = await run('delete', { profile: p.id });
     if (data) { S.data = data; go('profiles'); toast('Profile deleted'); }
@@ -2178,16 +2263,17 @@ const ACTS = {
   },
   async langOwn() { await setLanguage('language.remove', {}); },
   lfolder(el) { run('launcher.folder', { which: el.dataset.text }); },
-  async profAgain() { await refresh(); if (S.data.launcher.profilesMissing) toast('Not there yet', true); },
+  async profAgain() { if (!await mayUseFolders()) return; await refresh(); if (S.data.launcher.profilesMissing) toast('Not there yet', true); },
   profFolder() { return changeFolder(); },
   async profOwn() {
     const n = S.data.profiles.length;
     if (S.data.launcher.profilesMissing || !n) {
-      if (await ask({ title: 'Use this computer\'s folder?', buttons: ['Cancel', 'Use it'], main: 1, text: 'Your profiles stay in the folder you had chosen: choose it again to find them.' }) === 1) await useFolder(null, false);
+      if (await ask({ title: onPhone() ? 'Use the app\'s own folder?' : 'Use this computer\'s folder?', buttons: ['Cancel', 'Use it'], main: 1, text: 'Your profiles stay in the folder you had chosen: choose it again to find them.' }) === 1) await useFolder(null, false);
       return;
     }
-    const a = await ask({ title: 'Back on this computer only?', buttons: ['Cancel', 'Without them', `Copy ${n === 1 ? 'it' : 'them'} here`], main: 2,
-      text: `Your ${plural(n, 'profile')} can be copied back to this computer. What is in the folder you had chosen stays there, for your other computers.` });
+    const a = await ask({ title: onPhone() ? 'Back in the app?' : 'Back on this computer only?', buttons: ['Cancel', 'Without them', `Copy ${n === 1 ? 'it' : 'them'} here`], main: 2,
+      text: onPhone() ? `Your ${plural(n, 'profile')} can be copied back into the app. What is in the folder you had chosen stays there.`
+        : `Your ${plural(n, 'profile')} can be copied back to this computer. What is in the folder you had chosen stays there, for your other computers.` });
     if (a) await useFolder(null, a === 2);
   },
   async emptyDeleted() {

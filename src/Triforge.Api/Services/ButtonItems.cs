@@ -1,4 +1,5 @@
 using Triforge.Engine.Settings;
+using Triforge.Presentation.Input;
 using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
 
@@ -18,7 +19,7 @@ internal static class ButtonItems
     private static int Left => Hud.StatusIsHigh ? 206 : 38;
     private static int Top => Hud.StatusIsHigh ? 47 : 44;
 
-    private static ModImage s_box;
+    private static ModImage s_box, s_four;
     private static readonly ModImage[] s_letters = new ModImage[kButtons.Length];
     private static ModHudPart s_part;   // the player can move them (the options' Move the HUD)
 
@@ -43,6 +44,8 @@ internal static class ButtonItems
             g.DrawHud(s_box ??= Box(), 0, x, y);
             g.DrawHud(ItemRegistry.Instance.HudItemIcon(item), 0, x + 2, y + 2);
             var letter = s_letters[i] ??= ModImage.Text(kButtons[i].Letter, 0xfff8f8f8, false);
+            if (kButtons[i].Button == 1 && InputBindings.FourthItemApart(keyboard: !InputDevice.IsController))
+                letter = s_four ??= ModImage.Text("4", 0xfff8f8f8, false);   // (X is the map's: the item has a button of its own)
             g.DrawHud(letter, 0, x + Size + 2, y + (Size - letter.Height) / 2);
             y += Step;
         }

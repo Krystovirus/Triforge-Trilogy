@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The 3D view (docs/dev/3d-view.md), a trial that is off unless asked for: the world the game has in its memory, built
+       and lit in three dimensions. The program loads it only with TF_3D=1 (Program.cs). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge.Presentation\Triforge.Presentation.csproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
+  </ItemGroup>
+  <!-- models, one file for each kind of thing (Models.cs): there are none yet -->
+  <ItemGroup>
+    <EmbeddedResource Include="Models\*.mdl" LogicalName="Triforge.View3D.Models.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Triforge" />
+  </ItemGroup>
+</Project>

@@ -34,6 +34,31 @@ public sealed partial class GraphicsRegistry
     /// </summary>
     public void DrawGamePicture() => DrawPieces(LookRunner.Pieces, PieceImage);
 
+    // One pivot for the entire native projectile, so its two tiles cannot separate as it turns.
+    internal void DrawGamePictureTurned(double angle)
+    {
+        var pieces = LookRunner.Pieces;
+        if (pieces.Count == 0) return;
+        if (Math.Abs(Math.IEEERemainder(angle, 360)) < 0.001) { DrawGamePicture(); return; }
+        int left = int.MaxValue, top = int.MaxValue, right = int.MinValue, bottom = int.MinValue;
+        foreach (var p in pieces)
+        {
+            left = Math.Min(left, p.X); top = Math.Min(top, p.Y);
+            right = Math.Max(right, p.X + p.Size); bottom = Math.Max(bottom, p.Y + p.Size);
+        }
+        double cx = (left + right) / 2.0, cy = (top + bottom) / 2.0;
+        for (int i = pieces.Count - 1; i >= 0; i--)
+        {
+            var p = pieces[i];
+            DrawScreen(PieceImage(p), 0, p.X, p.Y, new PictureStyle
+            {
+                Angle = angle, PivotX = cx - p.X, PivotY = cy - p.Y, FootY = bottom - p.Y,
+                Priority = p.Attr >> 4 & 3, FlipX = (p.Attr & 0x40) != 0, FlipY = (p.Attr & 0x80) != 0,
+                Blended = (p.Attr & 8) != 0,
+            });
+        }
+    }
+
     // a piece's picture, made once for the same graphics in the same colors
     private readonly System.Collections.Generic.Dictionary<ulong, ModImage> _pieces = new();
     private ModImage PieceImage(LookRunner.Piece p)

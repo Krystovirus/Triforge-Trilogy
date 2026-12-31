@@ -62,14 +62,9 @@ public sealed partial class MainWindow
             New("New sprite here", () => { var s = new RmSprite((byte)(c.Y & 31), (byte)(c.X & 31), (byte)_lastSpriteType); SetRoomSpritesOf(l => l.Add(s)); return s; });
             New("New chest here", () => NewRoomObject(RoomObjectBytes.Make(3, 0x19, c.X * 2, c.Y * 2), true));
             New("New pot here", () => HideInRoom(new PixelPoint(c.X * 2, c.Y * 2), -1));
-            New("New door", () =>
-            {
-                var shape = _ro.Get(r);
-                int l = shape.Doors[0].Count > 0 ? 0 : shape.Doors[1].Count > 0 ? 1 : 2;
-                shape.Doors[l].Add(new RoomDoor(Facing.Up, 1, RoomDoorType.Normal));
-                _ro.Set(r, shape);
-                return new DoorRef(l, shape.Doors[l].Count - 1);
-            });
+            var door = new MenuItem { Header = "New door on nearest wall", IsEnabled = CanEditEvents && DoorLayerAvailable() };
+            door.Click += (_, _) => PutDoor(new PixelPoint(c.X * 2, c.Y * 2), (int)RoomDoorType.Normal);
+            menu.Add(door);
         }
         return menu;
     }

@@ -204,7 +204,8 @@ internal static class LookRunner
         if (s_installed)
             return;
         s_installed = true;
-        ModHost.Enemies.LookWatches = k => ActorTable.At(k) is { } a && (a.ActiveLook != null || a.IsScaled || TraitRunner.Colors(k));
+        ModHost.Enemies.LookWatches = k => ActorTable.At(k) is { } a && (a.ActiveLook != null || a.IsScaled || TraitRunner.Colors(k)
+            || ArrowFlightLook.For(a as Sprite) != null || MapEventRunner.Instance.ActorCueColor(a) != null);
         ModHost.Enemies.LookDrawn = SpriteDrawn;
         ModHost.Items.AncillaBeforeDraw = AncillaDrawing;
         ModHost.Items.AncillaAfterDraw = AncillaDrawn;
@@ -222,11 +223,14 @@ internal static class LookRunner
         var a = ActorTable.At(k);
         if (a == null)
             return;
-        var look = a.ActiveLook;
+        var look = a.ActiveLook ?? ArrowFlightLook.For(a as Sprite);
         bool scaled = a.IsScaled, painted = TraitRunner.Colors(k) && a.State is (SpriteState)6 or (SpriteState)9 or (SpriteState)10 or (SpriteState)11;   // (not its flames, its splash)
-        if (look == null && !scaled && !painted)
-            return;
         int st = (int)a.State;
+        var cue = st is 9 or 10 or 11 ? MapEventRunner.Instance.ActorCueColor(a) : null;
+        // Mod sprites submit their pictures directly. DrawsModSprite already colored those pictures.
+        if (cue != null && a is Sprite { ModType: not null, IsActive: true }) return;
+        if (look == null && !scaled && !painted && cue == null)
+            return;
         if (st is not (6 or 9 or 10 or 11) && look != null && !scaled && !painted)
             return;
         if (look != null && st is not (6 or 9 or 10 or 11))
@@ -240,6 +244,8 @@ internal static class LookRunner
         (Bank, Colors) = (null, null);
         if (painted)
             TraitRunner.Paint(k, mark);
+        if (cue != null)
+            GraphicsRegistry.Instance.RecolorSince(mark, cue);
         if (scaled)
             ScaleDrawn(a, mark);
     }
@@ -250,7 +256,8 @@ internal static class LookRunner
         if (ActorTable.At(k) is not { } a)
             return false;
         bool painted = TraitRunner.Colors(k);
-        if (!a.IsScaled && !painted)
+        var cue = MapEventRunner.Instance.ActorCueColor(a);
+        if (!a.IsScaled && !painted && cue == null)
             return a.ActiveLook != null;
         int mark = GraphicsRegistry.Instance.QueueMark;
         if (a.ActiveLook is { } look)
@@ -262,6 +269,8 @@ internal static class LookRunner
         }
         if (painted)
             TraitRunner.Paint(k, mark);
+        if (cue != null)
+            GraphicsRegistry.Instance.RecolorSince(mark, cue);
         if (a.IsScaled)
             ScaleDrawn(a, mark);
         return true;

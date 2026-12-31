@@ -110,14 +110,16 @@ internal sealed partial class MapEventRunner
     }
 
     /// <summary>The game data has events: they run.</summary>
-    public bool Active { get; private set; }
+    private bool _eventsEnabled;
+    public bool Active => _eventsEnabled || EnemyCombatSettings.InUse;
 
     /// <summary>Reads the events beside the game data played; true when there are some (the runner then starts).</summary>
     public bool Load(string assetsFile)
     {
         try { _book = EventBook.Beside(assetsFile); }
         catch (Exception e) { Game.Log.Error("Events", "The game data's events could not be read: " + e.Message); _book = new EventBook(); }
-        Active = !_book.IsEmpty;
+        _eventsEnabled = !_book.IsEmpty;
+        BindPuzzleDoors();
         GameState.ApplyGates(_book, this);   // (the story's gates the project sets)
         UseScenes();
         if (Active)
@@ -134,7 +136,8 @@ internal sealed partial class MapEventRunner
         // one book runs at a time: the game's project. A second one given takes the first's place, said in the log
         if (_book is { IsEmpty: false } && !ReferenceEquals(_book, book))
             Game.Log.Error("Events", $"A book of events was given while another ran ({_book.Events.Count} events, {_book.Common.Count} common events): it takes its place. Only one book runs at a time.");
-        _book = book ?? new EventBook(); Active = true; ListenInput(); GameState.ApplyGates(_book, this); UseScenes(); Reset();
+        _book = book ?? new EventBook(); _eventsEnabled = true; ListenInput(); BindPuzzleDoors();
+        GameState.ApplyGates(_book, this); UseScenes(); Reset();
     }
 
     internal EventBook Book => _book;
@@ -201,7 +204,7 @@ internal sealed partial class MapEventRunner
         var at = LinkCell(_map);
         var left = _stood is { } was && was != at ? _stood : null;
         _stood = at;
-        bool foes = _live.Any(l => l.Page?.Trigger == EventTrigger.EnemiesBeaten) && Game.Actors.Enemies.Any(e => e.IsAlive && !e.IsShot && !(e.Untouchable && e.Harmless));
+        bool foes = _live.Any(l => l.Page?.Trigger == EventTrigger.EnemiesBeaten) && Game.World.Spots.EnemiesRemain;
         bool beaten = _foes && !foes;
         _foes = foes;
         var (ox, oy) = Origin(_map);
@@ -278,6 +281,8 @@ internal sealed partial class MapEventRunner
 
     internal void Reset()
     {
+        ResetCombat();
+        ClearActorCues();
         foreach (var l in _live) RemoveLook(l);
         DropAway();
         // the commands at work stopped (a fade they were making finished: never a screen left half dark)
@@ -616,6 +621,7 @@ internal sealed partial class MapEventRunner
 
     private void Enter(string map)
     {
+        ClearActorCues();
         bool walking = _map != null && _map.StartsWith("area") && map.StartsWith("area") && Game.World.IsOpenWorld;
         if (walking)
         {
@@ -686,18 +692,20 @@ internal sealed partial class MapEventRunner
         // movement, in Link's way), not a live sprite of the game that would fight and show in the colours of the place
         if (p != null && p.Sprite >= 0)
         {
+            bool fieldFigure = l.Event.Map.StartsWith("map:", StringComparison.Ordinal) && SpritePlacementArt.UseFieldFigure((SpriteId)p.Sprite);
+            bool native = p.GameBehavior && !fieldFigure;
             var (ox, oy) = Origin(l.Event.Map);
             try
             {
-                l.Sprite = p.GameBehavior
-                    ? Game.Sprites[(SpriteId)p.Sprite].Spawn(ox + l.Event.X * 16, oy + l.Event.Y * 16)   // the game's sprite, its AI (its pictures where not loaded: SpriteFit)
-                    : EventActorType.Put(p.Sprite, p, ox + l.Event.X * 16, oy + l.Event.Y * 16);
-                if (!p.GameBehavior && stands is { } at && l.Sprite is { } moved && moved.Data<EventActorType.State>() is { } st)
+                l.Sprite = native
+                    ? SpawnNativeEventActor(l, p, ox + l.Event.X * 16, oy + l.Event.Y * 16)
+                    : EventActorType.Put(p.Sprite, p, ox + l.Event.X * 16, oy + l.Event.Y * 16, fieldFigure);
+                if (!native && stands is { } at && l.Sprite is { } moved && moved.Data<EventActorType.State>() is { } st)
                 {
                     (moved.X, moved.Y) = at;
                     if (!st.FixedFacing) st.Facing = faced;
                 }
-                (l.Slot, l.Type, l.Age) = p.GameBehavior && l.Sprite != null ? (l.Sprite.Slot, p.Sprite, 0) : (-1, -1, 0);
+                (l.Slot, l.Type, l.Age) = native && l.Sprite != null ? (l.Sprite.Slot, p.Sprite, 0) : (-1, -1, 0);
                 if (Trace) Game.Log.Write("Events", $"Event {l.Event.Name}: look 0x{p.Sprite:X2} put, slot {l.Sprite?.Slot} (map {_map}, frame {Game.Memory.frame_counter})");
             }
             catch (Exception ex) { Game.Log.Error("Events", $"Event {l.Event.Name}: its look: {ex.Message}"); }
@@ -937,6 +945,8 @@ internal sealed partial class MapEventRunner
             ScreenFrame();
             BalloonFrame();
             PictureFrame();
+            CombatFrame();
+            ActorCueFrame();
             // the tiles the events changed here, a few a frame (as the game sends tiles to the screen)
             for (int n = 0; n < 8 && _tilesBack.Count > 0 && (Game.Memory.main_module_index is 7 or 9) && Game.Memory.submodule_index == 0; n++) EventWorld.PutBack(_map, _tilesBack.Dequeue());
             foreach (var l in _live) { Refresh(l); KeepPlaced(l); Look(l); }
@@ -954,7 +964,7 @@ internal sealed partial class MapEventRunner
                 // touching an event's look (it stands in Link's way)
                 foreach (var l in _live.Where(l => l.Page?.Trigger == EventTrigger.Touch && l.Sprite != null && l.Sprite.IsAlive))
                 {
-                    bool touch = Math.Abs(l.Sprite.X - Game.Link.X) <= 20 && Math.Abs(l.Sprite.Y - Game.Link.Y) <= 20;   // (it stops a step before Link: 18)
+                    bool touch = l.Sprite.Floor == Game.Link.Floor && Math.Abs(l.Sprite.X - Game.Link.X) <= 20 && Math.Abs(l.Sprite.Y - Game.Link.Y) <= 20;   // (it stops a step before Link: 18)
                     if (touch && !l.Touching && _blocking == null && l.Rest == 0) Start(l, blocking: true);
                     l.Touching = touch;
                 }
@@ -1127,7 +1137,7 @@ internal sealed partial class MapEventRunner
     // ---------------------------------------------------------------- the commands
 
     /// <summary>One event's commands being run: where it is, what it waits for.</summary>
-    private sealed class Interp
+    private sealed partial class Interp
     {
         private readonly MapEventRunner _r;
         private readonly Stack<(List<EventCommand> Cmds, int Pc)> _calls = new();
@@ -1145,7 +1155,7 @@ internal sealed partial class MapEventRunner
         public bool Done { get; private set; }
         public ScriptEvent Event => _event;
         /// <summary>It waits as asked (a Wait command), not stuck.</summary>
-        public bool Waiting => _wait > 0;
+        public bool Waiting => _wait > 0 || _waitingAttackPlan || _waitingActorCue;
 
         /// <summary>Stopped where it is: a fade it was making finished at once.</summary>
         public void Abort()
@@ -1154,6 +1164,8 @@ internal sealed partial class MapEventRunner
             if (_fadeTo is { } to) Game.Graphics.Grade.Fade = to;
             _fadeTo = null;
             _until = null;
+            _waitingAttackPlan = false;
+            _waitingActorCue = false;
             Done = true;
         }
 
@@ -1337,6 +1349,7 @@ internal sealed partial class MapEventRunner
 
         private void Run(EventCommand c)
         {
+            if (RunActorCue(c) || RunCombat(c)) return;
             var link = Game.Link;
             switch (c.Op)
             {

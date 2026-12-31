@@ -79,9 +79,37 @@ public sealed partial class MainWindow
         if (_chosenEvent == null || !here.Contains(_chosenEvent)) _chosenEvent = here.FirstOrDefault(e => e.Source != null) ?? here.FirstOrDefault();
         if (_chosenEvent == null)
         {
-            _editHost.Children.Add(Empty(_evCell == null
-                ? "Nothing chosen.\nClick a thing on the map with the arrow (a door, a person, a secret...) to change it here, or choose something in Place to put it on the map."
-                : "Nothing here.\nPut something with Place, or right click: a new event here."));
+            if (_tool == PaintTool.Select && CanEditEvents && _openPicture != null)
+            {
+                _editHost.Children.Add(Head(EventsOn ? "Work with events" : "Inspect the map"));
+                _editHost.Children.Add(Muted(EventsOn
+                    ? "Drag a template onto an empty tile. Double-click an event to edit its pages and commands."
+                    : "Click to inspect a tile. Drag to select an area. Right-click for actions at that spot."));
+                if (InRoomObjects)
+                {
+                    if (TerrainTools)
+                        _editHost.Children.Add(ContextAction(Ui.Pencil, "Paint this room  (T)", "Carve passages and paint walls, floors, pits and props.", () => SwitchWorkspace(1)));
+                    _editHost.Children.Add(ContextAction(Ui.Door, "Doors & entrances", "Find wall doors and entrance pieces in Stamp.", ShowDoorTools));
+                    _editHost.Children.Add(ContextAction(Ui.Block, "Dungeon objects", "Place pots, blocks, torches and traps.", () =>
+                    {
+                        ShowDoorTools();
+                        JumpToRoomSection("DungeonKit");
+                    }));
+                }
+                if (!EventsOn)
+                    _editHost.Children.Add(ContextAction(Ui.LayerEvents, "Map events  (F7)", "Create events or edit existing ones.", () => _ = EnterMapEvents()));
+                if (!_bookBroken)
+                {
+                    _editHost.Children.Add(ContextAction(Ui.Warp, "Travel to another map", "Place a door event and choose its destination.", BeginTravelPlacement));
+                    _editHost.Children.Add(ContextAction(Ui.Chest, "Chest with a reward", "Place a chest and pick a game or inventory item.", BeginRewardPlacement));
+                }
+                _editHost.Children.Add(Muted("Right-click a tile and choose Play from here to try it without moving the game start."));
+                return;
+            }
+            _editHost.Children.Add(Empty(_tool != PaintTool.Select ? "Press S to inspect the map without drawing." :
+                EventsOn ? "Double-click an event to edit its pages and commands. Use + New event or double-click an empty tile to create one." :
+                InRoomObjects ? "Click a room piece to see its settings. Use Events (F7) for characters and story events." :
+                "Click a tile for actions or drag to select a region. Use Events (F7) to see people, doors and story events."));
             return;
         }
         var ev = _chosenEvent;
@@ -98,7 +126,14 @@ public sealed partial class MainWindow
             }
             _editHost.Children.Add(others);
         }
-        bool editable = CanEditEvents && ev.Source != null;
+        bool editable = CanEditEvents && ev.Source != null && ev.Source is not FieldStartRef;
+        EventActions(ev);
+        if (ev.Source is FieldStartRef)
+        {
+            _editHost.Children.Add(Wrap("Drag the star to move the start of a new game. To move it to another map, inspect open ground there and choose Set game start here."));
+            _editHost.Children.Add(ContextAction(Ui.Play, "Play from start", "Test this project from its current start (F9)", () => _ = TestPlay()));
+            return;
+        }
         switch (ev.Source)
         {
             case OverworldDoor d when editable: DoorEdit(ev, d); break;
@@ -127,10 +162,10 @@ public sealed partial class MainWindow
         if (ev.Leads && Find(Maps, ev.ToKind, ev.To) is { } node)
         {
             var go = new Button { Content = $"Go to {node.Label} →", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
-            go.Click += (_, _) => GoTo(new PixelPoint(ev.X, ev.Y));
+            go.Click += (_, _) => GoToEvent(ev);
             _editHost.Children.Add(go);
         }
-        if (editable) _editHost.Children.Add(FullWindowButton(ev));
+        if (editable && HasEventWindow(ev)) _editHost.Children.Add(FullWindowButton(ev));
     }
 
     private static Control Empty(string text) => new StackPanel
@@ -146,28 +181,32 @@ public sealed partial class MainWindow
     private static TextBlock Wrap(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 13 };
 
     // the head: its picture (a sprite as the game draws it), its name, what and where it is; its window, Delete
+    private bool HasEventWindow(MapEvent ev) => CanEditEvents &&
+        ev.Source is OverworldDoor or ExitRef or EntranceRef or StartRef or OverworldSprite or OverworldSecret
+            or RmSprite or RmChest or RmSecret or DoorRef or ScriptRef;
+
     private Control EditHead(MapEvent ev)
     {
         var look = kEventLook[ev.Kind];
         Control picture = Ui.Badge(kEventIcon[ev.Kind], look.Color, 52);
-        int sprite = ev.Source switch { OverworldSprite s => s.Type, RmSprite s when !s.IsOverlord => s.Type, ScriptRef r when Script(r.Id) is { Pages.Count: > 0 } e => e.Pages[0].Sprite, _ => -1 };
+        var (sprite, variant) = EventSprite(ev, CanEditEvents ? _editPage : 0);
         if (sprite >= 0)
         {
-            var holder = new Border { Width = 52, Height = 52, CornerRadius = new CornerRadius(12), Background = Ui.Island, Child = SpritePictureControl(sprite) };
+            var holder = new Border { Name = "EventInspectorPortrait", Width = 52, Height = 52, CornerRadius = new CornerRadius(12), Background = Ui.Island, Child = SpritePictureControl(sprite, variant) };
             picture = holder;
         }
         var acts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Top };
-        bool editable = CanEditEvents && ev.Source != null;
-        if (editable)
+        bool editable = CanEditEvents && ev.Source != null && ev.Source is not FieldStartRef;
+        if (HasEventWindow(ev))
         {
             var win = new Button { Content = Ui.Icon(Ui.Edit, 15), Padding = new Thickness(7), Classes = { "flat" } };
             ToolTip.SetTip(win, "Every setting, in its window (a double click on it: the same)");
             win.Click += (_, _) => _ = EditEvent(ev);
             acts.Children.Add(win);
         }
-        if (editable && ev.Source is not RmChest and not RmSecret)
+        if (editable && ev.Source is OverworldSprite or OverworldSecret or OverworldDoor or RmSprite or ExitRef or GraveRef or ScriptRef)
         {
-            var del = new Button { Content = new TextBlock { Text = "✕", Foreground = Ui.Bad, FontWeight = FontWeight.Bold }, Padding = new Thickness(9, 6), Classes = { "flat" } };
+            var del = new Button { Content = new TextBlock { Text = "Delete", Foreground = Ui.Bad, FontWeight = FontWeight.Bold }, Padding = new Thickness(9, 6), Classes = { "flat" } };
             ToolTip.SetTip(del, "Delete it (Del)");
             del.Click += (_, _) => DeleteChosen();
             acts.Children.Add(del);
@@ -187,7 +226,7 @@ public sealed partial class MainWindow
         text.Margin = new Thickness(10, 0, 6, 0);
         d.Children.Add(text);
         var card = new Border { Classes = { "card" }, Child = d };
-        card.DoubleTapped += (_, _) => { if (editable) _ = EditEvent(ev); };
+        card.DoubleTapped += (_, _) => { if (HasEventWindow(ev)) _ = EditEvent(ev); };
         return card;
     }
 
@@ -216,8 +255,8 @@ public sealed partial class MainWindow
 
     private Control FullWindowButton(MapEvent ev)
     {
-        var b = new Button { Content = "Open the full window... (double click)", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
-        ToolTip.SetTip(b, "Every setting of it, RPG Maker's way");
+        var b = new Button { Content = "All event settings…", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
+        ToolTip.SetTip(b, "Double-click the event on the map for the same settings.");
         b.Click += (_, _) => _ = EditEvent(ev);
         return b;
     }
@@ -468,14 +507,22 @@ public sealed partial class MainWindow
     private void ScriptEdit(MapEvent ev, ScriptEvent e)
     {
         if (e.Pages.Count == 0) e.Pages.Add(new EventPage());   // (an event always has a page)
+        var quick = ContextAction(Ui.Edit, "Edit event…", "Edit this event's pages, conditions and commands", () => CampaignAction = EditEvent(ev));
+        quick.Name = "MapEventCommands";
+        _editHost.Children.Add(quick);
+        if (LegacyStoryEnabled)
+        {
+            var story = ContextAction(Ui.Map, "Story Overview (deferred)", "Open the preserved Story experiment", () => { OpenStoryEvent(e.Id); StoryForm(e); });
+            _editHost.Children.Add(story);
+        }
         _editPage = Math.Clamp(_editPage, 0, e.Pages.Count - 1);
         _editHost.Children.Add(new StackPanel
         {
-            Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(2, 8, 0, 0),
+            Spacing = 3, Margin = new Thickness(2, 8, 0, 0),
             Children =
             {
                 new TextBlock { Text = "What happens", Classes = { "title" }, FontSize = 14 },
-                new TextBlock { Text = "the last page whose conditions are met", Foreground = Ui.Muted, FontSize = 12, VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = "The last matching state page runs in game.", Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap },
             },
         });
         var pages = new WrapPanel();
@@ -484,7 +531,8 @@ public sealed partial class MainWindow
             int k = i;
             var p = e.Pages[i];
             string cond = p.SelfSwitch is { Length: > 0 } ss ? $" · self switch {ss}" : p.Switch1 > 0 ? $" · switch {p.Switch1}" : p.Item >= 0 ? " · an item" : p.Variable > 0 ? $" · variable {p.Variable}" : "";
-            var b = new ToggleButton { Content = $"Page {i + 1}{cond}", Classes = { "pill" }, IsChecked = i == _editPage, Background = Ui.Bg, Margin = new Thickness(0, 0, 4, 4) };
+            var b = new ToggleButton { Content = EventPageCaption(p, i), Classes = { "pill" }, IsChecked = i == _editPage, Background = Ui.Bg, Margin = new Thickness(0, 0, 4, 4) };
+            ToolTip.SetTip(b, CampaignConditions(p));
             b.Click += (_, _) => { _editPage = k; BuildEditPanel(); };
             pages.Children.Add(b);
         }
@@ -495,14 +543,22 @@ public sealed partial class MainWindow
         _editHost.Children.Add(pages);
 
         var page = e.Pages[_editPage];
-        string looks = page.Sprite >= 0 ? Events.SpriteName(page.Sprite) : "nothing";
         string starts = kTriggers.FirstOrDefault(t => t.Item1 == (int)page.Trigger).Item2 ?? page.Trigger.ToString();
-        var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, Foreground = Ui.Muted };
+        var summary = new TextBlock { Name = "EventInspectorAppearance", TextWrapping = TextWrapping.Wrap, FontSize = 12.5, Foreground = Ui.Muted };
+        var appearance = new Avalonia.Controls.Documents.Run(page.Sprite >= 0 ? SpritePreviewCaption(page) : "nothing") { Foreground = Ui.Cream, FontWeight = FontWeight.Bold };
+        if (page.Sprite >= 0 && _sprites == null) _ = LoadAppearance();
+        async Task LoadAppearance()
+        {
+            await SpritePreview(page.Sprite, page.EnemyVariant);
+            appearance.Text = SpritePreviewCaption(page);
+        }
         summary.Inlines!.Add(new Avalonia.Controls.Documents.Run("Looks like "));
-        summary.Inlines.Add(new Avalonia.Controls.Documents.Run(looks) { Foreground = Ui.Cream, FontWeight = FontWeight.Bold });
+        summary.Inlines.Add(appearance);
         summary.Inlines.Add(new Avalonia.Controls.Documents.Run(" · Starts: "));
         summary.Inlines.Add(new Avalonia.Controls.Documents.Run(starts) { Foreground = Ui.Cream, FontWeight = FontWeight.Bold });
         _editHost.Children.Add(new Border { Background = Ui.Bg, CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 7), Child = summary });
+        _editHost.Children.Add(Wrap("Only if: " + CampaignConditions(page)));
+        if (page.Commands.Any(c => c.Op == "text")) _editHost.Children.Add(EventWindow.Note("Edit dialogue below. Changes stay in the event; Save keeps the project on disk."));
 
         // the commands: a card each, blocks indented, their parts (an answer, Else) as headings
         var cmds = new StackPanel { Spacing = 0 };
@@ -545,7 +601,6 @@ public sealed partial class MainWindow
         }
         cmds.Children.Add(AddCommandLine(e.Id, pageIndex, page.Commands.Count));
         _editHost.Children.Add(new Border { Background = Ui.Bg, CornerRadius = new CornerRadius(12), Padding = new Thickness(6), Child = cmds });
-        _editHost.Children.Add(FullWindowButton(ev));
     }
 
     // a choices block's answer for a "when" part
@@ -597,7 +652,8 @@ public sealed partial class MainWindow
             list.RemoveRange(at, EventCommands.BlockLength(list, at));
         });
         var text = new StackPanel { Children = { new TextBlock { Text = name, FontSize = 13 } } };
-        if (detail.Length > 0) text.Children.Add(new TextBlock { Text = detail, Foreground = Ui.Muted, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis });
+        if (c.Op == "text") text.Children.Add(InlineDialogue(id, pageIndex, c));
+        else if (detail.Length > 0) text.Children.Add(new TextBlock { Text = detail, Foreground = Ui.Muted, FontSize = 11.5, TextWrapping = TextWrapping.Wrap });
         var d = new DockPanel { LastChildFill = true };
         d.Children.Add(Docked(Ui.Badge(icon, color, 24), Dock.Left));
         d.Children.Add(Docked(del, Dock.Right));
@@ -609,11 +665,13 @@ public sealed partial class MainWindow
         card.PointerExited += (_, _) => del.Opacity = 0;
         card.PointerReleased += async (_, ev) =>
         {
-            if (ev.Source is Visual v && v.FindAncestorOfType<Button>() != null) return;
+            if (ev.Source is Visual v && (v is TextBox || v.FindAncestorOfType<TextBox>() != null || v.FindAncestorOfType<Button>() != null)) return;
+            if (c.Op == "text") return;
             if (EventCommands.Kind(c.Op) is { } k && k.Params.Length == 0 && k.TextLabel == null) return;   // (nothing to set)
             var copy = c.Copy();
             var before = Snapshot(_open.Id, "Change a command");
-            if (!await EditCommand(this, copy, Script(id))) { await Revert(before); return; }
+            var actorEvent = Script(id);
+            if (!await EditCommand(this, copy, actorEvent, activePage: actorEvent?.Pages.ElementAtOrDefault(pageIndex))) { await Revert(before); return; }
             var list = Script(id)?.Pages[pageIndex].Commands;
             if (list == null || at >= list.Count) { await Revert(before); return; }
             if (copy.Op == "choices") FitAnswers(list, at, copy);
@@ -637,7 +695,8 @@ public sealed partial class MainWindow
         line.PointerReleased += async (_, _) =>
         {
             var before = Snapshot(_open.Id, "Add a command");
-            var made = await PickCommand(this, Script(id));
+            var actorEvent = Script(id);
+            var made = await PickCommand(this, actorEvent, actorEvent?.Pages.ElementAtOrDefault(pageIndex));
             if (made == null) { await Revert(before); return; }
             var list = Script(id)?.Pages[pageIndex].Commands;
             if (list == null) { await Revert(before); return; }
@@ -686,7 +745,7 @@ public sealed partial class MainWindow
             },
         };
         ToolTip.SetTip(card, "Go there");
-        card.PointerPressed += (_, e) => { e.Handled = true; GoTo(new PixelPoint(ev.X, ev.Y)); };
+        card.PointerPressed += (_, e) => { e.Handled = true; GoToEvent(ev); };
         Canvas.SetLeft(card, dx); Canvas.SetTop(card, dy);
         _overlay.Children.Add(card);
         _ = ShowDestination(img, node);

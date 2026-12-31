@@ -48,7 +48,7 @@ The event layer holds two sorts of things:
 | A person who talks | A villager who walks about at random; the action button shows a text |
 | A sign to read | An invisible event; the action button, facing it, shows a text |
 | A chest (an item, once) | Two pages. Page 1 plays the chest's sound, gives an item and turns self switch A on. Page 2, at work once A is on, says the chest is empty |
-| A door to elsewhere | Link walking onto it plays the door's sound and transfers him; change the transfer to the place it leads to |
+| A door to elsewhere | Link walking onto it plays the door sound and transfers him. Open the event and choose **Edit destination…** above its commands to set the arrival. |
 
 On the closed door of one of the game's houses, put the event on either half of the door: the door opens when Link pushes it, and he
 goes in. To bring him back, transfer him to the tile just under the door: he stands in the middle of the door, and it is open, as when the
@@ -119,7 +119,7 @@ the event stands.
 | Setting | Choices |
 |---|---|
 | **Plays the game's own behavior (its AI)** | Ticked: the game's sprite itself, moving, animating and fighting as in the game. Not ticked: the event's own figure, moved as set below, never fighting |
-| **Movement** | Stays where it is; Walks about at random; Comes toward Link; Follows its route (**Its route...** sets the steps it repeats) |
+| **Movement** | Stays where it is, Walks about at random, Comes toward Link, or Follows its route. **Edit movement route…** opens the map and the steps this page repeats. |
 | **Speed** | Slow, Normal, Fast, Very fast |
 | **Priority** | Under Link (a rug: never in his way); Like Link (in his way); Over Link (a bird) |
 | **Through (walls and Link do not stop it)** | |
@@ -238,7 +238,7 @@ A text uses the game's notation in square brackets, such as `[Name]`, `[2]`, `[3
 
 | Command | What it does |
 |---|---|
-| **Transfer Link** | Takes Link to a tile of an area, through an entrance, onto a tile of a room of the game, onto a tile of one of your own maps, or onto a tile of a room of a dungeon, a house or a cave you made; facing a direction, with the screen faded or not |
+| **Transfer Link** | Choose a **Destination type**, search by map name or ID, then click the arrival tile in the picture. **Zoom to arrival** gives a closer view. You can also enter **X** and **Y**, set **Facing on arrival**, and choose a **Transition**. A **Game entrance** supplies its own room and tile. |
 | **Memorize a place** | Keeps Link's map and tile in three variables, to go back there later |
 | **Go to a memorized place** | Takes Link to the place three variables hold, with the screen faded |
 | **Show a sprite** | A game sprite appears at the event's place or on a tile of the map; the commands can wait until it is beaten |
@@ -254,11 +254,13 @@ A text uses the game's notation in square brackets, such as `[Name]`, `[2]`, `[3
 | **Set a move route** | Moves Link or an event step by step (below) |
 | **Wait for all movement** | Waits until every move route given is done |
 
-The steps of a route:
+In **Set a move route**, choose the actor under **Move**. Click a tile on the map to add walks horizontally first, then vertically. Click a corner first to choose where the path turns. **Whole map** reaches tiles outside the close-up. Select a row in **Route steps** to insert before it, or choose **Add at end** to extend the route. **Undo** reverses one map click or list edit. If a saved actor is unavailable, **OK** keeps that actor ID until you choose a replacement.
+
+**Replay steps** shows one pass from the event placement or Link's selected preview tile, starting facing down. **Set preview start** lets you try another starting tile for Link. Random steps and movement toward a live actor depend on game state. Use **Test draft** to see their outcome, collision and timing.
 
 | Group | Steps |
 |---|---|
-| Move | Up, Down, Left, Right, Forward, Random step, Toward Link, Away from Link, Jump (so many tiles across and down) |
+| Move | Up, Down, Left, Right, Forward, Random step, Toward Link, Away from Link, Jump (Across and Down in tiles, with negative values for left and up) |
 | Face | Face up, Face down, Face left, Face right, Face Link, Face away from Link, Turn left, Turn right, Turn around |
 | Other | Wait (frames), Speed (1 slow to 4 very fast), Through on / off, Stepping on / off, Fixed facing on / off, Hide, Show |
 
@@ -270,7 +272,7 @@ facings and turns, Wait, Hide and Show.
 | Command | What it does |
 |---|---|
 | **Play a sound** | One of the game's sound effects |
-| **Play music** | One of the game's music tracks, or the music fading out |
+| **Change music** | Search game tracks and project files, or choose a playback action. |
 | **Flash the screen** | A flash of light |
 | **Music volume** | The music at full volume, or at half as in the game's houses |
 | **Memorize the music** | Keeps the music playing, to play it again with **Resume the music** |

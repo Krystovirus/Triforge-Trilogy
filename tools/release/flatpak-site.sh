@@ -3,6 +3,7 @@
 # .flatpak file. Static files, put online as they are (GitHub Pages of Lejiww/Triforge-flatpak). Adds a version to it, signed; only the
 # last one stays. Runs on Linux; from Windows it runs itself again in WSL.
 # Usage: tools/release/flatpak-site.sh <the version's .flatpak> <the key's folder> <the repository's folder, made if it is not there>
+#   (one processor's file at a time: run it for each; the other one's stays there)
 set -eo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 if [[ "$(uname)" != Linux ]]; then

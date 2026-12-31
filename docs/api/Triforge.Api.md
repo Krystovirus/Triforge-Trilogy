@@ -894,6 +894,54 @@ A tag of an Aseprite drawing: an animation.
 | `int FrameAt(double milliseconds)` | The frame of the drawing to show after a time, in milliseconds. |
 | `bool IsOverAt(double milliseconds)` | The tag has an end ([AsepriteTag.Repeat](#asepritetag)) and is over after this time. |
 
+<a id="attackaim"></a>
+## AttackAim
+
+```csharp
+public enum AttackAim
+```
+
+Where a phase is aimed.
+
+| Value | | |
+|---|---|---|
+| `LockAtWindup` | 0 | At Link, where he stands as the phase gets ready. |
+| `TrackPlayer` | 1 | At Link, wherever he goes. |
+| `Facing` | 2 | Where the enemy looks. |
+| `Fixed` | 3 | Always the same angle. |
+| `LeadPlayer` | 4 | Where Link is going. |
+
+<a id="attackformation"></a>
+## AttackFormation
+
+```csharp
+public enum AttackFormation
+```
+
+How the shots of a phase leave.
+
+| Value | | |
+|---|---|---|
+| `Stream` | 0 | One after the other, the same way. |
+| `Fan` | 1 | Spread over an arc. |
+| `Ring` | 2 | All around. |
+| `Spiral` | 3 | All around, turning a little each time. |
+
+<a id="attackphasekind"></a>
+## AttackPhaseKind
+
+```csharp
+public enum AttackPhaseKind
+```
+
+What a phase of an attack is.
+
+| Value | | |
+|---|---|---|
+| `Projectiles` | 0 | It shoots. |
+| `Melee` | 1 | It strikes near itself. |
+| `Rest` | 2 | It waits. |
+
 <a id="backgroundsheetid"></a>
 ## BackgroundSheetId
 
@@ -1288,6 +1336,7 @@ Speeds in 1/16 pixel per frame (16 = one pixel each frame); places in world pixe
 | | |
 |---|---|
 | `static Behavior All(params IBehavior[] parts)` | Several behaviors each frame, in order (the moving ones run the game's look once). |
+| `static (int, int) BodyFrom(Actor shot, IPlaced target)` | What to add to a target's place so that a shot's middle goes to its body's: Link's body is under his head, an arrow is four pixels high at the top of its picture, and flew over him. |
 | `static MoveBehavior Chase(int speed, IPlaced target = null)` | Goes straight at the target. |
 | `static MoveBehavior Flee(int speed, IPlaced from = null)` | Runs away from the target. |
 | `static MoveBehavior Hunt(int speed, IPlaced target = null, int reach = 512)` | Goes to the target by a way of its own, around walls, pits and water ([Sprite.WalkTo](#sprite)). When there is no way it goes as near as it can. `reach`: how far from itself it looks for one, in pixels ([Sprite.FindWay](#sprite)). |
@@ -2309,6 +2358,7 @@ Controller buttons, as the game reads them.
 | `X` | 512 |  |
 | `L` | 1024 |  |
 | `R` | 2048 |  |
+| `FourthItem` | 4096 | Not a button of the Super Nintendo's: the player gave a button of its own to the item put on X in the item menu (the option "Items on L and R"; [GameShortcut.FourthItem](#gameshortcut)), and holds it. Never there for the others, whose X uses that item. |
 
 <a id="camerashot"></a>
 ## CameraShot
@@ -3462,6 +3512,37 @@ An overworld door: its place in the game's door table. `Door`: Its place in the 
 |---|---|
 | `int Door { get; init; }` | Its place in the game's door table. |
 
+<a id="doorgroup"></a>
+## DoorGroup
+
+```csharp
+public sealed class DoorGroup
+```
+
+A door of a room that opens once enough of its switches are down ([EventBook.DoorGroups](#eventbook)).
+
+**Constructors**
+
+| | |
+|---|---|
+| `DoorGroup()` |  |
+
+**Properties**
+
+| | |
+|---|---|
+| `Guid CompletionId { get; set; }` | The door stays open for good under this identity; empty: as long as the switches are down. |
+| `int[] Inputs { get; set; }` | Its switches: cells of the room, a bit more for the floor and the kind. |
+| `int KeyType { get; set; }` | Another kind of door than a shutter (its type in the room); 0: a shutter. |
+| `string Name { get; set; }` | What the editor calls it. |
+| `int Position { get; set; }` | Its place on that wall (0 to 11). |
+| `string PuzzleId { get; }` | What the game file remembers it by. |
+| `int Required { get; set; }` | How many of the switches must be down. |
+| `int Room { get; set; }` | The room. |
+| `int Side { get; set; }` | The wall: 0 up, 1 down, 2 left, 3 right. |
+| `bool Valid { get; }` | Everything in it can be used. |
+| `bool WeightedPlates { get; set; }` | The switches need something left on them. |
+
 <a id="dungeon"></a>
 ## Dungeon
 
@@ -3782,11 +3863,23 @@ Every element there is (`Game.Elements`).
 
 | | |
 |---|---|
+| `Element Darkness { get; }` | The darkness element. |
+| `Element Earth { get; }` | The earth element. |
 | `Element Fire { get; }` | The fire rod, Bombos, and burning. |
+| `Element Flowers { get; }` | The flowers element. |
+| `Element Gold { get; }` | The gold element. |
+| `Element Grass { get; }` | The grass element. |
 | `Element Ice { get; }` | The ice rod, Ether, being frozen or slowed. |
+| `Element Light { get; }` | The light element. |
 | `Element Lightning { get; }` | Being shocked; no weapon of the game's. |
 | `Element Magic { get; }` | The magic powder. |
+| `Element Mushroom { get; }` | The mushroom element. |
 | `Element Poison { get; }` | Being poisoned; no weapon of the game's. |
+| `Element Sand { get; }` | The sand element. |
+| `Element Smoke { get; }` | The smoke element. |
+| `Element Stone { get; }` | The stone element. |
+| `Element Water { get; }` | The water element. |
+| `Element Wind { get; }` | The wind element. |
 
 **Methods**
 
@@ -3803,6 +3896,142 @@ public class Enemy : Sprite
 ```
 
 A monster that fights Link.
+
+<a id="enemyattackphase"></a>
+## EnemyAttackPhase
+
+```csharp
+public sealed class EnemyAttackPhase
+```
+
+A phase of an [EnemyAttackPlan](#enemyattackplan). Times are frames, angles degrees, distances pixels.
+
+**Constructors**
+
+| | |
+|---|---|
+| `EnemyAttackPhase()` |  |
+
+**Properties**
+
+| | |
+|---|---|
+| `int Acceleration { get; set; }` | What their speed gains. |
+| `AttackAim Aim { get; set; }` | Where it is aimed. |
+| `int Angle { get; set; }` | Its angle, or what is added to its aim. |
+| `int Arc { get; set; }` | The arc of a fan or of a stroke. |
+| `int Color { get; set; }` | Their color (0 to 4). |
+| `int Count { get; set; }` | The shots that leave together. |
+| `int Curve { get; set; }` | What they turn by. |
+| `int Damage { get; set; }` | The damage done (8: a heart). |
+| `int Duration { get; set; }` | The time it lasts. |
+| `AttackFormation Formation { get; set; }` | How its shots leave. |
+| `int Frames { get; }` | All of its time. |
+| `int Interval { get; set; }` | The time between two volleys. |
+| `AttackPhaseKind Kind { get; set; }` | What it does. |
+| `int Life { get; set; }` | The time they live. |
+| `MeleePattern Melee { get; set; }` | How it strikes. |
+| `string Name { get; set; }` | Its name. |
+| `int Radius { get; set; }` | Their size. |
+| `int Reach { get; set; }` | How far a strike reaches. |
+| `int Recovery { get; set; }` | The time the enemy rests after. |
+| `int Rotation { get; set; }` | What each volley turns by. |
+| `int Shot { get; set; }` | What is shot: -3 plain bullets, -1 a fireball, -2 a bone, else one of the game's ([ProjectileId](#projectileid)). |
+| `int Speed { get; set; }` | The shots' speed (16: a pixel a frame). |
+| `int Travel { get; set; }` | How far a lunge goes. |
+| `int Width { get; set; }` | How wide a strike is. |
+| `int Windup { get; set; }` | The time it warns before. |
+
+**Methods**
+
+| | |
+|---|---|
+| `EnemyAttackPhase Copy()` | Another one, the same. |
+| `string Problem()` | Why it cannot be used; null: it can. |
+
+<a id="enemyattackplan"></a>
+## EnemyAttackPlan
+
+```csharp
+public sealed class EnemyAttackPlan
+```
+
+An attack made of phases played one after the other: shots, strikes, rests. Given to an enemy by its type, its variant or its place ([EnemyCombatSettings](#enemycombatsettings)), the same the GD Editor makes.
+
+```csharp
+Game.Sprites[SpriteId.GreenSwordSoldier].Combat = new EnemyCombatSettings { Plan = EnemyAttackPlan.Preset(1), Tactic = 4 };
+```
+
+**Constructors**
+
+| | |
+|---|---|
+| `EnemyAttackPlan()` |  |
+
+**Properties**
+
+| | |
+|---|---|
+| `bool ControlsActor { get; set; }` | The enemy stops its own moves while it is played. |
+| `int Loops { get; set; }` | How many times it is played; 0: again and again. |
+| `string Name { get; set; }` | Its name. |
+| `List<EnemyAttackPhase> Phases { get; set; }` | Its phases, in order (1 to 32). |
+| `int Range { get; set; }` | How near Link must be, in pixels; 0: anywhere. |
+| `int Version { get; set; }` | The format's version (1). |
+| `static IDictionary<string, EnemyAttackPlan> Shared { get; }` | The plans several enemies share, by their name ([EnemyCombatSettings.PatternId](#enemycombatsettings)). |
+
+**Fields**
+
+| | |
+|---|---|
+| `public static readonly string[] PresetNames` | The names of the ready-made ones ([EnemyAttackPlan.Preset](#enemyattackplan)). |
+
+**Methods**
+
+| | |
+|---|---|
+| `EnemyAttackPlan Copy()` | Another one, the same. |
+| `string Problem()` | Why it cannot be used; null: it can. |
+| `string ToJson()` | As text, as the editor keeps it. |
+| `static EnemyAttackPlan Preset(int preset)` | A ready-made one, to start from. |
+| `static bool Read(string text, out EnemyAttackPlan plan, out string problem)` | Reads one from its text; false, and why, when it cannot be used. |
+
+<a id="enemycombatsettings"></a>
+## EnemyCombatSettings
+
+```csharp
+public sealed class EnemyCombatSettings
+```
+
+How an enemy moves and attacks besides what the game makes it do: a type's ([SpriteType.Combat](#spritetype)), a variant's ([SpriteVariant.Combat](#spritevariant)), one place's ([EventPage.Combat](#eventpage)). The nearest one counts.
+
+**Constructors**
+
+| | |
+|---|---|
+| `EnemyCombatSettings()` |  |
+
+**Properties**
+
+| | |
+|---|---|
+| `int Distance { get; set; }` | The distance it keeps or walks, in pixels. |
+| `string PatternId { get; set; }` | A plan it shares ([EnemyAttackPlan.Shared](#enemyattackplan)); empty: its own. |
+| `EnemyAttackPlan Plan { get; set; }` | Its own plan; null: the shared one, or none. |
+| `int Sight { get; set; }` | How far it sees Link, in pixels. |
+| `int Speed { get; set; }` | Its speed then (16: a pixel a frame). |
+| `int Tactic { get; set; }` | How it moves: 0 as the game does, 1 rush, 2 flank, 3 circle Link, 4 keep back, 5 keep back in line, 6 retreat, 7 hide, 8 stand still, 9 watch, 10 wander, 11 hunt around obstacles. |
+| `static bool InUse { get; }` | Some type or variant has one. |
+
+**Methods**
+
+| | |
+|---|---|
+| `EnemyCombatSettings Copy()` | Another one, the same. |
+| `string Problem(IReadOnlyDictionary<string, EnemyAttackPlan> patterns)` | Why it cannot be used; null: it can. |
+| `EnemyAttackPlan Resolve(IReadOnlyDictionary<string, EnemyAttackPlan> patterns)` | The plan it uses among those shared; null: none. |
+| `static void ClearAll()` | Every type as the game has it again, no shared plan left (the variants keep theirs). |
+| `static EnemyCombatSettings Of(Sprite actor)` | What counts for an enemy of a map, its place left out; null: only what the game does. |
 
 <a id="enemydoing"></a>
 ## EnemyDoing
@@ -4315,6 +4544,7 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 | | |
 |---|---|
 | `List<CommonEvent> Common { get; set; }` | The common events. |
+| `List<DoorGroup> DoorGroups { get; set; }` | The doors that open with several switches (null: none). |
 | `List<ScriptEvent> Events { get; set; }` | Every map's events, all maps together (each names its map in [ScriptEvent.Map](#scriptevent)). |
 | `List<StoryGate> Gates { get; set; }` | The story's gates the project sets (null or none: the game's own); `GameState.Gates`. |
 | `bool IsEmpty { get; }` | Nothing in it: no event, no common event, no gate, no switch or variable named. An empty book is not written ([EventBook.WriteBeside](#eventbook)). |
@@ -4551,7 +4781,8 @@ The controller.
 | | |
 |---|---|
 | `GameEvent<PlayerInputArgs> Player { get; }` | The player's buttons of the coming frame, before a replay or a bug report keeps them: what a handler puts in [PlayerInputArgs.Held](#playerinputargs) counts as pressed by the player. For a mod that plays by itself (an AI, a demo). Not raised while a replay plays: it has the buttons already. In [InputEvents.Read](#eventhub-inputevents), a mod changes the buttons again each time a replay is played. |
-| `GameEvent<InputArgs> Read { get; }` | Buttons held for the coming frame; a handler may change [InputArgs.Held](#inputargs). |
+| `GameEvent<InputArgs> Read { get; }` | Buttons held for the coming frame; a handler may change [InputArgs.Held](#inputargs). The first player's: with several Links in the game, [InputEvents.ReadOther](#eventhub-inputevents) has the others'. |
+| `GameEvent<InputArgs> ReadOther { get; }` | The same for each of the other players, one after the other, when several Links are in the game ([GamePlayers.Links](#gameplayers)): [InputArgs.Player](#inputargs) says whose buttons they are. A button of the mod's own that every player has takes both events. `void Read(InputArgs input) { if ((input.Pressed & Buttons.L) != 0) input.Player.Do(link => link.Heal(8)); } Game.Events.Input.Read.Subscribe(Read); Game.Events.Input.ReadOther.Subscribe(Read);` |
 
 <a id="eventhub-menuevents"></a>
 ## EventHub.MenuEvents
@@ -4827,7 +5058,9 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 
 | | |
 |---|---|
+| `EnemyCombatSettings Combat { get; set; }` | This encounter's attacks and tactics. Null inherits its enemy definition. |
 | `List<EventCommand> Commands { get; set; }` | Its commands, run first to last. |
+| `int EnemyVariant { get; set; }` | An Enemy Studio variant of Sprite, 0 uses its base definition. |
 | `bool FixedFacing { get; set; }` | It keeps facing the same way as it moves (RPG Maker's "Direction fix"). |
 | `bool GameBehavior { get; set; }` | Its look plays the game's own behavior (the sprite's AI: it moves, animates, fights as in the game), or is the event's own figure moved by [EventPage.Move](#eventpage) (false, the default: a person, as in RPG Maker - a soldier chosen does not attack). Drawn with its own pictures where it is not loaded. |
 | `BlowKind? HitBy { get; set; }` | What must hit it ([EventTrigger.Hit](#eventtrigger)); null: anything. |
@@ -8982,13 +9215,21 @@ A Link is seen where both play the same place; the picture is the one the game d
 |---|---|
 | `IReadOnlyList<Player> All { get; }` | The players, by their number (this PC's among them); empty outside a session. |
 | `int Count { get; }` | How many players are in the session. |
+| `LinkPlayer Current { get; }` | The one `Game.Link` is now: the one an event is about, and the one the game follows the rest of the time. |
 | `bool IsRemote { get; }` | The server is another game's: joined to it. |
 | `bool IsServer { get; }` | This game is the server (as Minecraft's): playing alone, or hosting. Joined to another's game, the server is there ([GamePlayers.IsRemote](#gameplayers)). The mods' server parts run where it is ([Mod.LoadServer](#mod)). |
 | `GameEvent<Player> Joined { get; }` | A player came into the session. |
 | `GameEvent<Player> Left { get; }` | A player left the session (their Link goes from the screens). |
+| `IReadOnlyList<LinkPlayer> Links { get; }` | The Links of the file being played, one for each who plays in it: on one computer with several controllers, or each on their own device on the same network. One player alone: that one, so a mod needs no other case. `var trap = new Box(1200, 640, 32, 32); foreach (var p in Game.Players.Links) if (!p.IsDown && p.HitBox.Overlaps(trap)) p.Do(link => link.Damage(8));` |
 | `Player Me { get; }` | This PC's player (null outside a session). |
 | `NetSession Session { get; }` | The session the players are in (the network's own). |
 | `bool ShowsLinks { get; set; }` | This PC's Link is sent to the others (his place, the picture the game drew of him) and theirs drawn here where they play the same place, in their colors, their names over them. |
+
+**Methods**
+
+| | |
+|---|---|
+| `LinkPlayer Nearest(int x, int y)` | The one standing nearest to a place of the world, in pixels; those who lost their last heart are left out. |
 
 <a id="gamerandom"></a>
 ## GameRandom
@@ -9203,6 +9444,8 @@ What Triforge itself does at an input of the player's choice, beside the game's 
 | `MarkBug` | 6 | Marks this moment for a bug report. |
 | `MenuConfirm` | 7 | Confirms, in the menus only. |
 | `MenuBack` | 8 | Goes back, in the menus only. |
+| `Talk` | 9 | One game played on several devices: small pictures and phrases for the other players. |
+| `FourthItem` | 10 | The item put on X in the item menu (the option "Items on L and R"), where it has a button of its own: X is then the map's alone. [Buttons.FourthItem](#buttons) tells a mod that it is held. |
 
 <a id="gamesound"></a>
 ## GameSound
@@ -9220,6 +9463,7 @@ The game's sound effects and music, and the mods' sounds.
 | `AmbientSound Ambient { get; }` | The ambient sound loop asked for last: the one waiting to go to the sound chip this frame, else the last one it got ([AmbientSound.Stop](#ambientsound) after a stop). A mod that plays its own loop sees here when the game has put another in its place (a change of place: the Lost Woods' none, an area's own). |
 | `bool AreEffectsOn { get; }` | The player has the sound effects on (the options' Sound effects). The mods' sounds are silent by themselves when they are off: this is for one that need not be made then. |
 | `IReadOnlyList<SoundBus> Buses { get; }` | The sound buses open now, every mod's. |
+| `bool GameOff { get; set; }` | The game's own music, sound effects and ambient loops are not heard, nor the files that mods put in their place; what mods play themselves is ([GameSound.PlayMusicFile](#gamesound), [GameSound.PlayEffectFile](#gamesound), [GameSound.PlayLoop](#gamesound), their [SoundBus](#soundbus)es). For a mod that is a game of its own. The game goes on as if they played. |
 | `bool KakarikoMusicStays { get; set; }` | With [GameSound.MusicByPlace](#gamesound): Kakariko keeps its song once Agahnim is beaten. |
 | `MusicTrack LastMusic { get; }` | The last music command the sound chip got: a track, or a command (fade out, lower, full volume). |
 | `bool MusicByPlace { get; set; }` | The overworld's music goes by places, as in the first version of the game (Japan 1.0), whichever version is played: Kakariko and the woods have their song, the other areas their world's. The other versions read a list of the areas' songs ([StoryWorld.SetMusic](#storyworld)), which is not looked at then. |
@@ -9569,6 +9813,7 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `RoomObjectPicture Object(RoomId room, RoomSingleObject id, int layer = 0)` | Single piece `id` drawn on layer `layer` (0 the main one, 1 the second) of game room `room`'s look. |
 | `RoomObjectPicture Object(RoomId room, RoomSpecialObject id, int layer = 0)` | Special object `id` (chests, pots, stairs...) drawn on layer `layer` (0 the main one, 1 the second) of game room `room`'s look. |
 | `RoomObjectPicture Object(RoomId room, RoomObjectId id, int sizeX = 0, int sizeY = 0, int layer = 0)` | Stretchable object `id`, stretched `sizeX` x `sizeY` (0-3 each way), drawn on layer `layer` (0 the main one, 1 the second) of game room `room`'s look. |
+| `uint[] Palette(string asset, int first, int count)` | Colors of one of the game's palettes (an asset of [GameData.Assets](#gamedata), e.g. "kPalette_SpriteAux1", "kPalette_MainSpr", "kPalette_SpriteAux3"): `count` colors from color `first` (the game's 15-bit colors), as opaque RGBA (0xAABBGGRR). |
 | `bool PersonHasDirections(PersonId kind)` | A person has the game's four directions (else only his front view, whatever his facing). |
 | `PersonPicture PersonPicture(PersonId kind, Facing facing = Facing.Down, int frame = 0)` | A person's picture facing `facing`, frame 0 or 1, and where its top left is from his place. |
 | `ScreenCopy ReadGamePicture()` | The game's picture as last drawn, before the night, the HD effects and what mods draw at the window's size are put on it: its colors, pixel by pixel, to match a drawing to them. Null before the first one. It is a copy: ask for it when needed, not each frame. |
@@ -9578,6 +9823,8 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `RoomDrawing RoomDrawing(RoomDefinition definition)` | A room drawn from `definition` as the game would draw it, whatever is loaded now: its tiles, what they do and their pictures. The definition is a room's ([Room.Definition](#room), [Room.Original](#room)), changed or not, or one made by the mod. |
 | `ModImage RoomPicture(RoomId room, int x, int y, int width, int height)` | A part of a game room as the game's data draws it, whatever is loaded now: its floor, its walls and its objects, no sprite. In 8 x 8 tiles from the room's top left (a room: 64 x 64). |
 | `ModImage SpriteChars(int ch, int size, int palette, bool flipX = false)` | Sprite graphics loaded now: a square of 8 x 8 chars (`size` 8 or 16 pixels) from char `ch` (0-511, as an OAM entry gives it: + 0x100 for the second name table), in sprite palette `palette` (0-7), turned left to right if asked. Color 0 is see-through. Inside a look's drawing ([ILook](#ilook)): the graphics and the colors the actor itself is drawn with. |
+| `uint[] SpriteColors(string asset, int first)` | The 8 colors a sprite palette row uses, as [GraphicsRegistry.SpriteSheet](#graphicsregistry) takes them: [0] transparent, then the 7 colors of `asset` from color `first` (the game stores the sprites' rows as 7). |
+| `ModImage SpriteSheet(int sheet, uint[] colors, int frameWidth = 0, int frameHeight = 0)` | A sprite sheet in colors: `colors`[1..7] for the indexes 1-7 (index 0 is transparent). |
 | `ModImage Tile(AreaId area, int tile, bool transparent = true)` | The tile as a picture (see [GraphicsRegistry.TilePixels](#graphicsregistry)). |
 | `uint[] TilePixels(AreaId area, int tile, bool transparent = true)` | The pixels (RGBA 0xAABBGGRR, 16 x 16) of map16 tile `tile` as game area `area` (0x00-0x7F, + 0x40 the Dark World) draws it; `transparent`: its color 0 (the ground's backdrop) left out (alpha 0), else the area's backdrop color. |
 
@@ -10069,7 +10316,7 @@ Drawings in HD over the game's picture while the game runs (notifications, track
 |---|---|
 | `void Add(Action<UiPainter> draw)` | Draws over the game's HUD in HD each picture (the game paused or not), as the mod draws it. The player can move it (the options' Move the HUD), under the mod's name: all it draws then shows there, by itself. With a name of its own: [HudDrawings.Add](#huddrawings); never moved: [HudDrawings.AddFixed](#huddrawings). |
 | `ModHudPart Add(string id, string name, Action<UiPainter> draw)` | The same under a name of its own among the parts the player moves: a drawing for each thing to be moved apart. `id`: Its name in the player's settings, never another one after: letters, digits, dots ("MyMod.Compass"). `name`: Its name as the player reads it. `draw`: What draws it; it draws at the usual place, moved by the player or not ([UiPainter.Moved](Triforge.Presentation.Ui.md#uipainter)). |
-| `void AddFixed(Action<UiPainter> draw)` | The same for what is no part of the HUD, that the player does not move: a mark on something in the world, a darkness, a message in the middle. |
+| `void AddFixed(Action<UiPainter> draw)` | The same for what is no part of the HUD, that the player does not move: a mark on something in the world, a darkness, a message in the middle. Several players on a split screen: called for each view, the painter's window being that view, and [WorldRegistry.View](#worldregistry) what it shows. |
 | `ModHudPart AddPart(string id, string name, int x, int y, int width, int height)` | A part the mod adds to the HUD, that the player can move as the game's own (the options' Move the HUD): what the mod draws in that box with [GraphicsRegistry.DrawHud](#graphicsregistry), at the same place as ever, shows where the player put it. Made once, as the mod loads; [ModHudPart.Shown](#modhudpart) says when it is there. `id`: Its name in the player's settings, never another one after: letters, digits, dots ("MyMod.Clock"). `name`: Its name as the player reads it. `x`: Its left as the mod draws it, the game's pixels. `y`: Its top. `width`: Its width. `height`: Its height. |
 | `void AddUnder(Action<UiPainter> draw)` | Draws in HD into the game's picture itself: over the world and all its HD effects, under the game's HUD, its texts, its menus and what the mods draw with [GraphicsRegistry.DrawHud](#graphicsregistry), which stay as they are. For what belongs to the place Link is in: a darkness with lights in it, a fog, a mark on the ground. It fades out and in with the game's picture, stays under the black round Link as a door closes on him, and shows while a screen is open. Not called over the maps (a dungeon's, or the world's, which it leaves softly as that map opens), and never moved by the player. Many colors at once: [UiPainter.Veil](Triforge.Presentation.Ui.md#uipainter). Where things are: [WorldRegistry.PointOn](#worldregistry). `using Microsoft.Xna.Framework; Game.Ui.Hud.AddUnder(p => // indoors, dark but around Link { if (!Game.World.IsIndoors) return; int w = p.GameView.Width / 16, h = p.GameView.Height / 16; var dark = new Color[w * h]; var (x, y) = Game.Link.ShownAt; var light = Game.World.PointOn(p, x + 8, y + 12); for (int i = 0; i < dark.Length; i++) { var at = new Vector2(i % w + 0.5f, i / w + 0.5f) * 16; dark[i] = Color.Black * Math.Clamp(Vector2.Distance(at, light) / (60 * p.GameScale) - 0.3f, 0, 0.8f); } p.Veil(w, h, dark, p.GameView); });` |
 | `void HideNumber(HudPart part, bool hidden)` | The number of a counter (rupees, bombs, arrows, keys) or the word over the hearts ([HudPart.Life](#hudpart)) left blank while its picture stays: a mod draws its own there ([HudDrawings.NumberAt](#huddrawings), [GraphicsRegistry.DrawHud](#graphicsregistry)). |
@@ -10120,6 +10367,27 @@ A thing of the game that is somewhere and moves: every actor has these members w
 | `int VelocityX { get; set; }` | Speed in 1/16 pixel per frame (16 = one pixel each frame), -128..127. |
 | `int VelocityY { get; set; }` | Speed along y, 1/16 pixel per frame, -128..127. |
 | `int VelocityZ { get; set; }` | Speed up (z), 1/16 pixel per frame, -128..127. |
+
+<a id="iactoranimation"></a>
+## IActorAnimation
+
+```csharp
+public interface IActorAnimation : ILook
+```
+
+A look that plays an animation with a clock of its own, once or in a loop: [SpritePictures.Play](#spritepictures), [SpritePictures.Hold](#spritepictures). Give it to an actor ([Actor.Look](#actor)) and call [IActorAnimation.Tick](#iactoranimation) once a frame; put the actor's own look back when [IActorAnimation.IsOver](#iactoranimation).
+
+**Properties**
+
+| | |
+|---|---|
+| `bool IsOver { get; }` | It was played to its end (never, in a loop). |
+
+**Methods**
+
+| | |
+|---|---|
+| `void Tick()` | One frame of the game more. |
 
 <a id="ibehavior"></a>
 ## IBehavior
@@ -10298,6 +10566,8 @@ Buttons of the coming frame. Change [InputArgs.Held](#inputargs) to press or rel
 |---|---|
 | `long Frame { get; }` | The number of the coming frame (game frames since the game started). |
 | `Buttons Held { get; set; }` | Buttons held during the coming frame. |
+| `Buttons MapButton { get; }` | Of the buttons held, the one that opens the map ([Buttons.None](#buttons): not held): [Buttons.X](#buttons), or [Buttons.Select](#buttons) while X uses the item the player put on it (the option "Items on L and R"); X again where that item has a button of its own ([Buttons.FourthItem](#buttons)). A mod with its own map asks this, never X: `Game.Events.Input.Read.Subscribe(input => { if ((input.Pressed & input.MapButton) == 0) return; input.Held &= ~input.MapButton; // the game does not see it: its map stays closed Game.Ui.Notifications.Show(null, 0, "The map", "My own map opens here"); });` |
+| `LinkPlayer Player { get; }` | Whose buttons they are: the first player in [InputEvents.Read](#eventhub-inputevents), another one in [InputEvents.ReadOther](#eventhub-inputevents). |
 | `Buttons Pressed { get; }` | Buttons pressed this frame (held now, not before). |
 | `Buttons Previous { get; }` | Buttons held during the previous frame. |
 
@@ -11289,6 +11559,44 @@ The parts the game draws Link in ([PlayerCharacter.HiddenParts](#playercharacter
 | `Ground` | 8 | What is at his feet: his shadow, tall grass, ripples. |
 | `All` | 15 | All of him, as [PlayerCharacter.IsHidden](#playercharacter). |
 
+<a id="linkplayer"></a>
+## LinkPlayer
+
+```csharp
+public sealed class LinkPlayer
+```
+
+One of the Links of the file being played ([GamePlayers.Links](#gameplayers)). Each has their own place, hearts, magic, item in hand and color; the items found, the rupees, the bombs, the arrows and the keys belong to all of them.
+
+**Properties**
+
+| | |
+|---|---|
+| `PlayerColor Color { get; }` | The color they chose: their tunic, and their corner of the picture. |
+| `Facing Facing { get; }` | The way they face. |
+| `int Floor { get; }` | The floor they are on in rooms with two levels: 0 the upper, 1 the lower. |
+| `ModImage Head { get; }` | Their head, 16 x 16, in their color: their mark on a map of the mod's own. The game's maps show every player by themselves. `int mapX = 40, mapY = 30; // where the map is on the screen: a pixel for 16 of the world foreach (var player in Game.Players.Links) Game.Graphics.DrawScreen(player.Head, 0, mapX + player.X / 16 - 8, mapY + player.Y / 16 - 8);` |
+| `int Health { get; }` | Their health in eighths of a heart (8: one heart), up to [PlayerCharacter.MaxHealth](#playercharacter), the same for all. |
+| `Buttons Held { get; }` | The buttons they hold, as the game has them this frame. To take a button before the game does: [InputEvents.Read](#eventhub-inputevents) and [InputEvents.ReadOther](#eventhub-inputevents). |
+| `Box HitBox { get; }` | Their body, 16 x 16 at their feet. |
+| `bool IsCurrent { get; }` | `Game.Link` is this one now. |
+| `bool IsDown { get; }` | They lost their last heart: they lie there five seconds, then come back beside another one. The game is over when all of them do. |
+| `bool IsPlaying { get; }` | They are in the game (a player may come and go at any time). |
+| `int Magic { get; }` | Their magic (a full meter: 128, or `Game.Link.Limits.MaxMagic`). |
+| `string Name { get; }` | The name they go by, playing on several devices of the same network: the one they wrote, else their device's. Empty when nobody is on another device: around one screen nobody gives a name, the players know each other by their [LinkPlayer.Color](#linkplayer). For what is shown, never for what the game does: a player may change it at any time. |
+| `int Number { get; }` | The player's number, from 1. |
+| `Room Room { get; }` | The room they are in: the place's, or in a big room of a mod's the part of it under their feet. Null: outdoors. |
+| `int X { get; }` | Their place along x in world pixels: the left of their 16 x 16 body. |
+| `int Y { get; }` | Their place along y in world pixels: the top of their 16 x 16 body. |
+
+**Methods**
+
+| | |
+|---|---|
+| `double DistanceTo(int x, int y)` | How far they are from a place of the world, in pixels, from the middle of their body. |
+| `void Do(Action<PlayerCharacter> what)` | Does something to this one: `Game.Link` is them until `what` is over, with everything it can do (heal, hurt, push, move, what they hold...). Not for what takes everybody elsewhere: another room, a scene. `Game.Players.Nearest(1200, 640).Do(link => link.Heal(8));` |
+| `override string ToString()` | The player's number and color, for logs. |
+
 <a id="linkshown"></a>
 ## LinkShown
 
@@ -11814,6 +12122,82 @@ Something a loot table can give: one of the game's pickups or items, a mod's ite
 | `static LootThing Perk(PerkSet set, Perk perk = null)` | A perk, for a run that goes on ([PerkSet](#perkset)). Without one he gets nothing. `set`: Of which set. `perk`: Which; null: the choice of cards comes. |
 | `static LootThing Pickup(SpriteId pickup)` | One of the game's pickups, which works as it does in the game: a heart, a rupee, a fairy, a bee... A key or the shield is [LootThing.Item](#lootthing): the game's own pickups of these are of one room. `pickup`: Which. |
 
+<a id="lowerscreen"></a>
+## LowerScreen
+
+```csharp
+public sealed class LowerScreen
+```
+
+The lower screen (`Game.Ui.LowerScreen`): the second screen of a device that has two, or what is under the game's picture on a phone held upright. It shows the hearts and the counters, and three pages: Items, Map, and a menu ([ModContext.AddMenu](#modcontext) puts a mod's in its list). A mod that is a game of its own draws the others itself. ```csharp
+using Microsoft.Xna.Framework;
+using Triforge.Presentation.Ui;
+
+Game.Ui.LowerScreen.Items.Replace(page =>
+{
+    var p = page.Painter;
+    p.Fill(page.Place, UiTheme.Value);
+    var candle = new Rectangle(page.Place.X + (int)(12 * p.S), page.Place.Y + (int)(12 * p.S), (int)(64 * p.S), (int)(64 * p.S));
+    p.Frame(candle, UiTheme.Gold, 2);
+    page.OnTouch(candle, () => context.Log("the candle is touched"));
+}, "Spells");
+```
+
+**Properties**
+
+| | |
+|---|---|
+| `bool HasStatus { get; }` | The hearts and the counters are on the lower screen, not over the game's picture (the player chooses): a mod that draws its own shows them on one of the two. |
+| `bool IsShown { get; }` | There is a lower screen now, and a game file is played: its pages show. |
+| `LowerScreenPart Items { get; }` | The first page, the items. |
+| `LowerScreenPart Map { get; }` | The second page, the map. |
+| `LowerScreenPart Status { get; }` | The hearts, the magic and the counters, above the page: 64 * S high. |
+
+<a id="lowerscreendrawing"></a>
+## LowerScreenDrawing
+
+```csharp
+public sealed class LowerScreenDrawing
+```
+
+What a mod draws a part of the lower screen with ([LowerScreenPart.Replace](#lowerscreenpart)).
+
+**Properties**
+
+| | |
+|---|---|
+| `UiPainter Painter { get; }` | The painter, in the lower screen's pixels. Its [UiPainter.S](Triforge.Presentation.Ui.md#uipainter) follows that screen's width, which is always 620 * S. |
+| `Rectangle Place { get; }` | Where to draw. What goes past it is cut. |
+
+**Methods**
+
+| | |
+|---|---|
+| `void OnTouch(Rectangle box, Action does)` | What a touch there does, until the next drawing: say it again each time. At least 44 * S on each side is easy to touch. |
+
+<a id="lowerscreenpart"></a>
+## LowerScreenPart
+
+```csharp
+public sealed class LowerScreenPart
+```
+
+A part of the lower screen that a mod can draw itself ([LowerScreen](#lowerscreen)).
+
+**Properties**
+
+| | |
+|---|---|
+| `bool IsReplaced { get; }` | A mod draws it. |
+| `string Title { get; }` | The page's name on its tab; null: the game's. |
+
+**Methods**
+
+| | |
+|---|---|
+| `void Replace(Action<LowerScreenDrawing> draw, string title = null)` | The mod draws it, about fifteen times a second while it shows. What throws is written in the mods' log, and the game's own comes back. The last mod that asks has it. `draw`: Draws it, in [LowerScreenDrawing.Place](#lowerscreendrawing). `title`: The page's name on its tab (null: the game's). |
+| `void Restore()` | The game's own again. |
+
 <a id="magicmetercolor"></a>
 ## MagicMeterColor
 
@@ -12017,6 +12401,22 @@ The three medallions ([WorldRules.MiseryMireMedallion](#worldrules), [WorldRules
 | `Bombos` | 0 |  |
 | `Ether` | 1 |  |
 | `Quake` | 2 |  |
+
+<a id="meleepattern"></a>
+## MeleePattern
+
+```csharp
+public enum MeleePattern
+```
+
+How a melee phase strikes.
+
+| Value | | |
+|---|---|---|
+| `Sweep` | 0 | A wide stroke. |
+| `Thrust` | 1 | Straight ahead. |
+| `Lunge` | 2 | The enemy jumps forward with it. |
+| `Slam` | 3 | All around, on the ground. |
 
 <a id="memoryarray-t"></a>
 ## MemoryArray&lt;T&gt;
@@ -12810,6 +13210,7 @@ What the game gives a mod: its folder, a log, saved settings and data, and the w
 | `T Ask<T>(string name, T value)` | A value of this mod's as the others want it: each of those that change it ([GameMods.Change](#gamemods)) is given it in turn. `int price = ctx.Ask("Price", 100);` `name`: Its name; the others know it as "ModId.Name". `value`: What it is when nobody changes it. |
 | `ModDungeon CreateDungeon(string id)` | Creates a dungeon of the mod with its own keys, big key, map and compass (see [ModDungeon](#moddungeon)). |
 | `ModWorld CreateWorld(string id)` | Creates a new overworld of the mod (see [ModWorld](#modworld)). |
+| `void KeepState(Func<byte[]> save, Action<byte[]> load)` | A block of bytes of the mod's in every state of the game: the save states, going back in time, replays, a game played by several on the same network. For a mod that has a whole state of its own (another game, a simulation). What belongs to the game file is [ModContext.FileData](#modcontext)'s. Going back in time asks for it about ten times a second: keep `save` quick, and the same length each time when possible (what did not change is then kept once). `save`: Gives the bytes as they are now: a new array, not one changed later. Null: nothing to keep. `load`: Puts them back, before the game's next frame. Null: that state has none (made without the mod). `var world = new byte[4096]; context.KeepState(() => (byte[])world.Clone(), bytes => { if (bytes != null) bytes.CopyTo(world, 0); });` |
 | `AsepriteFile LoadAseprite(string relativePath)` | Reads a drawing of Aseprite in the mod's folder: its layers, its frames with their times, its tags as animations ([AsepriteFile](#asepritefile)). |
 | `ModImage LoadImage(string relativePath, int frameWidth = 0, int frameHeight = 0)` | Loads a PNG of the mod's folder, cut in frames of frameWidth x frameHeight (0 = whole picture). |
 | `LinkBody LoadLinkBody(string relativePath)` | Reads a Link drawn whole, a picture for each pose, from a drawing of Aseprite or a .json file in the mod's folder: for [PlayerCharacter.Body](#playercharacter) ([LinkBody.Load](#linkbody)). |
@@ -13473,6 +13874,7 @@ spear.Equip();
 | `Func<WeaponStroke, WeaponStroke> Choose { get; set; }` | Which stroke comes, by your own rules (the way the player holds, magic left...): it is given the one that would come. Null back: none. |
 | `int ComboFrames { get; set; }` | How long after a stroke the next one still follows, frames (18). |
 | `WeaponStroke Dash { get; set; }` | The stroke while he runs with the boots; null: the first one. |
+| `bool DrawAtGrip { get; set; }` | Draw a straight stroke at its grip and original pixel size, independent of its hit reach. |
 | `Element Element { get; set; }` | What it is made of: what is weak or strong against that is so against it ([Trait.Against](#trait)). |
 | `Action<WeaponSwing, bool> Ended { get; set; }` | A stroke is over; true: to its end, false: something stopped it. |
 | `string FullId { get; }` | Its name among all: "MyMod.spear". |
@@ -13480,6 +13882,7 @@ spear.Equip();
 | `int? GivesFrames { get; set; }` | How long that lasts, frames; null: as long as the effect does. |
 | `double GripX { get; set; }` | Where Link holds it, pixels from the picture's left (2). |
 | `double? GripY { get; set; }` | Where Link holds it, pixels from the picture's top; null: its middle. |
+| `ModImage Handle { get; set; }` | Optional shaft for straight strokes. Only the shaft extends to match the reach, keeping the weapon picture at its own pixel size. |
 | `Action<WeaponSwing, Sprite> Hit { get; set; }` | It hit an enemy. |
 | `string Id { get; }` | Its name among the mod's. |
 | `ModImage Image { get; set; }` | Its picture, pointing right; several frames: they follow each other through a stroke. Null: a plain blade. |
@@ -14382,7 +14785,7 @@ Any item as a dungeon's prize, in place of its pendant or crystal ([Dungeon.OwnP
 
 | | |
 |---|---|
-| `OwnPrize(ReceiptId item, Func<bool> taken)` | An item as a prize. `item`: What Link gets as he touches it: `PlayerEvents.ItemGiving` is raised for it as for any item. `taken`: Link had it: nothing falls any more, the doors of the boss's room open. The mod keeps it, in its [ModContext.FileData](#modcontext). |
+| `OwnPrize(ReceiptId item, Func<bool> taken)` | An item as a prize. `item`: What Link gets as he touches it: [PlayerEvents.ItemGiving](#eventhub-playerevents) is raised for it as for any item. `taken`: Link had it: nothing falls any more, the doors of the boss's room open. The mod keeps it, in its [ModContext.FileData](#modcontext). |
 
 **Properties**
 
@@ -14481,6 +14884,19 @@ What a command's number is: how the editor offers it, how a line shows it. Most 
 | `Follower` | 23 |  |
 | `Equipment` | 24 |  |
 | `OwnItem` | 25 |  |
+| `EnemyTarget` | 26 |  |
+| `EnemyType` | 27 |  |
+| `EnemyTemplate` | 28 |  |
+| `EnemyBehavior` | 29 |  |
+| `EnemyShot` | 30 |  |
+| `EnemyAim` | 31 |  |
+| `EnemyTrait` | 32 |  |
+| `TraitChange` | 33 |  |
+| `EnemyTactic` | 34 |  |
+| `EnemyAppearance` | 35 |  |
+| `PaletteChange` | 36 |  |
+| `EnemyPattern` | 37 |  |
+| `CueTarget` | 38 |  |
 
 <a id="particle"></a>
 ## Particle
@@ -20198,6 +20614,7 @@ The things that answer to Link, of all mods (`Game.World.Spots`).
 
 | | |
 |---|---|
+| `bool EnemiesRemain { get; }` | The same live foes as the enemies-beaten puzzle input. |
 | `IEnumerable<Spot> Here { get; }` | Those where Link is now. |
 | `IReadOnlyList<SpotKind> Kinds { get; }` | The kinds the mods made. |
 | `bool LogsTrace { get; set; }` | Each new entry of [SpotRegistry.Trace](#spotregistry) goes to the mods' log too (default: no). |
@@ -20459,6 +20876,9 @@ One picture of a game sprite ([SpritePictures.Frame](#spritepictures)): the imag
 
 | | |
 |---|---|
+| `IReadOnlyList<ushort> Colors { get; }` | The 128 colors it was drawn with, eight palettes of 16 (the game's: [Colors.FromSnes](#colors)); empty: not known. |
+| `int Direction { get; }` | The way it looks, as the sprite's own code counts it. |
+| `int Graphics { get; }` | The number of the picture in the sprite's own code (what [SpritePictures.Hold](#spritepictures) takes). |
 | `int Height { get; }` | Its height in pixels. |
 | `ModImage Image { get; }` | The picture. |
 | `bool Mirrored { get; }` | The game drew it mirrored (it is given unmirrored): drawn mirrored again to show it as the game did. |
@@ -20806,9 +21226,11 @@ Made the first time a frame is asked, between two game frames (a Frame event, a 
 
 | | |
 |---|---|
-| `SpriteFrame Frame(int graphics, int direction = 0, int behavior = -1)` | Frame `graphics` of the sprite (the game's `sprite_graphics`: which picture of its animation), unmirrored, as the game's graphics hold it (its birds, squirrels, rabbits, cuccos face left: the game mirrors them to face right, a mod draws them with flipX going right), facing `direction` (the game's `sprite_D`, for the sprites that draw by it), standing still on the ground, without its shadow ([GraphicsRegistry.DrawShadow](#graphicsregistry)). `behavior`: the part of its behavior it is in (the game's `sprite_ai_state`), for a sprite that draws only in some (a bee flies in 1; -1: as the game sets it up). Null when the game draws nothing for it (the log says why). |
+| `SpriteFrame Frame(int graphics, int direction = 0, int behavior = -1)` | Frame `graphics` of the sprite (the game's `sprite_graphics`: which picture of its animation), unmirrored, as the game's graphics hold it (its birds, squirrels, rabbits, cuccos face left: the game mirrors them to face right, a mod draws them with flipX going right), facing `direction` (the game's `sprite_D`, for the sprites that draw by it), standing still on the ground, without its shadow ([GraphicsRegistry.DrawShadow](#graphicsregistry)). `behavior`: the part of its behavior it is in (the game's `sprite_ai_state`), for a sprite that draws only in some (a bee flies in 1; -1: as the game sets it up). A graphics or direction of -1 keeps that value from native setup. Null when the game draws nothing for it (the log says why). |
 | `SpriteFrame[] Frames(int from, int to, int direction = 0, int behavior = -1)` | Frames `from` to `to` (the game's sprite_graphics), each as [SpritePictures.Frame](#spritepictures). |
+| `IActorAnimation Hold(int graphics, int direction = 0, int frames = 30, bool loop = false)` | One of its pictures (the game's sprite_graphics and direction) held for that many frames, to show on an actor of yours; null when there is none. |
 | `SpritePictures In(AreaId area)` | The same sprite as it looks in `area` (that area's graphics and colors: the game loads other ones in the Dark World...). The sprite's own area when it lives in several. |
+| `IActorAnimation Play(bool loop = false)` | The way the game moves this sprite, picture after picture, to show on an actor of yours; null when the game has none to show. |
 | `List<SpriteFrame> Walking(Facing facing)` | Its pictures facing a way as it walks (the events' people): the pictures the game showed while it moved that way (Shown), else those of its sprite_D most seen moving that way, else its first. |
 
 <a id="spritesets"></a>
@@ -20996,6 +21418,7 @@ Game.Sprites[SpriteId.Octorok].Health = 8;
 
 | | |
 |---|---|
+| `EnemyCombatSettings Combat { get; set; }` | How it moves and attacks besides what the game makes it do (null: only that). |
 | `int ContactDamage { get; set; }` | The damage group (0-9) its touch deals Link: the group's damage by mail is `Game.Rules.Enemies[group, mail]`. |
 | `ContactTraits ContactTraits { get; set; }` | What the game keeps for the type beside its [SpriteType.ContactDamage](#spritetype). |
 | `int Health { get; set; }` | Its health when it appears, in hit points (the fighter sword does 2, the master sword 4; 255: never hurt). |
@@ -21041,23 +21464,29 @@ A sprite of one's own made from one of the game's types (the GD Editor's Duplica
 |---|---|
 | `SpriteId Base { get; }` | The game's type it is made from (its code, its pictures). |
 | `IReadOnlyList<int> Colors { get; set; }` | Its 15 colours of its palette, BGR555 (null: its type's). |
+| `EnemyCombatSettings Combat { get; set; }` | Default attacks and tactics. Null inherits the base enemy's database default. |
 | `int? ContactDamage { get; set; }` | The damage it does by touching Link (0-15, the game's classes; null: its type's). |
 | `int? Health { get; set; }` | Its hit points (null: its type's). |
 | `ILook Look { get; set; }` | Its look of its own (null: the game's pictures). |
 | `int? PrizePack { get; set; }` | Its prize pack (0-7; null: its type's). |
 | `double? Scale { get; set; }` | Its size: 1.00 the game's, 0.25 to 4 (its picture and its hit box, as [Actor.Scale](#actor); null: its type's). |
-| `int? Speed { get; set; }` | Its speed (1/16 of its type's per 16: 16 the same, 32 twice; null: its type's). |
+| `int? Speed { get; set; }` | Its speed in percent of the native movement (100 the same, 200 twice; null: its type's). |
 | `IList<Trait> Traits { get; }` | Its traits ([Trait](#trait)), on top of its numbers. |
 
 **Methods**
 
 | | |
 |---|---|
+| `void GiveTo(Sprite actor)` | A sprite of its base type already on the map becomes this variant. |
 | `void PlaceInArea(AreaId area, int x, int y)` | The game sprite of its base type at tile (x, y) of an area (16-pixel tiles from its top left) is this variant. |
 | `void PlaceInRoom(RoomId room, int x, int y)` | The game sprite of its base type at tile (x, y) of a room (16-pixel tiles, 0-31) is this variant. |
-| `static void ClearAll()` | Every place of every variant the game's again. |
+| `void Register(int number)` | Gives it the number the event commands know it by ([SpriteVariant.Find](#spritevariant)). |
+| `static void ClearAll()` | Every place of every variant the game's again, and no variant has a number any more. |
 | `static void ClearAreaPlace(AreaId area, int x, int y)` | The sprite at tile (x, y) of an area the game's again. |
+| `static void ClearNumbers()` | No variant has a number any more. |
 | `static void ClearRoomPlace(RoomId room, int x, int y)` | The sprite at tile (x, y) of a room the game's again. |
+| `static SpriteVariant Find(int number)` | The variant of that number; null: none. |
+| `static SpriteVariant Of(Sprite actor)` | The variant a sprite of the map is; null: none. |
 
 <a id="squad"></a>
 ## Squad
@@ -22296,6 +22725,8 @@ var here = TileLook.Here.WithColorsOf(ice);                                   //
 | | |
 |---|---|
 | `AreaId? Area { get; }` | The area it is, when it is one's own look and nothing else. |
+| `bool IsHere { get; }` | Its pictures are those of the place it is in. |
+| `bool IsOfArea { get; }` | Its pictures are an area's of the overworld. |
 | `static TileLook Here { get; }` | The look the place has by itself: a start for [TileLook.WithColorsOf](#tilelook), [TileLook.WithPalette](#tilelook) and [TileLook.WithColors](#tilelook). |
 | `static int Palettes { get; }` | How many palettes the rooms have to choose from. |
 | `static int TileSets { get; }` | How many tile sets the rooms have to choose from. |
@@ -22492,6 +22923,7 @@ The game's title screen (`Game.Ui.Title`): the triforce, the logo and the sword 
 | `bool IsShown { get; }` | The intro is on: the title screen being built or shown (not the attract mode, not the file select). |
 | `bool IsWaiting { get; }` | The title is all there and waits for the player: the logo up (with its sword, or its subtitle card in the versions without one), Start taken. |
 | `bool Stays { get; set; }` | The title keeps waiting instead of turning into the attract mode (set by the mod showing a menu over it; false gives the game its own wait back). Set for every title until unset. |
+| `int? StraightToFile { get; set; }` | The number of the game file (1-3) the game goes straight into, with no title, no file select and no question where to start; null (at first): the game's own way. A new game file is made when that one is empty ([GameStory.NewFile](#gamestory) says what it begins with). For a mod that is a game of its own: set it as the mod loads. It counts each time the game would show its title, after a Reset or a Game over too. The screen stays black meanwhile, and nothing is heard. `Game.Ui.Title.StraightToFile = 1; Game.Sound.GameOff = true; // the mod has its own music and sounds` |
 
 **Methods**
 
@@ -22501,6 +22933,7 @@ The game's title screen (`Game.Ui.Title`): the triforce, the logo and the sword 
 | `void ReplaceWithName(string name)` | A title of one's own: a name on a plain dark screen, "Press Start" under it once the title waits. |
 | `void ReplaceWithPicture(string path)` | A title of one's own: a picture file (its full path) over the whole view, "Press Start" under it once the title waits. |
 | `void Show()` | Back to the title from anywhere (as the pause menu's Reset: a game playing is left unsaved). |
+| `bool ToFile(int file)` | Leaves the title, or the file select, straight for that game file (1-3), made when it is empty: "Continue" and "New game" of a title of the mod's own ([TitleScreen.Replace](#titlescreen)). False when neither shows. |
 | `bool ToFileSelect()` | Leaves the title for the file select, as Start does there (the music fades, the file select builds itself); false when the title is not on (the attract mode, a game playing). |
 
 <a id="tool"></a>
@@ -22521,6 +22954,12 @@ stomp.Works = ToolWork.Pegs | ToolWork.Pots | ToolWork.CrackedWalls | ToolWork.E
 stomp.HitsAs = Weapon.Quake;
 stomp.Use(Game.Link.X + 8, Game.Link.Y + 16, reach: 40, by: Game.Link);
 ```
+
+**Constructors**
+
+| | |
+|---|---|
+| `Tool(string id, string name)` | A tool of nobody's, used by the code that made it and listed nowhere (a mod's own: `ctx.AddTool`). |
 
 **Properties**
 
@@ -23098,6 +23537,7 @@ What a mod shows over the game ([Game.Ui](#game)): its screens, its HD drawings 
 | `GameOverScreen GameOver { get; }` | The game over: its choice, a screen of one's own over it. |
 | `HudDrawings Hud { get; }` | Drawings in HD over the game's picture while it runs. |
 | `Inspector Inspector { get; }` | The inspector (Ctrl+I in the debug mode): the actors, Link, the place, the texts, the graphics, the data. |
+| `LowerScreen LowerScreen { get; }` | The lower screen of a device that has two: its pages, its hearts and counters. |
 | `Notifications Notifications { get; }` | Notification cards in HD under the hearts. |
 | `ModScreens Screens { get; }` | The mods' screens: the one shown, opening one. |
 | `TitleScreen Title { get; }` | The game's title screen: shown, waiting for the player, kept up, left for the file select. |
@@ -23959,7 +24399,7 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 | `SpotRegistry Spots { get; }` | The things of the mods that answer to Link: plates, switches... ([SpotKind](#spotkind)). |
 | `TileRegistry Tiles { get; }` | The mods' tiles: behaviors and pictures. |
 | `TrapRegistry Traps { get; }` | The hidden traps where Link is: floors that fall away, Wallmasters, cannon balls... |
-| `(int, int, int, int) View { get; }` | The part of the world on the screen now (world pixels), the wide sides included. With a mod's own zoom ([GameCamera.ZoomTo](#gamecamera)) the part the game draws: more than shows when the camera is nearer, a little more when it is farther away. |
+| `(int, int, int, int) View { get; }` | The part of the world on the screen now (world pixels), the wide sides included. With a mod's own zoom ([GameCamera.ZoomTo](#gamecamera)) the part the game draws: more than shows when the camera is nearer, a little more when it is farther away. Several players on a split screen: while the game runs, all they see together ([WorldRegistry.IsOnScreen](#worldregistry) asks each view); in a drawing made for each view ([HudDrawings.AddFixed](#huddrawings), [HudDrawings.AddUnder](#huddrawings)), that one. |
 
 **Methods**
 

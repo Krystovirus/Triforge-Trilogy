@@ -166,6 +166,18 @@ internal static partial class SelfTest
             Click(d.DraftView.PaintWorld);Pause();
             var draft=w.SketchDialog;
             Check(draft!=null,"Open brush from generator preview");
+            draft.Tool.SelectedIndex=(int)MainWindow.Ink.Height;
+            draft.Tier.SelectedIndex=7;draft.Sheer.IsChecked=true;draft.Size.Value=21;
+            draft.BeginStroke(new(15,16),false);draft.Drag(new(27,16));Pump(draft.Pending);
+            Check(draft.Tier.IsVisible && draft.Sheer.IsVisible && draft.Current.Paint.Values.Any(g=>g.Height==7 && g.Sheer),
+                "Preview level seven through the World Overview height brush");
+            Snap(draft,Path.Combine(folder,"highland.png"));
+            draft.Finish();Pump(draft.Pending);
+            var hills=draft.DraftBytes();
+            draft.Recall(0);draft.ReadDraft(hills);Pump(draft.Pending);
+            Check(draft.DraftBytes().SequenceEqual(hills),"World draft file preserves level seven and sheer sides");
+            draft.Recall(0);Pump(draft.Pending);
+            draft.Sheer.IsChecked=false;draft.Size.Value=9;
             draft.Tool.SelectedIndex=(int)MainWindow.Ink.Forest;
             draft.BeginStroke(new(29,20),false);draft.Drag(new(35,20));Pump(draft.Pending);
             Check(draft.Frames>0 && !draft.Apply.IsEnabled,"Render forest during generator drag");

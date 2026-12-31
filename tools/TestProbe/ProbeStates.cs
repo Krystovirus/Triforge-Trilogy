@@ -19,12 +19,16 @@ internal static class ProbeStates
     private const BindingFlags kPrivate = BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public;
     private static Dictionary<string, byte[]> s_saved;
     private static ModContext s_ctx;
+    private static ZeldaRtl.GameSnapshot s_memory;
 
     public static void Start(ModContext ctx) => s_ctx = Game.Launch.Get("PSTATECHECK") == "1" ? ctx : null;
 
     public static void Save()
     {
-        ZeldaRtl.SaveLoadSlot(ZeldaRtl.kSaveLoad_Save, 9);
+        if (Game.Launch.Get("PSTATEMEM") == "1")   // (in memory, whole: as going back in time and replays have it)
+            s_memory = ZeldaRtl.CaptureState();
+        else
+            ZeldaRtl.SaveLoadSlot(ZeldaRtl.kSaveLoad_Save, 9);
         if (s_ctx != null)
             s_saved = Statics();
     }
@@ -32,7 +36,10 @@ internal static class ProbeStates
     public static void Load()
     {
         var before = s_ctx != null && s_saved != null ? Statics() : null;
-        ZeldaRtl.SaveLoadSlot(ZeldaRtl.kSaveLoad_Load, 9);
+        if (s_memory != null)
+            ZeldaRtl.RestoreState(s_memory);
+        else
+            ZeldaRtl.SaveLoadSlot(ZeldaRtl.kSaveLoad_Load, 9);
         if (before == null)
             return;
         var now = Statics();

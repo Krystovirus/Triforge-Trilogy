@@ -9,7 +9,7 @@ public sealed class Element
 
 What a weapon or an effect is made of: fire, ice... so that a trait can be strong or weak against all of it at once ([Trait.Against](Trait)). The ready ones are in `Game.Elements`; a mod adds its own ([ModContext.AddElement](ModContext)).
 
-**Reached with** `Game.Elements.Fire`, `Game.Elements.Ice`, `Game.Elements.Lightning`
+**Reached with** `Game.Elements.Darkness`, `Game.Elements.Earth`, `Game.Elements.Fire`
 
 **Properties**
 

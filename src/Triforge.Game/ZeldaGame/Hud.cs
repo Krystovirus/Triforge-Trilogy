@@ -858,14 +858,14 @@ public static partial class Hud
 
     private static void Hud_ChooseNextMode()
     {
-        if (Hud_HaveAnyItems())
+        if (Hud_HaveAnyItems() || ModItemHost != null)
         {
             nmi_subroutine_index = 1;
             g_ram[0x116] = 0x22; // BYTE(nmi_load_target_addr)
 
             Hud_DrawSelectedYButtonItem();
 
-            overworld_map_state = (hud_cur_item == kHudItem_BottleOld && kNewStyleInventory == 0 && !PwMenu) ? (byte)10 : (byte)4;
+            overworld_map_state = (!s_modPage && hud_cur_item == kHudItem_BottleOld && kNewStyleInventory == 0 && !PwMenu) ? (byte)10 : (byte)4;
         }
         else
         {
@@ -913,23 +913,32 @@ public static partial class Hud
         } while (!Hud_DoWeHaveThisItem(GetItemByIndex(itemIdx)));
     }
 
-    private static void Hud_EquipItemAbove(int itemIdx)
-    {
-        do
-        {
-            for (int i = 0; i < (kHudItemsPerRow); i++)
-                Hud_GotoPrevItem(itemIdx, 1);
-        } while (!Hud_DoWeHaveThisItem(GetItemByIndex(itemIdx)));
-    }
+    private static void Hud_EquipItemAbove(int itemIdx) => Hud_EquipByRows(itemIdx, kHudItemsPerRow, up: true);
 
-    private static void Hud_EquipItemBelow(int itemIdx)
+    private static void Hud_EquipItemBelow(int itemIdx) =>
+        Hud_EquipByRows(itemIdx, GetItemByIndex(itemIdx) == 0 ? 1 : (kHudItemsPerRow), up: false);
+
+    // The loop of both. port: the C's never ends when Link has nothing in that column (X, L or R still empty, or an item he
+    // lost since: the game was stopped by Windows). Every row seen once, it goes on one place at a time, and with nothing at
+    // all the button keeps what it had.
+    private static void Hud_EquipByRows(int itemIdx, int num, bool up)
     {
-        int num = GetItemByIndex(itemIdx) == 0 ? 1 : (kHudItemsPerRow);
-        do
+        byte had = GetItemByIndex(itemIdx);
+        for (int turn = 0; turn < 2 * kHudItemCount; turn++)
         {
+            if (turn == kHudItemCount)
+                num = 1;
             for (int i = 0; i < num; i++)
-                Hud_GotoNextItem(itemIdx, 1);
-        } while (!Hud_DoWeHaveThisItem(GetItemByIndex(itemIdx)));
+            {
+                if (up)
+                    Hud_GotoPrevItem(itemIdx, 1);
+                else
+                    Hud_GotoNextItem(itemIdx, 1);
+            }
+            if (Hud_DoWeHaveThisItem(GetItemByIndex(itemIdx)))
+                return;
+        }
+        SetItemByIndex(itemIdx, had);
     }
 
     // port: a menu there at once has the cursor's sound, not the one of its way down or up
@@ -939,7 +948,7 @@ public static partial class Hud
     {
         if ((Features.enhanced_features0 & kFeatures0_SwitchLR) != 0)
         {
-            return (joypad1L_last & kJoypadL_X) != 0 ? 1 :
+            return FourthItem.IsDown ? 1 :   // port (the C: X held)
                    (joypad1L_last & kJoypadL_L) != 0 ? 2 :
                    (joypad1L_last & kJoypadL_R) != 0 ? 3 : 0;
         }
@@ -988,7 +997,7 @@ public static partial class Hud
             return;
         }
 
-        if ((joypad1H_last & kJoypadH_Y) != 0 && (joypad1L_last & kJoypadL_X) == 0 && (Features.enhanced_features0 & kFeatures0_SwitchLR) != 0)
+        if ((joypad1H_last & kJoypadH_Y) != 0 && !FourthItem.IsDown && (Features.enhanced_features0 & kFeatures0_SwitchLR) != 0)
         {
             if ((filtered_joypad_H & kJoypadH_Up) != 0)
                 Hud_ReorderItem(-kHudItemsPerRow);
@@ -1513,9 +1522,9 @@ public static partial class Hud
         int btn_index = GetCurrentItemButtonIndex();
         int item = GetItemByIndex(GetCurrentItemButtonPtr(btn_index));
         Hud_DrawBox(dstBoxBase, 21, 5, 21 + 9, 10, kSwitchLR_palettes[btn_index]);
-        if (GameCode.Has(CodeDifference.SelectedItemOnlyWithItems) && !Hud_HaveAnyItems())
-            return;
         if (btn_index == 0 && ModItems_DrawSelected(dstBoxBase, kSwitchLR_palettes[btn_index]))   // port: mods' items page
+            return;
+        if (GameCode.Has(CodeDifference.SelectedItemOnlyWithItems) && !Hud_HaveAnyItems())
             return;
 
         if (item != 0)
@@ -1591,6 +1600,8 @@ public static partial class Hud
             L('A'), L('S'), L('S'), L('I'), L('G'), L('N'), L('E'), L('D'),
         };
 
+        // port: X, L and R keep an item Link gave away (the mushroom, once the witch has it): the C then reads before its tables,
+        // here it has its plain name
         ushort[] src_p;
         int src_offset;
         if (item == kHudItem_BottleOld && kNewStyleInventory == 0 && link_item_bottle_index != 0)
@@ -1599,22 +1610,22 @@ public static partial class Hud
             src_offset = (get_link_bottle_info(link_item_bottle_index - 1) - 1) * 16;
             if (get_link_bottle_info(link_item_bottle_index - 1) == 9) { src_p = HeldBottleText(link_item_bottle_index - 1); src_offset = 0; }   // port: a mod's
         }
-        else if (item == 5 && link_item_mushroom != 1)
+        else if (item == 5 && link_item_mushroom > 1)
         {
             src_p = kHudMushroomItemText;
             src_offset = (link_item_mushroom - 2) * 16;
         }
-        else if (item == 20 && link_item_mirror != 1)
+        else if (item == 20 && link_item_mirror > 1)
         {
             src_p = kHudMirrorItemText;
             src_offset = (link_item_mirror - 2) * 16;
         }
-        else if (item == 13 && link_item_flute != 1)
+        else if (item == 13 && link_item_flute > 1)
         {
             src_p = kHudFluteItemText;
             src_offset = (link_item_flute - 2) * 16;
         }
-        else if (item == 1 && link_item_bow != 1)
+        else if (item == 1 && link_item_bow > 1)
         {
             src_p = kHudBowItemText;
             src_offset = (link_item_bow - 2) * 16;
@@ -1972,6 +1983,8 @@ public static partial class Hud
     public static void Hud_HandleItemSwitchInputs()
     {
         if (!(GameHost.Menus.LRSwapItems ?? (Features.enhanced_features0 & kFeatures0_SwitchLR) != 0))   // port: the host's word first
+            return;
+        if (ParallelWorlds.Looks)   // port: X with L or R has its own use there
             return;
         ItemLine_Hold();   // port: L or R kept down
 

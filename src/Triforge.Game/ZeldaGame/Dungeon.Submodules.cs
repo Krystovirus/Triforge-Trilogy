@@ -10,6 +10,7 @@ public static partial class Dungeon
 {
     // ========== Submodule handlers ==========
 
+    private static readonly System.Action s_partnerTurn = Module07_00_PlayerControl;   // port
     public static void Module07_00_PlayerControl()
     {
         if ((flag_custom_spell_anim_active | flag_is_link_immobilized | flag_block_link_menu) == 0
@@ -59,7 +60,9 @@ public static partial class Dungeon
             if (Hud.ItemLineOpen)
                 return;   // port: L or R kept down
         }
-        Player.Link_Main();
+        if (!Partners.On || DungBigRoom.BeginTurn())   // port: several players, a mod's big room: something moves in another one's part
+            Player.Link_Main();
+        if (Partners.On) Partners.EachOther(s_partnerTurn);   // port: several players on one computer
     }
 
     public static void Module07_01_SubtileTransition()
@@ -839,6 +842,13 @@ public static partial class Dungeon
         Module07_10_01_ClimbStairs,
     };
 
+    // port (the option "Bug fixes", and always in rooms that a mod joins): out of a drained pool by its south stairs, Link is at the top; down them, in the pool.
+    // The original only turns the level it remembers over, but the door that leads into the pool may have written that level already (Swamp Palace, back from the
+    // waterfalls, rooms 0x66 to 0x76): it comes out the wrong way round, and the next spiral stairs put him 26 pixels too high, on themselves: he goes straight
+    // down again. The stairs to the north (Module07_08) write it, in the original too.
+    private static bool PoolStairsCorrected =>
+        (byte)kind_of_in_room_staircase == 2 && ((enhanced_features0 & Features.kFeatures0_MiscBugFixes) != 0 || DungBigRoom.Active);
+
     // straight staircase going up when walking south
     public static void Module07_10_SouthIntraRoomStairs()
     {
@@ -862,7 +872,7 @@ public static partial class Dungeon
         if ((link_direction & 4) != 0)
         {
             v1 = 0x38; sfx = 23;
-            link_is_on_lower_level_mirror ^= 1;
+            link_is_on_lower_level_mirror = (byte)(PoolStairsCorrected ? 0 : link_is_on_lower_level_mirror ^ 1);
             if ((byte)kind_of_in_room_staircase != 2)
                 link_is_on_lower_level ^= 1;
         }
@@ -878,7 +888,7 @@ public static partial class Dungeon
             return;
         if ((link_direction & 8) != 0)
         {
-            link_is_on_lower_level_mirror ^= 1;
+            link_is_on_lower_level_mirror = (byte)(PoolStairsCorrected ? 1 : link_is_on_lower_level_mirror ^ 1);
             if ((byte)kind_of_in_room_staircase != 2)
                 link_is_on_lower_level ^= 1;
         }

@@ -21,6 +21,12 @@ stomp.Use(Game.Link.X + 8, Game.Link.Y + 16, reach: 40, by: Game.Link);
 
 **Reached with** `Game.Tools.Bomb`, `Game.Tools.Boomerang`, `Game.Tools.Dash`
 
+**Constructors**
+
+| Member | What it does |
+|---|---|
+| `Tool(string id, string name)` | A tool of nobody's, used by the code that made it and listed nowhere (a mod's own: `ctx.AddTool`). |
+
 **Properties**
 
 | Member | What it does |

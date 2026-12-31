@@ -41,6 +41,8 @@ internal static class TouchActions
         yield return (nameof(Shortcut.LoadState), EngineTexts.ButtonsLoadState);
         yield return (nameof(Shortcut.Turbo), $"{EngineTexts.ButtonsTurbo}: {EngineTexts.ButtonsTurboWhat}");
         yield return (nameof(Shortcut.Screenshot), EngineTexts.ButtonsPicture);
+        yield return (nameof(Shortcut.Talk), $"{EngineTexts.ButtonsTalk}: {EngineTexts.ButtonsTalkWhat}");
+        yield return (nameof(Shortcut.FourthItem), $"{EngineTexts.ButtonsFourthItem}: {EngineTexts.ButtonsFourthItemWhat}");
         yield return (Quit, EngineTexts.ButtonsQuit);
         yield return (Mark, EngineTexts.ButtonsMark);
         foreach (var c in ExtraControls.All)
@@ -55,6 +57,8 @@ internal static class TouchActions
         nameof(Shortcut.LoadState) => EngineTexts.TouchLoadState,
         nameof(Shortcut.Turbo) => EngineTexts.ButtonsTurbo,
         nameof(Shortcut.Screenshot) => EngineTexts.TouchPicture,
+        nameof(Shortcut.Talk) => EngineTexts.ButtonsTalk,
+        nameof(Shortcut.FourthItem) => EngineTexts.TouchFourthItem,
         Quit => EngineTexts.TouchQuit,
         Mark => EngineTexts.TouchMark,
         _ => ButtonOf(act)?.ToString() ?? ExtraControls.All.FirstOrDefault(c => c.Key == act)?.Name,

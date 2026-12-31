@@ -49,7 +49,7 @@ internal static partial class SelfTest
         Again("Blend biomes");d.RegionPicker.SelectedIndex=14;Stroke(0,0,29,29);Commit();
         Again("Hills & ramps",2);d.HillTool.SelectedIndex=0;Stroke(1,2,20,15);
         d.HillTool.SelectedIndex=1;Stroke(4,3,16,10);
-        d.HillTool.SelectedIndex=3;d.Shape.SelectedIndex=1;Stroke(9,12,12,17);
+        d.HillTool.SelectedIndex=MainWindow.OpenRamp;d.Shape.SelectedIndex=1;Stroke(9,12,12,17);
         var height=d.Output.ToDictionary(e=>e.Key,e=>e.Value);
         Check(height.Values.Any(m=>m.Ramp),"Hill ramp exists");Commit();
         Again("Wilderness");d.Climate.SelectedIndex=11;Click(d.GenerateLand);Ready();
@@ -104,7 +104,7 @@ internal static partial class SelfTest
         Cancel();
         Again("Blend biomes");d.RegionPicker.SelectedIndex=4;Stroke(0,0,29,29);Capture("sandy");
         Check(d.Output.Values.Any(m=>m.Plant==24 && m.Biome==6) && d.Output.Values.Any(m=>m.Plant==27 && m.Biome==6 && m.Tile==m.Under),"Retint beneath veins and shrubs");Cancel();
-        Again("Hills & ramps");d.HillTool.SelectedIndex=7;Stroke(0,0,20,16);
+        Again("Hills & ramps");d.HillTool.SelectedIndex=MainWindow.FlattenHill;Stroke(0,0,20,16);
         Check(d.Output.Values.All(m=>m.Rise==0 && !(m.Terrain=="auto:hill" && m.Plant==24)),"Flatten removes wall seams");Cancel();
     }
 }

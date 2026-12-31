@@ -35,6 +35,8 @@ internal static class ReplayPlayer
     private static bool s_live;                           // the player has the game
     private static int s_chosen = -1;                     // the buttons of the next frame, -1: the recording's
     private static int s_parted = -1;                     // the frame where this game was seen to differ, -1: none
+    private static bool s_differed;                       // it was, at one moment at least
+    private static bool s_same, s_rejoins;                // played with the very game and mods of the recording; the watcher asked for the recording's own game
     private static int s_editedFrom;                      // the first frame that is not the recording's
     private static bool s_checked;
     private static readonly SortedList<int, (ZeldaRtl.GameSnapshot State, int Parted)> s_kept = new();
@@ -47,6 +49,18 @@ internal static class ReplayPlayer
     public static bool Paused { get; set; }
     public static bool Edited { get; private set; }
     public static bool Parted => s_parted >= 0;
+    /// <summary>
+    /// A game that went another way takes up the recording's own state again where the recording has its next one (30 seconds at most): the buttons
+    /// of another place walk Link into walls and enemies, a game that never was. Not with another version of the game or of a mod, but asked for:
+    /// a correction is tried there, and that state holds what the bug did.
+    /// </summary>
+    private static bool Rejoins => (s_same || s_rejoins) && !BenchmarkMaker.On;
+    /// <summary>The frame where a game that differs is the recording's again, -1: it goes its own way to the end.</summary>
+    public static int RightAgain => Parted && Next is >= 0 and var at && (Rejoins || !s_parts[s_part + 1].GoesOn) ? at : -1;
+    /// <summary>It goes its own way, and could be the recording's again.</summary>
+    public static bool CanRejoin => Active && !s_live && Parted && RightAgain < 0 && Next >= 0 && !BenchmarkMaker.On;
+    // the first frame of the recording's next part, -1: none (the last one, or what follows was played here)
+    private static int Next => s_parts != null && s_part + 1 < s_parts.Count && First(s_part + 1) is var at && !(Edited && at >= s_editedFrom) ? at : -1;
     public static int SpeedAt { get; set; } = 3;
     public static double Speed => Active && !s_live ? Speeds[SpeedAt] : 1;
     public static int Total { get; private set; }
@@ -86,7 +100,7 @@ internal static class ReplayPlayer
     public static void AsRecorded(int at)
     {
         (s_parts, Edited) = (s_original.Parts.ToList(), false);
-        (s_part, s_at, s_goal, s_next, s_live, s_checked) = (0, 0, -1, -1, false, false);
+        (s_part, s_at, s_goal, s_next, s_live, s_checked, s_differed) = (0, 0, -1, -1, false, false, false);
         s_kept.Clear();
         Count();
         Go(at, afresh: true);
@@ -116,7 +130,7 @@ internal static class ReplayPlayer
             if (k < at)
                 kept = k;
         for (int i = 0, first = 0; i < s_parts.Count; first += s_parts[i++].Frames.Count)
-            if (first < at && (s_parted < 0 || first <= s_parted || Edited && first >= s_editedFrom || !s_parts[i].GoesOn || first - Math.Max(kept, First(part)) > kFar))
+            if (first < at && (s_parted < 0 || Rejoins || first <= s_parted || Edited && first >= s_editedFrom || !s_parts[i].GoesOn || first - Math.Max(kept, First(part)) > kFar))
                 part = i;
         int from = Math.Max(kept, First(part));
         if (done > at || done < from || s_live)
@@ -131,10 +145,19 @@ internal static class ReplayPlayer
             }
             else if (!Restore(part, 0, null))
                 return;
-            else if (s_parted >= First(part))
-                s_parted = -1;
+            else
+                s_parted = -1;   // (the recording's own state)
         }
         s_goal = at;
+    }
+
+    /// <summary>To the recording's own game, where it has its next state, and with it from then on.</summary>
+    public static void Rejoin()
+    {
+        if (!CanRejoin)
+            return;
+        s_rejoins = true;
+        Seek(Next + 1);
     }
 
     /// <summary>To there by playing every frame, from no state of the recording's on the way (but where the game was changed by one).</summary>
@@ -268,6 +291,7 @@ internal static class ReplayPlayer
         BenchmarkMaker.Jumped();
         if (Replay.Playing)
         {
+            s_same = SessionFingerprint.Current().SamePrograms(same);
             foreach (string d in problems)
                 GameLog.LogOnce("replay " + d, $"[REPLAY] not the same: {d}");
             return true;
@@ -358,6 +382,7 @@ internal static class ReplayPlayer
                 if (s_parted < 0 && Hash() != p.Hashes[check])
                 {
                     s_parted = Done;
+                    s_differed = true;
                     GameLog.Log($"[REPLAY] this game differs from the recording's from about {Clock(Total - s_parted)} before its end");
                 }
             }
@@ -365,7 +390,7 @@ internal static class ReplayPlayer
                 p.Hashes.Add(Hash());
         }
         if (ReplayLog.On)
-            ReplayLog.Played(p.From + s_at, p.Frames[s_at - 1].Buttons, Done >= Total || title, s_checked ? s_parted < 0 : null);
+            ReplayLog.Played(p.From + s_at, p.Frames[s_at - 1].Buttons, Done >= Total || title, s_checked ? !s_differed : null);
     }
 
     /// <summary>It was checked: what comes after it.</summary>
@@ -392,15 +417,15 @@ internal static class ReplayPlayer
         }
         if (s_part + 1 < s_parts.Count)
         {
-            // where a state loaded, or an option, changed the game; else this game goes on there by itself
-            if (s_parts[s_part + 1].GoesOn)
+            // where a state loaded, or an option, changed the game; else this game goes on there by itself, while it is the recording's
+            if (s_parts[s_part + 1].GoesOn && !(Parted && Rejoins && Next >= 0))
                 (s_part, s_at) = (s_part + 1, 0);
             else if (Restore(s_part + 1, 0, null))
                 s_parted = -1;
             return;
         }
         if (!Edited)
-            GameLog.Log($"[REPLAY] played to its end{(s_parted < 0 && s_checked ? ", every second checked the same" : "")}");
+            GameLog.Log($"[REPLAY] played to its end{(!s_differed && s_checked ? ", every second checked the same" : "")}");
         if (title)
             Over();
     }
@@ -483,7 +508,7 @@ internal static class ReplayPlayer
             return;
         s_parts = null;
         s_original = null;
-        (s_live, s_goal, s_next, s_chosen, s_parted) = (false, -1, -1, -1, -1);
+        (s_live, s_goal, s_next, s_chosen, s_parted, s_rejoins) = (false, -1, -1, -1, -1, false);
         s_kept.Clear();
         Replay.StopPlaying();
         Replay.MoreAfter = false;

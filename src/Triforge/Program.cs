@@ -51,6 +51,10 @@ if (instance == null && !SceneMaker.Active)
     return;
 }
 
+// --TF_3D=1: the world in three dimensions, a trial (docs/dev/3d-view.md). Without it its library is not even loaded.
+if (LaunchArgs.Get("TF_3D") == "1")
+    Triforge.Presentation.WorldView.Make = (gd, content) => new Triforge.View3D.Scene3D(gd, content);
+
 Triforge.Host.DevTools.DevPanelLink.Start(args);
 
 // (a profile whose ROM is an NES game's: that game's engine)

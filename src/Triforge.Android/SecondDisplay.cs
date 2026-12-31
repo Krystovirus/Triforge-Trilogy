@@ -32,7 +32,7 @@ internal sealed class SecondDisplay : Java.Lang.Object, DisplayManager.IDisplayL
     private ScreenWindow _window;
     private bool _front;
     private int _asked;
-    private SecondScreenMode? _choice;
+    private (SecondScreenMode SecondScreen, bool SwapScreens)? _choice;
     private readonly HashSet<int> _refused = new();   // the screens where the system let no window of the game show
 
     // the window's surface (the system's thread gives and takes it), and what the game's thread made of it
@@ -93,10 +93,10 @@ internal sealed class SecondDisplay : Java.Lang.Object, DisplayManager.IDisplayL
     /// <summary>The window on the screen it is wanted on now, if any: once more after the player's choice changed.</summary>
     public void Place()
     {
-        var choice = SettingsStore.General.Display.SecondScreen;
+        var choice = (SettingsStore.General.Display.SecondScreen, SettingsStore.General.Display.SwapScreens);
         if (choice != _choice)
         {
-            SecondScreen.Note($"the option says {choice}");
+            SecondScreen.Note($"the option says {choice.SecondScreen}{(choice.SwapScreens ? ", the screens swapped" : "")}");
             _choice = choice;
             _refused.Clear();
         }
@@ -169,7 +169,7 @@ internal sealed class SecondDisplay : Java.Lang.Object, DisplayManager.IDisplayL
             : d.Name == own.Name && SizeOf(d) == SizeOf(own) ? "the game's own under another name"
             : choice == SecondScreenMode.Never ? "the option says Never"
             : _refused.Contains(d.DisplayId) ? "it refused the panel"
-            : choice == SecondScreenMode.Always ? null
+            : choice == SecondScreenMode.Always || SettingsStore.General.Display.SwapScreens ? null
             : !Opened(d) ? "not open to the apps: tried with Always"
             : !BuiltIn(_displays, d) && !HasTwo() ? "connected, not the device's own: with Always"
             : null;
@@ -287,9 +287,13 @@ internal sealed class SecondDisplay : Java.Lang.Object, DisplayManager.IDisplayL
             {
                 EGL14.EglSwapInterval(display, 0);   // (the game's own screen keeps the time)
                 // (MonoGame counts a window's lines from its own window's foot)
-                gd.Viewport = new Viewport(0, gd.PresentationParameters.BackBufferHeight - picture.Height, picture.Width, picture.Height);
-                batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp);
-                batch.Draw(picture, Microsoft.Xna.Framework.Vector2.Zero, Microsoft.Xna.Framework.Color.White);
+                var size = SecondScreen.Size;
+                var place = SecondScreen.Place(picture.Width, picture.Height);
+                gd.Viewport = new Viewport(0, gd.PresentationParameters.BackBufferHeight - size.Y, size.X, size.Y);
+                if (place.Size != size)   // (the game's own picture, of another shape than this screen)
+                    gd.Clear(Microsoft.Xna.Framework.Color.Black);
+                batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, place.Width == picture.Width ? SamplerState.PointClamp : SamplerState.LinearClamp);
+                batch.Draw(picture, place, Microsoft.Xna.Framework.Color.White);
                 batch.End();
                 shown = EGL14.EglSwapBuffers(display, _target);
             }

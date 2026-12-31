@@ -36,10 +36,12 @@ public sealed class EngineServices : IHostServices
     public (int X, int Y) Bg1ShiftOffset(int quarters, ref int partX, ref int partY) => MotionSmoothing.Bg1Shift(quarters, ref partX, ref partY);
     public bool HudMoved => Presentation.Ui.HudPlaces.Any;
     public float HudSize => Presentation.Ui.HudPlaces.Size;
-    public bool HudBarLies => Presentation.Ui.HudPlaces.IsStyled;
+    public bool HudBarLies => Presentation.Ui.HudPlaces.IsStyled || Presentation.Ui.HudPlaces.OneScreen;
     public bool HudLargeNumbers => Presentation.Ui.HudPlaces.LargeNumbers;
     public int HudHeartColor => Presentation.Ui.HudPlaces.HeartColor;
     public HudSpot HudPlace(HudPiece piece) => Presentation.Ui.HudPlaces.SpotOf(piece);
+    public HudSpot HudPlaceOf(int player, HudPiece piece) => Presentation.Ui.HudPlaces.OneScreen ? Presentation.Ui.HudPlaces.SpotOf(player, piece) : HudSpot.None;
+    public int HudColorOf(int player) => Presentation.Ui.HudPlaces.OneScreen ? Presentation.Ui.HudPlaces.ColorOf(player) : -1;
     public HudSpot HudPicturePlace(int x, int y, int width, int height, string of) => Presentation.Ui.HudPlaces.PictureSpot(x, y, width, height, of);
     public bool HudAway => PreviewScenes.WithHud is { } hud ? !hud : SidePanel.HasHud;   // (a preview's scene: its own say)
 }

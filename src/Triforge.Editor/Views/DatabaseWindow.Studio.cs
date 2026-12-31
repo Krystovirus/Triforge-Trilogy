@@ -16,15 +16,16 @@ public sealed partial class DatabaseWindow
     private readonly ContentControl _studioLayer = new() { IsVisible = false };
     private PixelStudio _studio;
 
-    private void OpenStudio(StudioDoc doc, int picture = 0)
+    private void OpenStudio(StudioDoc doc, int picture = 0, Action<bool> finished = null)
     {
         if (doc.Count == 0) return;
         _studio = new PixelStudio(doc, picture);
-        _studio.Closed += _ =>
+        _studio.Closed += kept =>
         {
             _studioLayer.Content = null;
             _studioLayer.IsVisible = false;
             _studio = null;
+            finished?.Invoke(kept);
             // what shows the pictures, again
             if (_tab == "Sprites")
             {

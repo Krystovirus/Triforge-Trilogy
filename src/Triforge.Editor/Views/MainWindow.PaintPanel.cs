@@ -18,19 +18,37 @@ public sealed partial class MainWindow
     private bool PaintingOnMap => Shapes is { Inline:true } || _committingPaint;
     internal Task PaintCommit = Task.CompletedTask;
     private string _lastMaterial = "Dirt path";
+    private (int Shape, double Size, double Density, bool? Direct)? _lastBrush;
 
     private void StartPaint(string style=null, ShapeWindow previous=null,bool build=false)
     {
         HideGenerators();
         if (!TerrainTools) { SetTool(PaintTool.Terrain); return; }
-        if (InRoomObjects || style is "Generate village" or "Populate enemies")
+        if (InRoomObjects && style != null || style is "Generate village" or "Populate enemies")
         {
             _ = ShapePaint(style);
             return;
         }
-        if (Shapes!=null || _painting || _picking || !CanPaint || EventsOn || _after || _mirrorView || _typesView) return;
+        if (Shapes!=null || _painting || _picking || !CanPaint && !InRoomObjects || EventsOn || _after || _mirrorView || _typesView) return;
+        if (InRoomObjects)
+        {
+            int layer = Math.Max(0,_roomLayer);
+            if (_openPicture == null || _roomDrawing > 0 || _pieces.Count == 0) { _state.Text="Wait for the room to finish loading."; return; }
+            if (_layerHidden[layer] || _layerLocked[layer]) { _state.Text="Show and unlock this layer to paint."; return; }
+            ClearSelection();
+            SetTool(PaintTool.Select);
+            _map.Floating=null;
+        }
         var draft = Shapes = new ShapeWindow(this,inline:true,build:build,generator:style is "Wilderness" or "Polish field"?style:null);
-        draft.ConfigurePaint(style ?? _lastMaterial, previous);
+        if (draft.RoomCanvas) { _state.Text=""; draft.UpdateRoomCursor(); }
+        else draft.ConfigurePaint(style ?? _lastMaterial, previous);
+        if (!draft.RoomCanvas && style == null && draft.BrushKey == _lastMaterial && _lastBrush is {} brush)
+        {
+            if (draft.Shape.IsEnabled) draft.Shape.SelectedIndex = brush.Shape;
+            draft._size.Value = brush.Size;
+            draft._density.Value = brush.Density;
+            if (draft._instant.IsVisible) draft._instant.IsChecked = brush.Direct;
+        }
         _paintBar.Children[0].IsVisible=false;
         _paintBar.Children.Add(draft.PaintBar);
         _map.PaintDraft=draft.CanvasMap;
@@ -58,11 +76,11 @@ public sealed partial class MainWindow
     /// <summary>Esc or the window's cross on a draft: asked first when something is drawn and not on the map yet.</summary>
     private async Task AskCancelDraft()
     {
-        if (!SelfTesting && Shapes is { Inline:true, Instant:false } draft && draft.Output.Count>0)
+        if (Shapes is { Inline:true, NeedsReview:true } draft)
         {
             if (_askingDraft) return;
             _askingDraft=true;
-            try { if (await Dialogs.Ask(this,"Throw this draft away?","What you have drawn is not on the map yet.","Throw it away","Keep drawing")!=0 || Shapes!=draft) return; }
+            try { if (!await ConfirmPreview(this,"Your unapplied preview") || Shapes!=draft) return; }
             finally { _askingDraft=false; }
         }
         CancelDraft();
@@ -73,9 +91,15 @@ public sealed partial class MainWindow
     {
         if (_committingPaint || _preparingPaint || Shapes is not { Inline:true } draft) return;
         draft.ClearBuildingPreview();
-        if(!draft.AreaGenerator && !draft.BuildWorkspace)_lastMaterial=draft.BrushKey;
+        if (draft.RoomCanvas) draft.ClearRoomPreview();
+        if (!draft.AreaGenerator && !draft.BuildWorkspace && !draft.RoomCanvas)
+        {
+            _lastMaterial = draft.BrushKey;
+            _lastBrush = (draft.Shape.SelectedIndex, draft._size.Value, draft._density.Value, draft._instant.IsChecked);
+        }
         Shapes=null;
         _map.PaintDraft=null;
+        _map.RoomSnap=0;
         (draft.CanvasMap.Overlay as IDisposable)?.Dispose();
         _map.HoverOffset=default;
         _paintBar.Children.Remove(draft.PaintBar);
@@ -95,7 +119,13 @@ public sealed partial class MainWindow
     private void PaintKey(KeyEventArgs e)
     {
         if (Shapes is not {Inline:true} draft || _committingPaint || _preparingPaint) return;
-        if(e.Key==Key.Tab && _canvasFirst){_collapsed=!_collapsed;ArrangeWorkspace();}
+        if(draft.RoomCanvas && Typing(e.Source) && e.Key!=Key.Escape)return;
+        if(draft.RoomCanvas && e.Key==Key.C && e.KeyModifiers==KeyModifiers.None)
+        { draft.ToggleRoomCollision(); e.Handled=true; return; }
+        if(draft.RoomCanvas && e.Key==Key.O && !draft.RoomEllipseAllowed)return;
+        if(draft.RoomCanvas && e.Key==Key.Y && e.KeyModifiers.AsCtrl()==KeyModifiers.Control)
+        { draft.RoomHistory(false); e.Handled=true; return; }
+        if(e.Key==Key.Tab && _inspectorToggle.IsVisible && !Typing(e.Source)){_collapsed=!_collapsed;ArrangeWorkspace();}
         else if(e.Key==Key.Escape && Typing(e.Source)) _map.Focus();   // (out of the field; the draft stays)
         else if(e.Key==Key.Escape) _=AskCancelDraft();
         else if(e.Key==Key.Z && e.KeyModifiers.AsCtrl()==KeyModifiers.Control) draft.UndoPaint();
@@ -128,6 +158,17 @@ public sealed partial class MainWindow
         if(Shapes!=draft || pending!=draft.Pending || _committingPaint || _preparingPaint || !undo && !redo && !draft.ApplyButton.IsEnabled)return;
         var node=_open;
         var root=((Panel)Content).Children[0];
+        if(draft.RoomCanvas)
+        {
+            _preparingPaint=true;
+            root.IsEnabled=false;
+            bool applied=false;
+            try { applied=await draft.ApplyRoomPaint(); }
+            catch(Exception ex) { OnError(ex); }
+            finally {root.IsEnabled=true; _preparingPaint=false;}
+            if(applied) LeavePaint();
+            return;
+        }
         ShapeReady ready=null;
         if(!undo && !redo && !InRoomObjects)
         {
@@ -158,18 +199,25 @@ public sealed partial class MainWindow
         internal readonly Control PaintPanel;
         internal Control PaintBar;
         private readonly List<ToggleButton> _modes=new();
-        private Button _closePaint, _redoPaint, _savePaint;
+        private Button _closePaint, _redoPaint, _savePaint, _undoPaint;
+        internal readonly StackPanel CompactActions = new() { Orientation = Orientation.Horizontal, Spacing = 5, IsVisible = false };
+        internal Button CancelPreviewButton=>_closePaint;
+        private readonly TextBlock _commitHint=new(){FontSize=12,Foreground=Ui.Cream,TextWrapping=TextWrapping.Wrap};
         private readonly TextBlock _paintingWith=Head("");
         private readonly Dictionary<string,Action<bool>> _tints=new();
         internal readonly CheckBox _instant=new(){Content="Apply each stroke",IsChecked=true};
         internal readonly Dictionary<string,ToggleButton> _quick=new();
-        internal bool Instant=>_instant.IsVisible && _instant.IsChecked==true && !Refining;
-        internal string MapHint=>Building && HouseTool.SelectedIndex>=13?"Drag to build · Right-drag to remove pieces · Enter apply · Esc cancel":Building?"Click to place · Drag to size · Right-click to remove · Enter apply · Esc cancel":
+        internal bool NeedsReview => RoomCanvas ? RoomDirty || Drawing : HasDraft || Output.Count>0 && !Instant;
+        internal bool Instant=>!RoomCanvas && _instant.IsVisible && _instant.IsChecked==true && !Refining;
+        internal string MapHint=>RoomCanvas ? _roomCompare.IsChecked==true ? "Viewing the original room · Click Original again to resume painting" :
+            "Drag to paint · Right-drag to reverse · Ctrl+Z undo · Enter apply · Esc cancel" :
+            Building && HouseTool.SelectedIndex>=13?"Drag to build · Right-drag to remove pieces · Enter apply · Esc cancel":Building?"Click to place · Drag to size · Right-click to remove · Enter apply · Esc cancel":
             Polishing?"Review the field · Enter apply · Esc cancel":Instant ? $"{BrushLabel} · Drag to paint · Ctrl+Z undo · Esc finish" :
             $"{BrushLabel} · Drag to add · Right-drag to subtract · Enter apply · Esc cancel";
 
         internal void UndoPaint()
         {
+            if (RoomCanvas) { RoomHistory(true); return; }
             if(_undo.Count>0 || !Instant) UndoMask();
             else _w.PaintCommit=_w.FinishPaint(true,true);
         }
@@ -242,9 +290,13 @@ public sealed partial class MainWindow
                 button.IsChecked=BrushKey==name;
                 _tints[name](BrushKey==name);
             }
-            _paintingWith.Text=Finishing || Cleaning?_symbols[Style].Label:AreaGenerator || BuildWorkspace?Style:(Instant?"Direct  /  ":"Draft  /  ")+BrushLabel;
+            _paintingWith.Text=(Instant?"Direct  /  ":"Draft  /  ")+(Finishing || Cleaning?_symbols[Style].Label:AreaGenerator || BuildWorkspace?Style:BrushLabel);
             ToolTip.SetTip(_paintingWith,MapHint);
             _closePaint.Content=Instant?"Done":"Cancel";
+            _commitHint.Text=Instant?"Release to apply. Undo reverses a stroke. Save writes to your project.":
+                "Preview only. Apply changes the map. Save the project afterwards.";
+            ToolTip.SetTip(_undoPaint,Instant && _undo.Count==0?"Undo last map edit (Ctrl+Z)":"Undo preview stroke (Ctrl+Z)");
+            ToolTip.SetTip(_closePaint,Instant?"Finish painting and keep applied strokes":"Leave this preview without applying it");
             ApplyButton.IsVisible=!Instant;
             _savePaint.IsVisible=Instant;
             _redoPaint.IsVisible=Instant;
@@ -347,14 +399,22 @@ public sealed partial class MainWindow
             };
             bar.Children.Add(PreviousDraft=ActionButton("Previous",()=>RollDraft(-1)));
             bar.Children.Add(RerollDraft=ActionButton("Reroll",()=>RollDraft(1)));
-            bar.Children.Add(Ui.IconButton(Ui.Undo,"Undo","Ctrl+Z",UndoPaint));
+            bar.Children.Add(_undoPaint=Ui.IconButton(Ui.Undo,"Undo","Ctrl+Z",UndoPaint));
             _redoPaint=Ui.IconButton(Ui.Redo,"Redo","Ctrl+Y",()=>_w.PaintCommit=_w.FinishPaint(true,false,true));
             bar.Children.Add(_redoPaint);
             _savePaint=Ui.IconButton(Ui.Save,"Save","Save the map (Ctrl+S)",()=>_=_w.SaveAsk());
             bar.Children.Add(_savePaint);
-            bar.Children.Add(ActionButton("−",()=>_w.StepZoom(-1)));
-            bar.Children.Add(ActionButton("+",()=>_w.StepZoom(1)));
-            bar.Children.Add(Ui.IconButton(Ui.Grid,"Grid","Toggle grid",()=>_w.SetGrid(!_w._gridChosen)));
+            // Keep the review actions within reach when the panel is tucked away.
+            var finish = ActionButton("Cancel",()=>_=_w.AskCancelDraft());
+            finish.Bind(ContentProperty,cancel.GetObservable(ContentProperty));
+            var apply = ActionButton("Apply",()=>_w.ApplyPaint(false));
+            apply.Name = "CompactApply";
+            apply.Classes.Add("gold");
+            apply.Bind(IsEnabledProperty,ApplyButton.GetObservable(IsEnabledProperty));
+            apply.Bind(IsVisibleProperty,ApplyButton.GetObservable(IsVisibleProperty));
+            CompactActions.Children.Add(finish);
+            CompactActions.Children.Add(apply);
+            bar.Children.Add(CompactActions);
             PaintBar=new Border {Background=Ui.Island,Child=bar};
             _closePaint=cancel;
             tools.Children.Remove(_drawTitle);
@@ -387,6 +447,7 @@ public sealed partial class MainWindow
             };
             _instant.IsVisible=false;
             var sample=ActionButton("Sample tiles from map",()=>{
+                if (NeedsReview) { _count.Text="Apply or cancel this preview before sampling tiles."; return; }
                 _w.LeavePaint();
                 _w.SetTool(PaintTool.Terrain);
             });
@@ -399,10 +460,10 @@ public sealed partial class MainWindow
             ApplyButton.MinWidth=138;
             tools.Children.Remove(_count);
             ApplyButton.Foreground=Ui.GoldInk;
-            var footer=new StackPanel{Spacing=5,Children={_instant,new ScrollViewer{Content=_count,MaxHeight=96,
+            var footer=new StackPanel{Spacing=5,Children={_instant,_commitHint,new ScrollViewer{Content=_count,MaxHeight=96,
                 HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled},Row(cancel,ApplyButton)}};
             footer.Margin=new Thickness(0,8,0,0);
-            return new Border { Width=304,Padding=new Thickness(10),Background=Ui.Island,Child=new DockPanel {
+            return new Border { Padding=new Thickness(10),Background=Ui.Island,Child=new DockPanel {
                 Children={ Docked(footer,Dock.Bottom), new ScrollViewer { Content=tools,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled } }
             }};
         }

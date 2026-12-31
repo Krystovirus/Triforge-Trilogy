@@ -20,3 +20,5 @@ What Triforge itself does at an input of the player's choice, beside the game's 
 | `MarkBug` | 6 | Marks this moment for a bug report. |
 | `MenuConfirm` | 7 | Confirms, in the menus only. |
 | `MenuBack` | 8 | Goes back, in the menus only. |
+| `Talk` | 9 | One game played on several devices: small pictures and phrases for the other players. |
+| `FourthItem` | 10 | The item put on X in the item menu (the option "Items on L and R"), where it has a button of its own: X is then the map's alone. [Buttons.FourthItem](Buttons) tells a mod that it is held. |

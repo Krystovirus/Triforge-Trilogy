@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Triforge.Api;
 using static Triforge.ZeldaGame.Ram;
 
@@ -35,8 +36,74 @@ internal sealed class OwnPicturesLook : ILook
 /// </summary>
 internal static class OwnGraphics
 {
-    private static readonly Dictionary<SpriteId, Triforge.Snes.Ppu.AreaBank> s_banks = new();
+    private static readonly Dictionary<SpriteId, Triforge.Snes.Ppu.AreaBank> s_banks = new();   // (as captured, given to nobody yet)
+    private static readonly HashSet<SpriteId> s_given = new();   // the types drawn with theirs everywhere
+    private static readonly ConditionalWeakTable<Sprite, Triforge.Snes.Ppu.AreaBank> s_authored = new();
+    private static readonly ConditionalWeakTable<SpriteFrame, Triforge.Snes.Ppu.AreaBank> s_referenceBanks = new();
+
+    // An authored actor has no native placement carrying its area's bank. In particular, a type existing
+    // in a neighbouring area does not mean its sheets are loaded at this event's position.
+    internal static void GiveActor(Sprite actor) => GiveActor(actor, actor.GameType);
+    private static void GiveActor(Sprite actor, SpriteId source)
+    {
+        if (BankOf(source) is { } bank) BindActor(actor, bank);
+    }
+
+    internal static bool GivePlacedActor(Sprite actor)
+    {
+        // The tile room reuses the Pirogusu slot with its own sheets and palette.
+        var frame = actor.GameType == SpriteId.Pirogusu && actor.Slot >= 0 && sprite_E[actor.Slot] != 0
+            ? SpritePictures.ForPlacement(actor.GameType, flyingTile: true).Frame(0, 0, 1)
+            : SpritePlacementArt.Reference(actor.GameType, indoors: player_is_indoors != 0)?.Frame;
+        if (frame?.SpriteVram == null || frame.Colours.Length < 128) return false;
+        BindActor(actor, s_referenceBanks.GetValue(frame, BankFromFrame));
+        var palettes = Game.Graphics.SpritePalettes;
+        int row = SpritePlacementArt.PaletteOf(actor.GameType, frame);
+        if (row != palettes.Of(actor.GameType) && palettes.ColorsSet(actor.GameType, row) == null &&
+            palettes.ColorsSet(actor.GameType) is { } colors)
+            palettes.SetColors(actor, row, colors);
+        return true;
+    }
+
+    private static void BindActor(Sprite actor, Triforge.Snes.Ppu.AreaBank bank)
+    {
+        s_authored.Remove(actor); s_authored.Add(actor, bank); HookOn();
+    }
+
     private static bool s_on;
+
+    // An authored projectile can be fired by any enemy. It must not borrow that enemy's unrelated sheets.
+    // Native parent-spawned projectiles still use their original inheritance, including boss-specific forms.
+    internal static void GiveShot(Sprite shot)
+    {
+        if (shot.ModType != null) return;
+        SpriteId? source = shot.GameType switch
+        {
+            SpriteId.OctorokRock => SpriteId.Octorok, SpriteId.Arrow => SpriteId.BlueArcher,
+            SpriteId.Cannonball => SpriteId.CannonTrooper, SpriteId.HelmasaurFireball => SpriteId.HelmasaurKing,
+            SpriteId.AgahnimBalls => SpriteId.Agahnim, SpriteId.KodongoFire => SpriteId.Kodongo,
+            SpriteId.MothulaBeam => SpriteId.Mothula, SpriteId.FallingIce => SpriteId.Kholdstare,
+            SpriteId.VitreousLightning => g_ram[0x48e] == 0x20 ? SpriteId.Agahnim : SpriteId.Vitreous,
+            _ => null,
+        };
+        if (source is { } type) GiveActor(shot, type);
+    }
+
+    internal static bool IsAuthored(Sprite actor) => s_authored.TryGetValue(actor, out _);
+
+    internal static bool GiveChildOfPlacedActor(Sprite actor)
+    {
+        if (actor.Maker is not { } maker || !s_authored.TryGetValue(maker, out var bank)) return false;
+        var parent = maker.GameType;
+        var child = actor.GameType;
+        bool sharesArt = child == parent
+            || child == SpriteId.LaserEyeLeft && (parent is SpriteId.LaserEyeRight or SpriteId.LaserEyeTop or SpriteId.LaserEyeBottom)
+            || child == SpriteId.CannonTrooper && (parent is SpriteId.WallCannonLeft or SpriteId.WallCannonRight
+                or SpriteId.WallCannonTop or SpriteId.WallCannonBottom);
+        if (!sharesArt) return false;
+        BindActor(actor, bank);
+        return true;
+    }
 
     /// <summary>
     /// The sprites of <paramref name="type"/> drawn with its own graphics from now on, wherever the original game does
@@ -46,6 +113,7 @@ internal static class OwnGraphics
     public static bool Give(SpriteId type)
     {
         if (BankOf(type) == null) return false;
+        s_given.Add(type);
         HookOn();
         return true;
     }
@@ -60,9 +128,10 @@ internal static class OwnGraphics
             {
                 // (a boss's explosions are sprites of type 0, a raven, that blow up: the graphics that are always loaded)
                 if (sprite_state[k] == 0 || sprite_state[k] == 4 && sprite_A[k] != 0) return null;
+                if (ActorTable.Peek(k) is { } actor && s_authored.TryGetValue(actor, out var own)) return own;
                 var t = (SpriteId)sprite_type[k];
                 if (Inherited(k) is { } kin && kin.Type == t) return kin.Bank;
-                return s_banks.TryGetValue(t, out var bank) && bank != null && !SpriteFit.OriginalHere((int)t) ? bank : null;
+                return s_given.Contains(t) && s_banks.TryGetValue(t, out var bank) && bank != null && !SpriteFit.OriginalHere((int)t) ? bank : null;
             };
         }
     }
@@ -130,16 +199,18 @@ internal static class OwnGraphics
         // unseen yet: their graphics are taken from a later one)
         var pictures = Game.Sprites[type].Pictures;
         var f = pictures.Frame(0) ?? pictures.Frame(2, 0, 1) ?? pictures.Frame(2, 0, 2);
-        Triforge.Snes.Ppu.AreaBank bank = null;
-        if (f?.SpriteVram != null && f.Colours.Length >= 128)
-        {
-            bank = new Triforge.Snes.Ppu.AreaBank { LowChars = new ushort[Triforge.Snes.Ppu.AreaBank.LowWords] };
-            Array.Copy(f.SpriteVram, 0, bank.LowChars, 0, bank.LowChars.Length);
-            Array.Copy(f.SpriteVram, Triforge.Snes.Ppu.AreaBank.ObjFirst - Triforge.Snes.Ppu.AreaBank.LowFirst, bank.ObjChars, 0, bank.ObjChars.Length);
-            for (int c = 0; c < 128; c++) bank.Colors[0x80 + c] = f.Colours[c];
-            bank.MakeRows();
-        }
-        return s_banks[type] = bank;
+        return s_banks[type] = BankFromFrame(f);
+    }
+
+    private static Triforge.Snes.Ppu.AreaBank BankFromFrame(SpriteFrame frame)
+    {
+        if (frame?.SpriteVram == null || frame.Colours.Length < 128) return null;
+        var bank = new Triforge.Snes.Ppu.AreaBank { LowChars = new ushort[Triforge.Snes.Ppu.AreaBank.LowWords] };
+        Array.Copy(frame.SpriteVram, 0, bank.LowChars, 0, bank.LowChars.Length);
+        Array.Copy(frame.SpriteVram, Triforge.Snes.Ppu.AreaBank.ObjFirst - Triforge.Snes.Ppu.AreaBank.LowFirst, bank.ObjChars, 0, bank.ObjChars.Length);
+        for (int c = 0; c < 128; c++) bank.Colors[0x80 + c] = frame.Colours[c];
+        bank.MakeRows();
+        return bank;
     }
 }
 
@@ -170,20 +241,36 @@ internal static class SpriteFit
         s_original = OriginalPlacements(originalData, loadedIsOriginal);
         if (s_original != null) SpritePictures.UseOriginal(originalData);   // (its pictures taken where the original game puts it)
         Game.Events.Sprites.Spawned.Subscribe(e => Check(e.Sprite));
+        // (a state loaded: its sprites did not appear, they are there)
+        Game.Events.Game.StateLoaded.Subscribe(_ =>
+        {
+            for (int k = 0; k < ActorTable.SlotCount; k++)
+                if (sprite_state[k] != 0) Check(ActorTable.At(k) as Sprite);
+        });
         BossesAway.Start(anywhere: true);   // (a boss put away from its room: its room's slots and state)
     }
 
     public static void Check(Sprite s)
     {
-        if (s == null || s.Look != null || s.Type?.Look != null || s.Slot < 0) return;
+        if (s == null || s.ModType != null || s.Slot < 0) return;
+        if (OwnGraphics.IsAuthored(s) || OwnGraphics.GiveChildOfPlacedActor(s)) return;
         var type = (SpriteId)sprite_type[s.Slot];
         bool room = player_is_indoors != 0;
         if (s_original != null && Original(room, room ? dungeon_room_index : overworld_area_index, (int)type)) return;
+        if (room && s.MakerType == null && SpritePictures.HasDungeonSource(type) && OwnGraphics.GivePlacedActor(s)) return;
+        if (!room && type == SpriteId.Boulder)
+        {
+            // The native mountain spawner already has the right area graphics.
+            if (byte_7E0FFD == 0) OwnGraphics.GivePlacedActor(s);
+            return;
+        }
         // its own graphics always (not only where they differ now: the open world loads another area's sheets as Link
         // walks on, under a sprite that fitted where it appeared)
         bool fits = Fits(type);
         if (!Game.Sprites[type].Pictures.Exists)
         {
+            // A directly placed trap may use tiles normally loaded by a different sprite.
+            if (s.MakerType == null && OwnGraphics.GivePlacedActor(s)) return;
             if (OwnGraphics.Inherit(s.Slot, type) && s_told.Add(type)) ModLog.Write("pictures", $"{type}: drawn with the graphics of the sprite that made it");
             return;
         }

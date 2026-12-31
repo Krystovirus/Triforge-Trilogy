@@ -38,7 +38,7 @@ public sealed partial class MainWindow
             if(d.Cells==null || d.Protected==null || d.Locked==null || d.Cells.Count>area || d.Protected.Length>area ||
                d.Locked.Length>Locks.Count || d.Locked.Any(key=>key==null || !Locks.ContainsKey(key)) ||
                d.Protected.Any(i=>(uint)i>=area) || d.Cells.Any(k=>(uint)k.Key>=area || k.Value is not
-                   {Height:>=-1 and <=3,Wet:>=-1 and <=1,Cover:>=-1 and <=1} ||
+                   {Height:>=-1 and <=MaxHill,Wet:>=-1 and <=1,Cover:>=-1 and <=1} ||
                    k.Value.Biome!=0 && !_biomes.Contains(k.Value.Biome)))throw new InvalidDataException("Invalid brush or protection data.");
             PixelPoint At(int i)=>new(i%a.Width,i/a.Width);
             Current=new(d.Cells.ToDictionary(k=>At(k.Key),v=>v.Value),d.Protected.Select(At).ToHashSet(),d.Seed);

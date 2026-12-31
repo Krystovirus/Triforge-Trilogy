@@ -108,6 +108,7 @@ internal static class ParallelWorlds
         if (!runs)
             return;
         CountTimePlayed();
+        LookThroughLayers();
         if (++g_ram[0xE003] != 3)
             return;
         g_ram[0xE003] = 0;
@@ -120,6 +121,26 @@ internal static class ParallelWorlds
         g_ram[Hud.kPwHours]++;
         if (g_ram[Hud.kPwHours] >= 24)
             g_ram[Hud.kPwHours] = 0;
+    }
+
+    private const int kLookButtons = 0x70, kLookUnderUpper = 0x50, kLookUnderLower = 0x60;
+
+    /// <summary>X is down with L or R in a room: the two show what is under a layer, and L and R do nothing else (the option "Items on L and R" would change the item).</summary>
+    public static bool Looks => On && player_is_indoors != 0 && (joypad1L_last & kLookButtons) is kLookUnderUpper or kLookUnderLower;
+
+    /// <summary>24:8371, in a room: X and L held hide the lower background, X and R the upper one, to see what is under a floor or
+    /// a bridge. Version 1.23 hides that one and leaves the others as they are; Parallel Remodel, as 1.1, says which are shown.</summary>
+    private static void LookThroughLayers()
+    {
+        if (player_is_indoors == 0)
+            return;
+        int upper = Dungeon.kSpiralTab1[dung_hdr_bg2_properties] < 0 ? 1 : 0;   // (02:894C: the rooms that show it on the main screen)
+        TM_copy = (joypad1L_last & kLookButtons) switch
+        {
+            kLookUnderUpper => (byte)(Remodel ? 0x16 : TM_copy & 0xfe),
+            kLookUnderLower => (byte)(Remodel ? 0x15 : TM_copy & 0x7d),
+            _ => (byte)((Remodel ? 0x16 : TM_copy | 2) | upper),
+        };
     }
 
     /// <summary>27:8BF1 (07:FF20), as a file is loaded: midnight, or noon once Zelda was brought home.</summary>
@@ -290,7 +311,7 @@ internal static class ParallelWorlds
     {
         if (savegame_is_darkworld != 0 || (cur_palace_index_x2 & 0xff) != 0x14)
             return false;
-        savegame_has_master_sword_flags |= 0x20;
+        sram_progress_indicator_3 |= 0x20;   // the smith's partner is home
         dialogue_message_index = 0x9d;
         Misc.Main_ShowTextMessage();
         g_ram[0xF278] = 2;
@@ -329,10 +350,10 @@ internal static class ParallelWorlds
     /// <summary>07:A420: the flute's place.</summary>
     public static bool AtWeatherVane() => overworld_screen_index == 0x3c && link_x_coord is >= 0x856 and < 0x8a9 && link_y_coord is >= 0xe2e and < 0xe81;
 
-    /// <summary>07:FAB0: indoors the book is read; outdoors, and behind these doors, it only buzzes.</summary>
-    public static bool BookOnlyBuzzes() => (byte)which_entrance is 0x03 or 0x37 or 0x38;
+    /// <summary>07:FAB0: indoors the book does what the mirror does; outdoors, and behind these doors, it only buzzes.</summary>
+    public static bool BookIsMirror() => On && player_is_indoors != 0 && (byte)which_entrance is not (0x03 or 0x37 or 0x38);
 
-    /// <summary>07:FEC0: the mirror works at one place of the map only (by Link's coordinates, inside as outside).</summary>
+    /// <summary>07:FEC0: outdoors the mirror works at one place of the map only (by Link's coordinates; 07:A94B: indoors it is not asked).</summary>
     public static bool MirrorWorks() => link_y_coord is >= 0xb0 and < 0xf0 && link_x_coord is >= 0x8b0 and < 0x8f0;
 
     /// <summary>07:FDB0: the mirror does not take Link out of these.</summary>

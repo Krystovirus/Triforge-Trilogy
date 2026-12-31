@@ -53,7 +53,7 @@ public static partial class Hud
         (Math.Max(3, Digits(ExtStats.RupeeMax)), Math.Max(2, Digits(ExtStats.BombMax)), Math.Max(2, Digits(ExtStats.ArrowMax)));
 
     // the row the hearts begin on (a version's own display: at its top, at the left)
-    private static int ExtHeartsY => PwStatus ? 0 : 1;
+    internal static int ExtHeartsY => PwStatus ? 0 : 1;
 
     private static void Hud_ExtLayout()
     {

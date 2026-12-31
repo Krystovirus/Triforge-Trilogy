@@ -22,13 +22,16 @@ namespace Triforge.Editor.Views;
 public sealed partial class MainWindow
 {
     /// <summary>A thing put by a click (not tiles): what it is and its value (a sprite's type, a secret's code...).</summary>
-    public enum PlaceKind { Sprite, Secret, Entrance, Hole, WayOut, Script, Chest, Pot, Block, Torch, Grave, Whirlpool, Flute }
+    public enum PlaceKind { Sprite, Secret, Entrance, Hole, WayOut, Script, Chest, Pot, Block, Torch, Grave, Whirlpool, Flute, RewardChest, InventoryChest, DungeonTrap, WallDoor, RoomPiece }
 
-    public sealed record PlaceBrush(PlaceKind Kind, int Value, string Name);
+    public sealed record PlaceBrush(PlaceKind Kind, int Value, string Name)
+    {
+        internal RoomPiece Piece { get; init; }
+    }
 
     private PlaceBrush _placing;
     private readonly StackPanel _editHost = new() { Spacing = 6, Margin = new Thickness(10, 10, 10, 12) };
-    private readonly TextBox _search = new() { Classes = { "search" }, Watermark = "Search: tree, door, soldier, chest...", Margin = new Thickness(0, 6, 0, 4) };
+    private readonly TextBox _search = new() { Classes = { "search" }, Watermark = "Find tiles and objects...", Margin = new Thickness(10, 3, 10, 3) };
     private readonly HashSet<string> _closedFamilies = new() { "Bosses", "Traps", "Things", "Secrets" };
     private readonly List<Recent> _recent = new();
     private (MapKind, int)? _paletteFor;
@@ -47,10 +50,13 @@ public sealed partial class MainWindow
         bool sameMap = _open != null && _paletteFor == (_open.Kind, _open.Id);
         var offset = _paletteScroll.Offset;
         _paletteHost.Children.Clear();
+        _doorThumbnails.Clear();
+        _eventRows.Clear();
         _sections.Clear();
         _objectButtons.Clear();
         _objectSpots.Clear();
-        _paletteHost.Children.Add(_search);
+        _pinnedEvents.Child = null;
+        _pinnedEvents.IsVisible = false;
         if (_open == null || _openPicture == null) return;
         _paletteFor = (_open.Kind, _open.Id);
         string find = _search.Text?.Trim() ?? "";
@@ -58,20 +64,63 @@ public sealed partial class MainWindow
         bool area = OpenPaints, field = _open.Kind == MapKind.Field;
 
         bool events = _layer == EditLayer.Events;
-        if (TerrainTools && !events && (area || room))
+        if (room && !events) AddDoorPalette(find);
+        if (room && CanEditEvents && find.Length == 0 && (!events || _eventCatalog && !_trapCatalog)) _paletteHost.Children.Add(DungeonKit());
+        _search.Watermark = events && !_eventCatalog ? "Find an event on this map…" : room && !events ? "Find room pieces, doors, stairs…" : "Find tiles and objects…";
+        if (events)
+        {
+            var header = EventPaletteHeader();
+            if (_compactPalette) _paletteHost.Children.Insert(0, header);
+            else
+            {
+                _pinnedEvents.Child = header;
+                _pinnedEvents.IsVisible = true;
+            }
+            if (_trapCatalog)
+            {
+                _search.Watermark = "Find a trap…";
+                _paletteHost.Children.Add(Muted("Drag a trap onto an empty tile, or select it and click the map."));
+                var traps = new WrapPanel { ItemSpacing = 4, LineSpacing = 4, Margin = new Thickness(5, 0) };
+                if (room && CanEditEvents) AddDungeonTraps(traps, find);
+                foreach (var trap in SpriteFamilyTiles([ActorKind.Hazard], "Traps", find, labeled: true)) traps.Children.Add(trap);
+                _paletteHost.Children.Add(traps.Children.Count > 0 ? traps : Muted("No traps match your search."));
+                _paletteScroll.Offset = sameMap ? offset : default;
+                return;
+            }
+            if (!_eventCatalog)
+            {
+                BuildMapEventBrowser(find);
+                if (room && CanEditEvents && find.Length == 0) _paletteHost.Children.Add(DungeonKit());
+                _paletteScroll.Offset = sameMap ? offset : default;
+                return;
+            }
+        }
+        if (TerrainTools && !events && (area || room) && find.Length == 0)
         {
             if (room) _paletteHost.Children.Add(ShapeButton());
             if(room)
             {
-                var furnish=new Button {Content="Furnish room…",HorizontalAlignment=HorizontalAlignment.Stretch,
+                var furnish=new Button {Content="Room presets & furniture…",HorizontalAlignment=HorizontalAlignment.Stretch,
                     HorizontalContentAlignment=HorizontalAlignment.Center,Margin=new Thickness(4,0,4,4)};
+                ToolTip.SetTip(furnish,"Choose a furniture layout, pillared hall, walled chamber, or pot cluster.");
                 furnish.Click+=(_,_)=>_ = ShapePaint("Furnish room");
                 _paletteHost.Children.Add(furnish);
                 if(HasHomeLinks(_open.Id))_paletteHost.Children.Add(HomeNavigation(_open.Id));
             }
         }
-        if (TerrainTools && area && !events) _paletteHost.Children.Add(BrushControls());
-        if (TerrainTools && room && !events) _paletteHost.Children.Add(RoomBrushControls());
+        if (TerrainTools && area && !events && find.Length == 0) _paletteHost.Children.Add(BrushControls());
+        if (room && !events && find.Length == 0)
+        {
+            var connect = new Button { Content = "Connect puzzle objects…", Name = "ConnectRoomObjects",
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(4,0,4,4) };
+            connect.Click += (_,_) =>
+            {
+                if (InRoomObjects) ConnectFromRoom(_open, PinForItem(_open.Id,_ro.Get(_open.Id),_chosenItem));
+            };
+            _paletteHost.Children.Add(connect);
+        }
+        if (TerrainTools && room && !events && find.Length == 0) _paletteHost.Children.Add(RoomBrushControls());
         // the things used lately (this layer's, this kind of map's)
         var recent = _recent.Where(r => r.Room == room && (r.Key.StartsWith("o:") || r.Key.StartsWith("p:")) != events && Matches(r.Name, find)).Take(5).ToList();
         if (recent.Count > 0)
@@ -88,7 +137,7 @@ public sealed partial class MainWindow
             var pass = new Button { Content = "★ / ■  Passage of the tiles chosen", HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8, 2, 8, 6) };
             pass.Click += (_, _) => ToggleUpperSolid();
             ToolTip.SetTip(pass, "In the upper layer Link passes under a tile (★: a tree top, a roof) unless it is made to stop him (■). The map marks those in red.");
-            _paletteHost.Children.Add(new TextBlock { Text = "Drawn over Link. Right click on the map: take its upper tiles.", TextWrapping = TextWrapping.Wrap, Foreground = Ui.Muted, FontSize = 12, Margin = new Thickness(10, 2, 10, 4) });
+            _paletteHost.Children.Add(new TextBlock { Text = "Drawn over Link. Right-drag while drawing to sample upper tiles.", TextWrapping = TextWrapping.Wrap, Foreground = Ui.Muted, FontSize = 12, Margin = new Thickness(10, 2, 10, 4) });
             _paletteHost.Children.Add(pass);
         }
         if (area && !events)
@@ -139,7 +188,7 @@ public sealed partial class MainWindow
             // the lower layer of a room: its layer 1 or its layer 2 (the upper one is its layer 3, on top)
             if (_layer == EditLayer.Lower && find.Length == 0)
             {
-                var seg = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Margin = new Thickness(8, 2, 8, 6) };
+                var seg = new StackPanel { Name = "RoomLayers", Orientation = Orientation.Horizontal, Spacing = 3, Margin = new Thickness(8, 2, 8, 6) };
                 foreach (var (l, text, tip) in new[] { (0, "Floor & walls", "The room's layer 1: its floor and walls"), (1, "Layer 2", "The room's layer 2: " + LayerTip(1).Replace("Layer 2 · ", "")) })
                 {
                     var b = new ToggleButton { Content = text, Classes = { "pill" }, IsChecked = _roomLowerLayer == l, FontSize = 12 };
@@ -153,21 +202,15 @@ public sealed partial class MainWindow
             // the pieces of this room's style (the game's rooms with its graphics use them), by heading; then the others
             foreach (var kind in RoomLook.Kinds)
             {
-                var list = _pieces.Where(p => p.Here && p.Kind == kind).ToList();
+                var list = _pieces.Where(p => p.Here && p.Kind == kind && !DoorPiece(p)).ToList();
                 if (list.Count == 0) continue;
                 bool all = Matches(kind, find);
                 AddFamily(kind, Color.Parse("#c98a5a"), list.Where(p => all || PieceMatches(p, find)).Select(p => (Control)PieceButton(p)).ToList());
             }
-            AddFamily(kOtherStyles, Color.Parse("#8a7a6a"), _pieces.Where(p => !p.Here && PieceMatches(p, find)).Select(p => (Control)PieceButton(p)).ToList(), closedFirst: true);
+            AddFamily(kOtherStyles, Color.Parse("#8a7a6a"), _pieces.Where(p => !p.Here && !DoorPiece(p) && PieceMatches(p, find)).Select(p => (Control)PieceButton(p)).ToList(), closedFirst: true);
             var shape = _ro.Get(_open.Id);
-            int slots = shape.Blocks.Count + shape.Torches.Count;
-            int torchNeed = RoomObjects.TorchPlacesNeeded(shape.Torches.Count, shape.Torches.Count + 1);
+            bool extraRoom = _ro.IsExtra(_open.Id);
             var things = new List<Control>();
-            if (Matches("Door", find))
-            {
-                var door = Tile(Ui.Badge(Ui.Door, Ui.KindEntrance, 38), "Door: click near a wall, it goes to the nearest of the game's places (its type in pictures: double click it)", ChooseDoorBrush, _doorBrush && _tool == PaintTool.Pencil);
-                things.Add(door);
-            }
             void Thing(PlaceKind k, (string, bool) icon, Color c, string name, bool can)
             {
                 if (!Matches(name, find)) return;
@@ -177,9 +220,9 @@ public sealed partial class MainWindow
             }
             Thing(PlaceKind.Chest, Ui.Chest, Ui.KindThing, "Chest (five rupees in it: double click it to change)", true);
             Thing(PlaceKind.Pot, Ui.Pot, Ui.KindThing, "Pot (nothing in it: double click it to change)", true);
-            Thing(PlaceKind.Block, Ui.Block, Ui.KindThing, $"Pushable block ({_ro.FreeBlocks} free in the game)", _ro.FreeBlocks > 0 && slots < kMaxBlocksAndTorches);
-            Thing(PlaceKind.Torch, Ui.Torch, Ui.KindThing, $"Torch ({_ro.FreeTorches} free in the game)", _ro.FreeTorches >= torchNeed && slots < kMaxBlocksAndTorches);
-            AddFamily("Doors & things", Ui.KindEntrance, things);
+            Thing(PlaceKind.Block, Ui.Block, Ui.KindThing, extraRoom ? "Pushable block" : $"Pushable block ({_ro.FreeBlocks} free in the game)", RoomPropAvailable(shape, torch: false));
+            Thing(PlaceKind.Torch, Ui.Torch, Ui.KindThing, extraRoom ? "Torch" : $"Torch ({_ro.FreeTorches} free in the game)", RoomPropAvailable(shape, torch: true));
+            AddFamily("Room props", Ui.KindThing, things);
         }
         else if (room)
         {
@@ -191,9 +234,8 @@ public sealed partial class MainWindow
         if (_paletteDim != null) _paletteDim.Opacity = 1;
         ShowLayerButtons();
 
-        if (_paletteHost.Children.Count == 1 && find.Length > 0) _paletteHost.Children.Add(Muted($"Nothing called \"{find}\" here."));
-        if (sameMap) Avalonia.Threading.Dispatcher.UIThread.Post(() => _paletteScroll.Offset = offset, Avalonia.Threading.DispatcherPriority.Background);
-        else _paletteScroll.Offset = default;
+        if (_paletteHost.Children.Count == (events && _compactPalette ? 1 : 0) && find.Length > 0) _paletteHost.Children.Add(Muted($"Nothing called \"{find}\" here."));
+        _paletteScroll.Offset = sameMap ? offset : default;
     }
 
     // the things to hide, as the palette's tiles
@@ -372,6 +414,7 @@ public sealed partial class MainWindow
         }
         var bmp = Bitmaps.From(pic);
         string name = $"{p.Name} · {(p.Family == 1 ? "stretchable" : p.Family == 2 ? "a single piece" : "special")}, used {p.Count} times in the game's rooms";
+        if(p.Look!=null)name+=$" · Keeps the art from room {p.SourceRoom:X2}";
         void Choose()
         {
             _brushPiece = p;
@@ -380,21 +423,69 @@ public sealed partial class MainWindow
             SetTool(PaintTool.Pencil);
             Remember(new Recent("p:" + p.Name + p.Family + p.Id + p.Sx + p.Sy, name, true, () => Fitted(bmp, pic.Width, pic.Height), Choose));
         }
-        return Tile(Fitted(bmp, pic.Width, pic.Height), name, Choose, p == _brushPiece && _placing == null);
+        var button = Tile(Fitted(bmp, pic.Width, pic.Height), name, Choose, p == _brushPiece && _placing == null);
+        var brush = new PlaceBrush(PlaceKind.RoomPiece, p.Id, p.Name) { Piece = p };
+        StartPlacementDrag(button, brush);
+        return button;
     }
 
     // a thing put by a click (a door, a sprite, a secret, an event...)
-    private Button PlaceTile(PlaceBrush brush, Func<Control> picture)
+    private Button PlaceTile(PlaceBrush brush, Func<Control> picture, bool labeled = false)
     {
         void Choose()
         {
+            if (brush.Kind == PlaceKind.Sprite && SpritePlacementProblem(brush) is { } problem)
+            {
+                _state.Text = problem;
+                return;
+            }
             _placing = brush;
             _brushPiece = null;
             _templateBrush = null;
             SetTool(PaintTool.Pencil);
             Remember(new Recent(BrushKey(brush), brush.Name, InRoomObjects, picture, Choose));
+            UpdateEventPlacementHint();
         }
-        return Tile(picture(), brush.Name, Choose, _placing == brush);
+        var art = picture();
+        var (type, variant) = brush.Kind == PlaceKind.Sprite ? SpriteOfBrush(brush.Value) : (-1, 0);
+        bool hidden = type >= 0 && SpritePlacementArt.IsHiddenTrap((SpriteId)type);
+        Control face = labeled ? new StackPanel
+        {
+            Spacing = 2,
+            Children = { art, new TextBlock { Text = hidden ? brush.Name + "\nHidden trigger" : brush.Name, FontSize = 11.5,
+                TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center } },
+        } : art;
+        art.HorizontalAlignment = HorizontalAlignment.Center;
+        var button = Tile(face, brush.Name, Choose, _placing == brush);
+        if (brush.Kind != PlaceKind.Sprite || !EventsOn)
+        {
+            if (brush.Kind is PlaceKind.Chest or PlaceKind.Pot or PlaceKind.Block or PlaceKind.Torch or PlaceKind.Script
+                or PlaceKind.Secret or PlaceKind.Entrance or PlaceKind.Hole or PlaceKind.WayOut)
+                StartPlacementDrag(button, brush);
+            return button;
+        }
+        if (labeled)
+        {
+            button.Name = $"MapTrap_{brush.Value:X}";
+            button.Width = 82;
+            button.Height = hidden ? 104 : 90;
+            button.VerticalContentAlignment = VerticalAlignment.Top;
+        }
+        var problem = SpritePlacementProblem(type, variant);
+        const string placeByTile = "Drag onto the map, or click to select.";
+        string tip = type switch
+        {
+            (int)SpriteId.FourWayShooter => "Hidden trigger that fires when Link swings. " + placeByTile,
+            (int)SpriteId.Medusa => InRoomObjects
+                ? "Hidden trigger that fires periodically. " + placeByTile
+                : "Starts hidden outdoors and appears as a Poe at solid terrain. " + placeByTile,
+            (int)SpriteId.AntiFairyCircle => "Spawns four circling Anti Fairies. " + placeByTile,
+            _ when !InRoomObjects && HiddenOutdoors(type) => HiddenOutdoorsNote(type).TrimStart() + " " + placeByTile,
+            _ => placeByTile,
+        };
+        ToolTip.SetTip(button, $"{brush.Name} · {problem ?? tip}");
+        StartPlacementDrag(button, brush);
+        return button;
     }
 
     private static string BrushKey(PlaceBrush b) => $"{b.Kind}:{b.Value}";
@@ -420,34 +511,36 @@ public sealed partial class MainWindow
             ("Traps", new[] { ActorKind.Hazard }),
             ("Things", new[] { ActorKind.Pickup, ActorKind.Prop, ActorKind.Projectile, ActorKind.Effect, ActorKind.Weapon }),
         })
-        {
-            bool all = Matches(family, find);
-            var tiles = SpriteChoices.Where(s => s_spriteKinds.TryGetValue(s.Type, out var k) && kinds.Contains(k) && (all || Matches(s.Name, find)))
-                .Select(s => (Control)PlaceTile(new PlaceBrush(PlaceKind.Sprite, s.Type, s.Name), () => SpritePictureControl(s.Type))).ToList();
-            // the game data's own (the database's Duplicate): their type's picture, their name
-            foreach (var v in _sprites?.Variants ?? new())
-                if (kinds.Contains(v.Kind) && (all || Matches(v.Name, find)))
-                    tiles.Add(PlaceTile(new PlaceBrush(PlaceKind.Sprite, VariantBrush + v.Variant, v.Name), () => SpritePictureControl(v.Id)));
-            AddFamily(family, Ui.KindSprite, tiles);
-        }
+            AddFamily(family, Ui.KindSprite, SpriteFamilyTiles(kinds, family, find));
     }
 
-    private Control SpritePictureControl(int sprite)
+    private List<Control> SpriteFamilyTiles(ActorKind[] kinds, string family, string find, bool labeled = false)
+    {
+        bool all = Matches(family, find);
+        var tiles = SpriteChoices.Where(s => s_spriteKinds.TryGetValue(s.Type, out var k) && kinds.Contains(k) && (all || Matches(s.Name, find)))
+            .Select(s => (Control)PlaceTile(new PlaceBrush(PlaceKind.Sprite, s.Type, s.Name), () => SpritePictureControl(s.Type), labeled)).ToList();
+        foreach (var v in _sprites?.Variants ?? new())
+            if (kinds.Contains(v.Kind) && (all || Matches(v.Name, find)))
+                tiles.Add(PlaceTile(new PlaceBrush(PlaceKind.Sprite, VariantBrush + v.Variant, v.Name), () => SpritePictureControl(v.Id, v.Variant), labeled));
+        return tiles;
+    }
+
+    private Control SpritePictureControl(int sprite, int variant = 0)
     {
         var holder = new Panel { Width = 46, Height = 46 };
-        if (_spritePictures.TryGetValue(sprite, out var known) && known != null)
+        if (_spritePreviews.TryGetValue((sprite, variant), out var known) && known != null)
         {
             holder.Children.Add(Fitted(known, known.PixelSize.Width, known.PixelSize.Height));
             return holder;
         }
-        holder.Children.Add(Ui.Badge(Ui.Talk, Ui.KindSprite, 30));
-        _ = FillSprite(holder, sprite);
+        holder.Children.Add(Ui.Badge(SpritePlacementArt.IsHiddenTrap((SpriteId)sprite) ? Ui.Star : Ui.Talk, Ui.KindSprite, 30));
+        _ = FillSprite(holder, sprite, variant);
         return holder;
     }
 
-    private async Task FillSprite(Panel holder, int sprite)
+    private async Task FillSprite(Panel holder, int sprite, int variant)
     {
-        var bmp = await SpritePicture(sprite);
+        var bmp = await SpritePreview(sprite, variant);
         if (bmp == null) return;
         holder.Children.Clear();
         holder.Children.Add(Fitted(bmp, bmp.PixelSize.Width, bmp.PixelSize.Height));
@@ -477,7 +570,7 @@ public sealed partial class MainWindow
     });
 
     /// <summary>The search box: the palette shows what matches.</summary>
-    private void SearchChanged() => BuildPalette();
+    private void SearchChanged() { _paletteScroll.Offset = default; BuildPalette(); }
 
     // ---------------------------------------------------------------- the Edit tab
 
@@ -485,6 +578,7 @@ public sealed partial class MainWindow
     private void BuildEditPanel()
     {
         if (_typesView && _open?.Kind == MapKind.Area) { TileCard(); return; }
+        if (!HasSelection && _chosenEvent == null && _chosenItem == null && _inspectCell is { } cell && CellCard(cell)) return;
         if (_selEvents.Count + _selItems.Count > 1 || _selTiles != null && _selEvents.Count + _selItems.Count > 0 || _selTiles is { Width: > 1 } or { Height: > 1 })
         {
             ChoicePanel();
@@ -495,7 +589,7 @@ public sealed partial class MainWindow
         {
             _editHost.Children.Clear();
             _overlay.Children.Clear();
-            _editHost.Children.Add(Head("Chosen"));
+            _editHost.Children.Add(Head($"Room piece · Layer {_chosenItem.Layer + 1}"));
             _editHost.Children.Add(RoomCard(_chosenItem));
             // a chest's content, a pot's secret: its event at the piece's place
             foreach (var ev in _events.Where(e => e.Source is RmChest or RmSecret && _chosenItem.Contains(e.Px >= 0 ? e.Px : e.X * 16 + 8, e.Py >= 0 ? e.Py : e.Y * 16 + 8)))
@@ -507,7 +601,13 @@ public sealed partial class MainWindow
             if (_chosenItem.Kind == RoomItemKind.Object && _ro.Get(_open.Id).Objects[_chosenItem.Layer][_chosenItem.Index] is var pot && RoomObjectBytes.IsPot(pot)
                 && RoomObjectBytes.PotPlace(pot, _chosenItem.Layer) is var place && _rm.Secrets(_open.Id).All(s => s.Position != place))
                 PotEdit(new RmSecret(place, 0));
-            _editHost.Children.Add(Muted("Arrows move it, Shift+arrows change a stretchable piece's size, Del deletes it."));
+            _editHost.Children.Add(Muted("Drag or use the arrow keys to move. Shift+arrows resize stretchable pieces."));
+            if (_roomHit is { } hit && _chosenItem.Contains(hit.X * 8 + 4, hit.Y * 8 + 4))
+            {
+                AtPoint(EventCell(hit));
+                RoomAtPoint(hit);
+                PlaceActions(EventCell(hit), false);
+            }
             return;
         }
         BuildEventPanel();
@@ -675,6 +775,7 @@ public sealed partial class MainWindow
                 draft.CanvasMap.EndDraft(c);
                 if(draft.VisitRoom>0 && Find(Maps,MapKind.Room,draft.VisitRoom) is {} room)
                 {
+                    if(draft.NeedsReview) { _state.Text="Apply or cancel this preview before opening the interior."; return; }
                     LeavePaint();
                     _=Open(room);
                     return;
@@ -688,11 +789,14 @@ public sealed partial class MainWindow
         _routed = '\0';
         switch (routed)
         {
-            case 'b' or 'm' or 'h': _routed = routed; SelectReleased(c); _routed = '\0'; return;
+            case 'b' or 'm' or 'h':
+                _routed = routed; SelectReleased(c); _routed = '\0';
+                if (routed == 'b' || routed == 'm' && _moveFrom == c) RevealChoice(c);
+                return;
             case 'x': EraseRelease(); return;
             case 'e': EventReleased(EventCell(c)); return;
             case 'j': EndGroup(c); return;
-            case 'r': RoomReleased(c); return;
+            case 'r': RoomReleased(c); if (_tool == PaintTool.Select && _roomDragFrom == c) RevealChoice(c); return;
             case 't': break;
             default: return;
         }
@@ -738,6 +842,32 @@ public sealed partial class MainWindow
         if (!CanEditEvents && b.Kind is not PlaceKind.Block and not PlaceKind.Torch) return;
         bool room = InRoomObjects;
         var ec = EventCell(c);
+        if (b.Kind == PlaceKind.Sprite)
+        {
+            var (type, variant) = SpriteOfBrush(b.Value);
+            if (SpritePlacementProblem(type, variant) is { } problem) { _state.Text = problem; return; }
+            if (s_spriteKinds.GetValueOrDefault(type) == ActorKind.Hazard && !KitTileIsFree(ec))
+            {
+                _state.Text = "Choose an empty tile for this trap.";
+                return;
+            }
+        }
+        if (b.Kind is PlaceKind.InventoryChest or PlaceKind.RewardChest)
+        {
+            await PlaceRewardChest(b, ec);
+            return;
+        }
+        if (b.Kind == PlaceKind.DungeonTrap)
+        {
+            if (!room || !KitTileIsFree(ec) || (b.Value != (int)TrapKind.RollingBalls && b.Value != (int)TrapKind.RoomCannons)) return;
+            if (RoomTrapCount() >= 8)
+            {
+                _state.Text = "This room already uses all eight trap slots.";
+                return;
+            }
+        }
+        if (b.Kind == PlaceKind.Script && b.Value is -1 or -2 or -3) { PlaceStoryDraft(ec.X, ec.Y, b.Value); return; }
+        if (b.Kind == PlaceKind.Script && b.Value >= 0) { CampaignAction = PlaceEventPreset(b, ec); await CampaignAction; return; }
         int id = _open.Id;
         bool field = _open.Kind == MapKind.Field;
         if (field && b.Kind != PlaceKind.Secret)
@@ -745,18 +875,27 @@ public sealed partial class MainWindow
             // a project's map: no table of the game's; its people and enemies are events playing the game's sprite
             if (b.Kind == PlaceKind.Script) { await NewEvent(() => NewScript(ec.X, ec.Y)); return; }
             if (b.Kind != PlaceKind.Sprite) { _state.Text = "This cannot go on this map."; return; }
-            var (st, _) = SpriteOfBrush(b.Value);
-            if (BossOnlyHome(st) is { } whyField) { _state.Text = whyField; return; }
-            if (RailOnly(st) is { } whyRail) { _state.Text = whyRail; return; }
+            var (st, variant) = SpriteOfBrush(b.Value);
+            var map = _open;
+            var sprite = (SpriteId)st;
+            if (!SpritePlacementArt.IsHiddenTrap(sprite))
+            {
+                var preview = await SpritePreview(st, variant);
+                if (!ReferenceEquals(map, _open)) return;
+                if (preview == null) { _state.Text = "This sprite has no standalone picture for a custom field."; return; }
+            }
+            if (s_spriteKinds.GetValueOrDefault(st) == ActorKind.Hazard && !KitTileIsFree(ec))
+            { _state.Text = "Choose an empty tile for this trap."; return; }
+            bool figure = SpritePlacementArt.UseFieldFigure(sprite);
             _lastSpriteType = st;
             var step = Snapshot(id);
             var e = new Triforge.Api.ScriptEvent { Id = _book.NewEventId(), Map = OpenMapKey, X = ec.X, Y = ec.Y, Name = b.Name };
-            e.Pages[0] = new Triforge.Api.EventPage { Sprite = st, GameBehavior = true };
+            e.Pages[0] = new EventPage { Sprite = st, EnemyVariant = variant, GameBehavior = !figure, Stepping = !figure };
             _book.Events.Add(e);
             PushEventStep(step);
             await RefreshEvents(true);
             _chosenEvent = _events.FirstOrDefault(x => x.Source is ScriptRef r && r.Id == e.Id);
-            _state.Text = $"{b.Name} put: an event playing the game's sprite (Undo: Ctrl+Z).{HiddenOutdoorsNote(st)}";
+            _state.Text = $"{b.Name} placed as {(figure ? "an editable figure" : "a native sprite event")}. Undo with Ctrl+Z.{HiddenOutdoorsNote(st)}";
             return;
         }
         switch (b.Kind)
@@ -771,6 +910,12 @@ public sealed partial class MainWindow
         Func<object> make = b.Kind switch
         {
             PlaceKind.Sprite when room => () => { var (t, v) = SpriteOfBrush(b.Value); var s = new RmSprite((byte)(ec.Y & 31), (byte)(ec.X & 31), (byte)t) { Variant = v }; SetRoomSpritesOf(l => l.Add(s)); return s; },
+            PlaceKind.DungeonTrap when room => () =>
+            {
+                var trap = new RmSprite((byte)(ec.Y & 31), (byte)(0xe0 | (ec.X & 31)), (byte)b.Value);
+                SetRoomSpritesOf(sprites => sprites.Add(trap));
+                return trap;
+            },
             PlaceKind.Sprite when id < 0x90 => () => { var (t, v) = SpriteOfBrush(b.Value); var s = new OverworldSprite(ec.X, ec.Y, t) { Variant = v }; SetSpritesOf(l => l.Add(s)); return s; },
             PlaceKind.Secret when room => () => HideInRoom(c, b.Value),
             PlaceKind.Secret when field || id < 0x80 => () => Hide(ec.X, ec.Y, b.Value),
@@ -787,8 +932,6 @@ public sealed partial class MainWindow
             _ => null,
         };
         if (make == null) { _state.Text = "This cannot go on this map."; return; }
-        if (b.Kind == PlaceKind.Sprite && BossOnlyHome(SpriteOfBrush(b.Value).Type) is { } why) { _state.Text = why; return; }
-        if (b.Kind == PlaceKind.Sprite && (room ? RoomRefuses(SpriteOfBrush(b.Value).Type, id) : RailOnly(SpriteOfBrush(b.Value).Type)) is { } whyRail2) { _state.Text = whyRail2; return; }
         if (b.Kind == PlaceKind.Sprite) _lastSpriteType = SpriteOfBrush(b.Value).Type;
         var before = Snapshot(id);
         var made = make();

@@ -75,10 +75,10 @@ Your achievements and the options of the game file come along. To play it: save,
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| Items on L and R | Off, On | Off | L and R switch the equipped item. In the item menu, hold X, L or R to put the selected item on that button; Y plus a direction reorders the items. Both are kept with the game file. With an item on X, the map opens with Select. To take the item off, hold the button and press B: the button does its own work again. Pressing Left until you go past the first item does it too: the box says NOT ASSIGNED. Turning the option off gives X back to the map too. |
+| Items on L and R | Off, On | Off | L and R switch the equipped item. In the item menu, hold X, L or R to put the selected item on that button; Y plus a direction reorders the items. Both are kept with the game file. With an item on X, the map opens with Select; or give that item [a button of its own](Controls#in-the-options), and X opens the map again. To take the item off, hold the button and press B: the button does its own work again. Pressing Left until you go past the first item does it too: the box says NOT ASSIGNED. Turning the option off gives X back to the map too. |
 | Hold L or R to choose | Off, On | Off | With **Items on L and R**, keep L or R down: the items show in a line, the one on Y in the middle, and the game waits. Left and right choose; Y held with left or right sorts the line. Let go of L or R to play on. A button with an item of its own uses it instead. |
 | L and R: first four only | Off, On | Off | With **Items on L and R**, L and R only cycle through the first four items of the menu. |
-| Show the items on L and R | Off, On | Off | With **Items on L and R**, the items put on L, R and X are shown at the top of the screen, under the one on Y. A button with no item shows nothing. |
+| Show the items on L and R | Off, On | Off | With **Items on L and R**, the items put on L, R and X are shown at the top of the screen, under the one on Y (**4** in place of X, when that item has a button of its own). A button with no item shows nothing. |
 | Turn while dashing | Off, On | Off | Link can change direction while dashing with the Pegasus Boots. |
 | Sword picks up items | Off, On | Off | A sword swing picks up hearts, rupees and other items lying on the ground. |
 | Sword breaks pots | Off, On | Off | With the Master Sword or a better sword, a swing breaks pots. |
@@ -91,6 +91,8 @@ Your achievements and the options of the game file come along. To play it: save,
 | Big wallet | Off, On | Off | The wallet holds ten times more rupees; the counter shows the extra digit. |
 | Cancel the bird's flight | Off, On | Off | While choosing where the bird flies, X cancels the trip and leaves Link where he was. |
 | Automatic translation | Off, On | Off | Once Link has the Book of Mudora, A reads the ancient Hylian texts, whatever item he has equipped: the Master Sword's pedestal, the stone at the Desert Palace and the tablets of Ether and Bombos. It works just as if he used the book: the palace opens, and the tablets still ask for the Master Sword. The book stays in the item menu and works as before. |
+
+In Parallel Worlds, X held with L or R has a use of its own inside the rooms. It works with **Items on L and R** on: hold X first, and L and R leave your item alone. Keep X without an item there, because pressing X would use it.
 
 ### The world
 
@@ -129,6 +131,14 @@ goes with its world.
 |---|---|---|---|
 | Bug fixes | Off, On | Off | Fixes various bugs and glitches of the original game that do not change how the game plays. |
 | Bug fixes that change play | Off, On | Off | Fixes deeper bugs. Some well known tricks and glitches that speedrunners use no longer work. |
+
+These are the original game's own bugs. With both options off, the game keeps them, exactly as on the console.
+
+One you may meet: a crystal switch is hit while Link stands between two blocks that touch by a corner. The red or blue blocks come up under two opposite corners of him, each pushes him back onto the other, and only
+the Magic Mirror gets him out. With **Bug fixes** on, he walks off them (since 1.13.0).
+
+Another one, in the Swamp Palace: Link comes back from the waterfalls through the drained pool, climbs out of it, then takes the spiral stairs up. He is put a little too high, back on the stairs, and goes straight down again. With
+**Bug fixes** on, he comes out where he should (since 1.13.0). In rooms that a mod joins together, as Open Dungeons does, this is corrected whatever the option says: he could stay stuck there.
 
 ## TOUCH
 
@@ -183,9 +193,10 @@ On Android, in place of **Fullscreen** and **Resolution**:
 |---|---|---|---|
 | Screen orientation | Landscape, Auto, Portrait | Landscape | Which way you hold the screen. Auto turns with it. In portrait the game is at the top in its own 4:3 shape, the buttons at the bottom, and between them the hearts, the counters, the item menu, the map (the **World map** you chose) and a menu of your choice (below). |
 | Lower screen | Auto, Always, Never | Auto | Shows the hearts, the counters, the item menu, the map and a menu of your choice (below) on the lower screen, while the game has the upper one. Auto does it on the consoles with two screens (AYN Thor, Ayaneo Pocket DS). Always does it on any screen connected, a television too: it then shows this instead of a copy of the game. |
+| Swap the screens | Off, On | Off | The other way round: the game goes on the second screen, and the hearts, the items and the map come on this device's own. For a second screen placed above the console (the Retroid Dual Screen Add-on), or a television. **Lower screen** may stay on Auto. It needs a controller, or a device with its own buttons: without one, or without the second screen, the game stays here. Each screen answers to the finger for what it shows. |
 | Show the HUD on | Upper screen, Lower screen | Lower screen | Where the hearts, the magic and the counters are: over the game on the upper screen, or on the lower screen. Never on both. In portrait, the lower screen is the part under the game. |
 
-On the lower screen, or under the game in portrait, the third tab holds any menu your mods add to the options (a randomizer's tracker, a checklist), or the achievements, while you play. Touch the tab to open it, touch it again to choose another menu. The choice is kept. Menus made in the look of the original game are not in the list. On the map of the overworld, the buttons at the right go nearer, further, and to the whole world.
+On the lower screen, or under the game in portrait, the third tab holds the game's Start menu while you play: touch an item there to put it on Y. It can hold the achievements instead, or any menu your mods add to the options (a randomizer's tracker, a checklist). Touch the tab to open it, touch it again to choose another menu. The choice is kept. Menus made in the look of the original game are not in the list. On the map of the overworld, the buttons at the right go nearer, further, and to the whole world.
 
 ### How much you see
 

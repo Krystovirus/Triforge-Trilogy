@@ -13,6 +13,9 @@ One picture of a game sprite ([SpritePictures.Frame](SpritePictures)): the image
 
 | Member | What it does |
 |---|---|
+| `IReadOnlyList<ushort> Colors { get; }` | The 128 colors it was drawn with, eight palettes of 16 (the game's: [Colors.FromSnes](Colors)); empty: not known. |
+| `int Direction { get; }` | The way it looks, as the sprite's own code counts it. |
+| `int Graphics { get; }` | The number of the picture in the sprite's own code (what [SpritePictures.Hold](SpritePictures) takes). |
 | `int Height { get; }` | Its height in pixels. |
 | `ModImage Image { get; }` | The picture. |
 | `bool Mirrored { get; }` | The game drew it mirrored (it is given unmirrored): drawn mirrored again to show it as the game did. |

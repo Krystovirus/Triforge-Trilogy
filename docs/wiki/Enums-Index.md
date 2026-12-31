@@ -10,6 +10,9 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [AmbientSound](AmbientSound) | 13 | The game's ambient sound loops and commands (sound_effect_ambient): [GameSound.PlayAmbient](GameSound), [SoundBus.SetAmbient](SoundBus). |
 | [AncillaId](AncillaId) | 67 | Every ancilla type of the game (0x01-0x43: what Link's items and the scenes put in the world) by name. |
 | [AreaId](AreaId) | 140 | The game's overworld areas (overworld_area_index): the Light World 0x00-0x3F, the Dark World 0x40-0x7F (the same places, 0x40 further), the special areas from 0x80. Each is a screen of an 8 x 8 grid (0x00 at the top left, 0x07 the top right, 0x08 the next row...). A large area (2 x 2 screens) is its top left screen: the game's area number for all of it; its other screens are named after it with NE, SW, SE (they matter for a screen's own map, not as an area). Mods' worlds number their own areas ([ModWorld](ModWorld)): those are plain numbers. |
+| [AttackAim](AttackAim) | 5 | Where a phase is aimed. |
+| [AttackFormation](AttackFormation) | 4 | How the shots of a phase leave. |
+| [AttackPhaseKind](AttackPhaseKind) | 3 | What a phase of an attack is. |
 | [BackgroundSheetId](BackgroundSheetId) | 115 | The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). |
 | [BarsFor](BarsFor) | 5 | Which sprites are shown ([HealthBars.Show](HealthBars), [DamageNumbers.Show](DamageNumbers)). |
 | [BarSide](BarSide) | 4 | Where a part of a health bar stands ([BarPart.Side](BarPart)). |
@@ -21,7 +24,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [BodyPose](BodyPose) | 35 | The poses the game draws Link's body in ([PlayerCharacter.Pose](PlayerCharacter)), each with its own number of steps ([PlayerCharacter.StepsOf](PlayerCharacter)). His sword, his shield and his shadow come with those that have them. |
 | [BossId](BossId) | 18 | The game's sprite types of kind Boss (the same values as [SpriteId](SpriteId)). |
 | [BottleContent](BottleContent) | 10 | What a bottle holds ([Bottle.Content](Bottle)). |
-| [Buttons](Buttons) | 13 | Controller buttons, as the game reads them. |
+| [Buttons](Buttons) | 14 | Controller buttons, as the game reads them. |
 | [CompanionInWater](CompanionInWater) | 3 | What a companion does where Link swims ([Companion.InWater](Companion)). |
 | [ContactTraits](ContactTraits) | 5 | What the game keeps for a sprite type beside its touch's damage group ([SpriteType.ContactTraits](SpriteType)). |
 | [CreditsScene](CreditsScene) | 16 | The scenes of the credits, in the game's order ([StoryCredits](StoryCredits)). |
@@ -43,7 +46,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [GameModule](GameModule) | 26 | The game's main modules (main_module_index): what the game is doing as a whole. Dungeon and Overworld are play indoors and outdoors (OverworldSpecial: the areas off the main map), PreDungeon and PreOverworld their loading; Interface is play held by a text box, the item menu or a map; SpotlightClose and SpotlightOpen are the closing and opening circle of a doorway; HoleToDungeon is the fall from the overworld into a room; Attract is the title's story and demo; SpawnSelect asks where to start after loading a game file. |
 | [GameOverChoice](GameOverChoice) | 3 | What Link chooses on the game over screen. |
 | [GameRegion](GameRegion) | 6 | The region a version of the game was sold in. |
-| [GameShortcut](GameShortcut) | 9 | What Triforge itself does at an input of the player's choice, beside the game's buttons ([GameControls.Shortcut](GameControls)). |
+| [GameShortcut](GameShortcut) | 11 | What Triforge itself does at an input of the player's choice, beside the game's buttons ([GameControls.Shortcut](GameControls)). |
 | [GateKind](GateKind) | 6 | How a story gate opens ([StoryGate](StoryGate)): Game, by the game's own rule (the gate is left alone); Always; Never; Switch, while switch A is on; Variable, while variable A is at least B; Item, while Link has item A. |
 | [GraveKind](GraveKind) | 3 | What a gravestone does when Link moves it. |
 | [HandlerOrder](HandlerOrder) | 5 | When a handler of an event is called, beside the other mods' ([GameEvent.Subscribe](GameEvent-T)): the first ones first, and in the order they subscribed within one of these. One called later sees what those before it changed. |
@@ -67,6 +70,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [MapMarker](MapMarker) | 8 | What the world map marks for the player ([GameStory.MapMarker](GameStory)), as the story moves it on. |
 | [MapStyle](MapStyle) | 4 | The maps of the world the player can choose ([GameMap.Style](GameMap)). |
 | [Medallion](Medallion) | 3 | The three medallions ([WorldRules.MiseryMireMedallion](WorldRules), [WorldRules.TurtleRockMedallion](WorldRules)). |
+| [MeleePattern](MeleePattern) | 4 | How a melee phase strikes. |
 | [MenuPicture](MenuPicture) | 7 | The item menu's pictures that are no item's ([ItemRegistry.MenuIcon](ItemRegistry)): the pendants, a dungeon's map, compass and big key, a whole heart. |
 | [MessageId](MessageId) | 397 | The game's messages ([TextRegistry](TextRegistry): `Game.Texts[MessageId.SignLostWoods]`), named after who says them and what they say in the game's English text. The same message in every version of the game; a mod's own messages are the [Message](Message) that [TextRegistry.Add](TextRegistry) gives. |
 | [MusicMoment](MusicMoment) | 5 | When the overworld's music is chosen, besides Link's arrival from a room ([GameSound.OverworldMusicAt](GameSound)). |
@@ -76,7 +80,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [OptionsPage](OptionsPage) | 7 | The options' pages ([ModContext.AddOption](ModContext)). |
 | [OverworldTile](OverworldTile) | 4 | A few of the game's overworld map16 tiles by name (the ones mods use most; the game has thousands with no names: give the number for the others). With [OverworldMap.SetTile](OverworldMap), or cast to int. |
 | [PaletteId](PaletteId) | 15 | The game's palettes ([PaletteRegistry](PaletteRegistry): `Game.Graphics.Palettes[PaletteId.MainSprites]`). |
-| [ParamKind](ParamKind) | 26 | What a command's number is: how the editor offers it, how a line shows it. Most name a thing of the game by its number (Item, Sprite, Sound, Area, Room, Message...). The others: Number, a plain number; SwitchValue, off, on or the other way (0-2); SelfSwitch, A to D (0-3); Receipt, an item as Link receives it; Common, a common event's id; Frames, a time in frames (60 a second); Target, whom it is about (below 0 this event, 0 Link, else an event's id); YesNo, 0 or 1; Event, an event's id; Field, a map of the game data's own; OwnItem, an item of the project's own. |
+| [ParamKind](ParamKind) | 39 | What a command's number is: how the editor offers it, how a line shows it. Most name a thing of the game by its number (Item, Sprite, Sound, Area, Room, Message...). The others: Number, a plain number; SwitchValue, off, on or the other way (0-2); SelfSwitch, A to D (0-3); Receipt, an item as Link receives it; Common, a common event's id; Frames, a time in frames (60 a second); Target, whom it is about (below 0 this event, 0 Link, else an event's id); YesNo, 0 or 1; Event, an event's id; Field, a map of the game data's own; OwnItem, an item of the project's own. |
 | [PerkMoment](PerkMoment) | 5 | When a part of a perk does its thing ([BlastPart.At](BlastPart) and the others). |
 | [PersonId](PersonId) | 11 | The game's people a mod can put anywhere ([ActorQuery.Spawn](ActorQuery)), with their own looks and steps. |
 | [PersonMove](PersonMove) | 3 | What a person does by himself. |

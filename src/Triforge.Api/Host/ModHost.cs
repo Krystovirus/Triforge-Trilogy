@@ -269,6 +269,7 @@ internal sealed class ModPlayerHost : IPlayerHost
     public int LinkPace { get; set; } = 100;
     public int SpinPace { get; set; }
     public Func<ushort, ushort> LinkTint { get; set; }
+    Func<ushort, ushort> IPlayerHost.LinkTint => LinkTint ?? PartnerPictures.TintOfFirst;
     public bool LinkInAir { get; set; }
     public Func<byte, byte> LinkDamage;
     public byte? DamageToLink(byte damage) => LinkDamage?.Invoke(damage);
@@ -280,6 +281,9 @@ internal sealed class ModPlayerHost : IPlayerHost
     public bool FairyRevives(int bottle) => FairyComes?.Invoke(bottle) ?? true;
     public Action<int> ShieldStopped;
     public void OnShieldStopped(int k) => ShieldStopped?.Invoke(k);
+    public void DrawPartner(int player, int x, int y, ushort[] tiles) => PartnerPictures.Draw(player, x, y, tiles);
+    public void DrawPartnerMark(int player, int x, int y, bool small) =>
+        Api.GraphicsRegistry.Instance.DrawScreen(small ? PartnerPictures.Spot(PartnerPictures.ColorOf(player)) : PartnerPictures.Head(PartnerPictures.ColorOf(player)), 0, x, y, priority: 3);
 }
 
 internal sealed class ModWorldRules : IWorldRules
@@ -561,6 +565,7 @@ internal sealed class ModSoundHost : ISoundHost
 {
     public void ProcessBuses(int samples, int sampleRate) => Triforge.Api.SoundBus.ProcessAll(samples, sampleRate);
     public bool MusicOff { get; set; }
+    public bool GameOff { get; set; }
     public bool FanfaresAreShort { get; set; }
     public EffectTables Effects { get; set; }
     public byte EffectSent(int channel, byte value) => Triforge.Api.EventHub.Instance.Sound.Sent(channel, value);

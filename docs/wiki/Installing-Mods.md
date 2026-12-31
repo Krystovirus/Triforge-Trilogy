@@ -22,6 +22,7 @@ has.
 | **Search…** | Filters by name, author, tag or description. |
 | **+ Add a .tfmod** | Adds mod files to the library. |
 | **All**, **Updates** | Shows every mod, or only those for which a profile has an older version than the library. |
+| **Update all (N)** | Shown when N mods can be updated: updates them in every profile that has them. |
 | A mod's line | Its icon, name, version, author and description. Clicking it opens the mod's page. |
 | The profile names on a line | The profiles that have the mod. "↑" marks a profile with an older version than the library's; "· off" one where the mod is turned off. |
 | **Install…** | Installs the library's mod into profiles. |
@@ -124,10 +125,12 @@ A mod is updated from a newer `.tfmod`:
 1. Add the newer `.tfmod` to the library ([Adding a .tfmod](#adding-a-tfmod)). My mods then counts the mod under
    **Updates**, and each profile having the older version is marked.
 2. Update it where you want it:
+   - in **My mods**, press **Update all (N)**: every mod with a newer version is updated, in every profile that has it; or
    - in a profile's **Mods** tab, press **Update** on its line, or **Update all (N)**; or
    - press **Install…** and tick the profiles marked "Update".
 
-The mod's settings in that profile are kept.
+The mod's settings in that profile are kept. **Update all** leaves a mod that a profile keeps at a version, and a mod that is
+turned off is updated and stays off.
 
 **Before you play**, the launcher tells you when mods of the profile have an update, and what each brings:
 
@@ -142,8 +145,7 @@ known. If a mod will not load at all, the launcher says so first: you can play w
 it needs. A profile started from Steam or a shortcut does not ask about updates; the launcher opens only for a mod that will not
 load, until you choose to play with it off.
 
-A profile is never updated by itself: adding a newer version to the library changes no profile until you update it
-there.
+A profile is never updated by itself: adding a newer version to the library changes no profile until you update it.
 
 ## Removing a mod
 

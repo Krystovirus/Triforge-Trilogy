@@ -112,8 +112,8 @@ public sealed partial class GameStory
         Refresh();
     }
 
-    private void Refresh() =>
-        ModHost.Story.StoryRule = Array.Exists(s_rules, r => r != null) || ModHost.Story.FirstStartingPoint >= 0 ? Ask : null;
+    internal void Refresh() =>
+        ModHost.Story.StoryRule = Array.Exists(s_rules, r => r != null) || ModHost.Story.FirstStartingPoint >= 0 || TitleScreen.Instance.StraightToFile != null ? Ask : null;
 
     /// <summary>The rule's answer now (the mod's condition, else the game's).</summary>
     public bool RuleHolds(StoryRule rule) => GameHost.StoryAnswer((int)rule, OriginalRuleHolds(rule));
@@ -137,7 +137,8 @@ public sealed partial class GameStory
     {
         var r = s_rules[rule];
         if (r == null)
-            return rule == GameHost.kStoryIntro && ModHost.Story.FirstStartingPoint >= 0 ? 0 : -1;
+            return rule == GameHost.kStoryIntro && ModHost.Story.FirstStartingPoint >= 0
+                || rule == GameHost.kStorySpawnMenu && TitleScreen.Instance.StraightToFile != null ? 0 : -1;
         try { return r() ? 1 : 0; }
         catch (Exception e) { ModLog.Error(null, $"Story rule {(StoryRule)rule} failed", e); return -1; }
     }

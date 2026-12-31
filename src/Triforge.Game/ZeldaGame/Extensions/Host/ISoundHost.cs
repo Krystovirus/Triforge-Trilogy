@@ -16,6 +16,8 @@ public interface ISoundHost
     int RecordingFor(int track, System.Func<int, bool> isThere);
     /// <summary>The music is not heard, whatever the options say.</summary>
     bool MusicOff { get; }
+    /// <summary>Nothing of the game's own sound is heard, only what the layers above play.</summary>
+    bool GameOff { get; }
     /// <summary>The game does not wait for the end of the music of a pendant or a crystal.</summary>
     bool FanfaresAreShort { get; }
     /// <summary>The sound effects in another order (<see cref="EffectTables"/>), null: the game's.</summary>

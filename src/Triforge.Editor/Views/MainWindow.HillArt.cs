@@ -50,7 +50,57 @@ public sealed partial class MainWindow
             }
         }
 
-        // Distances to the three nested outlines share world coordinates.
+        // Keep the original distance field for old projects. Tall faces need
+        // the lip, the landing and the full 20px blur kernel before saturation.
+        private static Contour[] HillContours(Func<int,int,Hill> at,int peak)
+        {
+            int range=peak<=3?64:FaceHeight(peak)+40;
+            return Enumerable.Range(1,Math.Max(3,peak)).Select(n=>
+                new Contour((x,y)=>at(x,y).Level>=n,range:range)).ToArray();
+        }
+
+        // Nested contours cannot get closer as we descend. Stop at the first
+        // separate shelf, keeping coincident outlines one continuous face.
+        private static double ExposedRise(Contour[] layers,int level,int x,int y,double d)
+        {
+            double rise=1;
+            for(int l=level-2;l>=0;l--)
+            {
+                double gap=layers[l].Sample(x,y).d-d;
+                if(gap>=19)break;
+                rise+=Math.Clamp(1-gap/19,0,1);
+            }
+            return rise;
+        }
+
+        // Coordinates stay in world pixels across tiles. Each sediment band
+        // has its own joint spacing and offset. Cracks end at the next bed.
+        private static int RockBand(int x,int y,double z,double span,double rise,double grain)
+        {
+            double f=(z+grain+.9*Math.Sin(x*.105+y*.042)+.55*Math.Sin(x*.042-y*.061))/Math.Max(8,span/rise);
+            int row=(int)Math.Floor(f);
+            double v=f-row;
+            int width=15+Fleck(row,37,87)%12;
+            int offset=Fleck(row,73,49)%width;
+            double u=(x+offset+(row&1)*9+2.4*v+.85*Math.Sin(y*.43+x*.15))/width;
+            int block=(int)Math.Floor(u);
+            double seam=(u-block)*width;
+            int bed=Fleck(row,53,18),stone=Fleck(block,row,56);
+            int tone=v<.11?1:v<.22?3:v<.68?4:v<.83?5:6;
+            tone+=bed<65?-1:bed>189?1:0;
+            if(v>.16 && v<.8)tone+=stone<55?-1:stone>205?1:0;
+            if(v>.1 && v<.92)
+            {
+                if(seam<1.35)tone-=3;
+                else if(seam<2.5)tone++;
+                else if(seam>width-2)tone--;
+            }
+            if(z<span*.19)tone--;
+            else if(z>span*.70)tone++;
+            return tone+(grain>.4?1:grain<-.41?-1:0);
+        }
+
+        // Distances to nested outlines share world coordinates.
         // Where two outlines coincide, merge their faces into one tall bluff.
         private void RenderHill(PixelPoint p,Hill h,uint[] ground,HillTile tile,Contour[] layers,
             Contour ramps,bool rooted,bool protectedFoot)
@@ -60,8 +110,8 @@ public sealed partial class MainWindow
                 Shade(soil,77),Shade(soil,88),soil,Shade(soil,116),Shade(soil,135)];
             var path=FieldTile(198);
             var rim=layers[h.Level-1];
-            bool inside=!h.Ramp && rim.Sample(p.X*16+8,p.Y*16+8).d>54 &&
-                (h.Level==3 || layers[h.Level].Sample(p.X*16+8,p.Y*16+8).d< -20);
+            bool inside=!h.Ramp && rim.Sample(p.X*16+8,p.Y*16+8).d>(h.Level<=3?54:FaceHeight(h.Level)+21) &&
+                (h.Level==layers.Length || layers[h.Level].Sample(p.X*16+8,p.Y*16+8).d< -20);
             for(int j=0;j<16;j++)for(int i=0;i<16;i++)
             {
                 int k=j*16+i,x=p.X*16+i,y=p.Y*16+j;
@@ -73,13 +123,20 @@ public sealed partial class MainWindow
                 uint grass=level==1?ground[k]:Tint(ground[k],sun,level==2?14:29);
                 if(inside){tile.Pixels[k]=grass;continue;}
                 var (d,nx,ny)=rim.Sample(x,y);
-                double rise=1;
-                for(int l=0;l<level-1;l++)
-                    rise+=Math.Clamp(1-(layers[l].Sample(x,y).d-d)/19,0,1);
                 double grain=.43*Math.Sin(x*.38+y*.21)+.29*Math.Cos(y*.44-x*.29);
                 double ripple=.72*Math.Sin(x*.131+y*.052)+.46*Math.Cos(y*.176-x*.083);
                 // Front faces show the full drop. Back rims are foreshortened.
                 double toe=3.3+ripple*.48;
+                // At an inward bend, the filtered upper shelf can extend into
+                // a lower cell. Choose its visible tier in world pixels, just
+                // as we reveal the lower shelf at an outward bend below.
+                while(level<layers.Length && layers[level].Sample(x,y).d>=toe)
+                {
+                    level++;
+                    (d,nx,ny)=layers[level-1].Sample(x,y);
+                    grass=level==2?Tint(ground[k],sun,14):Tint(ground[k],sun,29);
+                }
+                double rise=ExposedRise(layers,level,x,y,d);
                 double lip=15+ny*6+(rise-1)*(7+ny*3.7)+ripple;
                 double z=d-toe,span=lip-toe,depth=lip-d;
                 bool crossing=h.Ramp && !rooted;
@@ -88,14 +145,16 @@ public sealed partial class MainWindow
                 // The smoothed upper rim retreats behind its map cell near a
                 // bend. Draw the lower shelf through that gap. Its collision
                 // and the ramp probes remain independent of this overlap.
-                while(level>1 && z<0 && !crossing)
+                // Ramps need the same lower shelf: skipping it exposed square
+                // patches of the source floor at each stored height boundary.
+                while(level>1 && z<0)
                 {
                     level--;
                     (d,nx,ny)=layers[level-1].Sample(x,y);
-                    rise=level==1?1:1+Math.Clamp(1-(layers[0].Sample(x,y).d-d)/19,0,1);
+                    rise=ExposedRise(layers,level,x,y,d);
                     lip=15+ny*6+(rise-1)*(7+ny*3.7)+ripple;
                     z=d-toe;span=lip-toe;depth=lip-d;
-                    grass=level==1?ground[k]:Tint(ground[k],sun,14);
+                    grass=level==1?ground[k]:Tint(ground[k],sun,level==2?14:29);
                 }
                 double t=z/span;
                 int light=(int)Math.Round(1.6*ny-.97*nx);
@@ -108,6 +167,7 @@ public sealed partial class MainWindow
                 if(grain>.4)tone++;
                 if(grain<-.41)tone--;
                 if(t<.22)tone--;
+                if(rise>3 && z>0 && depth>4)tone=RockBand(x,y,z,span,rise,grain);
                 uint c;
                 if(z< -1.15+grain)c=level<3 || rise>1.5?ground[k]:Tint(ground[k],sun,14);
                 else if(z<0)c=ny<0?moss:sod;
@@ -158,7 +218,7 @@ public sealed partial class MainWindow
                 }
                 else if(z>0 && depth>=-.6)
                     tile.Face[k]=(byte)(ny>.15?2:1);
-                if(!crossing && level<3 && depth< -1)
+                if(!crossing && level<layers.Length && depth< -1)
                 {
                     var (above,ax,ay)=layers[level].Sample(x,y);
                     double edge=above+3.1+2.4*ay+1.35*ax+grain;

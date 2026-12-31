@@ -25,6 +25,7 @@ Start with the [Player guide](Player-Guide).
 | [Controls](Controls) | Keyboard and controller. |
 | [Saves and backups](Saves-and-Backups) | Game files, the launcher's copies, exporting and importing. |
 | [Achievements](Achievements) | The achievements of the game and of the mods. |
+| [Playing together](Playing-Together) | Two to four players in one game: on one screen, or each on their own device of the same network. |
 | [Playing online](Playing-Online) | Hosting and joining a game. |
 | [Dedicated server](Dedicated-Server) | Running a server without a player. |
 | [Translating Triforge](Translating) | The launcher and the menus in your language: one text file to fill in. |

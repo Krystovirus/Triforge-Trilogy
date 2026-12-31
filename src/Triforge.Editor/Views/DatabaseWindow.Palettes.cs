@@ -69,6 +69,10 @@ public sealed partial class DatabaseWindow
         middle.Children.Add(_palTitle);
         middle.Children.Add(_palNote);
         middle.Children.Add(_palGrid);
+        var bulk = new WrapPanel();
+        bulk.Children.Add(Act("Adjust row...", () => _ = AdjustSharedPalette(false), "Adjust the selected row or replace similar colours"));
+        bulk.Children.Add(Act("Adjust whole palette...", () => _ = AdjustSharedPalette(true), "Preview changes across every row"));
+        middle.Children.Insert(middle.Children.IndexOf(_palGrid), bulk);
         var files = new WrapPanel();
         files.Children.Add(Act("Put the colour back", () => _ = SetColour(GameSheets.Snes(_pal.Saved[_palColour])), "The colour as the game data has it"));
         files.Children.Add(Act("Put the palette back", () => _ = PutPaletteBack(), "Every colour of the palette as the game data has it"));

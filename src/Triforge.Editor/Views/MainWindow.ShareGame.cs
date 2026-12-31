@@ -94,7 +94,7 @@ public sealed partial class MainWindow
     }
 
     // the project's files beside the data (its maps, events, rooms, decor, database and its pictures and sounds, tilesets)
-    private IEnumerable<string> SharedFiles => OwnedNames.Where(n => n != DatName && n != Path.ChangeExtension(DatName, ".tables") && n != "rom.json");
+    private IEnumerable<string> SharedFiles => OwnedNames.Where(n => n != DatName && n != Path.ChangeExtension(DatName, ".tables") && n != "rom.json" && n != SceneSetupsName);
 }
 
 public sealed partial class MainWindow

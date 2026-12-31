@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/Krystovirus/Triforge-Trilogy/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-Android-e8a33d"></a>
-  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.11.0" src="https://img.shields.io/badge/based%20on-Triforge%201.11.0-7a4fd1"></a>
+  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.13.0" src="https://img.shields.io/badge/based%20on-Triforge%201.13.0-7a4fd1"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
 </p>
 
@@ -22,6 +22,8 @@
 > [!CAUTION]
 > **Fan-made, free, nothing to do with Nintendo.** No ROM, picture, music or text of the games is in this repository or in the downloads.
 > You need your own ROMs. Please don't ask for them here, and don't post them.
+
+![A Link to the Past in the Diorama style, in the rain](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-rain.jpg)
 
 ![The Legend of Zelda in the four styles](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/three-games/zelda1-styles.jpg)
 
@@ -45,6 +47,8 @@ are read from your file.
   [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster).
 - **Diorama**, for A Link to the Past: the same 3D world as a small handmade model in soft light. The characters keep every detail of their drawings and
   look rounded in the light of the sun and the torches.
+- **Several players** in A Link to the Past, as in Triforge 1.13.0 (a beta): on one screen, or each on their own device. Played together, the picture is the
+  usual one, not the 3D world.
 - **The Legend of Zelda** can also be played as a remake of its first quest on A Link to the Past's engine, made from Cloudhaacker's
   [Link to the First](https://github.com/cloudhaacker/Link-to-the-First).
 - **Two screens**: made with the Retroid Pocket Duo in mind. The hearts and the counters sit on the lower screen, with your items, the map or the
@@ -56,6 +60,9 @@ are read from your file.
 <details>
 <summary><b>More pictures</b></summary>
 
+![Diorama: day, evening and night](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-day-evening-night.jpg)
+![Diorama: a palace](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-palace.jpg)
+![Diorama: at the lake](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-lake.jpg)
 ![The coast, with the map below](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/three-games/zelda1-coast-map.jpg)
 ![Zelda II, the forest, with the Start menu below](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/three-games/zelda2-forest-start-menu.jpg)
 ![A Link to the Past, at the lake](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/three-games/alttp-lake.jpg)

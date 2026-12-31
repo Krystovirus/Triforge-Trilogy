@@ -79,6 +79,15 @@ public sealed partial class MainWindow
     /// <summary>A file chosen on the disk brought into the game data (saved with it); its name, or null.</summary>
     private async Task<string> ImportEventFile(Window owner, string sub, string what, string ext)
     {
+        string path = await PickEventFilePath(owner, what, ext);
+        if (path == null) return null;
+        string name = Path.GetFileName(path);
+        EventFiles[sub + "/" + name] = File.ReadAllBytes(path);
+        return name;
+    }
+
+    private async Task<string> PickEventFilePath(Window owner, string what, string ext)
+    {
         string path = TestImportPath;
         if (path == null)
         {
@@ -87,10 +96,7 @@ public sealed partial class MainWindow
             if (files.Count == 0) return null;
             path = files[0].TryGetLocalPath();
         }
-        if (path == null || !File.Exists(path)) return null;
-        string name = Path.GetFileName(path);
-        EventFiles[sub + "/" + name] = File.ReadAllBytes(path);
-        return name;
+        return File.Exists(path) ? path : null;
     }
 
     /// <summary>A file of the game data chosen (its name; "" the first line, <paramref name="none"/>), or brought in from the disk.</summary>

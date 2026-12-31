@@ -26,92 +26,10 @@ public sealed partial class DatabaseWindow
     /// <summary>The editor's maps, for the dungeons' rooms.</summary>
     internal void UseWorld(Func<string, List<(string, string)>> rooms) { _dungeonRooms = rooms; }
 
-    // ---------------------------------------------------------------- own items (GD Editor 2, phase 6)
-
-    private static readonly (string Does, string Words)[] kOwnDoes =
-    {
-        ("arrow", "shoots an arrow (no bow needed)"), ("bomb", "places a bomb"), ("firerod", "shoots the fire rod's flame"),
-        ("icerod", "shoots the ice rod's shot"), ("somaria", "makes a Somaria block"), ("blast", "a blast in front of Link"),
-        ("common", "runs a common event"),
-    };
-
-    private string OwnDoesWords(GameSprites.OwnItem o) => o.Does == "common"
-        ? "runs " + (_book?.Common.FirstOrDefault(c => c.Id == o.Common) is { } c ? $"{c.Id:D3}: {c.Name}" : "a common event (none chosen)")
-        : kOwnDoes.FirstOrDefault(d => d.Does == o.Does).Words ?? "does nothing";
-
-    private Control OwnIcon(GameSprites.OwnItem o)
-    {
-        if (o.Icon != null && File.Exists(o.Icon))
-            try { var img = new Image { Source = new Avalonia.Media.Imaging.Bitmap(o.Icon), Width = 32, Height = 32, Stretch = Stretch.Uniform }; RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.None); return img; }
-            catch (Exception) { }
-        return IconPic(Ui.Star);
-    }
-
-    private int _ownItem = -1;
-
-    private void NewOwnItem()
-    {
-        int id = _sprites.More.OwnItems.Count == 0 ? 1 : _sprites.More.OwnItems.Max(o => o.Id) + 1;
-        _sprites.More.OwnItems.Add(new GameSprites.OwnItem { Id = id, Name = $"Item {id}", Does = "arrow" });
-        _ownItem = _sprites.More.OwnItems.Count - 1;
-        _sprites.NameOwnItems();
-        Checkpoint();
-    }
-
-    /// <summary>The self test's: a picture taken instead of the file dialog.</summary>
-    internal string TestOwnIcon;
-
-    private Control OwnItemDetail(GameSprites.OwnItem o)
-    {
-        var name = new TextBox { Text = o.Name, Width = 300, MaxLength = 16, HorizontalAlignment = HorizontalAlignment.Left };
-        name.LostFocus += (_, _) => { if (name.Text != o.Name) { o.Name = name.Text ?? ""; _sprites.NameOwnItems(); Checkpoint(); ShowItems(); } };
-        var does = new ComboBox { Width = 300, ItemsSource = kOwnDoes.Select(d => d.Words).ToList(), SelectedIndex = Math.Max(0, Array.FindIndex(kOwnDoes, d => d.Does == o.Does)) };
-        var commons = (_book?.Common ?? new()).ToList();
-        var common = new ComboBox { Width = 300, ItemsSource = commons.Select(c => $"{c.Id:D3}: {c.Name}").ToList(), SelectedIndex = commons.FindIndex(c => c.Id == o.Common), IsVisible = o.Does == "common" };
-        does.SelectionChanged += (_, _) => { if (does.SelectedIndex >= 0 && kOwnDoes[does.SelectedIndex].Does != o.Does) { o.Does = kOwnDoes[does.SelectedIndex].Does; Checkpoint(); ShowItems(); } };
-        common.SelectionChanged += (_, _) => { if (common.SelectedIndex >= 0 && commons[common.SelectedIndex].Id != o.Common) { o.Common = commons[common.SelectedIndex].Id; Checkpoint(); ShowItems(); } };
-        var magic = new NumericUpDown { Minimum = 0, Maximum = 128, Value = o.Magic, FormatString = "0", Width = 160, HorizontalAlignment = HorizontalAlignment.Left };
-        magic.ValueChanged += (_, _) => { if (magic.Value is decimal d && (int)d != o.Magic) { o.Magic = (int)d; Checkpoint(); } };
-        var icon = new Button { Content = "Choose its icon..." };
-        ToolTip.SetTip(icon, "A PNG of 16 x 16 pixels (a bigger one: its top left 16 x 16)");
-        icon.Click += async (_, _) => await ChooseOwnIcon(o);
-        var remove = new Button { Content = "Remove" };
-        ToolTip.SetTip(remove, "Take this item away (Undo brings it back); the events that give it then give nothing");
-        remove.Click += (_, _) => { _sprites.More.OwnItems.Remove(o); _sprites.NameOwnItems(); Checkpoint(); _ownItem = -1; _item = 0; ShowItems(); };
-        return new StackPanel
-        {
-            Spacing = 12,
-            Children =
-            {
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { OwnIcon(o), new TextBlock { Text = string.IsNullOrWhiteSpace(o.Name) ? $"Item {o.Id}" : o.Name, Classes = { "title" }, FontSize = 24, VerticalAlignment = VerticalAlignment.Center } } },
-                new TextBlock { Text = "An item of your own. Events give it to Link (Give an own item); it is then on the item menu's pages after the game's, used with Y.", Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { icon, remove } },
-                DetailCard("Its name", "in the item menu: letters A-Z and spaces, up to 16", name),
-                DetailCard("What it does", "when Link uses it", new StackPanel { Spacing = 8, Children = { does, common } }),
-                DetailCard("Magic used", "each time (the full meter holds 128; 0: none)", magic),
-            },
-        };
-    }
-
-    private async Task ChooseOwnIcon(GameSprites.OwnItem o)
-    {
-        string path = TestOwnIcon;
-        if (path == null)
-        {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "An icon for " + o.Name, AllowMultiple = false, FileTypeFilter = new[] { new FilePickerFileType("PNG picture") { Patterns = new[] { "*.png" } } } });
-            if (files.Count == 0) return;
-            path = files[0].TryGetLocalPath();
-        }
-        if (path == null || !File.Exists(path)) return;
-        o.Icon = path;
-        Checkpoint();
-        ShowItems();
-    }
-
     // ---- the self test's hands
     internal GameSprites.OwnItem TestNewOwnItem(string name, string does, int common = 0, string icon = null)
     {
-        NewOwnItem();
+        if (!NewOwnItem()) throw new InvalidOperationException("No free inventory item number.");
         var o = _sprites.More.OwnItems.Last();
         o.Name = name; o.Does = does; o.Common = common; o.Icon = icon;
         _sprites.NameOwnItems();
@@ -135,13 +53,16 @@ public sealed partial class DatabaseWindow
     }
 
     // a list at the left, the one chosen at the right
-    private void ListAndDetail(string title, string count, List<(string Name, string Sub, Control Picture, bool Changed)> rows, int chosen, Action<int> choose, Control detail)
+    private void ListAndDetail(string title, string count, List<(string Name, string Sub, Control Picture, bool Changed)> rows, int chosen,
+        Action<int> choose, Control detail, Control listAction = null, Action<TextBlock> selectedName = null)
     {
         var list = new StackPanel { Spacing = 6 };
         for (int i = 0; i < rows.Count; i++)
         {
             int k = i;
             var (name, sub, pic, changed) = rows[i];
+            var label = new TextBlock { Text = name + (changed ? "  ●" : ""), FontWeight = FontWeight.Bold };
+            if (k == chosen) selectedName?.Invoke(label);
             var card = new Border
             {
                 CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 8), Cursor = new Cursor(StandardCursorType.Hand),
@@ -152,7 +73,7 @@ public sealed partial class DatabaseWindow
                     Children =
                     {
                         new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(8), Background = Ui.Bg, Child = pic },
-                        new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = name + (changed ? "  ●" : ""), FontWeight = FontWeight.Bold }, new TextBlock { Text = sub, Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, MaxWidth = 330 } } },
+                        new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { label, new TextBlock { Text = sub, Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, MaxWidth = 330 } } },
                     },
                 },
             };
@@ -165,6 +86,11 @@ public sealed partial class DatabaseWindow
             Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(4, 0, 0, 10),
             Children = { new TextBlock { Text = title, Classes = { "title" }, FontSize = 19 }, new TextBlock { Text = count, Foreground = Ui.Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Bottom } },
         }, Dock.Top));
+        if (listAction != null)
+        {
+            listAction.Margin = new Thickness(4, 0, 4, 8);
+            left.Children.Add(Docked(listAction, Dock.Top));
+        }
         left.Children.Add(new ScrollViewer { Content = list, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         var body = new DockPanel();
         body.Children.Add(Docked(new Border { Width = 438, BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, Dock.Left));
@@ -188,7 +114,7 @@ public sealed partial class DatabaseWindow
         ("Fire rod & Ice rod", 0, "a shot of fire or of ice", 0x6c), ("Bombos, Ether, Quake", 1, "a medallion cast", -1), ("Magic powder", 2, "a sprinkle", -1),
         ("Cane of Somaria", 4, "a block made", -1), ("Lamp", 6, "a torch lit", -1), ("Cane of Byrna", 8, "its shield, at its start", -1),
     };
-    private int _item;
+    private int _item = -1;
 
     // the weapons' damage classes (the game's damage_type_determiner)
     private static readonly string[] kWeaponClasses =
@@ -199,6 +125,7 @@ public sealed partial class DatabaseWindow
 
     private void ShowItems()
     {
+        if (_ownItem >= 0 || _item < 0) { ShowInventoryItems(); return; }
         _tab = "Items";
         var rows = new List<(string, string, Control, bool)>();
         foreach (var (name, row, what, _) in kMagicItems)
@@ -210,19 +137,8 @@ public sealed partial class DatabaseWindow
         }
         rows.Add(("What Link carries", "the most hearts, magic, rupees, bombs and arrows", IconPic(Ui.Chest), !_sprites.Limits.Empty));
         rows.Add(("Items Link gets", "each item's name, its text as Link gets it, its picture held up", IconPic(Ui.Star), _sprites.More.ItemNames.Count > 0 || _sprites.More.ItemPictures.Count > 0));
-        // your own items first (then New item...), the game's after them
-        var own = _sprites.More.OwnItems.Select(o => (string.IsNullOrWhiteSpace(o.Name) ? $"Item {o.Id}" : o.Name, "your own item · " + OwnDoesWords(o), OwnIcon(o), true)).ToList();
-        own.Add(("New item...", "an item of your own: its icon, its name, what it does on Y", IconPic(Ui.Plus), false));
-        int gameRows = rows.Count;
-        rows.InsertRange(0, own);
-        void Choose(int k) { if (k < own.Count) _ownItem = k; else { _ownItem = -1; _item = k - own.Count; } ShowItems(); }
+        void Choose(int index) { _item = index; ShowItems(); }
         Control detail;
-        if (_ownItem >= _sprites.More.OwnItems.Count) { NewOwnItem(); ShowItems(); return; }   // (New item...: made, then shown)
-        if (_ownItem >= 0)
-        {
-            ListAndDetail("Items", $"{gameRows} in the game", rows, _ownItem, Choose, OwnItemDetail(_sprites.More.OwnItems[_ownItem]));
-            return;
-        }
         if (_item < kMagicItems.Length)
         {
             var (name, row, what, _) = kMagicItems[_item];
@@ -248,7 +164,7 @@ public sealed partial class DatabaseWindow
         else if (_item < kMagicItems.Length + 16) detail = WeaponDetail(_item - kMagicItems.Length);
         else if (_item == kMagicItems.Length + 16) detail = LimitsDetail();
         else detail = ReceiptsDetail();
-        ListAndDetail("Items", $"{gameRows} in the game", rows, own.Count + _item, Choose, detail);
+        ListAndDetail("Items", "", rows, _item, Choose, detail, ItemSections(inventory: false));
     }
 
     /// <summary>The items' pictures as Link holds them up (the editor's: the game's picture of a receipt id).</summary>

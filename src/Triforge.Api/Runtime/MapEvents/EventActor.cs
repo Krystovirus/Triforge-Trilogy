@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Triforge.Api;
 
 namespace Triforge.Modding;
@@ -16,6 +17,7 @@ internal sealed class EventActorType : ModSpriteType
 {
     internal static readonly EventActorType Instance = new();
     private static bool s_registered;
+    private static readonly ConditionalWeakTable<Sprite, Dictionary<SpriteFrame, ModImage>> s_figurePictures = new();
 
     public override string Id => "MapEvent";
     public override int Health => 255;
@@ -31,8 +33,8 @@ internal sealed class EventActorType : ModSpriteType
         public float Fx, Fy;
         public bool Walking;
         // its page's options (RPG Maker's): through walls and Link, under / like / over Link, stepping, fixed facing, hidden
-        public bool Through, Stepping = true, FixedFacing, Hidden;
-        public int Priority = (int)EventPriority.Same;
+        public bool Through, Stepping = true, FixedFacing, Hidden, FieldFigure;
+        public int Priority = (int)EventPriority.Same, Variant;
         // a move route: its steps, the one at work, over and over, a blocked step skipped; a step's walk, jump or wait
         public List<string> Route;
         public int RouteAt, RouteWait, Blocked, JumpT, JumpLen, JumpFromX, JumpFromY, JumpToX, JumpToY, Z;
@@ -40,13 +42,22 @@ internal sealed class EventActorType : ModSpriteType
     }
 
     /// <summary>One in the world at a place (the top left of its 16 x 16 body) with its page's options, or null (no slot free).</summary>
-    internal static Sprite Put(int look, EventPage page, int x, int y)
+    internal static Sprite Put(int look, EventPage page, int x, int y, bool fieldFigure = false)
     {
         if (!s_registered) { Game.Actors.Register(GameDataMod.Instance, Instance); s_registered = true; }
         if (Instance.Spawn(x, y) is not { } s) return null;
         var st = s.Data<State>();
         (st.Look, st.Move, st.Speed, st.HomeX, st.HomeY, st.Timer) = (look, (int)page.Move, Math.Clamp(page.Speed, 1, 4), x, y, 30);
         (st.Through, st.Priority, st.Stepping, st.FixedFacing) = (page.Through, (int)page.Priority, page.Stepping, page.FixedFacing);
+        st.FieldFigure = fieldFigure;
+        if (fieldFigure)
+        {
+            st.Variant = page.EnemyVariant;
+            if (page.GameBehavior) st.Stepping = false;
+            var type = (SpriteId)look;
+            double? size = FigureVariant(st, type)?.Scale ?? Game.Sprites[type].Scale;
+            if (size != null) s.Scale = size;
+        }
         if (page.Move == EventMove.Route && page.Route is { Count: > 0 } r) SetRoute(st, r, repeat: true, skip: true);
         return s;
     }
@@ -231,6 +242,7 @@ internal sealed class EventActorType : ModSpriteType
     }
 
     internal static int LookOf(Sprite s) => s != null && s.IsAlive && s.ModType == Instance && s.Data<State>() is { } st ? st.Look : -1;
+    internal static bool Hidden(Sprite s) => s.ModType == Instance && s.Data<State>().Hidden;
 
     internal static int FacingOf(Sprite s) => s != null && s.IsAlive && s.ModType == Instance && s.Data<State>() is { } st ? st.Facing : -1;
 
@@ -240,15 +252,54 @@ internal sealed class EventActorType : ModSpriteType
     {
         var st = s.Data<State>();
         if (st.Look < 0 || st.Hidden) return;
-        var pictures = Game.Sprites[(SpriteId)st.Look].Pictures;
-        List<SpriteFrame> frames;
-        try { frames = pictures.Walking((Facing)st.Facing); }
-        catch { return; }
-        if (frames.Count == 0) return;
-        var f = frames[st.Walking || st.JumpT > 0 ? st.Step / 8 % frames.Count : st.Stepping ? st.Step / 16 % frames.Count : 0];   // its steps, slower standing (RPG Maker's stepping)
+        var type = (SpriteId)st.Look;
+        var pictures = Game.Sprites[type].Pictures;
+        SpriteFrame f = null;
+        if (st.FieldFigure && !st.Walking && st.JumpT == 0 && !st.Stepping)
+            f = SpritePlacementArt.Reference(type)?.Frame;
+        if (f == null)
+        {
+            List<SpriteFrame> frames = null;
+            try { frames = pictures.Walking((Facing)st.Facing); }
+            catch { if (!st.FieldFigure) return; }
+            if (frames is { Count: > 0 })
+                f = frames[(st.Walking || st.JumpT > 0 ? st.Step / 8 : st.Stepping ? st.Step / 16 : 0) % frames.Count];
+        }
+        f ??= SpritePlacementArt.Reference(type, Game.World.IsIndoors)?.Frame;
+        if (f == null) return;
+        if (st.FieldFigure && (FigureVariant(st, type)?.Look ?? Game.Sprites[type].Look) is DatabaseLook look
+            && look.DrawPose(s, 2, $"{f.Graphics}:{f.Direction}", st.Z)) return;
+        ModImage image = st.FieldFigure ? FigureImage(s, st, type, f) : f.Image;
         // a text box open: drawn as the game's sprites are, under the box (in front of Link it would cover the box)
-        if (Game.Memory.main_module_index == 0x0e) f.Draw(s.X, s.Y, s.Z + st.Z, f.Mirrored);
-        else f.DrawStanding(s.X, s.Y, foot: st.Priority switch { (int)EventPriority.Below => -64, (int)EventPriority.Above => 96, _ => 16 }, z: st.Z, flipX: f.Mirrored);
+        int x = s.X - f.OriginX, y = s.Y - f.OriginY - st.Z;
+        if (Game.Memory.main_module_index == 0x0e)
+            Game.Graphics.DrawWorld(image, 0, x, y - s.Z, 2, f.Mirrored);
+        else
+        {
+            int foot = st.Priority switch { (int)EventPriority.Below => -64, (int)EventPriority.Above => 96, _ => 16 };
+            Game.Graphics.DrawWorldStanding(image, 0, x, y, s.Y + foot, 2, f.Mirrored);
+        }
+    }
+
+    private static SpriteVariant FigureVariant(State st, SpriteId type) =>
+        SpriteVariant.Find(st.Variant) is { } variant && variant.Base == type ? variant : null;
+
+    private static ModImage FigureImage(Sprite sprite, State st, SpriteId type, SpriteFrame frame)
+    {
+        var pictures = s_figurePictures.GetOrCreateValue(sprite);
+        if (pictures.TryGetValue(frame, out var image)) return image;
+        int palette = SpritePlacementArt.PaletteOf(type, frame);
+        var inherited = Game.Graphics.SpritePalettes.ColorsSet(type, palette) ?? Game.Graphics.SpritePalettes.ColorsSet(type);
+        var own = FigureVariant(st, type)?.Colors;
+        if ((inherited == null && own == null) || frame.Colors.Count < 128) return frame.Image;
+        var colors = frame.Colors.ToArray();
+        int row = palette * 16;
+        for (int i = 0; i < 15; i++)
+        {
+            int color = own != null && i < own.Count && own[i] >= 0 ? own[i] : inherited?[i] ?? -1;
+            if (color >= 0) colors[row + i + 1] = (ushort)color;
+        }
+        return pictures[frame] = EnemySkinLook.Recolor(frame, colors);
     }
 }
 

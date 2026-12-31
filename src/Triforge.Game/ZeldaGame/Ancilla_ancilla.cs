@@ -624,7 +624,7 @@ public static partial class Ancilla
                 }
             }
         }
-        return -1;
+        return Partners.Strikes && ancilla_type[k] != 9 && Partners.Shot(k) ? 0 : -1;   // port: several players, who chose to hurt each other
     }
 
     private static readonly byte[] kAncilla_CheckSpriteColl_Dir = { 2, 3, 0, 1 };
@@ -1672,6 +1672,12 @@ public static partial class Ancilla
         if (ancilla_item_to_link[k] == 0 || ancilla_item_to_link[k] >= 9)
             return;
         Bomb_CheckSpriteDamage(k);
+        Bomb_CheckPlayerDamage(k);
+        if (Partners.Strikes) Partners.Blast(k, Bomb_CheckPlayerDamage);   // port: several players, who chose to hurt each other
+    }
+
+    private static void Bomb_CheckPlayerDamage(int k)   // the same function's second half, for one Link
+    {
         if (link_disable_sprite_damage != 0)
         {
             if (k + 1 == flag_is_ancilla_to_pick_up && (link_state_bits & 0x80) != 0)
@@ -2011,6 +2017,7 @@ public static partial class Ancilla
         if ((link_item_bow & 4) != 0 && (frame_counter & 1) == 0)
             AncillaAdd_SilverArrowSparkle(k);
         ancilla_S[k] = 255;
+        if (Partners.Strikes && Partners.Shot(k)) { ancilla_type[k] = 0; return; }   // port: several players, who chose to hurt each other
         if ((j = Ancilla_CheckSpriteCollision(k)) >= 0)
         {
             ancilla_x_vel[k] = (byte)(ancilla_x_lo[k] - sprite_x_lo[j]);

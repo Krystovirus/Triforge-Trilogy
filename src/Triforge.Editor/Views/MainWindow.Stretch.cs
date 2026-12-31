@@ -32,13 +32,14 @@ public sealed partial class MainWindow
         public int Across, Down;       // TwoWays: the different sizes each way
     }
 
-    private readonly Dictionary<(int Room, int Fam, int Id, int Look), PieceSizes> _sizes = new();
-    private readonly HashSet<(int, int, int, int)> _sizesLoading = new();
+    private readonly record struct SizePreview(int Room,int Fam,int Id,int Layer,TileLook Art);
+    private readonly Dictionary<SizePreview, PieceSizes> _sizes = new();
+    private readonly HashSet<SizePreview> _sizesLoading = new();
     private string _handle;            // the handle the mouse drags: "r", "b", "rb"
     private SizeStep _stretchTo;
     private int _sizeTicket;
 
-    private static (int, int, int, int) SizeKey(int room, RoomObject o, int layer) => (room, RoomObjectBytes.Family(o), RoomObjectBytes.Id(o), Math.Min(layer, 1));
+    private static SizePreview SizeKey(int room, RoomObject o, int layer) => new(room, RoomObjectBytes.Family(o), RoomObjectBytes.Id(o), layer==1?1:0,o.Look);
 
     /// <summary>The chosen object's sizes, once the game drew them (null till then: asked for, the frames shown again when known).</summary>
     private PieceSizes SizesOf(RoomItem it)
@@ -53,7 +54,7 @@ public sealed partial class MainWindow
         return null;
     }
 
-    private async Task LoadSizes((int Room, int Fam, int Id, int Look) key)
+    private async Task LoadSizes(SizePreview key)
     {
         var all = await GameEngine.Run(() =>
         {
@@ -62,7 +63,7 @@ public sealed partial class MainWindow
             for (int sx = 0; sx < n; sx++)
                 for (int sy = 0; sy < n; sy++)
                 {
-                    var p = Game.Graphics.Object(key.Room, key.Fam, key.Id, sx, sy, key.Look);
+                    var p = Game.Graphics.Object(key.Room, key.Fam, key.Id, sx, sy, key.Layer,key.Art);
                     list.Add(p.IsEmpty ? new SizeStep(sx, sy, 0, 0, 1, 1, new uint[64]) : new SizeStep(sx, sy, p.X0, p.Y0, p.W, p.H, p.Rgba));
                 }
             return list;

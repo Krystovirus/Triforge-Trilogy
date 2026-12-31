@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Triforge.Api;
+using Triforge.Modding;
 
 namespace Triforge.Editor.Engine;
 
@@ -14,6 +15,12 @@ public sealed record RoomPiece(int Family, int Id, int Sx, int Sy, string Name, 
     public string Words { get; init; } = "";
     /// <summary>Used by the game's rooms of this room's style (its graphics).</summary>
     public bool Here { get; init; }
+    public TileLook Look { get; init; }
+    public int SourceRoom { get; init; } = -1;
+    // A local thumbnail still has a source when reused from Recent in a different room.
+    internal TileLook LocalArt { get; init; }
+    internal TileLook ArtIn(TileLook destination) => Look ??
+        (LocalArt != destination && RoomLook.CanCarryArt(Family, Id) ? LocalArt : null);
 }
 
 /// <summary>What a frame of the Rooms tool is on the room: an object, a door, a pushable block, a torch.</summary>
@@ -104,10 +111,30 @@ public static class RoomLook
     {
         public int Count;
         public readonly Dictionary<int, int> ByTileSet = new();
+        public readonly Dictionary<int,int> Example = new();
         public readonly Dictionary<(int, int), int> Sizes = new();
     }
 
     private static Dictionary<(int Family, int Id), Use> s_use;
+    private static Dictionary<int,List<RoomBook.PieceLook>> s_borrowed;
+    private static Dictionary<string,RoomPaint.Saved> s_painted;
+    internal static void ResetUsage(RoomBook book,DecorBook decor)
+    {
+        s_use=null;
+        s_borrowed=book.ObjectLooks;
+        s_painted=new(decor.RoomPaints);
+    }
+    internal static TileLook Art(string saved)=>saved!=null && TileLook.TryParse(saved,out var look) &&
+        !look.IsHere && !look.IsOfArea ? look : null;
+
+    // Preserve scenery when it travels. Doors, walls, switches, chests and other
+    // mechanisms need the destination room's tiles and behavior.
+    internal static bool CanCarryArt(int family, int id)
+    {
+        var kind = KindOf(family, id);
+        return kind == Kinds[6] || (kind == Kinds[1] && id != 0xdb) ||
+            (family, id) is (1, 0x5e or 0x89 or 0x22 or 0x69);
+    }
 
     // how the game's rooms use each object: in all, by tile set, at which size (once)
     private static Dictionary<(int, int), Use> Uses()
@@ -117,13 +144,23 @@ public static class RoomLook
         for (int r = 0; r < MapCatalog.RoomCount; r++)
         {
             var d = Game.World.Rooms[r].Original;
+            // A borrowed piece in an edited game room isn't evidence that its tileset
+            // supports the piece. Otherwise the next placement changes after reopening.
+            RoomBook.PieceLook.Restore(d.Objects,s_borrowed?.GetValueOrDefault(r));
+            // Older Paint strokes predate per-piece artwork. Exclude their verified
+            // ranges too so the original style is discoverable when repairing a room.
+            for(int l=0;l<d.Objects.Length;l++)
+                if(s_painted?.GetValueOrDefault($"{r}/{l}") is {} saved && saved.Matches(d.Objects[l]))
+                    d.Objects[l].RemoveRange(saved.Start,saved.Bytes.Length);
             foreach (var layer in d.Objects)
                 foreach (var o in layer)
                 {
+                    if(o.Look!=null)continue;
                     var key = (RoomObjectBytes.Family(o), RoomObjectBytes.Id(o));
                     if (!s_use.TryGetValue(key, out var u)) s_use[key] = u = new Use();
                     u.Count++;
                     u.ByTileSet[d.TileSet] = u.ByTileSet.GetValueOrDefault(d.TileSet) + 1;
+                    u.Example.TryAdd(d.TileSet,r);
                     var size = (RoomObjectBytes.SizeX(o), RoomObjectBytes.SizeY(o));
                     u.Sizes[size] = u.Sizes.GetValueOrDefault(size) + 1;
                 }
@@ -136,20 +173,34 @@ public static class RoomLook
     /// nothing here left out), the ones of the rooms with its tile set first, then the most used. Its look: its header and
     /// floor as they are now (a room made here is not in the game's data).
     /// </summary>
-    public static Task<List<RoomPiece>> Palette(int room, byte[] header, int floor) => GameEngine.Run(() =>
+    public static Task<List<RoomPiece>> Palette(int room, byte[] header, int floor, bool rockWalls = false, bool madeHouse = false) => GameEngine.Run(() =>
     {
         var uses = Uses();
         int tileSet = header[2];
-        Game.Graphics.UseLook(room, header, floor);
+        // (a room made has no entrance yet: the one the game will make for it, RoomArrival.MakeFor)
+        var main = rockWalls ? TileLook.MainSetOf(RoomId.OldMansCaveUpper) : madeHouse ? TileLook.MainSetOf(RoomId.LinksHouse) : TileLook.MainSetOf(room);
+        var local = tileSet < TileLook.TileSets && header[1] < TileLook.Palettes
+            ? TileLook.Dungeon(tileSet, header[1], main) : null;
+        Game.Graphics.UseLook(room, header, floor, main);
         var list = new List<(RoomPiece Piece, int Here)>();
         foreach (var ((fam, id), u) in uses)
         {
             var (sx, sy) = u.Sizes.OrderByDescending(s => s.Value).First().Key;
-            var p = Game.Graphics.Object(room, fam, id, sx, sy, 0);
-            if (p.IsEmpty || p.Rgba.All(c => c == 0)) continue;
             int here = u.ByTileSet.GetValueOrDefault(tileSet);
+            // Use a room where the game actually draws this piece. Structural pieces and
+            // mechanisms depend on the local layout, so only borrow furnishings and surfaces.
+            var kind=KindOf(fam,id);
+            int source=-1;
+            TileLook art=null;
+            if(here==0 && (kind==Kinds[6] || kind==Kinds[1] && id!=0xdb))
+            {
+                source=u.Example[u.ByTileSet.MaxBy(e=>e.Value).Key];
+                art=TileLook.Of((RoomId)source);
+            }
+            var p = Game.Graphics.Object(room, fam, id, sx, sy, 0,art);
+            if (p.IsEmpty || p.Rgba.All(c => c == 0)) continue;
             list.Add((new RoomPiece(fam, id, sx, sy, Name(fam, id), KindOf(fam, id), u.Count, p.X0, p.Y0, p.W, p.H, p.Rgba)
-            { Words = WordsOf(fam, id), Here = here > 0 }, here));
+            { Words = WordsOf(fam, id), Here = here > 0,Look=art,SourceRoom=source,LocalArt=local }, here));
         }
         return list.OrderByDescending(x => x.Here).ThenByDescending(x => x.Piece.Count).Select(x => x.Piece).ToList();
     });
@@ -165,7 +216,7 @@ public static class RoomLook
             for (int i = 0; i < shape.Objects[l].Count; i++)
             {
                 var o = shape.Objects[l][i];
-                var p = Game.Graphics.Object(room, RoomObjectBytes.Family(o), RoomObjectBytes.Id(o), RoomObjectBytes.SizeX(o), RoomObjectBytes.SizeY(o), Math.Min(l, 1));
+                var p = Game.Graphics.Object(room, RoomObjectBytes.Family(o), RoomObjectBytes.Id(o), RoomObjectBytes.SizeX(o), RoomObjectBytes.SizeY(o), l==1?1:0, o.Look);
                 var (x, y, w, h) = p.IsEmpty ? (o.X * 8, o.Y * 8, 8, 8) : ((o.X + p.X0) * 8, (o.Y + p.Y0) * 8, p.W * 8, p.H * 8);
                 list.Add(new RoomItem(RoomItemKind.Object, l, i, x, y, w, h, NameOf(o)));
             }

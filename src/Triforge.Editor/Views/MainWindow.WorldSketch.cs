@@ -14,7 +14,9 @@ namespace Triforge.Editor.Views;
 public sealed partial class MainWindow
 {
     internal enum Ink { Pan, Protect, Release, Restore, Biome, Height, Water, Land, Road, Clearing, Forest, River, Ridge, Valley }
-    internal record Guide(int Biome=0,int Height=-1,int Wet=-1,int Cover=0,bool Road=false);
+    private static int ElevationColor(int tier)=>tier switch {
+        1=>0xac8651,2=>0xd7bc8c,3=>0xffefd9,4=>0xe69b78,5=>0xc37286,6=>0xb793e0,7=>0xdcf4ff,_=>0x4e874c};
+    internal record Guide(int Biome=0,int Height=-1,int Wet=-1,int Cover=0,bool Road=false,bool Sheer=false);
     internal sealed record Sketch(Dictionary<PixelPoint,Guide> Paint,HashSet<PixelPoint> Protected,int Seed)
     {
         internal Sketch Copy()=>new(new(Paint),new(Protected),Seed);
@@ -75,14 +77,20 @@ public sealed partial class MainWindow
                 if(g.Cover>0)Forest.Add(p);
             }
             // Step hand-drawn cliffs down one tier at a time inside the brush.
-            for(int k=0;k<2;k++)
+            int ceiling=lifted.Count==0?0:lifted.Max(p=>Rise[p.Y,p.X]);
+            // A one-tile shelf is mostly hidden by the next ledge. On broad
+            // high strokes reserve two tiles per step, without reducing the
+            // selected peak on narrow strokes, or changing existing low hills.
+            if(ceiling>3)WidenShelves(lifted,sketch);
+            for(int k=1;k<ceiling;k++)
             foreach(var p in lifted)
             {
+                if(sketch.Paint[p].Sheer)continue;
                 int h=Rise[p.Y,p.X];
                 foreach(var q in Adjacent(p))if(Inside(q))h=Math.Min(h,1+Rise[q.Y,q.X]);
                 Rise[p.Y,p.X]=h;
             }
-            for(int tier=1;tier<=3;tier++)
+            for(int tier=1;tier<=ceiling;tier++)
             {
                 var free=lifted.Where(p=>Rise[p.Y,p.X]>=tier).ToHashSet();
                 while(free.Count>0)
@@ -96,14 +104,56 @@ public sealed partial class MainWindow
                         {
                             var foot=new PixelPoint(p.X+dx,p.Y+1);
                             if(!lifted.Contains(new(p.X+dx,p.Y)) || Fixed(foot) || Water.Contains(foot) ||
-                                Rise[p.Y,p.X+dx]!=tier || Rise[p.Y-1,p.X+dx]<tier || Rise[p.Y+1,p.X+dx]!=tier-1)return false;
+                                Rise[p.Y,p.X+dx]!=tier || Rise[p.Y-1,p.X+dx]<tier)return false;
+                            int drop=tier-Rise[foot.Y,foot.X];
+                            if(drop<1 || Rise[foot.Y,foot.X]!=Rise[foot.Y,p.X])return false;
+                            if(drop==1)continue;
+                            for(int dy=0;dy<=FaceRows(drop);dy++)
+                            {
+                                var run=new PixelPoint(foot.X,p.Y-dy);
+                                if(!lifted.Contains(run) || !sketch.Paint[run].Sheer || At(run.X,run.Y)!=At(p.X,p.Y) ||
+                                    Rise[run.Y,run.X]!=tier)return false;
+                            }
                         }
                         return true;
                     }
-                    var at=part.Where(Ramp).OrderByDescending(p=>p.Y).ThenBy(p=>p.X).FirstOrDefault();
+                    double middle=ceiling>3?part.Average(p=>p.X):0;
+                    var at=part.Where(Ramp).OrderByDescending(p=>p.Y)
+                        .ThenBy(p=>Math.Abs(p.X+.5-middle)).ThenBy(p=>p.X).FirstOrDefault();
                     if(at==default)continue;
                     for(int j=0;j<2;j++){Ramps.Add(new(at.X+j,at.Y));Reserve.Add(new(at.X+j,at.Y+1));}
                 }
+            }
+        }
+        private void WidenShelves(HashSet<PixelPoint> lifted,Sketch sketch)
+        {
+            var remaining=lifted.Where(p=>Rise[p.Y,p.X]>3 && !sketch.Paint[p].Sheer).ToHashSet();
+            while(remaining.Count>0)
+            {
+                var first=remaining.First();
+                int height=Rise[first.Y,first.X];
+                var part=new List<PixelPoint>{first};
+                remaining.Remove(first);
+                var rim=new Queue<PixelPoint>();
+                var distance=new Dictionary<PixelPoint,int>();
+                for(int i=0;i<part.Count;i++)
+                {
+                    var p=part[i];
+                    foreach(var q in Adjacent(p))
+                    {
+                        if(At(q.X,q.Y)<0)continue;
+                        int h=Rise[q.Y,q.X];
+                        if(h==height && remaining.Remove(q))part.Add(q);
+                        if(h==0 && distance.TryAdd(p,0))rim.Enqueue(p);
+                    }
+                }
+                if(rim.Count==0 || part.Count<4*(height-1))continue;
+                var cells=part.ToHashSet();
+                while(rim.TryDequeue(out var p))
+                    foreach(var q in Adjacent(p))
+                        if(cells.Contains(q) && distance.TryAdd(q,distance[p]+1))rim.Enqueue(q);
+                if(distance.Values.Max()<2*(height-1))continue;
+                foreach(var (p,d) in distance)Rise[p.Y,p.X]=Math.Min(height,1+d/2);
             }
         }
         internal static PixelPoint[] Adjacent(PixelPoint p)=>[new(p.X-1,p.Y),new(p.X+1,p.Y),new(p.X,p.Y-1),new(p.X,p.Y+1)];
@@ -146,7 +196,17 @@ public sealed partial class MainWindow
             {
                 Keep.UnionWith(Base.Approaches);Keep.UnionWith(Base.Road);
                 foreach(var h in Base.Hubs)Guard(h,3);
-                foreach(var p in Base.Ramps)Guard(p,1);
+                foreach(var p in Base.Ramps)
+                {
+                    Guard(p,1);
+                    if(p.Y+1>=Base.Height)continue;
+                    int drop=Base.Rise[p.Y,p.X]-Base.Rise[p.Y+1,p.X];
+                    if(drop>1)for(int dy=1;dy<FaceRows(drop);dy++)
+                    {
+                        if(p.Y<dy || Base.Rise[p.Y-dy,p.X]!=Base.Rise[p.Y,p.X])break;
+                        Guard(new(p.X,p.Y-dy),1);
+                    }
+                }
                 return;
             }
             for(int n=0;n<world.Maps.Count;n++)

@@ -8,7 +8,7 @@ using Triforge.Modding;
 namespace Triforge.Api;
 
 /// <summary>What the game gives a mod: its folder, a log, saved settings and data, and the ways to add content.</summary>
-public sealed class ModContext
+public sealed partial class ModContext
 {
     /// <summary>The mod.</summary>
     public Mod Mod { get; }
@@ -31,6 +31,9 @@ public sealed class ModContext
     private ModAchievementSet _achievements;
 
     internal readonly List<ModMenuEntry> Menus = new();
+
+    /// <summary>The file of its code.</summary>
+    internal string CodeFile { get; init; } = "";
 
     internal ModContext(Mod mod, string folder)
     {
@@ -729,6 +732,15 @@ public abstract class ModValues
     /// <summary>Nothing stored.</summary>
     internal bool IsEmpty => Values.Count == 0;
 
+    /// <summary>All of them, for another device that plays the same game; and those of another taken in their place, written nowhere.</summary>
+    internal Dictionary<string, JsonElement> Copy() => new(Values);
+    internal void Take(Dictionary<string, JsonElement> values)
+    {
+        Values.Clear();
+        foreach (var (key, value) in values)
+            Values[key] = value;
+    }
+
     /// <summary>Forgets the value under that key.</summary>
     public void Remove(string key)
     {
@@ -773,8 +785,12 @@ public sealed class ModSettings : ModValues
 
     private static HashSet<ModSettings> s_held;   // changed since (Hold)
 
+    /// <summary>How many times a mod's settings were changed since the start.</summary>
+    internal static int Changes { get; private set; }
+
     private protected override void Changed()
     {
+        Changes++;
         if (s_held != null)
             s_held.Add(this);
         else

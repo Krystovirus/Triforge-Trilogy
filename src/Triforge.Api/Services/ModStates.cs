@@ -30,7 +30,7 @@ internal static class ModStates
                                 int[] MostHealth = null, List<ShopRunner.Kept> Bought = null, PerkRunner.KeptAll Perks = null,
                                 Dictionary<string, int[]> Watches = null,
                                 LootRunner.Kept[] Loot = null, WeaponRunner.Kept Weapons = null, CompanionRunner.KeptAll Companions = null, SpotRunner.Kept Spots = null, PuzzleRunner.Kept Puzzles = null, TileRegistry.LooseKept Loose = null,
-                                List<FloorRunner.Kept> Floors = null, List<int[]> Ways = null);
+                                List<FloorRunner.Kept> Floors = null, List<int[]> Ways = null, Dictionary<string, byte[]> Own = null);
 
     private static string PathOf(string statePath) => statePath + ".mods";
 
@@ -102,7 +102,7 @@ internal static class ModStates
                               PicturesFrom: ZeldaGame.RoomPictures.Save(), Scores: ScoreRunner.Keep(),
                               MostHealth: HealthRunner.Keep(), Bought: ShopRunner.Keep(), Perks: PerkRunner.Keep(),
                               Loot: LootRunner.Keep(), Weapons: WeaponRunner.Keep(), Companions: CompanionRunner.Keep(), Spots: SpotRunner.Keep(), Puzzles: PuzzleRunner.Keep(), Loose: TileRegistry.Instance.KeepLoose(), Floors: FloorRunner.Keep(), Ways: ZeldaGame.ExtWalk.Keep());
-        return state;
+        return state with { Own = ModContext.KeptStates() };
     }
 
     // by room, its number in hexadecimal in the file
@@ -206,6 +206,7 @@ internal static class ModStates
         ZeldaGame.RoomPictures.Restore(state.PicturesFrom);
         if (!exact)
             ZeldaGame.OpenWorld.AfterStateLoad(state.OpenWorldSprites);   // the open world: the whole world's map built again for the place loaded
+        ModContext.PutBackStates(state.Own);   // (last: a mod may look at the game it is in)
         return true;
     }
 }

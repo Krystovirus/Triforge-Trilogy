@@ -44,8 +44,8 @@ public static class WorldMapCamera
     private static bool Shown => WorldMapArt.Texture != null && Ram.main_module_index == 0x0e && Ram.submodule_index == 7
                                  && Ram.overworld_map_state is >= 3 and <= 5;
 
-    /// <summary>The button that opens and closes the map (a <see cref="JoypadButtons"/> bit): X, Select while X holds an item.</summary>
-    public static int MapButton => Messaging.ItemHoldsX ? JoypadButtons.Select : JoypadButtons.X;
+    /// <summary>The button that opens and closes the map (a <see cref="JoypadButtons"/> bit): X; Select while X holds an item that has no button of its own.</summary>
+    public static int MapButton => Messaging.ItemHoldsX && !Presentation.Input.InputBindings.FourthItemApart(keyboard: !Presentation.Input.InputDevice.IsController) ? JoypadButtons.Select : JoypadButtons.X;
 
     // The game's map shows the whole world (its zoom out): X closes it there.
     private static bool WholeWorld => (Ram.overworld_map_flags & 0x7f) == 0;
@@ -55,7 +55,8 @@ public static class WorldMapCamera
     /// <summary>The game's buttons this frame (each frame batch, before the game runs): the camera takes its own.</summary>
     public static int Filter(int buttons)
     {
-        int pressed = buttons & ~s_prevButtons, map = MapButton;
+        int pressed = buttons & ~s_prevButtons, one = Messaging.ItemHoldsX ? JoypadButtons.Select : JoypadButtons.X;
+        int map = one | ((buttons & FourthItem.XIsTheMap) != 0 ? JoypadButtons.X : 0);   // (X too, where the item on it has a button of its own)
         s_prevButtons = buttons;
         if (!Shown)
         {
@@ -71,7 +72,7 @@ public static class WorldMapCamera
             && (buttons & map) == 0)
         {
             s_wholeAsked = true;
-            asked = map;
+            asked = one;
         }
         s_held = buttons;
         if ((pressed & map) != 0 && Active)

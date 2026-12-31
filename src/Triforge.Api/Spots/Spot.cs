@@ -363,6 +363,9 @@ public sealed class SpotRegistry : IEnumerable<Spot>
     /// <summary>Each new entry of <see cref="Trace"/> goes to the mods' log too (default: no).</summary>
     public bool LogsTrace { get; set; }
 
+    /// <summary>The same live foes as the enemies-beaten puzzle input.</summary>
+    public bool EnemiesRemain => PerkRunner.Foes(null).Any();
+
     /// <summary>What stands on that place now: Link, a block (of the room, or of the Cane of Somaria), both or nothing.</summary>
     /// <param name="area">The place (world pixels).</param>
     /// <param name="floor">On which floor of the room: 0 the upper one, 1 the lower one.</param>

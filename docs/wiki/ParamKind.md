@@ -37,3 +37,16 @@ What a command's number is: how the editor offers it, how a line shows it. Most 
 | `Follower` | 23 |  |
 | `Equipment` | 24 |  |
 | `OwnItem` | 25 |  |
+| `EnemyTarget` | 26 |  |
+| `EnemyType` | 27 |  |
+| `EnemyTemplate` | 28 |  |
+| `EnemyBehavior` | 29 |  |
+| `EnemyShot` | 30 |  |
+| `EnemyAim` | 31 |  |
+| `EnemyTrait` | 32 |  |
+| `TraitChange` | 33 |  |
+| `EnemyTactic` | 34 |  |
+| `EnemyAppearance` | 35 |  |
+| `PaletteChange` | 36 |  |
+| `EnemyPattern` | 37 |  |
+| `CueTarget` | 38 |  |

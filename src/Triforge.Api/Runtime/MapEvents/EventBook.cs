@@ -23,6 +23,9 @@ public sealed class EventBook
 
     /// <summary>The file format's version, written in the file (1).</summary>
     public int Version { get; set; } = 1;
+    /// <summary>The doors that open with several switches (null: none).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<DoorGroup> DoorGroups { get; set; }
     /// <summary>The switches' names (switch n is Switches[n - 1]).</summary>
     public List<string> Switches { get; set; } = new();
     /// <summary>The variables' names (variable n is Variables[n - 1]).</summary>
@@ -56,7 +59,7 @@ public sealed class EventBook
     }
 
     /// <summary>Nothing in it: no event, no common event, no gate, no switch or variable named. An empty book is not written (<see cref="WriteBeside"/>).</summary>
-    public bool IsEmpty => Events.Count == 0 && Common.Count == 0 && (Gates == null || Gates.Count == 0) && System.Linq.Enumerable.All(Switches, string.IsNullOrWhiteSpace) && System.Linq.Enumerable.All(Variables, string.IsNullOrWhiteSpace);
+    public bool IsEmpty => DoorGroups is not { Count: > 0 } && Events.Count == 0 && Common.Count == 0 && (Gates == null || Gates.Count == 0) && System.Linq.Enumerable.All(Switches, string.IsNullOrWhiteSpace) && System.Linq.Enumerable.All(Variables, string.IsNullOrWhiteSpace);
 
     private static readonly JsonSerializerOptions kJson = new()
     {
@@ -224,6 +227,10 @@ public sealed class EventPage
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]   // (always written: files from before, where true was the default, read back as they were)
     public bool GameBehavior { get; set; }
+    /// <summary>An Enemy Studio variant of Sprite, 0 uses its base definition.</summary>
+    public int EnemyVariant { get; set; }
+    /// <summary>This encounter's attacks and tactics. Null inherits its enemy definition.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EnemyCombatSettings Combat { get; set; }
     /// <summary>How its look moves without the game's behavior (RPG Maker's movement type): it stays, walks about at random, or comes toward Link.</summary>
     public EventMove Move { get; set; } = EventMove.Fixed;
     /// <summary>How fast it walks: 1 slow, 2 normal, 3 fast, 4 very fast.</summary>

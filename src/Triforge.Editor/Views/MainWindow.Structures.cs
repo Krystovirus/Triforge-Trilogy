@@ -8,6 +8,8 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class MainWindow
 {
+    private static bool CanChangeRoof(int kind, int finish) => kind < 2 && finish is not (1 or 2);
+
     internal sealed partial class ShapeWindow
     {
         private bool Building=>Style=="Structures";
@@ -15,6 +17,8 @@ public sealed partial class MainWindow
         internal readonly CheckBox People=new(){Content="Add villagers and shops",IsChecked=false};
         private void ResidentOption()
         {
+            MakeHomes.Content=MakeHomes.IsChecked==true?"Enterable · create interiors":"Exterior only · add interiors";
+            ToolTip.SetTip(MakeHomes,"Check to create rooms and connect their entrances. Unchecked buildings are decorative.");
             People.IsEnabled=MakeHomes.IsChecked==true || !Village && HouseTool.SelectedIndex==9;
             ToolTip.SetTip(People,"Add people at home and outside, plus two items for sale per shop. Requires interiors.");
         }
@@ -275,7 +279,7 @@ public sealed partial class MainWindow
                         if(kind is 9 or 11){connect.Add(h.Id);if(kind==11)populate.Add(h.Id);continue;}
                         if(kind==12)
                         {
-                            if(h.Kind<2 && h.Finish is not (1 or 2))
+                            if(CanChangeRoof(h.Kind, h.Finish))
                                 present[h.Id]=h with{Roof=b.Roof>0?b.Roof:1+Fleck(h.X,h.Front,19)%3};
                             continue;
                         }
@@ -355,6 +359,8 @@ public sealed partial class MainWindow
                 var prior=old.GetValueOrDefault(h.Id);
                 bool create=Home(h.Id)==0 && (connect.Contains(h.Id) || prior==null && MakeHomes.IsChecked==true);
                 bool residents=create && People.IsChecked==true || populate.Contains(h.Id);
+                if(residents && !create && Home(h.Id)>0 && _w._book.Events.Any(e=>
+                    e.Map==Triforge.Api.EventBook.MapKey(true,Home(h.Id)) && NpcRole(e)!=null))residents=false;
                 if(prior==h && !create && !residents)continue;
                 if(create || residents || Home(h.Id)>0 && prior?.Floors!=h.Floors)
                     HomeLots.Add(LotFor(h,h.Floors) with {Populate=residents,OnlyPeople=residents && prior==h && !create});

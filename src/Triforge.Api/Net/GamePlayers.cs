@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Triforge.Modding;
+using Triforge.ZeldaGame;
 
 namespace Triforge.Api;
 
@@ -78,9 +79,29 @@ public sealed class GamePlayers
     internal const string LinkKey = "players.link", LinkLook = "players.link";
 
     private readonly Dictionary<int, Player> _players = new();
+    private readonly LinkPlayer[] _links = Enumerable.Range(0, Partners.Most).Select(i => new LinkPlayer(i)).ToArray();
     private NetSession _watched;
 
     private GamePlayers() { }
+
+    /// <summary>
+    /// The Links of the file being played, one for each who plays in it: on one computer with several controllers, or each on their own
+    /// device on the same network. One player alone: that one, so a mod needs no other case.
+    /// <code>
+    /// var trap = new Box(1200, 640, 32, 32);
+    /// foreach (var p in Game.Players.Links)
+    ///     if (!p.IsDown &amp;&amp; p.HitBox.Overlaps(trap)) p.Do(link => link.Damage(8));
+    /// </code>
+    /// </summary>
+    public IReadOnlyList<LinkPlayer> Links => new ArraySegment<LinkPlayer>(_links, 0, Partners.Count);
+
+    internal LinkPlayer LinkOf(int index) => _links[index];
+
+    /// <summary>The one <c>Game.Link</c> is now: the one an event is about, and the one the game follows the rest of the time.</summary>
+    public LinkPlayer Current => _links[Partners.Here];
+
+    /// <summary>The one standing nearest to a place of the world, in pixels; those who lost their last heart are left out.</summary>
+    public LinkPlayer Nearest(int x, int y) => Links.Where(p => !p.IsDown).DefaultIfEmpty(Current).MinBy(p => p.DistanceTo(x, y));
 
     /// <summary>The session the players are in (the network's own).</summary>
     public NetSession Session => GameNet.Instance.Session;
@@ -305,24 +326,7 @@ internal static class LinkPictures
 
     // ---------------------------------------------------------------- drawing the others' Links
 
-    private static readonly uint[] kTunic =
-    {
-        0, 0xffd06838, 0xff3030e0, 0xff20b8e8, 0xffc04898, 0xffa070f0, 0xffb0b030, 0xffe0e0e0,
-    };   // 0xAABBGGRR by PlayerColor (Green: the game's own)
-
-    // A color of the picture in the player's color: the tunic's greens take the color's hue, as light as they were.
-    private static uint Tint(uint c, PlayerColor color)
-    {
-        if (color == PlayerColor.Green)
-            return c;
-        int r = (int)(c & 0xff), g = (int)(c >> 8 & 0xff), b = (int)(c >> 16 & 0xff);
-        if (g <= r + 12 || g <= b + 12)
-            return c;
-        uint t = kTunic[(int)color];
-        double light = g / 255.0 * 1.15;
-        int tr = (int)Math.Min(255, (t & 0xff) * light), tg = (int)Math.Min(255, (t >> 8 & 0xff) * light), tb = (int)Math.Min(255, (t >> 16 & 0xff) * light);
-        return 0xff000000u | (uint)tb << 16 | (uint)tg << 8 | (uint)tr;
-    }
+    internal static uint Tint(uint c, PlayerColor color) => Presentation.Ui.PlayerColors.Tint(c, (int)color);
 
     private static readonly Dictionary<(object, PlayerColor), ModImage> s_tintCache = new();
 
@@ -361,7 +365,7 @@ internal static class LinkPictures
             if (player != null)
             {
                 if (!s_names.TryGetValue(player.Name, out var name))
-                    s_names[player.Name] = name = ModImage.Text(player.Name.ToUpperInvariant(), kTunic[(int)color] is 0 ? 0xff40c040 : kTunic[(int)color] | 0xff000000u);
+                    s_names[player.Name] = name = ModImage.Text(player.Name.ToUpperInvariant(), color == PlayerColor.Green ? 0xff40c040 : Presentation.Ui.PlayerColors.Of((int)color).PackedValue);
                 GraphicsRegistry.Instance.DrawWorld(name, 0, x + pic.Image.Width / 2 - name.Width / 2, y - name.Height - 2, 3);
             }
         }

@@ -16,6 +16,7 @@ The controller.
 | Member | What it does |
 |---|---|
 | `GameEvent<PlayerInputArgs> Player { get; }` | The player's buttons of the coming frame, before a replay or a bug report keeps them: what a handler puts in [PlayerInputArgs.Held](PlayerInputArgs) counts as pressed by the player. For a mod that plays by itself (an AI, a demo). Not raised while a replay plays: it has the buttons already. In [InputEvents.Read](EventHub.InputEvents), a mod changes the buttons again each time a replay is played. |
-| `GameEvent<InputArgs> Read { get; }` | Buttons held for the coming frame; a handler may change [InputArgs.Held](InputArgs). |
+| `GameEvent<InputArgs> Read { get; }` | Buttons held for the coming frame; a handler may change [InputArgs.Held](InputArgs). The first player's: with several Links in the game, [InputEvents.ReadOther](EventHub.InputEvents) has the others'. |
+| `GameEvent<InputArgs> ReadOther { get; }` | The same for each of the other players, one after the other, when several Links are in the game ([GamePlayers.Links](GamePlayers)): [InputArgs.Player](InputArgs) says whose buttons they are. A button of the mod's own that every player has takes both events. `void Read(InputArgs input) { if ((input.Pressed & Buttons.L) != 0) input.Player.Do(link => link.Heal(8)); } Game.Events.Input.Read.Subscribe(Read); Game.Events.Input.ReadOther.Subscribe(Read);` |
 
 **Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [InputArgs](InputArgs), [PlayerInputArgs](PlayerInputArgs)

@@ -21,7 +21,7 @@ public sealed partial class MainWindow
             RoadWidth is >=1 and <=6 && Branches is >=0 and <=4 && Lakes is >=0 and <=100 && LakeSize is >=0 and <=100 && BareGround is >=0 and <=100 &&
             Flowers is >=0 and <=200 && Underbrush is >=0 and <=200 && Clumping is >=0 and <=100 && Saplings is >=0 and <=100 && Clearings is >=0 and <=100 && Contrast is >=0 and <=100 && Detail is >=0 and <=100 && Coast is >=0 and <=100 && Hills is >=0 and <=100 &&
             Rain is >=0 and <=100 && Patches is >=0 and <=100 && Rivers is >=0 and <=8 &&
-            MaxTier is >=1 and <=3 && HillSize is >=50 and <=200 && TierSpacing is >=50 and <=150 &&
+            MaxTier is >=1 and <=MaxHill && HillSize is >=50 and <=200 && TierSpacing is >=50 and <=150 &&
             MinHill is >=13 and <=120 && RampCount is >=1 and <=4 && Vines is >=0 and <=100 &&
             TreeGap is >=0 and <=5 && Clusters is >=50 and <=200 && Rocks is >=0 and <=200 &&
             Trees is >=0 and <=200 && Plants is >=0 and <=200 && Verge is >=0 and <=200 &&

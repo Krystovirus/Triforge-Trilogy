@@ -55,7 +55,9 @@ public sealed partial class MainWindow
         private int _length;
         private bool _first;
         private readonly Dictionary<PixelPoint,Guide> _mouth=[];
-        internal readonly ComboBox Tier=new(){ItemsSource=new[]{"Flat","Tier 1","Tier 2","Tier 3"},SelectedIndex=1};
+        internal readonly ComboBox Tier=new(){ItemsSource=Enumerable.Range(0,MaxHill+1).Select(n=>n==0?"Flat":$"Tier {n}").ToArray(),SelectedIndex=1};
+        internal readonly CheckBox Sheer=new(){Content="Sheer sides"};
+        private readonly ComboBox _ridgeHeight=new(){ItemsSource=Enumerable.Range(1,MaxHill).Select(n=>$"Ridge height · {n}").ToArray(),SelectedIndex=2};
         internal readonly Button Apply=new(){Classes={"accent"},Foreground=Ui.GoldInk};
 
         internal readonly CheckBox Compare=new(){Content="Show original"};
@@ -125,11 +127,13 @@ public sealed partial class MainWindow
             Climate.ItemsSource=_biomes.Select(i=>Continent.Biome(i,land.Base.Geography.ClassicDark)).ToArray();Climate.SelectedIndex=1;
             Tool.SelectionChanged+=(_,_)=>{
                 Climate.IsVisible=Brush==Ink.Biome;Tier.IsVisible=Brush==Ink.Height;Channel.IsVisible=Brush==Ink.River;
+                _ridgeHeight.IsVisible=Brush==Ink.Ridge;
+                Sheer.IsVisible=Brush is Ink.Height or Ink.Ridge;
                 _tip.Text=Brush switch {
                     Ink.Pan=>"Drag to pan. Click a region to select it.",
                     Ink.Protect=>land.Live?"Apply and save the project to keep protection. Use Unprotect to release it.":"Protect this terrain in the plan. Save a draft to keep the mask.",
                     Ink.Release=>"Remove your mask. Entrances, hand-stamped tiles and structures stay protected.",
-                    Ink.Height or Ink.Ridge=>"Use a wide stroke for high terraces. The brush steps down to nearby ground and adds ramps where possible.",
+                    Ink.Height or Ink.Ridge=>"Use a broad stroke for terraces. Sheer sides keeps the height to the edge. Ramps open where both lanes fit.",
                     Ink.River=>"Drag from spring to mouth. Width sets the broadest part. Split delta forks at the end of your stroke.",
                     Ink.Forest=>"Paint woodland soil and increase trees. Leave room for complete crowns.",
                     Ink.Road=>"Trace a path on dry land. Existing region transfers stay in place.",
@@ -155,7 +159,7 @@ public sealed partial class MainWindow
             bar.Children.Add(border);AddChecks(bar);
             bar.Children.Add(_lens);_lens.SelectionChanged+=(_,_)=>Overlay();
             var controls=new StackPanel{Spacing=7,Margin=new Thickness(12),Children={
-                Head("Paint world"),Tool,Climate,Tier,Channel,diameter,Size,Limit,_tip,Head("Generation layers")}};
+                Head("Paint world"),Tool,Climate,Tier,_ridgeHeight,Sheer,Channel,diameter,Size,Limit,_tip,Head("Generation layers")}};
             if(land.Live && land.Base.Dark)
             {
                 var collection=Collection=new ComboBox{ItemsSource=new[]{"Classic - original game","Extended - custom biomes"},
@@ -230,13 +234,13 @@ public sealed partial class MainWindow
                     var g=Current.Paint.GetValueOrDefault(q)??new Guide();
                     Current.Paint[q]=Brush switch {
                         Ink.Biome=>g with{Biome=_biomes[Climate.SelectedIndex]},
-                        Ink.Height=>g with{Height=Tier.SelectedIndex,Wet=0,Road=false},
+                        Ink.Height=>g with{Height=Tier.SelectedIndex,Wet=0,Road=false,Sheer=Sheer.IsChecked==true},
                         Ink.Water or Ink.River=>g with{Wet=1,Height=0,Road=false},
                         Ink.Land or Ink.Valley=>g with{Wet=0,Height=0,Road=false},
                         Ink.Road=>g with{Wet=0,Height=0,Road=true,Cover=-1},
                         Ink.Clearing=>g with{Cover=-1},
                         Ink.Forest=>g with{Wet=0,Cover=1,Biome=Land.Base.Dark?10:8},
-                        Ink.Ridge=>g with{Wet=0,Height=3,Road=false},
+                        Ink.Ridge=>g with{Wet=0,Height=_ridgeHeight.SelectedIndex+1,Road=false,Sheer=Sheer.IsChecked==true},
                         _=>g};
                 }
             }
@@ -326,11 +330,11 @@ public sealed partial class MainWindow
                 {
                     var p=new PixelPoint(x,y);
                     Dot(p,a.Water.Contains(p)?0x296499:_lens.SelectedIndex==2?Color(a.Soil[y,x]):
-                        a.Rise[y,x] switch {1=>0xac8651,2=>0xd7bc8c,3=>0xffefd9,_=>0x4e874c},192);
+                        ElevationColor(a.Rise[y,x]),192);
                 }
             }
             if(Failure!=null && Compare.IsChecked!=true)foreach(var (p,g) in Current.Paint)
-                Dot(p,g.Road?0xffbe4d:g.Wet==1?0x2596ff:g.Height>0?0xffe6c3:g.Cover<0?0xb2cc6b:
+                Dot(p,g.Road?0xffbe4d:g.Wet==1?0x2596ff:g.Height>0?ElevationColor(g.Height):g.Cover<0?0xb2cc6b:
                     Color(g.Biome),178);
             if(Guards.IsChecked==true)
             {

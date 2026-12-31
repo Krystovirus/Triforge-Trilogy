@@ -86,8 +86,8 @@ internal static partial class SelfTest
         if (w.LinkAsked) { Pump(w.TestLinkPick(0x104)); Settle(); w.TestLinkDone(); Settle(); }
         Snap(w, P("put"));
         Log($"ui: put: sprites {sprites} -> {w.OpenEvents.Count(e => e.Kind == EventKind.Sprite)}, secrets {secrets} -> {w.OpenEvents.Count(e => e.Kind == EventKind.Secret)}, entrances {doors} -> {w.OpenEvents.Count(e => e.Kind == EventKind.Entrance)}, tiles painted: {painted}");
-        // chosen with the arrow: the Edit tab shows it
-        w.SetTool(PaintTool.Select);
+        // Direct selection on the event layer, even after placing an entrance.
+        w.TestKey(Avalonia.Input.Key.F7);
         w.MapGrid.TestPress(new PixelPoint(20, 22), false); w.MapGrid.TestRelease(new PixelPoint(20, 22)); Settle();
         Snap(w, P("chosen_sprite"));
         Log($"ui: the arrow on the octorok: tab {w.Tab}, chosen {w.ChosenEventTitle}");

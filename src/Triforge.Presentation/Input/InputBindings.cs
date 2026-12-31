@@ -121,7 +121,7 @@ internal readonly record struct InputBinding(BindingKind Kind, int Code = 0, int
 }
 
 /// <summary>What Triforge itself does at an input of the player's choice, beside the pause menu and saving and quitting.</summary>
-internal enum Shortcut { Turbo, SaveState, LoadState, Screenshot, Rewind }
+internal enum Shortcut { Turbo, SaveState, LoadState, Screenshot, Rewind, Talk, FourthItem }
 
 /// <summary>
 /// The player's controls (host): for each SNES button one keyboard key and one controller input, read from and saved
@@ -134,6 +134,7 @@ internal static class InputBindings
     public const int Count = 12;
 
     /// <summary>The game's joypad bit of each SNES button (B 0, Y 1, Select 2, Start 3, Up 4... A 8, X 9, L 10, R 11).</summary>
+    public static int BitOf(SnesButton b) => Bit[(int)b];
     public static readonly int[] Bit = { 4, 5, 6, 7, 2, 3, 8, 0, 9, 1, 10, 11 };
 
     public static readonly InputBinding[] DefaultKeyboard =
@@ -233,7 +234,7 @@ internal static class InputBindings
         if (menu[0] == b && menu[1].IsNone)
             return true;
         for (int s = 0; s < Shortcuts; s++)
-            if (ShortcutInputs((Shortcut)s, b.IsKeyboard) is { Length: 1 } one && one[0] == b)
+            if (!(s == (int)Shortcut.Talk && IsAsItComes(Shortcut.Talk, b.IsKeyboard)) && ShortcutInputs((Shortcut)s, b.IsKeyboard) is { Length: 1 } one && one[0] == b)
                 return true;
         return false;
     }
@@ -295,7 +296,7 @@ internal static class InputBindings
     }
 
     // ---- Triforge's own shortcuts: one input, or several held together, on each side. settings.json: controls.keyboardTurbo...
-    public const int Shortcuts = 5;
+    public const int Shortcuts = 7;
     private static readonly InputBinding[][] s_shortcutKeyboard = new InputBinding[Shortcuts][], s_shortcutController = new InputBinding[Shortcuts][];   // null: as it comes, empty: nothing
 
     private static readonly InputBinding[] s_f11 = { InputBinding.Key(Keys.F11) };
@@ -303,7 +304,19 @@ internal static class InputBindings
     /// <summary>A shortcut's inputs on one side; empty: none (or the turbo's own key, that MonoGame has no name for: <see cref="TurboHasItsKey"/>).</summary>
     public static InputBinding[] ShortcutInputs(Shortcut s, bool keyboard) =>
         (keyboard ? s_shortcutKeyboard : s_shortcutController)[(int)s]
-        ?? (keyboard && s == Shortcut.Screenshot ? s_f11 : Array.Empty<InputBinding>());
+        ?? (s == Shortcut.Talk ? TalkComesWith(keyboard) : keyboard && s == Shortcut.Screenshot ? s_f11 : Array.Empty<InputBinding>());
+
+    // Talking to the other players, as it comes: T, or both triggers together, where the player has nothing else on them. (Theirs to give to
+    // anything: nothing is kept for it.)
+    private static readonly InputBinding[] s_talkKey = { InputBinding.Key(Keys.T) }, s_talkPad = { InputBinding.Pad(PadInput.LeftTrigger), InputBinding.Pad(PadInput.RightTrigger) };
+
+    private static InputBinding[] TalkComesWith(bool keyboard)
+    {
+        var inputs = keyboard ? s_talkKey : s_talkPad;
+        return Party.SharesKeyboard && keyboard || Array.Exists(inputs, b => HasOtherUse(b) || ExtraControls.Of(b) != null) ? Array.Empty<InputBinding>() : inputs;
+    }
+
+    private static bool IsAsItComes(Shortcut s, bool keyboard) => (keyboard ? s_shortcutKeyboard : s_shortcutController)[(int)s] == null;
 
     /// <summary>The turbo is still on the key it comes with, the one left of 1.</summary>
     public static bool TurboHasItsKey => s_shortcutKeyboard[(int)Shortcut.Turbo] == null;
@@ -445,7 +458,7 @@ internal static class InputBindings
     {
         if (!Injected.IsNone && b.Equals(Injected))
             return true;
-        if (b.IsKeyboard ? !WindowActive : !ControllersActive)
+        if (b.IsKeyboard ? !WindowActive || Party.HasKey(b) : !ControllersActive)
             return false;
         switch (b.Kind)
         {
@@ -560,18 +573,26 @@ internal static class InputBindings
     {
         if (!WindowActive)
             return 0;
+        if (!menus && Party.Several && Party.First != Party.Keyboard)   // (several players: another's, or the half of it that is the first one's)
+            return Party.First is Party.LeftKeys or Party.RightKeys ? HalfKeys.Bits(right: Party.First == Party.RightKeys) : 0;
+        return BitsOfKeys(kb, menus);
+    }
+
+    /// <summary>The same, whoever has the keyboard.</summary>
+    internal static int BitsOfKeys(KeyboardState kb, bool menus = false)
+    {
         var Keyboard = menus ? s_menusKeyboard : InputBindings.Keyboard;
         int bits = 0;
         for (int i = 0; i < Count; i++)
             if (Keyboard[i].Kind == BindingKind.Key && kb.IsKeyDown((Keys)Keyboard[i].Code))
                 bits |= 1 << Bit[i];
-        return bits;
+        return menus ? bits : WithFourthItem(bits, keyboard: true, b => kb.IsKeyDown((Keys)b.Code));
     }
 
     /// <summary>The SNES buttons (game joypad bits) held on any controller; <paramref name="menus"/>: as the menus read them.</summary>
     public static int ControllerBits(bool menus = false)
     {
-        int bits = TouchPad.Bits;
+        int bits = menus || !Party.Several || Party.First == Party.Touch ? TouchPad.Bits : 0;
         if (!ControllersActive)
             return 0;
         for (int device = 0; device < kPads + kJoysticks; device++)
@@ -601,6 +622,8 @@ internal static class InputBindings
                 if (s.X < -Deadzone) bits |= 1 << Bit[(int)SnesButton.Left];
                 if (s.X > Deadzone) bits |= 1 << Bit[(int)SnesButton.Right];
             }
+            if (!menus)
+                bits = WithFourthItem(bits, keyboard: false, b => b.Kind == BindingKind.Pad && IsDown(gp, (PadInput)b.Code));
         }
         else if (HasJoyBindings(Controller) && !IsGamepad(device - kPads))
         {
@@ -610,8 +633,24 @@ internal static class InputBindings
             for (int i = 0; i < Count; i++)
                 if (IsDown(js, Controller[i]))
                     bits |= 1 << Bit[i];
+            if (!menus)
+                bits = WithFourthItem(bits, keyboard: false, b => IsDown(js, b));
         }
         return bits;
+    }
+
+    /// <summary>The item put on X has a button of its own, on the keyboard or on a controller (the options' Change buttons): X is the map's alone there.</summary>
+    public static bool FourthItemApart(bool keyboard) => ShortcutInputs(Shortcut.FourthItem, keyboard).Length != 0;
+
+    // The game's bits of a device with that button's (FourthItem).
+    private static int WithFourthItem(int bits, bool keyboard, Func<InputBinding, bool> isDown)
+    {
+        var inputs = ShortcutInputs(Shortcut.FourthItem, keyboard);
+        if (inputs.Length == 0)
+            return bits;
+        if (Array.TrueForAll(inputs, b => isDown(b)))
+            bits |= FourthItem.Button;
+        return (bits & 1 << Bit[(int)SnesButton.X]) != 0 ? bits | FourthItem.XIsTheMap : bits;
     }
 
     /// <summary>The SNES button as the player holds it now, on the keyboard or a controller.</summary>
@@ -627,7 +666,7 @@ internal static class InputBindings
     }
 
     // A joystick SDL also opens as a recognised controller is read through GamePad (by its layout), not raw.
-    private static bool IsGamepad(int j)
+    internal static bool IsGamepad(int j)
     {
         try { return Joystick.GetCapabilities(j).IsGamepad; }
         catch (Exception) { return false; }
@@ -831,7 +870,7 @@ internal static class InputBindings
     /// <summary>A shortcut's work, as a refusal says it ("F11 is kept for screenshots").</summary>
     public static string ShortcutName(Shortcut s) => s switch
     {
-        Shortcut.Turbo => "turbo", Shortcut.SaveState => "saving a state", Shortcut.LoadState => "loading a state", Shortcut.Rewind => "going back in time", _ => "screenshots",
+        Shortcut.Turbo => "turbo", Shortcut.SaveState => "saving a state", Shortcut.LoadState => "loading a state", Shortcut.Rewind => "going back in time", Shortcut.Talk => "talking", Shortcut.FourthItem => "the fourth item", _ => "screenshots",
     };
 
     /// <summary>
@@ -844,7 +883,7 @@ internal static class InputBindings
         if (!b.IsNone && (b.IsKeyboard ? MenuKeyboard : MenuController) is var menu && menu[0] == b && menu[1].IsNone)
             return "the pause menu";   // (an input of a combination does its own work too)
         for (int s = 0; s < Shortcuts && !b.IsNone; s++)
-            if (ShortcutInputs((Shortcut)s, b.IsKeyboard) is { Length: 1 } one && one[0] == b)
+            if (!(s == (int)Shortcut.Talk && IsAsItComes(Shortcut.Talk, b.IsKeyboard)) && ShortcutInputs((Shortcut)s, b.IsKeyboard) is { Length: 1 } one && one[0] == b)
                 return ShortcutName((Shortcut)s);
         if (!b.IsNone && MarkInputs(b.IsKeyboard) is [var mark] && mark == b)
             return "marking a bug";
@@ -930,6 +969,8 @@ internal static class InputBindings
         ReadShortcut(Shortcut.LoadState, c.KeyboardLoadState, c.GamepadLoadState);
         ReadShortcut(Shortcut.Screenshot, c.KeyboardScreenshot, c.GamepadScreenshot);
         ReadShortcut(Shortcut.Rewind, c.KeyboardRewind, c.GamepadRewind);
+        ReadShortcut(Shortcut.Talk, c.KeyboardTalk, c.GamepadTalk);
+        ReadShortcut(Shortcut.FourthItem, c.KeyboardFourthItem, c.GamepadFourthItem);
         ReadInMenus(c.KeyboardInMenus, s_chosenKeyboard, true);
         ReadInMenus(c.GamepadInMenus, s_chosenController, false);
         Deadzone = Math.Clamp(c.Deadzone, 0f, 0.95f);
@@ -1004,6 +1045,8 @@ internal static class InputBindings
         (c.KeyboardLoadState, c.GamepadLoadState) = (ShortcutLine(Shortcut.LoadState, true), ShortcutLine(Shortcut.LoadState, false));
         (c.KeyboardScreenshot, c.GamepadScreenshot) = (ShortcutLine(Shortcut.Screenshot, true), ShortcutLine(Shortcut.Screenshot, false));
         (c.KeyboardRewind, c.GamepadRewind) = (ShortcutLine(Shortcut.Rewind, true), ShortcutLine(Shortcut.Rewind, false));
+        (c.KeyboardTalk, c.GamepadTalk) = (ShortcutLine(Shortcut.Talk, true), ShortcutLine(Shortcut.Talk, false));
+        (c.KeyboardFourthItem, c.GamepadFourthItem) = (ShortcutLine(Shortcut.FourthItem, true), ShortcutLine(Shortcut.FourthItem, false));
         c.KeyboardInMenus = InMenusLine(s_chosenKeyboard);
         c.GamepadInMenus = InMenusLine(s_chosenController);
         c.Deadzone = Deadzone;

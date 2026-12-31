@@ -2,6 +2,31 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.42
+
+- **Several players in one file.** Triforge plays with two to four Links: on one computer, or each on their own device on the same network. `Game.Players.Links` gives them all (`LinkPlayer`: `Number`,
+  `Color`, `X`, `Y`, `Facing`, `Floor`, `HitBox`, `Health`, `Magic`, `IsDown`, `DistanceTo`), `Current` the one `Game.Link` is now, `Nearest(x, y)` the closest one standing. One player alone: a list of one.
+- `LinkPlayer.Do(link => ...)`: anything `Game.Link` can do, for that one. In an event about Link, `Game.Link` is already the one it happens to: a mod that knows nothing of this keeps working.
+- With the game's limits lifted (`Game.Link.Limits`), each player has their own hearts and magic, and the hearts past the first two rows show in every HUD layout, one player too: some of them were on
+  the other side of the picture with the hearts at the left.
+- **Every player on the maps.** The game's maps show all of them, each a head or a spot of their color: the world's, the flute's, the dungeons', the lower screen's, and those the engine draws for a mod's
+  world or dungeon. For a map a mod draws itself: `LinkPlayer.Head` (their head, 16 x 16, in their color) and `LinkPlayer.Room` (the room they are in; in a big room, the part of it under their feet).
+- On one screen for all, the camera stands back by itself as the players spread out (`Game.Camera.Zoom` says how far), and comes back as they gather. A mod's own `ZoomTo` still counts: the farther of the two shows.
+- `GameShortcut.Talk`: what a player presses to talk to the players of the other devices.
+- **The other players' buttons.** `Game.Events.Input.ReadOther` gives what each other player presses, once a frame each (`InputArgs.Player` says who, `Held` can be changed); `Input.Read` stays the first
+  player's. `LinkPlayer.Held`: what one of them holds now. `Player.ItemUsing` is raised for every player, with their own item.
+- `LinkPlayer.Name`: the name a player goes by on the same network, the one they wrote or their device's; empty around one screen, where the color tells who is who.
+- `InputArgs.MapButton`: of the buttons held, the one that opens the map for that player. X, or Select while X uses an item ("Items on L and R"): a mod with its own map asks this, never X.
+- **The fourth item on a button of its own** ("Items on L and R"): `GameShortcut.FourthItem` and `Buttons.FourthItem`. X is then the map's again. A mod that takes every button away (`Held = Buttons.None`) takes this one too.
+- **A mod that is a game of its own** (guide: A game that is not Zelda's). `Game.Ui.Title.StraightToFile`: the game goes straight into a file, with no title nor file select. `Game.Ui.Title.ToFile`: the same from a
+  title the mod draws. `Game.Sound.GameOff`: nothing of the original is heard, only what the mods play. `ModContext.KeepState`: a block of bytes of the mod's in the save states, the rewind and the replays.
+- **The lower screen, drawn by a mod.** `Game.Ui.LowerScreen`: `Items`, `Map` and `Status`, each with `Replace` and `Restore` (`LowerScreenDrawing`: its painter, its place, what a touch does); `IsShown`, `HasStatus`.
+- **Enemies that attack another way.** `Game.Sprites[type].Combat` (and `SpriteVariant.Combat`, `EventPage.Combat`): an `EnemyCombatSettings`, with how it moves (`Tactic`) and an
+  `EnemyAttackPlan`: phases of shots, strikes and rests, the same the GD Editor makes (`EnemyAttackPlan.Preset`, `Shared` for those several enemies use).
+- `SpriteVariant.GiveTo` (a sprite already on the map becomes that variant), `Of`, `Register`, `Find`, `ClearNumbers`.
+- `SpritePictures.Play` and `Hold` give a look that plays an animation of the game's or holds one of its pictures; `IActorAnimation` says when it is over. `SpriteFrame.Graphics`, `Direction`, `Colors`.
+- `EventBook.DoorGroups` (`DoorGroup`), `TileLook.IsOfArea`, `IsHere`, `Behaviors.BodyFrom`, `new Tool(id, name)`, `Game.Graphics.SpriteSheet`, `SpriteColors` and `Palette(asset, first, count)`.
+
 ## 14.41
 
 - **A mod's picture in the place of a game's one is under the rain, the mist and the darkness as that one is.** Looks (`Look`, `Recolor`, `DrawGamePicture`, the pictures imported in the GD Editor), `Game.Link.BodyPicture`

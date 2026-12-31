@@ -225,7 +225,7 @@ internal static partial class UiScreens
     public static UiScreen Top => s_stack.Count != 0 ? s_stack[^1] : null;
 
     /// <summary>The top screen lets the game run under it (<see cref="UiScreen.RunsGame"/>).</summary>
-    public static bool RunsGame => Top?.RunsGame == true;
+    public static bool RunsGame => Top != null && (Top.RunsGame || Input.NetParty.Running);   // (others play in it)
 
     /// <summary>The top screen takes the whole keyboard (<see cref="UiScreen.TakesKeyboard"/>).</summary>
     public static bool TakesKeyboard => Top?.TakesKeyboard == true;
@@ -435,6 +435,59 @@ internal static partial class UiScreens
         lock (s_hud) s_hud.Remove(drawing);
     }
 
+    /// <summary>A player's view on a split screen: its part of the window, the game's picture in that part, its size in game pixels, and the way to that player's camera.</summary>
+    internal readonly record struct PlayerView(Rectangle Part, Rectangle Picture, int Width, int Height, Action Look);
+
+    /// <summary>The views shown now (null: one picture for all).</summary>
+    internal static PlayerView[] Views { get; set; }
+
+    // What is tied to the world is drawn in each view, by its own camera; what is a part of the HUD, once.
+    private static void PaintViews(UiPainter p, HudDrawing d)
+    {
+        var (whole, view, width, height, scale) = (p.Window, p.GameView, p.GameWidth, p.GameHeight, p.S);
+        try
+        {
+            foreach (var v in Views)
+            {
+                v.Look();
+                p.Within(v.Part);
+                (p.GameView, p.GameWidth, p.GameHeight) = (v.Picture, v.Width, v.Height);
+                p.Clip(p.GameView);
+                d.Paint(p);
+                p.Clip(null);
+                p.Alpha = 1f;
+            }
+        }
+        finally
+        {
+            ZeldaGame.Partners.Viewing = -1;
+            p.Within(whole);
+            (p.GameView, p.GameWidth, p.GameHeight, p.S) = (view, width, height, scale);
+        }
+    }
+
+    /// <summary>A point of one of the views (0: the first of this device's players), as <paramref name="at"/> finds it with that view's own camera, in the window.</summary>
+    internal static Vector2 InView(UiPainter p, int view, Func<UiPainter, Vector2> at)
+    {
+        if (Views is not { Length: > 0 } views)
+            return at(p);
+        var (whole, all, width, height, scale) = (p.Window, p.GameView, p.GameWidth, p.GameHeight, p.S);
+        var v = views[Math.Min(view, views.Length - 1)];
+        try
+        {
+            v.Look();
+            p.Within(v.Part);
+            (p.GameView, p.GameWidth, p.GameHeight) = (v.Picture, v.Width, v.Height);
+            return at(p) + new Vector2(v.Part.X - whole.X, v.Part.Y - whole.Y);
+        }
+        finally
+        {
+            ZeldaGame.Partners.Viewing = -1;
+            p.Within(whole);
+            (p.GameView, p.GameWidth, p.GameHeight, p.S) = (all, width, height, scale);
+        }
+    }
+
     /// <summary>
     /// Draws the HD HUD drawings over the game's picture, under the screens; none while a screen is open (the game
     /// waits then), but the one where the player moves them and those that keep them (<see cref="UiScreen.KeepsHud"/>).
@@ -454,7 +507,13 @@ internal static partial class UiScreens
             Apart(p, d.Draw);
             p.Alpha = 1f;
             Diagnostics.ModTimes.Enter(d.Draw);
-            try { d.Paint(p); }
+            try
+            {
+                if (d.IsFixed && Views != null)
+                    PaintViews(p, d);
+                else
+                    d.Paint(p);
+            }
             catch (Exception ex)
             {
                 Host.HudFailed(d.Draw, ex);

@@ -41,8 +41,26 @@ public sealed partial class EventHub
     {
         internal InputEvents() { }
 
-        /// <summary>Buttons held for the coming frame; a handler may change <see cref="InputArgs.Held"/>.</summary>
+        /// <summary>
+        /// Buttons held for the coming frame; a handler may change <see cref="InputArgs.Held"/>. The first player's: with several Links in the
+        /// game, <see cref="ReadOther"/> has the others'.
+        /// </summary>
         public GameEvent<InputArgs> Read { get; } = new("Input.Read");
+
+        /// <summary>
+        /// The same for each of the other players, one after the other, when several Links are in the game (<see cref="GamePlayers.Links"/>):
+        /// <see cref="InputArgs.Player"/> says whose buttons they are. A button of the mod's own that every player has takes both events.
+        /// <code>
+        /// void Read(InputArgs input)
+        /// {
+        ///     if ((input.Pressed &amp; Buttons.L) != 0)
+        ///         input.Player.Do(link => link.Heal(8));
+        /// }
+        /// Game.Events.Input.Read.Subscribe(Read);
+        /// Game.Events.Input.ReadOther.Subscribe(Read);
+        /// </code>
+        /// </summary>
+        public GameEvent<InputArgs> ReadOther { get; } = new("Input.ReadOther");
 
         /// <summary>
         /// The player's buttons of the coming frame, before a replay or a bug report keeps them: what a handler puts in <see cref="PlayerInputArgs.Held"/> counts as
@@ -358,12 +376,33 @@ public sealed class InputArgs
 
     /// <summary>The number of the coming frame (game frames since the game started).</summary>
     public long Frame { get; internal set; }
+    /// <summary>Whose buttons they are: the first player in <see cref="EventHub.InputEvents.Read"/>, another one in <see cref="EventHub.InputEvents.ReadOther"/>.</summary>
+    public LinkPlayer Player { get; internal set; }
     /// <summary>Buttons held during the coming frame.</summary>
     public Buttons Held { get; set; }
     /// <summary>Buttons held during the previous frame.</summary>
     public Buttons Previous { get; internal set; }
     /// <summary>Buttons pressed this frame (held now, not before).</summary>
     public Buttons Pressed => Held & ~Previous;
+
+    /// <summary>
+    /// Of the buttons held, the one that opens the map (<see cref="Buttons.None"/>: not held): <see cref="Buttons.X"/>, or <see cref="Buttons.Select"/> while
+    /// X uses the item the player put on it (the option "Items on L and R"); X again where that item has a button of its own (<see cref="Buttons.FourthItem"/>).
+    /// A mod with its own map asks this, never X:
+    /// <code>
+    /// Game.Events.Input.Read.Subscribe(input =>
+    /// {
+    ///     if ((input.Pressed &amp; input.MapButton) == 0)
+    ///         return;
+    ///     input.Held &amp;= ~input.MapButton;   // the game does not see it: its map stays closed
+    ///     Game.Ui.Notifications.Show(null, 0, "The map", "My own map opens here");
+    /// });
+    /// </code>
+    /// </summary>
+    public Buttons MapButton => Held & (ZeldaGame.Messaging.ItemHoldsX && !XIsTheMap ? Buttons.Select : Buttons.X);
+
+    /// <summary>The X held is the map's, though an item is on it (<see cref="ZeldaGame.FourthItem.XIsTheMap"/>).</summary>
+    internal bool XIsTheMap { get; set; }
 }
 
 /// <summary>The player's buttons of the coming frame, for a mod to press in the player's place (<see cref="EventHub.InputEvents.Player"/>).</summary>
@@ -790,6 +829,11 @@ public enum Buttons
     B = 1 << 0, Y = 1 << 1, Select = 1 << 2, Start = 1 << 3,
     Up = 1 << 4, Down = 1 << 5, Left = 1 << 6, Right = 1 << 7,
     A = 1 << 8, X = 1 << 9, L = 1 << 10, R = 1 << 11,
+    /// <summary>
+    /// Not a button of the Super Nintendo's: the player gave a button of its own to the item put on X in the item menu (the option "Items on L and R";
+    /// <see cref="GameShortcut.FourthItem"/>), and holds it. Never there for the others, whose X uses that item.
+    /// </summary>
+    FourthItem = 1 << 12,
 }
 
 /// <summary>

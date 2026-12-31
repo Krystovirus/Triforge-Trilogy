@@ -55,6 +55,10 @@ public sealed class DisplaySettings
     public string AspectRatio { get; set; } = "4:3";
     /// <summary>Sixteen more lines at the bottom. Applied at start.</summary>
     public bool TallerScreen { get; set; }
+    /// <summary>Two players on this computer: their views side by side, not one above the other.</summary>
+    public bool PlayersBeside { get; set; } = true;
+    /// <summary>Several players: all in one picture, that nobody walks out of; false: a part of the window for each.</summary>
+    public bool PlayersOneScreen { get; set; }
     /// <summary>With a wide or taller picture, the enemies wake and leave where the SNES's 4:3 picture has them do so.</summary>
     public bool ConsoleEnemies { get; set; }
     /// <summary>How big the HUD shows, 50-175 % of the game's, as far as the picture has the room; 100: as the game has it.</summary>
@@ -87,6 +91,8 @@ public sealed class DisplaySettings
     public ScreenTurn Orientation { get; set; }
     /// <summary>The hearts, the counters, the items and the map on a second screen.</summary>
     public SecondScreenMode SecondScreen { get; set; }
+    /// <summary>The game goes on that second screen, and what it shows comes on the device's own.</summary>
+    public bool SwapScreens { get; set; }
     /// <summary>The game's HUD leaves the picture while the panel shows it.</summary>
     public bool HudOnPanel { get; set; } = true;
     /// <summary>The page the panel shows.</summary>
@@ -208,9 +214,22 @@ public sealed class ControlSettings
     public string GamepadScreenshot { get; set; } = "";
     public string KeyboardRewind { get; set; } = "";
     public string GamepadRewind { get; set; } = "";
+    /// <summary>Talking to the players of the other devices (T; both triggers).</summary>
+    public string KeyboardTalk { get; set; } = "";
+    public string GamepadTalk { get; set; } = "";
+    /// <summary>The item put on X (the option "Items on L and R"), where it has a button of its own; "": X.</summary>
+    public string KeyboardFourthItem { get; set; } = "";
+    public string GamepadFourthItem { get; set; } = "";
     /// <summary>What confirms and what goes back in the menus ("confirm, back"), where the player wants others than the game's A and B; "" theirs.</summary>
     public string KeyboardInMenus { get; set; } = "";
     public string GamepadInMenus { get; set; } = "";
+    /// <summary>Two players on one keyboard: the keys of its left half and of its right one, by their places (SDL's numbers) in the order of the 12 SNES buttons; "" as they come.</summary>
+    public string KeyboardLeftHalf { get; set; } = "";
+    public string KeyboardRightHalf { get; set; } = "";
+    /// <summary>Several players on this computer: they can hurt each other.</summary>
+    public bool PlayersHurt { get; set; }
+    /// <summary>What the other devices of the network call this player; "" the device's own name.</summary>
+    public string NetworkName { get; set; } = "";
     /// <summary>The sticks' dead zone (0-1).</summary>
     public float Deadzone { get; set; } = 0.3f;
     /// <summary>The left stick moves as the cross does.</summary>

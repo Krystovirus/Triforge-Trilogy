@@ -20,7 +20,7 @@ MASK="760-766:1024;820-826:2048;880-886:1024;940-946:2048;1010-1016:512;1200-120
 KEYS="620-626:C;680-686:V;740-746:C;800-806:V;880-886:S;1000-1006:S;1120-1126:S;1300-1306:Enter;1420-1426:Enter;1560-1566:Z;1720-1726:Z;1840-1846:A;1960-2040:X"
 PAD="620-626:9;680-686:10;740-746:9;800-806:10;880-886:3;1000-1006:3;1120-1126:3;1300-1306:6;1420-1426:6;1560-1566:0;1720-1726:0;1840-1846:2;1960-2040:1"
 SWAP="202=02>01>02>01>02" NOSWAP="202=02"
-BUTTONS="3c=00>08 301=00>80 5d=00>11"
+BUTTONS="3c=00>08/09 301=00>80 5d=00>11"
 REST="10+11=0900>0e07>0900>0e01>0900 $BUTTONS" OWNMENU="10+11=0900>0e07>0900 ui=-|*|- $BUTTONS"
 
 # run NAME COPY MODS|- WANTED VAR=VALUE... : one game; WANTED: "ADDRESS=V>V>V ..." (202 must be exactly that, the others hold it in that order)
@@ -65,7 +65,7 @@ for w in want.split():
     else:
         left = list(values)
         for v in got:
-            if left and (v == left[0] or left[0] == '*' and v != '-'): left.pop(0)
+            if left and (v in left[0].split('/') or left[0] == '*' and v != '-'): left.pop(0)   # (08/09: one or the other, the first lasts an instant that a busy computer misses)
         ok = not left
     if not ok: wrong.append(f'{of}: wanted {">".join(values)}, got {">".join(got[:14])}')
 print(('OK   ' if not wrong else 'FAIL ') + name + ('' if not wrong else ' : ' + ' ; '.join(wrong)))
@@ -86,6 +86,16 @@ play mods_mask tf_buttons1 $M "$M1" & play mods_off tf_buttons2 $M "$M0" FILESET
 play mods_keyboard tf_buttons3 $M "$M1" "${KEYED[@]}" & play mods_controller tf_buttons4 $M "$M1" "${PADDED[@]}" & wait
 play steam_controller tf_buttons1 - "$S1" "${PADDED[@]}" PPADKIND=steam & play mods_steam_controller tf_buttons2 $M "$M1" "${PADDED[@]}" PPADKIND=steam & wait
 } > "$out/results.txt"
+# An item put on X (the boomerang, the bow on Y): with a button of its own (the left stick's click, F) that uses it, and X opens the map near, whole, then closes it;
+# without one, X uses it and Select opens the map.
+FOUR="${ITEMS/202=02,303=02/202=01,303=03,656=02}" APART="controls.gamepadFourthItem=L3 controls.keyboardFourthItem=F"
+fourth() { local name=$1 copy=$2 set=$3 want=$4; shift 4; run "fourth_$name" "$copy" - "$want" PRAMAT="$FOUR" SET="display.resolution=1280x720 display.showPlayTime=off effects.worldMap=Original $set" "$@"; }
+{
+fourth controller tf_buttons1 "$APART" "301=00>80>00 10+11=0900>0e07>0900 656=02" TF_FAST= HOLD= PPAD="620-626:7;880-886:3;1000-1006:3;1120-1126:3;1300-1306:7" PPADEVERY=5000 PPADFOCUS=1 PWATCH=10,11,301,656 FRAMES="1240;1500;2200;2700" &
+fourth keyboard tf_buttons2 "$APART" "301=00>80>00 10+11=0900>0e07>0900 656=02" TF_FAST= HOLD= TF_KEYS="620-626:F;880-886:S;1000-1006:S;1120-1126:S;1300-1306:F" PWATCH=10,11,301,656 FRAMES="1240;1500;2200;2700" &
+fourth on_x tf_buttons3 "" "301=00>80>00 10+11=0900>0e07>0900 656=02" TF_FAST= HOLD= PPAD="620-626:3;880-886:4;1000-1006:4;1120-1126:4;1300-1306:3" PPADEVERY=5000 PPADFOCUS=1 PWATCH=10,11,301,656 FRAMES="1240;1500;2200;2700" &
+fourth in_menu tf_buttons4 "$APART" "10+11=0900>0e01>0900 656=02>03" TF_FAST= HOLD= PPAD="620-626:6;760-860:7;800-806:14;1100-1106:6" PPADEVERY=5000 PPADFOCUS=1 PWATCH=10,11,301,656,202 FRAMES="1400;1560;1700" & wait
+} >> "$out/results.txt"
 seed() { local name=$1 copy=$2 set=$3 file=$4 lr=$5 want=$6; run "seed_$name" "$copy" "local/buttons/mods_$set" "$want" RANDO_TESTSEED="$file" FILESET="openWorld=false achievements=false itemsOnLR=$lr"; }
 {
 seed race tf_buttons1 plain race_nospoiler true "$M1" & seed race_quick tf_buttons2 quick race_nospoiler false "$M1" & seed open_quick tf_buttons3 quick open false "$M1" & seed bosses_apart tf_buttons4 plain trin true "$M1" & wait

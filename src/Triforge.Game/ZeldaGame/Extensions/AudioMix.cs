@@ -11,9 +11,12 @@ namespace Triforge.ZeldaGame;
 public static class AudioMix
 {
     /// <summary>The game is not heard, only the mods' files are (the game goes back: its sound would be in pieces).</summary>
-    public static bool GameOff { get; set; }
+    public static bool GameOff { get => s_gameOff || GameHost.PortAdditions && GameHost.Sound.GameOff; set => s_gameOff = value; }
+    private static bool s_gameOff;
 
     public static bool MusicOff => GameHost.PortAdditions && (!Config.Instance.Music || GameHost.Sound.MusicOff || GameOff);
+    /// <summary>A mod's own music (<see cref="Audio.PlayModMusic"/>) is not heard: heard where only the game is silent (a mod that is a game of its own).</summary>
+    internal static bool ModMusicOff => MusicOff && (!Config.Instance.Music || GameHost.Sound.MusicOff || s_gameOff);
     public static bool EffectsOff => GameHost.PortAdditions && !Config.Instance.SoundEffects;
 
     /// <summary>The level of the sound files played over the chip (0: the sound effects are off).</summary>
@@ -27,6 +30,8 @@ public static class AudioMix
     public static int EffectPan(byte side)
     {
         int away = !GameHost.PortAdditions ? 6 : Config.Instance.EffectSides switch { 1 => 2, 2 => 0, _ => 6 };
+        if (Partners.On && !Partners.OneScreen)
+            away = 0;   // (each looks at a part of the world of his own: a side of the screen is not the same for all)
         if (MirrorWorld.World)
             away = -away;   // (what is on the left is heard there)
         return (side & 0x80) != 0 ? 10 + away : (side & 0x40) != 0 ? 10 - away : 10;

@@ -100,6 +100,7 @@ public sealed class TileLook : IEquatable<TileLook>
     internal static int MainSetOf(int room)
     {
         int entrance = RoomArrival.EntranceLike(room);
+        if (entrance < 0 && RoomBook.IsMade(room) && RoomBook.DungeonOf(room) == null) entrance = (int)EntranceId.LinksHouse;   // (a house made: RoomArrival.MakeFor)
         int set = GetAssetU8(kEntranceData_blockset_idx, entrance >= 0 && entrance < (int)g_asset_sizes[kEntranceData_blockset_idx] ? entrance : 9);
         return set <= 20 ? set : 0;
     }
@@ -211,8 +212,10 @@ public sealed class TileLook : IEquatable<TileLook>
 
     internal static Source SourceOf(RoomDefinition d, int mainSet) => new(Kind.Dungeon, (byte)d.TileSet, (byte)d.Palette, (byte)mainSet);
 
-    internal bool IsOfArea => Graphics.Kind == Kind.Area;
-    internal bool IsHere => Graphics.Kind == Kind.Here;
+    /// <summary>Its pictures are an area's of the overworld.</summary>
+    public bool IsOfArea => Graphics.Kind == Kind.Area;
+    /// <summary>Its pictures are those of the place it is in.</summary>
+    public bool IsHere => Graphics.Kind == Kind.Here;
 
     // ---- What it shows ----
 

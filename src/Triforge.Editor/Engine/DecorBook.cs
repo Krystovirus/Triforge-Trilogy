@@ -64,7 +64,7 @@ public sealed class DecorBook
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int Home=0);
     public sealed record Passage(int X,int Y,int W,int H,bool Vertical,bool Tunnel,int Art,int Previous);
     public sealed record Part(int X, int Y, int Family, int Id, int Sx, int Sy, int W, int H,
-        int OffsetX, int OffsetY, RmChest Chest = null, RmSecret Pot = null);
+        int OffsetX, int OffsetY, RmChest Chest = null, RmSecret Pot = null,string Look=null);
     public sealed record Group(string Name, int Width, int Height, List<Part> Parts, int Style);
     public sealed record Run(int Start, int Foot, int[] Bytes);
     [JsonIgnore] public Dictionary<string, Dictionary<int, Mark>> Depth { get; set; } = new();
@@ -77,6 +77,9 @@ public sealed class DecorBook
     internal List<Group> GroupsKept { get => Groups.Count > 0 ? Groups : null; set => Groups = value ?? new(); }
     [JsonPropertyName("Runs"), JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     internal Dictionary<string, List<Run>> RunsKept { get => Runs.Count > 0 ? Runs : null; set => Runs = value ?? new(); }
+    [JsonIgnore] internal Dictionary<string, RoomPaint.Saved> RoomPaints { get; set; } = new();
+    [JsonPropertyName("RoomPaints"), JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal Dictionary<string, RoomPaint.Saved> RoomPaintsKept { get => RoomPaints.Count > 0 ? RoomPaints : null; set => RoomPaints = value ?? new(); }
     public sealed record RoomPair(int Light,int Dark,int LightPlace,int DarkPlace);
     public sealed record Pair(int Light,int Dark,int Outbound,int Return)
     {
@@ -86,7 +89,7 @@ public sealed class DecorBook
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string,int[]> WorldGuards { get; set; }
     // Generation history travels with the editor's undoable project data.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public List<JsonElement> WorldHistory { get; set; }
-    [JsonIgnore] public bool IsEmpty => !(WorldHistory?.Count>0) && Objects.Count == 0 && Terrain.Count == 0 && Groups.Count == 0 && Depth.Count == 0 && Runs.Count == 0 && !(WorldPairs?.Count>0) && !(WorldGuards?.Count>0);
+    [JsonIgnore] public bool IsEmpty => RoomPaints.Count == 0 && !(WorldHistory?.Count>0) && Objects.Count == 0 && Terrain.Count == 0 && Groups.Count == 0 && Depth.Count == 0 && Runs.Count == 0 && !(WorldPairs?.Count>0) && !(WorldGuards?.Count>0);
 
     private static readonly JsonSerializerOptions s_json = new() { WriteIndented = true };
 

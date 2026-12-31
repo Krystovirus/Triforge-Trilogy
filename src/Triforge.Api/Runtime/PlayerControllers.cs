@@ -69,11 +69,14 @@ internal static class PlayerControllers
         return word & ~(kSticks | 0xfff) | (uint)ZeldaGame.MirrorWorld.Buttons((int)(word & 0xfff)) | Turned(kLeftStick) | Turned(kRightStick);
     }
 
+    // A player's word, when it is for the mods: not one of several who play on this computer, each with a Link of the game.
+    private static ulong OfMods(int player) => Replay.Others?[player] is { } word && (word & LocalPlayers.Plays) == 0 ? word : 0;
+
     /// <summary>A frame of the game begins: each as it is for it, and its events.</summary>
     public static void BeforeFrame()
     {
         foreach (var c in s_all)
-            c.Frame(Replay.Others?[c.Player] ?? 0);
+            c.Frame(OfMods(c.Player));
         s_used = Wanted().Item2;
     }
 
@@ -85,7 +88,7 @@ internal static class PlayerControllers
     {
         foreach (var c in s_all)
         {
-            ulong held = Replay.Others?[c.Player] ?? 0;
+            ulong held = OfMods(c.Player);
             if (c.IsUsed && (s_used >> c.Player & 1) == 0)
                 s_joining[c.Player] = held & 0xfff;
             inputs &= ~(int)(s_joining[c.Player] &= held);

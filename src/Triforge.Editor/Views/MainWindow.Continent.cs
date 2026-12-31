@@ -398,7 +398,9 @@ public sealed partial class MainWindow
             bool stop=false;
             void Stop(){stop=true;status.Text="Stopping…";}
             cancel.Click+=(_,_)=>{if(Busy)Stop();else Close();};
+            bool created=false;
             Closing+=(_,e)=>{if(Busy){e.Cancel=true;Stop();}};
+            ProtectWindow(this,()=>created,"Your world preview, guides and settings");
             Closed+=(_,_)=>{_liveClosed=true;_worldSources.Clear();(map.Source as WriteableBitmap)?.Dispose();maker.CanvasMap.Bitmap?.Dispose();maker.Close();};
             Generate.Click+=async (_,_)=>{
                 if(Busy || !Generate.IsEnabled)return;
@@ -414,7 +416,7 @@ public sealed partial class MainWindow
                         WalkEdges.IsChecked == true,(book,name)=>
                             (book.WorldHistory??=new()).Add(System.Text.Json.JsonSerializer.SerializeToElement(
                                 new Generation(name,settingsUsed,moved,sketched))));
-                    Busy=false;Close();
+                    created=true;Busy=false;Close();
                 }
                 catch(Exception e)
                 {

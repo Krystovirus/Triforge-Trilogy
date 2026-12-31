@@ -96,7 +96,8 @@
 .m-set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(124px, 42%); align-items: stretch; width: 100%; min-height: 54px; background: var(--row); color: var(--txt); text-align: left; }
 .m-set:has(> .seg2) { grid-template-columns: minmax(0, 1fr) 124px; } .m-set:not(:has(> .seg2, > .val)) { grid-template-columns: minmax(0, 1fr); }
 .m-set .lab { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 8px 12px 8px 14px; text-align: left; min-width: 0; } .m-set b { font-weight: 600; line-height: 1.3; }
-.m-set small { font-size: 13px; line-height: 1.35; color: var(--mut); }
+.m-set small { font-size: 13px; line-height: 1.35; color: var(--mut); } .m-set small.path { overflow-wrap: anywhere; }
+.m-home .estate { padding: 20px 18px; } .m-home .estate .es-b { flex-direction: column; } .m-home .estate .btn { width: 100%; }
 .m-set .val { display: flex; align-items: center; gap: 6px; margin: 2px; padding: 6px 8px 6px 12px; background: var(--val); font-weight: 600; line-height: 1.25; } .m-set .val span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .m-set .val svg { width: 18px; height: 18px; flex: none; color: var(--mut); }
 .m-set .seg2 { margin: 2px; width: auto; } button.m-set:active, .m-set .lab:active { background: var(--press); } .m-set:disabled { opacity: .55; }
 .m-set .dot { display: inline-block; width: 8px; height: 8px; margin-left: 8px; background: var(--gold); vertical-align: 1px; }

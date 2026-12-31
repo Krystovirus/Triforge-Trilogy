@@ -83,7 +83,7 @@ public static class Replay
 
     /// <summary>The frame being played is a replay's, and what was recorded goes on after it: nobody is there to answer a screen
     /// that it opens. (The last one's stays, to be looked at.)</summary>
-    public static bool Unattended => Aside || s_given && (s_play != null || MoreAfter);
+    public static bool Unattended => Aside || LocalPlayers.Follows || s_given && (s_play != null || MoreAfter);
 
     /// <summary>The frame being played is run by itself, for nobody to see (a benchmark's starts, its stretches played through).</summary>
     public static bool Aside { get; set; }
@@ -190,7 +190,7 @@ public static class Replay
         if (s_play == null && s_rec == null)
             ZeldaRtl.MusicPlayingGiven = -1;
         // back on the title, a replay or another's game over: the player's own saves again
-        if (ZeldaRtl.ForeignGame && s_play == null && Ram.main_module_index == 0)
+        if (ZeldaRtl.ForeignGame && s_play == null && !LocalPlayers.Follows && Ram.main_module_index == 0)
             ZeldaRtl.EndForeignGame();
     }
 }

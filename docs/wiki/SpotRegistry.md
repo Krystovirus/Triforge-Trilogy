@@ -15,6 +15,7 @@ The things that answer to Link, of all mods (`Game.World.Spots`).
 
 | Member | What it does |
 |---|---|
+| `bool EnemiesRemain { get; }` | The same live foes as the enemies-beaten puzzle input. |
 | `IEnumerable<Spot> Here { get; }` | Those where Link is now. |
 | `IReadOnlyList<SpotKind> Kinds { get; }` | The kinds the mods made. |
 | `bool LogsTrace { get; set; }` | Each new entry of [SpotRegistry.Trace](SpotRegistry) goes to the mods' log too (default: no). |

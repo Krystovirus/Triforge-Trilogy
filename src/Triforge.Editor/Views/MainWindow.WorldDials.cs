@@ -155,7 +155,7 @@ public sealed partial class MainWindow
             height.Children.Add(Section("Hills & terraces"));
             height.Children.Add(_heightReport);
             _hills=Dial(height,"Hill coverage","Hills",50);
-            _maxTier=Dial(height,"Maximum tier","MaxTier",2,1,3,1,"");
+            _maxTier=Dial(height,"Maximum tier","MaxTier",2,1,MaxHill,1,"");
             _hillSize=Dial(height,"Hill size","HillSize",100,50,200,5);
             _tierSpacing=Dial(height,"Space between tiers","TierSpacing",100,50,150,5);
             _minHill=Dial(height,"Minimum plateau","MinHill",13,13,120,1," tiles");

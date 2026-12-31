@@ -55,6 +55,9 @@ internal static class SaveMods
     private static int s_forceFile, s_lastFrameChecked = -1;
     private static ModImage s_sign;
 
+    /// <summary>The player said to play that file anyway, and it was not chosen since.</summary>
+    internal static bool IsAllowed(int file) => s_forceFile == file;
+
     /// <summary>FileSelect_Main is about to act on the buttons (a: its pressed buttons) with the cursor on file 1-3
     /// holding a save: the buttons to act on (0 holds the choice back while the window asks).</summary>
     internal static byte Choosing(int file, byte a)

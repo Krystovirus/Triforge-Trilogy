@@ -45,6 +45,25 @@ public sealed class ElementRegistry : IEnumerable<Element>
         Lightning = Ready("lightning", "Lightning");
         Poison = Ready("poison", "Poison");
         Magic = Ready("magic", "Magic", Weapon.Powder);
+        Element Themed(string id)
+        {
+            var art = ItemEffectArt.Find(id);
+            var element = Ready(id, art.Name);
+            element.Icon = new ModImage(16, 16, ItemEffectArt.Frame(art, CastPicture.Element, 0));
+            return element;
+        }
+        Water = Themed("water");
+        Earth = Themed("earth");
+        Stone = Themed("stone");
+        Grass = Themed("grass");
+        Gold = Themed("gold");
+        Light = Themed("light");
+        Darkness = Themed("darkness");
+        Sand = Themed("sand");
+        Wind = Themed("wind");
+        Flowers = Themed("flowers");
+        Mushroom = Themed("mushroom");
+        Smoke = Themed("smoke");
         (Fire.Icon, Ice.Icon, Lightning.Icon, Poison.Icon, Magic.Icon) = (FightIcons.Flame, FightIcons.Snowflake, FightIcons.Bolt, FightIcons.Drop, FightIcons.Star);
     }
 
@@ -67,6 +86,31 @@ public sealed class ElementRegistry : IEnumerable<Element>
     public Element Poison { get; }
     /// <summary>The magic powder.</summary>
     public Element Magic { get; }
+
+    /// <summary>The water element.</summary>
+    public Element Water { get; }
+    /// <summary>The earth element.</summary>
+    public Element Earth { get; }
+    /// <summary>The stone element.</summary>
+    public Element Stone { get; }
+    /// <summary>The grass element.</summary>
+    public Element Grass { get; }
+    /// <summary>The gold element.</summary>
+    public Element Gold { get; }
+    /// <summary>The light element.</summary>
+    public Element Light { get; }
+    /// <summary>The darkness element.</summary>
+    public Element Darkness { get; }
+    /// <summary>The sand element.</summary>
+    public Element Sand { get; }
+    /// <summary>The wind element.</summary>
+    public Element Wind { get; }
+    /// <summary>The flowers element.</summary>
+    public Element Flowers { get; }
+    /// <summary>The mushroom element.</summary>
+    public Element Mushroom { get; }
+    /// <summary>The smoke element.</summary>
+    public Element Smoke { get; }
 
     /// <summary>One by its full id ("MyMod.wind", "fire"), capitals or not; null: there is none.</summary>
     public Element Find(string id) => _all.FirstOrDefault(e => string.Equals(e.FullId, id, StringComparison.OrdinalIgnoreCase));

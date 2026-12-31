@@ -55,6 +55,7 @@ public sealed partial class MainWindow
         shape.Blocks = r.Blocks.Select(b => (ushort)b).ToList();
         shape.Torches = r.Torches.Select(t => (ushort)t).ToList();
         _ro.PutExtra(r.Id, shape);
+        if(r.PitsHurt)_tables.SetPitsHurt(r.Id,true);
         byte[] spr = Convert.FromHexString(r.Sprites ?? "00FF"), sec = Convert.FromHexString(r.Secrets ?? "FFFF");
         var sprites = new List<RmSprite>();
         for (int p = 1; p + 2 < spr.Length && spr[p] != 0xff; p += 3) sprites.Add(new RmSprite(spr[p], spr[p + 1], spr[p + 2]));
@@ -72,6 +73,7 @@ public sealed partial class MainWindow
         var s = _ro.Get(r.Id);
         r.Relief = CaveGrowth.Retain(r.Relief,s);
         r.Data = Convert.ToHexString(s.Encode(out _));
+        r.PitsHurt = _tables.PitsHurt(r.Id);
         r.Blocks = s.Blocks.Select(b => (int)b).ToList();
         r.Torches = s.Torches.Select(t => (int)t).ToList();
         r.Header = Convert.ToHexString(_props.Header(r.Id));
@@ -91,6 +93,7 @@ public sealed partial class MainWindow
     {
         var b = _places.Clone();
         foreach (var r in b.Rooms) FillRoomBytes(r);
+        _ro.SaveArt(b);
         return b.ToJson();
     }
 
@@ -104,6 +107,7 @@ public sealed partial class MainWindow
         }
         _places = RoomBook.FromJson(json);
         foreach (var r in _places.Rooms) PutRoomModels(r);
+        _ro.LoadArt(_places,false);
         PlacesInTree();
         // the room open gone (its making undone): one of its place's, else the place's plan closed
         if (_open?.Kind == MapKind.Room && !_ro.Has(_open.Id))
@@ -572,6 +576,7 @@ public sealed partial class MainWindow
                 foreach (var command in page.Commands)
                     if (command.Op == "transfer" && command.Arg(0) == 2) ids.Add(command.Arg(1));
         }
+        foreach (var group in book.DoorGroups ?? new()) if (group != null) ids.Add(group.Room);
         return ids;
     }
 
@@ -587,7 +592,7 @@ public sealed partial class MainWindow
     {
         if (_places.Room(room) is not { } r || _places.Place(r.Place) is not { } p) return;
         if (_places.Rooms.Count(x => x.Place == p.Id) == 1) { _state.Text = "The last room of a place stays (delete the place from its floor plan)."; return; }
-        var step = Begin($"{p.Name}: {r.Name} deleted", new[] { "rooms", "world", "book" }, MapNode.None, session: false);
+        var step = Begin($"{p.Name}: {r.Name} deleted", new[] { "rooms", "world", "book", "tables" }, MapNode.None, session: false);
         _book.Events.RemoveAll(e => e.Map == EventBook.MapKey(true, room));
         DropWaysTo(new HashSet<int> { room });
         if (_project.Start?.Room == room) _project.Start = null;
@@ -602,6 +607,7 @@ public sealed partial class MainWindow
             _drawn.Remove((MapKind.Room, to));
         }
         _ro.DropExtra(room); _rm.DropExtra(room); _props.PutExtra(room, null);
+        DropRules(room);
         _places.Rooms.Remove(r);
         _places.SetOverlay(room, null);
         if (p.BossRoom == room) p.BossRoom = -1;
@@ -620,6 +626,14 @@ public sealed partial class MainWindow
         e.Pages.Take(e.Pages.Count - 1).All(p => p.Commands.All(c => c.Op == "text")));
 
     // The caller journals the place, its start and its room events together.
+    // what else is kept by a room's number: a new room may take the number again
+    private void DropRules(int room)
+    {
+        _book.DoorGroups?.RemoveAll(g => g?.Room == room);
+        if (_book.DoorGroups is { Count: 0 }) _book.DoorGroups = null;
+        _tables.SetPitsHurt(room, false);
+    }
+
     private void DropPlace(BookPlace p)
     {
         var rooms = _places.Rooms.Where(r => r.Place == p.Id).ToList();
@@ -629,6 +643,7 @@ public sealed partial class MainWindow
         foreach (var r in rooms)
         {
             _ro.DropExtra(r.Id); _rm.DropExtra(r.Id); _props.PutExtra(r.Id, null);
+            DropRules(r.Id);
             _places.Rooms.Remove(r);
             _places.SetOverlay(r.Id, null);
             if (_project.Start?.Room == r.Id) _project.Start = null;
@@ -640,7 +655,7 @@ public sealed partial class MainWindow
     private void DeletePlace(int place)
     {
         if (_places.Place(place) is not { } p) return;
-        var step = Begin($"{p.Name} deleted", new[] { "rooms", "world", "book" }, MapNode.None, session: false);
+        var step = Begin($"{p.Name} deleted", new[] { "rooms", "world", "book", "tables" }, MapNode.None, session: false);
         DropPlace(p);
         End(step);
         ClosePlan();

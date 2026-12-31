@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Triforge.Api;
+using Triforge.ZeldaGame;
+
+namespace Triforge.Modding;
+
+/// <summary>
+/// The other Links of a game with several players on one computer (<see cref="Partners"/>), drawn in the world: each one's pieces, as the
+/// game's own code just laid them, put together in his player's color.
+/// </summary>
+internal static class PartnerPictures
+{
+    /// <summary>A player's color, the first one's too.</summary>
+    public static PlayerColor ColorOf(int player) => (PlayerColor)Presentation.Input.Party.ColorOf(player);
+
+    private static readonly Dictionary<ulong, ActorPicture> s_pictures = new();
+
+    // ---------------------------------------------------------------- on the maps
+
+    private static readonly Dictionary<PlayerColor, ModImage> s_heads = new(), s_spots = new();
+    private static (byte[] Of, int Hair) s_headsOf;
+
+    /// <summary>Link's head, 16 x 16, in a player's color: their mark on a map.</summary>
+    public static ModImage Head(PlayerColor color)
+    {
+        var of = (Assets.kLinkGraphics, Config.Instance.LinkHairColor);
+        if (!ReferenceEquals(of.kLinkGraphics, s_headsOf.Of) || of.LinkHairColor != s_headsOf.Hair)
+        {
+            s_heads.Clear();
+            s_headsOf = of;
+        }
+        if (!s_heads.TryGetValue(color, out var head))
+            s_heads[color] = head = new ModImage(16, 16, Array.ConvertAll(Presentation.Ui.LinkHeads.Head(Presentation.Ui.LinkHeads.Shown[0], 0, of.LinkHairColor), c => LinkPictures.Tint(c, color)));
+        return head;
+    }
+
+    /// <summary>A round spot of a player's color, 8 x 8, dark around: their mark in a room of a dungeon's map.</summary>
+    public static ModImage Spot(PlayerColor color)
+    {
+        if (s_spots.TryGetValue(color, out var spot))
+            return spot;
+        uint of = Presentation.Ui.PlayerColors.Of((int)color).PackedValue;
+        var px = new uint[64];
+        for (int i = 0; i < 64; i++)
+        {
+            double far = Math.Sqrt(Math.Pow(i % 8 - 3.5, 2) + Math.Pow(i / 8 - 3.5, 2));
+            px[i] = far < 2.6 ? of : far < 4 ? 0xff101010 : 0;
+        }
+        return s_spots[color] = new ModImage(8, 8, px);
+    }
+
+    // The one the game draws itself (Partners.Here), in his color too, whatever mail he wears; null: a single player.
+    private static readonly Func<ushort, ushort>[] s_tints = Array.ConvertAll(Enum.GetValues<PlayerColor>(), color => (Func<ushort, ushort>)(c =>
+    {
+        c = LinkColors.InGreenMail(c);
+        uint whole = 0xff000000u | (uint)(c >> 10 & 31) << 19 | (uint)(c >> 5 & 31) << 11 | (uint)(c & 31) << 3;
+        uint now = LinkPictures.Tint(whole, color);
+        return (ushort)((now >> 19 & 31) << 10 | (now >> 11 & 31) << 5 | now >> 3 & 31);
+    }));
+    public static Func<ushort, ushort> TintOfFirst => !Partners.On || ColorOf(Partners.Here) == PlayerColor.Green && Ram.link_armor == 0 ? null : s_tints[(int)ColorOf(Partners.Here)];
+
+    public static void Draw(int player, int x, int y, ushort[] tiles)
+    {
+        var g = Ram.g_ram;
+        var cgram = (ushort[])ZeldaRtl.Env.ppu.cgram.Clone();
+        for (int c = 0xf0; c < 0x100; c++)
+            cgram[c] = LinkColors.InGreenMail(cgram[c]);
+        var pieces = new List<(int X, int Y, int Char, int Size, int Flags)>();
+        ulong key = 14695981039346656037ul + (ulong)ColorOf(player);
+        void Add(ulong v) => key = (key ^ v) * 1099511628211ul;
+        int priority = 2;
+        for (int e = 127; e >= 0; e--)   // back to front
+        {
+            int o = 0x800 + e * 4, ey = g[o + 1];
+            if (ey >= 0xf0)
+                continue;
+            int ch = g[o + 2] | (g[o + 3] & 1) << 8, fl = g[o + 3], size = (g[0xa20 + e] & 2) != 0 ? 16 : 8;
+            pieces.Add((g[o], ey, ch, size, fl));
+            Add((ulong)(g[o] | ey << 8 | ch << 16) | (ulong)(fl | size << 8) << 32);
+            if ((fl >> 1 & 7) == 7)
+                priority = fl >> 4 & 3;
+        }
+        if (pieces.Count == 0)
+            return;
+        foreach (int row in new[] { 0, 0x100 })
+            for (int i = 0; i < 0xb0; i++)
+                Add(tiles[row + i]);
+        for (int c = 0xd0; c < 0x100; c++)
+            Add(cgram[c]);
+        if (!s_pictures.TryGetValue(key, out var pic))
+        {
+            if (s_pictures.Count > 2048)
+                s_pictures.Clear();
+            var images = pieces.Select(p => (p.X, p.Y, FlipY: (p.Flags & 0x80) != 0,
+                Image: Image(tiles, cgram, p.Char, p.Size, p.Flags >> 1 & 7, (p.Flags & 0x40) != 0))).ToArray();
+            int x0 = images.Min(p => p.X), y0 = images.Min(p => p.Y), w = images.Max(p => p.X + p.Image.Width) - x0, h = images.Max(p => p.Y + p.Image.Height) - y0;
+            var whole = ModImage.Compose(w, h, images.Select(p => (p.Image, 0, 0, p.Image.Width, p.Image.Height, p.X - x0, p.Y - y0, false, p.FlipY)).ToArray());
+            pic = new ActorPicture(whole, x0, y0);
+            s_pictures[key] = pic = pic with { Image = LinkPictures.Tinted(pic, ColorOf(player), key) };
+        }
+        GraphicsRegistry.Instance.DrawWorld(pic.Image, 0, x + pic.OffsetX, y + pic.OffsetY, priority);
+    }
+
+    // His own tiles where they are his, the video memory's for the others (a shadow, the grass at his feet).
+    private static ModImage Image(ushort[] tiles, ushort[] cgram, int ch, int size, int palette, bool flipX) =>
+        ch < 0x200 && (ch & 0xff) < 0x20 && ch < 0x100
+            ? GraphicsRegistry.SpriteChars(tiles, 0, cgram, 0x80, ch, size, palette, flipX)
+            : GraphicsRegistry.Instance.SpriteChars(ch, size, palette, flipX);
+}

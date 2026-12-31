@@ -82,7 +82,7 @@ internal static partial class SelfTest
         Again("Blend biomes");d.RegionPicker.SelectedIndex=4;Stroke(0,0,14,29);
         d.RegionPicker.SelectedIndex=2;Stroke(15,0,29,29);Commit();
         Again("Hills & ramps",2);d.HillTool.SelectedIndex=0;Stroke(1,1,28,16);
-        d.HillTool.SelectedIndex=3;d.Shape.SelectedIndex=1;Stroke(13,11,16,17);
+        d.HillTool.SelectedIndex=MainWindow.OpenRamp;d.Shape.SelectedIndex=1;Stroke(13,11,16,17);
         var heights=d.Output.ToDictionary(e=>e.Key,e=>e.Value);
         Check(heights.Values.Any(m=>m.Ramp),"Ramp fixture");Commit();
         Again("Cliff");Stroke(2,21,10,28);Commit();
@@ -116,7 +116,7 @@ internal static partial class SelfTest
         Again("Wilderness");d.Climate.SelectedIndex=4;d.Scope.SelectedIndex=4;Click(d.Improve);Ready();
         Check(d.ApplyButton.IsEnabled && d.Output.Values.All(m=>m.Stamp==null && !m.Ramp && m.Plant is 0 or 26 or 27 or 84),"Regional small growth only");
         Capture("refined");Cancel();
-        Again("Hills & ramps");d.HillTool.SelectedIndex=7;Stroke(0,0,29,16);
+        Again("Hills & ramps");d.HillTool.SelectedIndex=MainWindow.FlattenHill;Stroke(0,0,29,16);
         Check(d.Output.Values.All(m=>m.Rise==0 && m.Plant is not (>=80 and <91)),"Flatten clears face growth");Cancel();
     }
 }

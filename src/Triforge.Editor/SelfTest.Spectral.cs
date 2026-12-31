@@ -109,7 +109,7 @@ internal static partial class SelfTest
         field=w.MakeField("Ramps",0,30,30,44);
         Pump(w.Open(Find(w.Maps,MapKind.Field,field)));Wait();
         Again("Hills & ramps");d.HillTool.SelectedIndex=0;Stroke(1,1,28,26);
-        d.HillTool.SelectedIndex=3;Stroke(13,18,16,28);
+        d.HillTool.SelectedIndex=MainWindow.OpenRamp;Stroke(13,18,16,28);
         var heights=d.Output.ToDictionary(k=>k.Key,v=>v.Value);
         Check(heights.Values.Any(m=>m.Ramp),"Ramp fixture");Commit();
         foreach(int k in new[]{19,20,21,22})
@@ -134,7 +134,7 @@ internal static partial class SelfTest
             return (h.Surface,h.Rise,h.HillBase,h.Ramp,h.Ivy)==(m.Surface,m.Rise,m.HillBase,m.Ramp,m.Ivy);
         }),"Saved rise, crossings, ivy and all 8px surface masks");
         hillCheck.Close();
-        Again("Hills & ramps");d.HillTool.SelectedIndex=7;Stroke(0,0,29,29);
+        Again("Hills & ramps");d.HillTool.SelectedIndex=MainWindow.FlattenHill;Stroke(0,0,29,29);
         Check(d.Output.Values.All(m=>m.Rise==0 && (m.Tile==52 || m.Under==52)),"Flatten keeps original ground under plants");
         d.Close();Pump(action);Wait();
 

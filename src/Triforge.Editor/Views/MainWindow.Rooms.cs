@@ -70,15 +70,21 @@ public sealed partial class MainWindow
     private async Task LoadPieces(MapNode n)
     {
         var look = LookOf(n.Id);
-        var pieces = await RoomLook.Palette(n.Id, _props.Header(n.Id), look.Floor);
+        var pieces = await RoomLook.Palette(n.Id, _props.Header(n.Id), look.Floor, look.RockWalls,
+            madeHouse: _places.Room(n.Id) is { } made && _places.Place(made.Place)?.Kind is Triforge.Modding.PlaceKind.House or Triforge.Modding.PlaceKind.Cave);
         foreach (var k in _doorPics.Keys.Where(k => k.Item1 == n.Id).ToList()) if (!_piecesLook.Equals(look)) _doorPics.Remove(k);
         if (_open != n) return;
         _pieces = pieces;
         _piecesLook = look;
     }
 
-    private (int Room, int Colours, int Graphics, int Floor) _piecesLook = (-1, 0, 0, 0);
-    private (int Room, int Colours, int Graphics, int Floor) LookOf(int room) { var h = _props.Header(room); return (room, h[1], h[2], _ro.Get(room).FloorByte & 15); }
+    private (int Room, int Colours, int Graphics, int Floor, bool RockWalls) _piecesLook = (-1, 0, 0, 0, false);
+    private (int Room, int Colours, int Graphics, int Floor, bool RockWalls) LookOf(int room)
+    {
+        var h = _props.Header(room);
+        var shape = _ro.Get(room);
+        return (room, h[1], h[2], shape.FloorByte & 15, shape.RockWalls);
+    }
 
     private async Task RefreshItems()
     {
@@ -168,7 +174,15 @@ public sealed partial class MainWindow
             RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.None);
             picture.Child = img;
         }
-        var del = new Button { Content = new TextBlock { Text = "✕", Foreground = Ui.Bad, FontWeight = FontWeight.Bold }, Padding = new Thickness(9, 6), Classes = { "flat" }, VerticalAlignment = VerticalAlignment.Top };
+        else if (_map.Bitmap is { } map && item.X >= 0 && item.Y >= 0 && item.W > 0 && item.H > 0 &&
+                 item.X + item.W <= map.PixelSize.Width && item.Y + item.H <= map.PixelSize.Height)
+        {
+            var thumb = new Image { Source = new CroppedBitmap(map, new PixelRect(item.X, item.Y, item.W, item.H)),
+                Width = 46, Height = 46, Stretch = Stretch.Uniform };
+            RenderOptions.SetBitmapInterpolationMode(thumb, BitmapInterpolationMode.None);
+            picture.Child = thumb;
+        }
+        var del = new Button { Content = new TextBlock { Text = "Delete", Foreground = Ui.Bad, FontWeight = FontWeight.Bold }, Padding = new Thickness(9, 6), Classes = { "flat" }, VerticalAlignment = VerticalAlignment.Top };
         ToolTip.SetTip(del, "Delete it (Del)");
         del.Click += (_, _) => DeleteRoomItem();
         var title = new StackPanel
@@ -181,6 +195,14 @@ public sealed partial class MainWindow
         head.Children.Add(Docked(del, Dock.Right));
         head.Children.Add(title);
         stack.Children.Add(head);
+        var sourceRoom=_open;
+        var pin=PinForItem(sourceRoom.Id,shape,item);
+        if(pin!=null)
+        {
+            var connect=new Button{Content="Connect on map",Name="RoomObjectConnect"};
+            connect.Click+=(_,_)=>ConnectFromRoom(sourceRoom,pin);
+            stack.Children.Add(connect);
+        }
         void Label(string t) => stack.Children.Add(new TextBlock { Text = t, Classes = { "muted" }, FontSize = 12, TextWrapping = TextWrapping.Wrap });
         switch (item.Kind)
         {
@@ -193,6 +215,24 @@ public sealed partial class MainWindow
                     Text = $"{RoomLook.KindOf(fam, RoomObjectBytes.Id(o))} · {(fam == 1 ? "stretchable" : fam == 2 ? "a single piece" : "a special piece")}",
                     Classes = { "muted" }, FontSize = 12.5, TextWrapping = TextWrapping.Wrap,
                 });
+                var source=o.Look??_pieces.FirstOrDefault(p=>p.Family==fam && p.Id==RoomObjectBytes.Id(o))?.Look;
+                if(source!=null)
+                {
+                    var keep=new CheckBox{Name="RoomSourceGraphics",Content="Use source graphics",IsChecked=o.Look!=null};
+                    ToolTip.SetTip(keep,"Use the picture, palette and tile behavior of this piece’s original style. Clear to use this room’s tiles.");
+                    keep.IsCheckedChanged+=(_,_)=>
+                    {
+                        var target=keep.IsChecked==true?source:null;
+                        RoomChange(s=>
+                        {
+                            var objects=s.Layers[item.Layer];
+                            if(item.Index>=objects.Count || objects[item.Index].O!=o)return false;
+                            objects[item.Index].O=o with {Look=target};
+                            return true;
+                        },"Change room piece graphics");
+                    };
+                    stack.Children.Add(keep);
+                }
                 Label("Layer");
                 var layer = Combo(new[] { LayerName(0), LayerName(1), LayerName(2) }, item.Layer);
                 layer.SelectionChanged += (_, _) => { if (layer.SelectedIndex >= 0 && layer.SelectedIndex != item.Layer) MoveToLayer(item, layer.SelectedIndex); };
@@ -410,13 +450,14 @@ public sealed partial class MainWindow
     }
 
     // (alsoRoom, alsoDo: another room changed in the same step - a door's other face)
-    private async Task RoomChangeNow(Func<Work, bool> change, string what = null, int alsoRoom = -1, Action alsoDo = null, bool includeBrushes = false)
+    private async Task RoomChangeNow(Func<Work, bool> change, string what = null, int alsoRoom = -1, Action alsoDo = null, bool includeBrushes = false, bool includeTables = false)
     {
         if (!InRoomObjects) return;
         int room = _open.Id;
         var w = ReadWork(room);
         var before = Begin(what ?? "Change " + _open.Name, alsoRoom >= 0 && alsoRoom != room ? new[] { $"ro:{room}", $"rm:{room}", $"ro:{alsoRoom}" } : new[] { $"ro:{room}", $"rm:{room}" }, session: false);
         if (includeBrushes) before.Before["decor"] = _decor.ToJson();
+        if (includeTables) before.Before["tables"] = _tables.Snapshot();
         if (!change(w)) return;
         // the work into the shape, the chests' contents and the pots' secrets
         var chests = new List<RmChest>();
@@ -496,16 +537,29 @@ public sealed partial class MainWindow
 
     private static int Clamp(int v, int max) => Math.Clamp(v, 0, max);
 
-    private void PutPiece(PixelPoint c)
+    private TileLook LocalRoomArt => _pieces.FirstOrDefault()?.LocalArt;
+
+    private static bool FitsRoomPiece(RoomPiece p, PixelPoint at)
     {
-        var p = _brushPiece;
+        if (!RoomLook.CanCarryArt(p.Family, p.Id)) return true;
+        int x = at.X - p.X0, y = at.Y - p.Y0;
+        if (at.X < 0 || at.Y < 0 || at.X + p.W > 64 || at.Y + p.H > 64) return false;
+        var o = RoomObjectBytes.Make(p.Family, p.Id, x, y, p.Sx, p.Sy);
+        return o.X == x && o.Y == y;
+    }
+
+    private void PutPiece(PixelPoint c, RoomPiece piece = null)
+    {
+        var p = piece ?? _brushPiece;
+        if (!FitsRoomPiece(p, c)) { _state.Text = $"Move {p.Name} inside the room so the whole piece fits."; return; }
+        var art = p.ArtIn(LocalRoomArt);
         int layer = Math.Max(_roomLayer, 0);
         // the picture's top left where the mouse is: the object's place is its picture's place less its offset
         int x = c.X - p.X0, y = c.Y - p.Y0;
         FloatPut(p, Clamp(x, RoomObjectBytes.MaxX(p.Family)), Clamp(y, 63));
         RoomChange(w =>
         {
-            var o = RoomObjectBytes.Make(p.Family, p.Id, Clamp(x, RoomObjectBytes.MaxX(p.Family)), Clamp(y, 63), p.Sx, p.Sy);
+            var o = RoomObjectBytes.Make(p.Family, p.Id, Clamp(x, RoomObjectBytes.MaxX(p.Family)), Clamp(y, 63), p.Sx, p.Sy) with {Look=art};
             w.Layers[layer].Add(new Ent { O = o });
             _chosenItem = new RoomItem(RoomItemKind.Object, layer, w.Layers[layer].Count - 1, 0, 0, 0, 0, p.Name);
             return true;
@@ -629,6 +683,13 @@ public sealed partial class MainWindow
         _chosenItem = new RoomItem(RoomItemKind.Door, l, w.Shape.Doors[l].Count - 1, 0, 0, 0, 0, "Door");
         return true;
     });
+
+    private bool RoomPropAvailable(RoomShape shape, bool torch)
+    {
+        if (shape.Blocks.Count + shape.Torches.Count >= kMaxBlocksAndTorches) return false;
+        if (_ro.IsExtra(_open.Id)) return true;
+        return torch ? _ro.FreeTorches >= RoomObjects.TorchPlacesNeeded(shape.Torches.Count, shape.Torches.Count + 1) : _ro.FreeBlocks > 0;
+    }
 
     private void AddBlockOrTorch(bool torch, PixelPoint at) => RoomChange(w =>
     {

@@ -58,6 +58,7 @@ With no mod, the game plays as the original does. What mods add exists only for 
 | [Data files](Data-Files) | Content written as JSON, read again while the game runs. |
 | [Multiplayer](Multiplayer) | The server part of a mod, messages, shared values, staying deterministic. |
 | [A complete game](A-Complete-Game) | Small Quest: a whole game written with the API alone. |
+| [A game that is not Zelda's](A-Game-of-Your-Own) | A mod with its own rules, picture and sound, in Triforge's window. |
 | [Debug tools](Debug-Tools) | The debug mode, the inspector, the overlay, the dev panel, launch settings. |
 | [Bug reports and replays](Bug-Reports-and-Replays) | Loading a player's report, finding the bug, checking the fix on the same replay. |
 | [Benchmarks](Benchmarks) | A playthrough made from a replay that plays by itself, and tells how fast the game and your mod are. |

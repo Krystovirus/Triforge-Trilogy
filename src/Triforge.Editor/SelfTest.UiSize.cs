@@ -50,7 +50,9 @@ internal static partial class SelfTest
             void Seen(PixelPoint? c) => seen = c;
             w.MapGrid.HoverChanged += Seen;
             var t = w.MapGrid.TranslatePoint(w.MapGrid.PointOf(new PixelPoint(16, 14)), w) ?? default;
-            w.MouseMove(new Point(t.X - 5, t.Y - 5)); w.MouseMove(t); Settle(4);
+            // HoverChanged fires only when the tile changes. Enter from an adjacent tile
+            // even when resizing leaves the pointer over the previous target.
+            w.MouseMove(new Point(t.X - 32, t.Y)); Settle(2); w.MouseMove(t); Settle(4);
             w.MapGrid.HoverChanged -= Seen;
             Check($"{percent} %: the mouse on the right tile", seen == new PixelPoint(16, 14), $"{seen}");
             // the hand (the middle button) moves the map as far as the mouse
@@ -69,6 +71,13 @@ internal static partial class SelfTest
             Check($"{percent} %: a window opened then, as big", Math.Abs(keys.Width - Math.Min(600 * s, 9999)) < 1 && Math.Abs(UiSize.BodyOf(keys).Child.Bounds.Width - 600) < 1, $"{keys.Width:0} x {keys.Height:0}");
             if (percent == 150) Snap(keys, P("150_keys"));
             keys.Close(); Settle(4);
+            w.TestKey(Avalonia.Input.Key.S); Settle(5);
+            var pane = w.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Name == "MapInspector");
+            var paneAt = pane?.TranslatePoint(default, w) ?? default;
+            Check($"{percent} %: inspector leaves map space and fits", pane?.IsEffectivelyVisible == true &&
+                paneAt.X / s > 500 && paneAt.X + pane.Bounds.Width * s <= w.Bounds.Width + 1, $"{paneAt.X},{pane?.Bounds.Width}");
+            if (percent == 200) Snap(w, P("200_inspect"));
+            w.TestKey(Avalonia.Input.Key.F4); w.TestKey(Avalonia.Input.Key.B); Settle(5);
         }
         w.SetInterfaceSize(150); Settle(12);
         w.TestDatabaseWindow = d => { d.Show(w); Settle(60); Snap(d, P("150_database")); d.Close(); Settle(4); };

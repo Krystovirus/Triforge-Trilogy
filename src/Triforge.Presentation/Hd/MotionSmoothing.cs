@@ -70,7 +70,10 @@ internal static class MotionSmoothing
 
     /// <summary>The wide camera's shift of the picture less this frame's (ZeldaRtl.ConfigurePpuSideSpace adds it).</summary>
     public static int ShiftDX, ShiftDY;
-    private static int s_shiftX, s_shiftY, s_prevShiftX, s_prevShiftY;
+    // (each player's view has its own: Partners.Viewing)
+    private struct Shift { public int X, Y, WasX, WasY; }
+    private static readonly Shift[] s_shifts = new Shift[Partners.Most];
+    private static ref Shift Now => ref s_shifts[Math.Max(Partners.Viewing, 0)];
     private static double s_back;
     private static bool s_shiftOk;
 
@@ -78,8 +81,8 @@ internal static class MotionSmoothing
     /// between them when it is a picture part of the way.</summary>
     public static void NoteShift(int x, int y)
     {
-        (s_prevShiftX, s_prevShiftY) = (s_shiftX, s_shiftY);
-        (s_shiftX, s_shiftY) = (x, y);
+        ref var now = ref Now;
+        now = new Shift { X = x, Y = y, WasX = now.X, WasY = now.Y };
         ShiftFor();
     }
 
@@ -88,12 +91,13 @@ internal static class MotionSmoothing
         ShiftDX = ShiftDY = 0;
         PlaceStill();
         if (!s_applied || !s_shiftOk) return;
-        int dx = s_prevShiftX - s_shiftX, dy = s_prevShiftY - s_shiftY;
+        var now = Now;
+        int dx = now.WasX - now.X, dy = now.WasY - now.Y;
         if (Math.Abs(dx) > 16 || Math.Abs(dy) > 16) return;
         ShiftDX = (int)Math.Round(dx * s_back);
         ShiftDY = (int)Math.Round(dy * s_back);
         PlaceStill();
-        if (s_log) GameLog.Log($"[SMOOTH] shift {s_prevShiftX},{s_prevShiftY} -> {s_shiftX},{s_shiftY} back {s_back:F2}: {ShiftDX},{ShiftDY} cam {CamDX},{CamDY}");
+        if (s_log) GameLog.Log($"[SMOOTH] shift {now.WasX},{now.WasY} -> {now.X},{now.Y} back {s_back:F2}: {ShiftDX},{ShiftDY} cam {CamDX},{CamDY}");
     }
 
     // The windows among the mods' pictures, and the part of its picture each shows in the game's frame.
@@ -123,7 +127,8 @@ internal static class MotionSmoothing
     {
         if (!s_applied) return (0, 0);
         if (quarters is 1 or 2) (partX, partY) = (s_bg1PartX, s_bg1PartY);
-        int dx = s_prevShiftX - s_shiftX, dy = s_prevShiftY - s_shiftY;
+        var now = Now;
+        int dx = now.WasX - now.X, dy = now.WasY - now.Y;
         if (quarters == 4) return (ShiftDX * 4, ShiftDY * 4);
         return Math.Abs(dx) > 16 || Math.Abs(dy) > 16 ? (0, 0) : ((int)Math.Round(dx * quarters * s_back), (int)Math.Round(dy * quarters * s_back));
     }

@@ -35,6 +35,7 @@ spear.Equip();
 | `Func<WeaponStroke, WeaponStroke> Choose { get; set; }` | Which stroke comes, by your own rules (the way the player holds, magic left...): it is given the one that would come. Null back: none. |
 | `int ComboFrames { get; set; }` | How long after a stroke the next one still follows, frames (18). |
 | `WeaponStroke Dash { get; set; }` | The stroke while he runs with the boots; null: the first one. |
+| `bool DrawAtGrip { get; set; }` | Draw a straight stroke at its grip and original pixel size, independent of its hit reach. |
 | `Element Element { get; set; }` | What it is made of: what is weak or strong against that is so against it ([Trait.Against](Trait)). |
 | `Action<WeaponSwing, bool> Ended { get; set; }` | A stroke is over; true: to its end, false: something stopped it. |
 | `string FullId { get; }` | Its name among all: "MyMod.spear". |
@@ -42,6 +43,7 @@ spear.Equip();
 | `int? GivesFrames { get; set; }` | How long that lasts, frames; null: as long as the effect does. |
 | `double GripX { get; set; }` | Where Link holds it, pixels from the picture's left (2). |
 | `double? GripY { get; set; }` | Where Link holds it, pixels from the picture's top; null: its middle. |
+| `ModImage Handle { get; set; }` | Optional shaft for straight strokes. Only the shaft extends to match the reach, keeping the weapon picture at its own pixel size. |
 | `Action<WeaponSwing, Sprite> Hit { get; set; }` | It hit an enemy. |
 | `string Id { get; }` | Its name among the mod's. |
 | `ModImage Image { get; set; }` | Its picture, pointing right; several frames: they follow each other through a stroke. Null: a plain blade. |

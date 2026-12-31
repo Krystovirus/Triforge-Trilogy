@@ -65,6 +65,23 @@ internal static class PanelMaps
         return x == 0 && y == 0 || x >= 4096 || y >= 4096 ? none : (none.Item1, ((x + 8) / 16f, (y + 8) / 16f));
     }
 
+    /// <summary>Several players, all outdoors: where each is on the world's picture; else where Link is (<see cref="Link"/>).</summary>
+    public static (float X, float Y)[] Players((float X, float Y) link) =>
+        !Partners.On || player_is_indoors != 0 || overworld_screen_index >= 0x80 || ModWorldRegistry.Instance.Current != null
+            ? Enumerable.Repeat(link, Partners.On ? Partners.Count : 1).ToArray()
+            : Enumerable.Range(0, Partners.Count).Select(i => ((Partners.X(i) + 8) / 16f, (Partners.Y(i) + 8) / 16f)).ToArray();
+
+    /// <summary>Several players: where each is on a dungeon floor's plan, from where Link is on it, in rooms.</summary>
+    public static (float X, float Y)[] Players((float X, float Y) link, Func<int, (int X, int Y)?> placeOf)
+    {
+        var here = placeOf(RoomStore.Here);
+        return Enumerable.Range(0, Partners.Count).Select(i =>
+        {
+            var by = placeOf(Partners.RoomOf(i)) is { } at && here is { } from ? (X: at.X - from.X, Y: at.Y - from.Y) : (X: 0, Y: 0);
+            return (link.X + by.X + ((Partners.X(i) & 0x1ff) - (link_x_coord & 0x1ff)) / 512f, link.Y + by.Y + ((Partners.Y(i) & 0x1ff) - (link_y_coord & 0x1ff)) / 512f);
+        }).ToArray();
+    }
+
     /// <summary>A room on a floor's plan: its column and row there, whether Link was in it.</summary>
     public readonly record struct PlanRoom(int X, int Y, bool Visited, bool Boss);
 
@@ -76,6 +93,9 @@ internal static class PanelMaps
     /// <param name="Link">Where Link is on it (in rooms, from its left and its top); null: on another one.</param>
     public sealed record Plan(int Floor, int[] Floors, IReadOnlyList<PlanRoom> Rooms, (float X, float Y)? Link, ushort[] Tiles, Rectangle Part)
     {
+        /// <summary>Several players: where each is on it.</summary>
+        public (float X, float Y)[] Players { get; init; }
+
         /// <summary>The next floor up (1) or down (-1); null: there is none.</summary>
         public int? Next(int way) => Array.IndexOf(Floors, Floor) + way is var i && i >= 0 && i < Floors.Length ? Floors[i] : null;
     }
@@ -103,7 +123,8 @@ internal static class PanelMaps
             var part = new Rectangle(0, 0, Math.Max(5, there.Max(r => Place(r).X) - left + 1), Math.Max(5, there.Max(r => Place(r).Y) - top + 1));
             var (hx, hy) = Place(dungeon_room_index);
             return new Plan(floor, floors, there.Select(r => new PlanRoom(Place(r).X - left, Place(r).Y - top, mod.WasVisited(r) || floor == on && r == dungeon_room_index,
-                mod.HasCompass && r == mod.BossRoomNumber)).ToList(), floor == on ? (hx - left + inX, hy - top + inY) : null, null, part);
+                mod.HasCompass && r == mod.BossRoomNumber)).ToList(), floor == on ? (hx - left + inX, hy - top + inY) : null, null, part)
+                { Players = floor == on && Partners.On ? Players((hx - left + inX, hy - top + inY), r => Place(r)) : null };
         }
         var (low, high) = Messaging.DungeonFloors();
         var all = Enumerable.Range(low, high - low + 1).Append(on).Distinct().Order().ToArray();
@@ -121,6 +142,10 @@ internal static class PanelMaps
         var boss = Messaging.DungeonBoss() is var (room, its) && its == floor && Array.IndexOf(rooms, room) is >= 0 and var at
             ? new[] { new PlanRoom(at % 5, at / 5, false, true) } : Array.Empty<PlanRoom>();
         return new Plan(floor, all, boss, floor == on && here >= 0 ? (here % 5 + inX, here / 5 + inY) : null, Messaging.DungeonFloorTiles(floor),
-            x1 == 0 ? new Rectangle(0, 0, 5, 5) : new Rectangle(x0, y0, x1 - x0, y1 - y0));
+            x1 == 0 ? new Rectangle(0, 0, 5, 5) : new Rectangle(x0, y0, x1 - x0, y1 - y0))
+        {
+            Players = floor == on && here >= 0 && Partners.On ? Players((here % 5 + inX, here / 5 + inY),
+                r => Array.IndexOf(rooms, Messaging.DungeonMapRoom(r) & 0xff) is >= 0 and var cell ? (cell % 5, cell / 5) : null) : null,
+        };
     }
 }

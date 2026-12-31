@@ -512,9 +512,14 @@ float MaskAt(float2 uv)
 
 // What the Super Nintendo pixel under uv is (the light map's alpha: 1 the texts and the HUD, less a character), no blending:
 // blended, the corners of the HUD's hearts and frames would take the effects of the picture around them.
+// A filter that rounds corners gives those of the HUD the color of the picture behind it (and the other way round): then what each
+// point of the filtered picture shows (EdgesPS, as large as the screen).
+Texture2D EdgeTexture;
+sampler2D EdgeSampler = sampler_state { Texture = <EdgeTexture>; MinFilter = Point; MagFilter = Point; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
+float HasEdges;
 float LayerAt(float2 uv)
 {
-    return Mask((floor(uv * SourceSize) + 0.5) / SourceSize).a;
+    return HasEdges > 0.5 ? tex2D(EdgeSampler, uv).r : Mask((floor(uv * SourceSize) + 0.5) / SourceSize).a;
 }
 
 // Slope of the water surface at a world position (x, y), about -1 .. 1.
@@ -1136,6 +1141,7 @@ float3 GradeTint, GradeFogColor;
 float StormCold;   // the story's stormy night: how much of its colors a strike's light takes away (0: a mod's night)
 float GradeSaturation, GradeDarkness, GradeLightRadius, GradeLightWarmth, GradeFog, GradeAutumn, GradeSnow;
 float2 GradeLightPos;   // Link in picture pixels
+float4 GradeOthers[3];   // several players in one picture: the others' lamps at night (x, y, the way they face); far away: none
 float2 GradeLightFace;  // where Link faces (unit: the lamp's cone)
 // The mods' lights in the world (Modding.WorldLights, HdLayers fills them): x, y in picture pixels, radius, strength
 // (0: none); their color, and how far their flicker takes their edge now (1: their radius).
@@ -1215,6 +1221,8 @@ void NightLamp(float2 sp, out float3 tint, out float weight, out float unlit)
 {
     float lightA = LampCone((sp - GradeLightPos) * float2(1.0, 1.15), GradeLightFace, GradeLightRadius);
     lightA *= 1.0 - HidesLink(sp);   // (he holds it low: it does not light the roof he is behind)
+    for (int o = 0; o < 3; o++)
+        lightA = max(lightA, LampCone((sp - GradeOthers[o].xy) * float2(1.0, 1.15), GradeOthers[o].zw, GradeLightRadius));
     tint = lerp(float3(1.0, 1.0, 1.0), float3(1.10, 0.93, 0.72), GradeLightWarmth) * lightA;
     weight = lightA;
     unlit = 1.0 - lightA;
@@ -1812,6 +1820,34 @@ float2 Pass0Size;
 float4 NSrc(float2 uv) { return tex2D(SpriteTextureSampler, (floor(uv * TextureSize) + 0.5) / TextureSize); }
 float4 NOrig(float2 uv) { return tex2D(OrigSampler, (floor(uv * OrigSize) + 0.5) / OrigSize); }
 float4 NPass0(float2 uv) { return tex2D(Pass0Sampler, (floor(uv * Pass0Size) + 0.5) / Pass0Size); }
+
+// LayerAt after a filter (SpriteTexture; OrigTexture the game's picture): at the edge of the HUD and the texts, the layer of the
+// pixel whose color the point has: its own, or one of the three on its side.
+float4 EdgesPS(VertexShaderOutput input) : COLOR
+{
+    float2 uv = input.TextureCoordinates, p = uv * SourceSize, at = floor(p) + 0.5;
+    float2 side = float2(p.x < at.x ? -1.0 : 1.0, p.y < at.y ? -1.0 : 1.0);
+    float3 c = tex2D(SpriteTextureSampler, uv).rgb;
+    float own = Mask(at / SourceSize).a, layer = own;
+    float3 d = c - NOrig(at / SourceSize).rgb;
+    float best = dot(d, d) - 0.0004;   // (its own when both are as near)
+    float2 to[3] = { float2(side.x, 0.0), float2(0.0, side.y), side };
+    for (int i = 0; i < 3; i++)
+    {
+        float2 q = clamp(at + to[i], 0.5, SourceSize - 0.5) / SourceSize;
+        float there = Mask(q).a;
+        d = c - NOrig(q).rgb;
+        float far = dot(d, d);
+        if ((there > 0.5) != (own > 0.5) && far < best)
+        {
+            best = far;
+            layer = there;
+        }
+    }
+    return float4(layer, layer, layer, 1.0);
+}
+
+technique Edges { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL EdgesPS(); } };
 
 /*
 	ScaleFX, by Sp00kyFox, 2017-03-01 (passes 0-4; ported from libretro's glsl-shaders, scalefx/)

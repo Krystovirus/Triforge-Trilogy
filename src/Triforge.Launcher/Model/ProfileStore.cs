@@ -33,7 +33,7 @@ public static class ProfileStore
     /// <summary>The player chose a folder for them: other computers may play them too.</summary>
     public static bool IsShared => s_chosen != null;
     /// <summary>The folder chosen is not there (a drive unplugged, a cloud drive not started).</summary>
-    public static bool IsMissing => s_chosen != null && !Directory.Exists(s_chosen);
+    public static bool IsMissing => s_chosen != null && (!GameSystem.Current.MayUseFolders || !Directory.Exists(s_chosen));
     private static string s_chosen;
 
     /// <summary>How many profiles of a shared folder the cloud drive has not brought whole yet.</summary>
@@ -85,7 +85,7 @@ public static class ProfileStore
     // (in a folder shared by several computers, one whose profile.json is not there or not whole yet is still coming: not a profile
     // yet, and nothing may be written in its place)
     private static IEnumerable<string> Folders(string folder) =>
-        Directory.Exists(folder)
+        Directory.Exists(folder) && !(folder == s_chosen && IsMissing)   // (a phone may still see there what it no longer may write)
             ? Directory.GetDirectories(folder).Where(d => !string.Equals(Path.GetFileName(d), DebugName, StringComparison.OrdinalIgnoreCase)
                                                         && !Path.GetFileName(d).StartsWith('.') && (folder == OwnFolder || Profile.IsWhole(d)))
             : Enumerable.Empty<string>();
@@ -199,7 +199,7 @@ public static class ProfileStore
         if (SamePath(folder, OwnFolder))
             return new Place(OwnFolder, In(OwnFolder).Select(p => p.Name).ToList(), 0);
         string sub = Path.Combine(folder, "Triforge");
-        if (!Folders(folder).Any() && ComingIn(folder) == 0 && (Directory.Exists(sub) || Directory.EnumerateFileSystemEntries(folder).Any(f => !Path.GetFileName(f).StartsWith('.') && Path.GetFileName(f) != "desktop.ini")))
+        if (!Folders(folder).Any() && ComingIn(folder) == 0 && (Directory.Exists(sub) || GameSystem.Current.IsForAll(folder) || Directory.EnumerateFileSystemEntries(folder).Any(f => !Path.GetFileName(f).StartsWith('.') && Path.GetFileName(f) != "desktop.ini")))
             folder = sub;
         foreach (string ours in new[] { Root, GameInstall.Folder })
             if (ours != null && Inside(folder, ours))

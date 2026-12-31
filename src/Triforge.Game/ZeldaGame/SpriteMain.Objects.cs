@@ -3109,6 +3109,48 @@ public static partial class SpriteMain
     // -----------------------------------------------------------------------
     static void Sprite_ED_SomariaPlatform(int k)
     {
+        if (!Partners.On || sprite_graphics[k] != 1)
+        {
+            SomariaPlatform(k);
+            return;
+        }
+        // port: several players: any of those who stand on it leads it, and it carries them all
+        byte held = joypad1H_last, was = player_on_somaria_platform;
+        joypad1H_last = Partners.HeldOnBoard();
+        s_carries = null;
+        SomariaPlatform(k);
+        joypad1H_last = held;
+        byte on = player_on_somaria_platform;
+        if (on == 0 && was != 0 && (drag_player_x | drag_player_y) != 0 && StandsOnAPlatform())
+            player_on_somaria_platform = was;   // (another platform, at the same place, carries him already)
+        Partners.EachOfTheOthers(() =>
+        {
+            if (on != 0 && (drag_player_x | drag_player_y) == 0 && player_near_pit_state < 2 && link_player_handler_state != Player.kPlayerState_Hookshot
+                && Sprite.Sprite_CheckDamageToLink_ignore_layer(k))
+            {
+                Player.Link_CancelDash();
+                player_on_somaria_platform = on;
+                if (s_carries is not { } by)
+                    return;
+                (drag_player_x, drag_player_y) = by;
+                SomariaPlatform_DragLink(k);
+            }
+        });
+    }
+
+    // port: how far the platform goes in this frame, for those on it; nothing: it stands still.
+    private static (ushort, ushort)? s_carries;
+
+    internal static bool StandsOnAPlatform()
+    {
+        for (int j = 0; j < 16; j++)
+            if (sprite_type[j] == 0xed && sprite_state[j] == 9 && sprite_graphics[j] == 1 && Sprite.Sprite_CheckDamageToLink_ignore_layer(j))
+                return true;
+        return false;
+    }
+
+    static void SomariaPlatform(int k)
+    {
         switch (sprite_graphics[k])
         {
             case 0:
@@ -3155,6 +3197,7 @@ public static partial class SpriteMain
                             drag_player_x = (ushort)(drag_player_x + kDragX[d]);
                             drag_player_y = (ushort)(drag_player_y + kDragY[d]);
                             Sprite.Sprite_MoveXY(k);
+                            if (Partners.On) s_carries = (drag_player_x, drag_player_y);   // port
                             SomariaPlatform_DragLink(k);
                         }
                         else
@@ -3516,6 +3559,7 @@ public static partial class SpriteMain
                     link_x_vel = link_y_vel = 0;
                     alt_sprite_spawned_flag[0] = 255;
                     sprite_graphics[k] = 2;
+                    if (Partners.On) Partners.Through();   // port: several players, a pipe is a way for all, as a door
                 }
                 else
                 {

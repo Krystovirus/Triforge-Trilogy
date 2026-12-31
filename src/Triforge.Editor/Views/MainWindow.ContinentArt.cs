@@ -112,14 +112,18 @@ public sealed partial class MainWindow
                 }
             }
             await Stage("Cutting passes and mountain trails…");
-            // The front lip extends into the row above the planned opening.
-            // Open that row too, without cutting the next tier or a road.
+            // A single step extends into the next row. A sheer rise needs
+            // the whole run cleared, up to its landing but never into another tier.
             foreach(var foot in plan.Ramps)
             {
-                var top=new PixelPoint(foot.X,foot.Y-1);
-                if(levels.TryGetValue(foot,out var slope) && levels.TryGetValue(top,out var upper) &&
-                    upper.Level==slope.Level)
+                if(!levels.TryGetValue(foot,out var slope))continue;
+                int drop=slope.Level-levels.GetValueOrDefault(new(foot.X,foot.Y+1)).Level;
+                for(int row=1;row<FaceRows(drop);row++)
+                {
+                    var top=new PixelPoint(foot.X,foot.Y-row);
+                    if(!levels.TryGetValue(top,out var upper) || upper.Level!=slope.Level)break;
                     levels[top]=upper with {Ramp=true};
+                }
             }
             PaintHills(levels,detached:true);
             if(plan.Dark)BiomePools(plan);

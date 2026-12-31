@@ -109,8 +109,9 @@ internal sealed class PanelPainter
     public PanelMapView? MapWanted(Point size, bool playing)
     {
         var page = Page(size);
-        Glide(playing && Shown == PanelPage.Map && !page.IsEmpty);
-        if (!playing || Shown != PanelPage.Map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.InDungeon != null)
+        bool own = Api.LowerScreen.Instance.Map.IsReplaced;
+        Glide(playing && Shown == PanelPage.Map && !page.IsEmpty && !own);
+        if (!playing || own || Shown != PanelPage.Map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.InDungeon != null)
             return null;
         var (dark, at) = PanelMaps.Link();
         return PanelMapView.Of(page.Size, dark, at ?? (PanelMaps.WorldSide / 2, PanelMaps.WorldSide / 2), _near);
@@ -132,20 +133,27 @@ internal sealed class PanelPainter
             return;
         }
         float status = kStatus * S;
+        var lower = Api.LowerScreen.Instance;
+        void Touched(Rectangle box, Action act) => _touch.Add((box, act));
         if (has)
-            Status(p, new Rectangle((int)pad, (int)(alone ? (p.Height - status) / 2 : pad + (kTabs + kPad * 0.75f) * S), (int)(p.Width - 2 * pad), (int)status));
+        {
+            var at = new Rectangle((int)pad, (int)(alone ? (p.Height - status) / 2 : pad + (kTabs + kPad * 0.75f) * S), (int)(p.Width - 2 * pad), (int)status);
+            if (!lower.Status.Draw(p, at, Touched))
+                Status(p, at);
+        }
         if (alone)
             return;
         // (the tabs above all, so that they stay where they are from one page to the next)
         float y = pad, tab = (p.Width - 2 * pad) * 0.28f;   // (the third one wider: a mod's name for its menu)
-        Tab(p, new Rectangle((int)pad, (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelItems, Shown == PanelPage.Items, () => Shown = PanelPage.Items);
-        Tab(p, new Rectangle((int)(pad + tab), (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelMap, Shown == PanelPage.Map, () => Shown = PanelPage.Map);
+        Tab(p, new Rectangle((int)pad, (int)y, (int)tab, (int)(kTabs * S)), lower.Items.Title ?? EngineTexts.PanelItems, Shown == PanelPage.Items, () => Shown = PanelPage.Items);
+        Tab(p, new Rectangle((int)(pad + tab), (int)y, (int)tab, (int)(kTabs * S)), lower.Map.Title ?? EngineTexts.PanelMap, Shown == PanelPage.Map, () => Shown = PanelPage.Map);
         // (touched again, the list of the menus)
         Tab(p, new Rectangle((int)(pad + 2 * tab), (int)y, (int)(p.Width - 2 * pad - 2 * tab), (int)(kTabs * S)), Menus.Title, Shown == PanelPage.Menu, () =>
         {
             if (Shown == PanelPage.Menu) Menus.Turn();
             Shown = PanelPage.Menu;
         }, more: true);
+        if (Shown == PanelPage.Map && lower.Map.Draw(p, page, Touched) || Shown == PanelPage.Items && lower.Items.Draw(p, page, Touched)) return;
         if (Shown == PanelPage.Map) Map(p, page, ground != null ? view : null, ground);
         else if (Shown == PanelPage.Items) PanelItems.Draw(p, page, Icon, Equips);   // (the menu is drawn over it: SidePanel)
     }
@@ -378,7 +386,15 @@ internal sealed class PanelPainter
         var now = (LinkHeads.Mail, Config.Instance.LinkHairColor, Config.Instance.LinkClothes);
         if (_headOf != now)
             (_headOf, _head) = (now, LinkHeads.Head(LinkHeads.Shown[0], now.Mail, now.LinkHairColor));
-        p.Pixels(16, 16, _head, Around(place(lx, ly), 16));
+        if (!Partners.On)
+        {
+            p.Pixels(16, 16, _head, Around(place(lx, ly), 16));
+            return;
+        }
+        var at = Array.ConvertAll(PanelMaps.Players((lx, ly)), l => { var to = place(l.X, l.Y); return (to.X, to.Y); });
+        Partners.MoveApart(at, 13 * scale);
+        for (int i = at.Length - 1; i >= 0; i--)
+            p.Image(GamePlayers.Instance.Links[i].Head, 0, Around(new Vector2(at[i].Item1, at[i].Item2), 16));
     }
 
     private (object Dungeon, int Floor)? _inside;
@@ -437,7 +453,19 @@ internal sealed class PanelPainter
             else if (room.Boss)
                 p.Disc(box.Center.ToVector2(), side * 0.22f, UiTheme.Bad);
         }
-        if (plan.Link is var (x, y1))
+        if (plan.Players is { } players)
+        {
+            float round = Math.Clamp(side * 0.13f, 5 * S, 9 * S);
+            var spots = Array.ConvertAll(players, l => (x0 + Across(l.X, 0) * side, y0 + l.Y * side));
+            Partners.MoveApart(spots, 2 * round);
+            for (int i = spots.Length - 1; i >= 0; i--)
+            {
+                var at = new Vector2(spots[i].Item1, spots[i].Item2);
+                p.Disc(at, round, UiTheme.Value);
+                p.Disc(at, round * 0.72f, PlayerColors.Of((int)GamePlayers.Instance.Links[i].Color));
+            }
+        }
+        else if (plan.Link is var (x, y1))
         {
             var at = new Vector2(x0 + Across(x, 0) * side, y0 + y1 * side);
             p.Disc(at, Math.Clamp(side * 0.13f, 4 * S, 8 * S), UiTheme.Value);

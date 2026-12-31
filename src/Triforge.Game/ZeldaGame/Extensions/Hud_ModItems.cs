@@ -25,6 +25,11 @@ public static partial class Hud
         var host = ModItemHost;
         s_modPage = host != null && host.Equipped >= 0 && host.Equipped < host.OwnedCount;
         s_modCursor = s_modPage ? host.Equipped : 0;
+        if (host != null && !s_modPage && !Hud_HaveAnyItems())
+        {
+            s_modPage = true;
+            host.Equipped = 0;
+        }
     }
 
     /// <summary>
@@ -34,10 +39,17 @@ public static partial class Hud
     private static bool ModItems_MenuInput(int itemIdx, int btnIndex)
     {
         var host = ModItemHost;
-        if (host == null || btnIndex != 0)
+        if (host == null)
         {
-            if (s_modPage && host != null)
-                host.Equipped = -1;
+            s_modPage = false;
+            if (Hud_HaveAnyItems()) return false;
+            overworld_map_state = 5;   // (the mod's last item went away with the menu open, and the game has none: closed)
+            return true;
+        }
+        if (btnIndex != 0)
+        {
+            if (!Hud_HaveAnyItems()) return true; // Only the Y slot accepts project items.
+            if (s_modPage) host.Equipped = -1;
             s_modPage = false;
             return false;
         }
@@ -48,6 +60,8 @@ public static partial class Hud
             // L / R: the page before / after (the game's is page 0), round
             int pages = ModItems_Pages(n);
             int page = (ModItems_Page(n) + ((filtered_joypad_L & kJoypadL_R) != 0 ? 1 : pages - 1)) % pages;
+            if (page == 0 && !Hud_HaveAnyItems())
+                page = (filtered_joypad_L & kJoypadL_R) != 0 ? 1 : pages - 1;
             if (page == 0)
             {
                 s_modPage = false;
@@ -69,6 +83,13 @@ public static partial class Hud
         }
         if (!s_modPage)
         {
+            if (!Hud_HaveAnyItems())
+            {
+                s_modPage = true;
+                s_modCursor = 0;
+                host.Equipped = s_modCursor;
+                return true;
+            }
             if ((f & (kJoypadH_Left | kJoypadH_Right)) == 0)
                 return false;
             // The game's move; past its last / before its first item it would wrap around: go to the mods' page.
@@ -93,6 +114,12 @@ public static partial class Hud
         else if ((f & kJoypadH_Up) != 0 && c - kHudItemsPerRow >= 0) c -= kHudItemsPerRow;
         if (c >= n || c < 0)
         {
+            if (!Hud_HaveAnyItems())
+            {
+                s_modCursor = c < 0 ? n - 1 : 0;
+                host.Equipped = s_modCursor;
+                return true;
+            }
             // Back to the game's page, on its first (right) or last (left) item.
             s_modPage = false;
             host.Equipped = -1;
@@ -104,7 +131,7 @@ public static partial class Hud
             return true;
         }
         s_modCursor = c;
-        host.Equipped = c;
+        if (host.Equipped != c) host.Equipped = c;   // (the one equipped may have gone with the menu open)
         return true;
     }
 
@@ -128,7 +155,9 @@ public static partial class Hud
             return;
         int n = host.OwnedCount;
         int x0 = kNewStyleInventory != 0 ? 0 : 1;
-        host.DrawPages(ModItems_Page(n), ModItems_Pages(n), ModItems_PagesByLR, (x0 + 21) * 4, ModItems_ScreenY(HUDXY(0, 19)) + 4);
+        int skip = Hud_HaveAnyItems() ? 0 : 1;
+        int pages = ModItems_Pages(n) - skip;
+        if (pages > 1) host.DrawPages(ModItems_Page(n) - skip, pages, ModItems_PagesByLR, (x0 + 21) * 4, ModItems_ScreenY(HUDXY(0, 19)) + 4);
         if (!s_modPage)
             return;
         var cells = kHudItemInVramPtr;

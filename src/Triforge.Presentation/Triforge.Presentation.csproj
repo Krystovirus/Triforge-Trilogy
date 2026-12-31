@@ -13,6 +13,7 @@
   <!-- The engine's layers above see this one's internals (one assembly before the split); the mods do not. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Triforge.Api" />
+    <InternalsVisibleTo Include="Triforge.View3D" />
     <InternalsVisibleTo Include="Triforge" />
     <InternalsVisibleTo Include="ZeldaDiff" />
   </ItemGroup>

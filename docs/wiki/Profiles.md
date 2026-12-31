@@ -123,7 +123,7 @@ file that is not a shared profile is refused: "this file is not a Triforge profi
 A shared profile holds no ROM and no game data. If the game data it played is not on your computer, the profile asks
 which one to play: see [Game data](Game-Data#which-profile-plays-which).
 
-## The same profiles on several computers
+## The same profiles on several devices
 
 A cloud drive (OneDrive, iCloud Drive, Dropbox, Google Drive…) can carry your profiles from one computer to the other.
 
@@ -141,7 +141,18 @@ One profile is played on one computer at a time. Before a game, the launcher loo
 
 A folder that is not there (a drive unplugged, a cloud drive not started) is said on the Home page. Nothing is lost:
 **Try again** once it is back. **Bring them back…**, in the settings, copies the profiles to the computer again.
-The profiles of a phone stay on the phone.
+
+### On Android
+
+An app that copies files between devices (Syncthing, or a cloud drive's app that keeps a folder on the phone) can carry them too:
+
+1. **Settings > Your profiles' folder > Another folder…**. The first time, Android asks for the access to all files: turn it on
+   for Triforge, then come back. Triforge only uses the folder you choose.
+2. Take a folder, or make one. In one of the phone's own folders (Documents, Download…), your profiles go in a **Triforge** folder inside.
+3. Give that folder to the other app, and choose its copy on your other devices.
+
+They stay there when Triforge is removed: install it again, choose the same folder, and your saves are back.
+**Back in the app…** copies them into the app again. A television has no such setting.
 
 ## Deleting
 

@@ -21,22 +21,28 @@ A sprite of one's own made from one of the game's types (the GD Editor's Duplica
 |---|---|
 | `SpriteId Base { get; }` | The game's type it is made from (its code, its pictures). |
 | `IReadOnlyList<int> Colors { get; set; }` | Its 15 colours of its palette, BGR555 (null: its type's). |
+| `EnemyCombatSettings Combat { get; set; }` | Default attacks and tactics. Null inherits the base enemy's database default. |
 | `int? ContactDamage { get; set; }` | The damage it does by touching Link (0-15, the game's classes; null: its type's). |
 | `int? Health { get; set; }` | Its hit points (null: its type's). |
 | `ILook Look { get; set; }` | Its look of its own (null: the game's pictures). |
 | `int? PrizePack { get; set; }` | Its prize pack (0-7; null: its type's). |
 | `double? Scale { get; set; }` | Its size: 1.00 the game's, 0.25 to 4 (its picture and its hit box, as [Actor.Scale](Actor); null: its type's). |
-| `int? Speed { get; set; }` | Its speed (1/16 of its type's per 16: 16 the same, 32 twice; null: its type's). |
+| `int? Speed { get; set; }` | Its speed in percent of the native movement (100 the same, 200 twice; null: its type's). |
 | `IList<Trait> Traits { get; }` | Its traits ([Trait](Trait)), on top of its numbers. |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
+| `void GiveTo(Sprite actor)` | A sprite of its base type already on the map becomes this variant. |
 | `void PlaceInArea(AreaId area, int x, int y)` | The game sprite of its base type at tile (x, y) of an area (16-pixel tiles from its top left) is this variant. |
 | `void PlaceInRoom(RoomId room, int x, int y)` | The game sprite of its base type at tile (x, y) of a room (16-pixel tiles, 0-31) is this variant. |
-| `static void ClearAll()` | Every place of every variant the game's again. |
+| `void Register(int number)` | Gives it the number the event commands know it by ([SpriteVariant.Find](SpriteVariant)). |
+| `static void ClearAll()` | Every place of every variant the game's again, and no variant has a number any more. |
 | `static void ClearAreaPlace(AreaId area, int x, int y)` | The sprite at tile (x, y) of an area the game's again. |
+| `static void ClearNumbers()` | No variant has a number any more. |
 | `static void ClearRoomPlace(RoomId room, int x, int y)` | The sprite at tile (x, y) of a room the game's again. |
+| `static SpriteVariant Find(int number)` | The variant of that number; null: none. |
+| `static SpriteVariant Of(Sprite actor)` | The variant a sprite of the map is; null: none. |
 
-**Types used here:** [AreaId](AreaId), [ILook](ILook), [RoomId](RoomId), [SpriteId](SpriteId), [Trait](Trait)
+**Types used here:** [AreaId](AreaId), [EnemyCombatSettings](EnemyCombatSettings), [ILook](ILook), [RoomId](RoomId), [Sprite](Sprite), [SpriteId](SpriteId), [Trait](Trait)

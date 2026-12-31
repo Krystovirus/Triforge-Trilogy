@@ -22,6 +22,7 @@ What a mod shows over the game ([Game.Ui](Game)): its screens, its HD drawings o
 | `GameOverScreen GameOver { get; }` | The game over: its choice, a screen of one's own over it. |
 | `HudDrawings Hud { get; }` | Drawings in HD over the game's picture while it runs. |
 | `Inspector Inspector { get; }` | The inspector (Ctrl+I in the debug mode): the actors, Link, the place, the texts, the graphics, the data. |
+| `LowerScreen LowerScreen { get; }` | The lower screen of a device that has two: its pages, its hearts and counters. |
 | `Notifications Notifications { get; }` | Notification cards in HD under the hearts. |
 | `ModScreens Screens { get; }` | The mods' screens: the one shown, opening one. |
 | `TitleScreen Title { get; }` | The game's title screen: shown, waiting for the player, kept up, left for the file select. |
@@ -35,4 +36,4 @@ What a mod shows over the game ([Game.Ui](Game)): its screens, its HD drawings o
 | `void QuitGame()` | Closes the game at once, as the pause menu's Quit once confirmed (the game file is not saved: ask first). |
 | `void ShowSelectMenu()` | The game's Select menu (continue, save and quit), as the Select button opens it. |
 
-**Types used here:** [DebugOverlay](DebugOverlay), [FileSelectScreen](FileSelectScreen), [GameOverScreen](GameOverScreen), [HudDrawings](HudDrawings), [Inspector](Inspector), [ModScreens](ModScreens), [Notifications](Notifications), [PlayerFiles](PlayerFiles), [TitleScreen](TitleScreen)
+**Types used here:** [DebugOverlay](DebugOverlay), [FileSelectScreen](FileSelectScreen), [GameOverScreen](GameOverScreen), [HudDrawings](HudDrawings), [Inspector](Inspector), [LowerScreen](LowerScreen), [ModScreens](ModScreens), [Notifications](Notifications), [PlayerFiles](PlayerFiles), [TitleScreen](TitleScreen)

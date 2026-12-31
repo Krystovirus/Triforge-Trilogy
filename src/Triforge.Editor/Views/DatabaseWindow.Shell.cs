@@ -31,7 +31,7 @@ public sealed partial class DatabaseWindow
         new("Bosses", "Characters", new[] { ActorKind.Boss }, "The dungeons' guardians and their parts"),
         new("People", "Characters", new[] { ActorKind.Npc }, "People and animals of the world"),
         new("Traps", "Characters", new[] { ActorKind.Hazard }, "Sparks, rollers, laser eyes, spike blocks..."),
-        new("Items", "Things", null, "Link's items: the magic they take, the swords' damage"),
+        new("Items", "Things", null, "Create inventory items, place them in chests, and tune the game’s items"),
         new("Drops", "Things", null, "What defeated enemies leave: the game's seven prize packs"),
         new("Shops", "Things", null, "What the shops sell, and at what price"),
         new("Dungeons", "World", null, "The dungeons: their boss, their reward, their rooms"),
@@ -275,6 +275,7 @@ public sealed partial class DatabaseWindow
 
     // ---------------------------------------------------------------- characters: cards and the one chosen
 
+    private readonly Dictionary<SpriteEntry, (TextBlock Health, Panel Art)> _enemyCards = new();
     private readonly WrapPanel _cards = new();
     private readonly ContentControl _detail = new();
     private string _cardsTitle;
@@ -283,9 +284,11 @@ public sealed partial class DatabaseWindow
     {
         _tab = "Sprites";
         _cardsTitle = title;
+        _enemyCards.Clear();
         _cards.Children.Clear();
         var all = list;
         list = list.Where(x => InWorld(x, _worldFilter)).ToList();
+        if (title == "Enemies") list = list.OrderByDescending(s => s.Variant).ToList();
         foreach (var s in list) _cards.Children.Add(Card(s));
         var head = new StackPanel
         {
@@ -300,7 +303,7 @@ public sealed partial class DatabaseWindow
         var kinds = all.Where(x => x.Variant == 0 && x.Kind is Triforge.Api.ActorKind.Enemy or Triforge.Api.ActorKind.Boss or Triforge.Api.ActorKind.Npc or Triforge.Api.ActorKind.Hazard).ToList();
         if (title != "Search" && kinds.Count > 0)
         {
-            var newOne = new Button { Content = "New...", VerticalAlignment = VerticalAlignment.Bottom };
+            var newOne = new Button { Content = title == "Enemies" ? "New in Enemy Studio" : "New...", VerticalAlignment = VerticalAlignment.Bottom };
             ToolTip.SetTip(newOne, "A new one of your own: choose how it behaves (one of the game's), then give it its name, numbers, colours and pictures");
             var pickList = new ListBox { Height = 380, Width = 300 };
             foreach (var k in kinds) pickList.Items.Add(new ListBoxItem { Content = k.Name, Tag = k, Padding = new Thickness(8, 3) });
@@ -333,10 +336,17 @@ public sealed partial class DatabaseWindow
     private Control Card(SpriteEntry s)
     {
         var pic = new Panel { Width = 48, Height = 48, HorizontalAlignment = HorizontalAlignment.Center };
-        SpritePicture(s.Id, pic, 48);
+        bool variant = s.Kind == ActorKind.Enemy && s.Variant > 0;
+        if (!variant) SpritePicture(s.Id, pic, 48);
         var text = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Center };
         text.Children.Add(new TextBlock { Text = s.Name, FontWeight = FontWeight.Bold, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 88, MaxHeight = 36 });
-        text.Children.Add(new TextBlock { Text = HealthWords(s, true) + (s.Variant > 0 ? " · own" : ""), Foreground = s.Variant > 0 ? Ui.Gold : Ui.Muted, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center });
+        var hp = new TextBlock { Text = HealthWords(s, true) + (s.Variant > 0 ? " · own" : ""), Foreground = s.Variant > 0 ? Ui.Gold : Ui.Muted, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center };
+        text.Children.Add(hp);
+        if (variant)
+        {
+            _enemyCards[s] = (hp, pic);
+            _ = EnemyThumbnail(s, pic);
+        }
         if (_advanced) text.Children.Add(new TextBlock { Text = $"0x{s.Id:X2}", Foreground = Ui.Muted, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center });
         var dot = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Ui.Gold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 6, 0), IsVisible = s.Changed };
         ToolTip.SetTip(dot, "Changed in this game data");
@@ -359,6 +369,7 @@ public sealed partial class DatabaseWindow
         People.Names[0x1000 + v.Variant] = v.Name;
         Checkpoint();
         if (_cat.Length > 0) ShowCategory(_cat);
+        if (v.Kind == ActorKind.Enemy) _detailTab = "Enemy Studio";
         _ = ChooseSprite(v);
     }
 
@@ -371,6 +382,7 @@ public sealed partial class DatabaseWindow
         People.Names[0x1000 + v.Variant] = v.Name;
         Checkpoint();
         if (_cat.Length > 0) ShowCategory(_cat);
+        if (v.Kind == ActorKind.Enemy) _detailTab = "Enemy Studio";
         _ = ChooseSprite(v);
     }
     internal SpriteEntry TestNewFrom(SpriteEntry from) { NewFrom(from); return _sprites.Variants.Last(); }
@@ -400,6 +412,7 @@ public sealed partial class DatabaseWindow
     /// <summary>A sprite chosen: its card framed, its page at the right (its pictures, its own look, its numbers).</summary>
     public async Task ChooseSprite(SpriteEntry s)
     {
+        if (s != _spr && s.Variant > 0 && s.Kind == ActorKind.Enemy) _detailTab = "Enemy Studio";
         await OpenSprite(s);
         if (_spr != s || _tab != "Sprites") return;   // (another page asked for meanwhile: its parts are not taken from it)
         await OpenLook(s);
@@ -430,6 +443,14 @@ public sealed partial class DatabaseWindow
         // Duplicate: a sprite of the game data's own, made from this one (its behavior and pictures; its own numbers)
         var dup = new Button { Content = "Duplicate" };
         ToolTip.SetTip(dup, "A new one made from it: its own name, hit points, strength, speed, size, drops and colours, put on the maps from the Place panel");
+        bool enemy = s.Kind == ActorKind.Enemy;
+        bool customEnemy = enemy && s.Variant > 0;
+        if (customEnemy && _enemyCards.TryGetValue(s, out var card)) _ = EnemyThumbnail(s, card.Art);
+        if (enemy)
+        {
+            dup.Name = "OpenEnemyStudio";
+            ToolTip.SetTip(dup, "Open a separate copy in Enemy Studio. The original stays unchanged.");
+        }
         dup.Click += (_, _) => DuplicateSprite(s);
         var remove = new Button { Content = "Remove" };
         ToolTip.SetTip(remove, "Take this one away (where it is put on the maps: its type's own)");
@@ -447,22 +468,31 @@ public sealed partial class DatabaseWindow
             Children =
             {
                 name,
-                StoryPair ? StoryPicker() : new TextBlock { Text = $"{KindWord(s.Kind)} · {HealthWords(s, false)}", Foreground = Ui.Muted, FontSize = 14 },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0), Children = { paint, back, dup, remove } },
+                StoryPair ? StoryPicker() : new TextBlock { Text = enemy && !customEnemy ? $"Enemy · {HealthWords(s, false)} · Duplicate to open Enemy Studio" : $"{KindWord(s.Kind)} · {HealthWords(s, false)}", Foreground = Ui.Muted, FontSize = 14 },
+                new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Margin = new Thickness(0, 8, 0, 0), Children = { PlaceTrapButton(s), paint, back, dup, remove } },
             },
         });
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 14, 0, 10) };
         bool person = s.Variant == 0 && (People.Says.ContainsKey(s.Id) || People.Gives.ContainsKey(s.Id));
-        var tabNames = s.Variant > 0 ? new[] { "Look", "Stats", "Drops" } : person ? new[] { "Look", "Says", "Stats", "Drops", "Where" } : new[] { "Look", "Stats", "Drops", "Where" };
+        var tabNames = customEnemy ? new[] { "Enemy Studio", "Look", "Stats", "Drops" } : s.Variant > 0 ? new[] { "Look", "Stats", "Drops" } : person ? new[] { "Look", "Says", "Stats", "Drops", "Where" } : new[] { "Look", "Stats", "Drops", "Where" };
+        if (s.Kind is ActorKind.Enemy or ActorKind.Boss) tabNames = tabNames.Take(1).Concat(new[] { "Attacks & AI" }).Concat(tabNames.Skip(1)).ToArray();
         if (!tabNames.Contains(_detailTab)) _detailTab = "Look";
         foreach (var t in tabNames)
         {
             var b = new ToggleButton { Content = t, Classes = { "pill" }, IsChecked = t == _detailTab, FontSize = 14 };
+            if (t == "Attacks & AI") b.Name = "EnemyAttacksTab";
             b.Click += (_, _) => { _detailTab = t; BuildDetail(); };
             tabs.Children.Add(b);
         }
         var page = new StackPanel { Spacing = 12 };
-        if (_detailTab == "Stats") page.Children.Add(StatsPage(s));
+        if (_detailTab == "Enemy Studio")
+        {
+            _previewTimer.Stop();
+            head.IsVisible = false;
+            page.Children.Add(EnemyStudioPage(s, Detach(dup), Detach(remove)));
+        }
+        else if (_detailTab == "Attacks & AI") page.Children.Add(EnemyAttacksPage(s));
+        else if (_detailTab == "Stats") page.Children.Add(StatsPage(s));
         else if (_detailTab == "Drops") page.Children.Add(DropsPage(s));
         else if (_detailTab == "Where") page.Children.Add(WherePage(s));
         else if (_detailTab == "Says") page.Children.Add(SaysPage(s));
@@ -609,60 +639,9 @@ public sealed partial class DatabaseWindow
     /// <summary>A sprite's card picture made again (its pictures painted): from the sheets as they are now.</summary>
     private void PictureChanged(int id) { _framesFirst.Add(id); _sprPictures.Remove(id); }
 
-    // where the game draws a sprite it spawns from another (no place of its own): its parent's place (a sprite, an
-    // overlord of the rooms), or a place named
-    private static readonly Dictionary<int, (int Parent, int Overlord, int Room, int Area)> kDrawnWhere = new()
-    {
-        [0x02] = (0xA7, -1, -1, -1), [0x0C] = (0x08, -1, -1, -1), [0x10] = (0x0F, -1, -1, -1), [0x5E] = (0x5D, -1, -1, -1),
-        [0x77] = (0x15, -1, -1, -1), [0x98] = (0x95, -1, -1, -1), [0xBE] = (0xBD, -1, -1, -1), [0xA3] = (0xA2, -1, -1, -1),
-        [0x85] = (0xA7, 0x05, -1, -1), [0x90] = (-1, 0x09, -1, -1), [0x94] = (-1, 0x10, -1, -1), [0x9C] = (-1, 0x16, -1, -1),
-        [0x76] = (-1, -1, 0x80, -1), [0xDF] = (-1, -1, 0x12, -1), [0xE6] = (-1, -1, 0x12, -1), [0xAB] = (-1, -1, 0x5A, -1), [0xEA] = (-1, -1, 0xC8, -1), [0xE5] = (-1, -1, 0xC8, -1),
-        [0xC2] = (-1, -1, -1, 0x03),
-        [0xD6] = (-1, -1, 0x00, -1), [0xD7] = (-1, -1, 0x00, -1), [0xCE] = (-1, -1, 0xAC, -1), [0xB6] = (-1, -1, -1, 0x5E),
-    };
-
-    /// <summary>A sprite's picture when the game's first one of it is empty: another of its pictures or parts of its
-    /// behavior (a bee flies, a bat wakes), else as drawn where its parent lives; null: the game draws it with the scenery.</summary>
-    // picture, part of its behavior: the first as the game sets it up, its second picture, flying (a bee, a bat), its 4th part
-    private static readonly (int G, int B)[] kTries = { (0, -1), (1, -1), (0, 1), (0, 3) };
-
-    private static Triforge.Api.SpriteFrame StandIn(int id)
-    {
-        static Triforge.Api.SpriteFrame Try(Triforge.Api.SpritePictures pics)
-        {
-            if (pics == null || !pics.Exists) return null;
-            // (the few the game's sprites need: each try sets the game up again, on the engine's thread)
-            foreach (var (g, b) in kTries)
-            {
-                Triforge.Api.SpriteFrame f = null;
-                try { f = pics.Frame(g, 0, b); } catch { }
-                if (f != null && f.Width > 0 && f.Image.GetPixels().Count(p => p >> 24 != 0) > 6) return f;
-            }
-            return null;
-        }
-        var own = Triforge.Api.Game.Sprites[(Triforge.Api.SpriteId)id].Pictures;
-        if (Try(own) is { } o) return o;
-        if (!kDrawnWhere.TryGetValue(id, out var w)) return null;
-        int room = w.Room, area = w.Area;
-        if (w.Parent >= 0)
-        {
-            var parent = Triforge.Api.Game.Sprites[(Triforge.Api.SpriteId)w.Parent].Pictures;
-            if (parent.Room is RoomId r) room = (int)r; else if (parent.Area is { } a) area = (int)a;
-        }
-        if (w.Overlord >= 0 && Triforge.Api.SpritePictures.RoomWithOverlord(w.Overlord) is int ro and >= 0) room = ro;
-        return room >= 0 ? Try(own.InRoom(room)) : area >= 0 ? Try(own.In((Triforge.Api.AreaId)area)) : null;
-    }
-
-    // the picture of a card for those whose first one does not show them (hidden in a bush, the grass, the sand or the
-    // water, seen from the side behind a shield): picture, direction, part of its behavior
-    private static readonly Dictionary<int, (int G, int D, int B)> kFaces = new()
-    {
-        [0x3F] = (0, 2, -1), [0x47] = (0x10, 2, 2), [0x49] = (4, 2, 2), [0x56] = (4, 2, -1), [0x71] = (9, 0, 2),
-    };
-
     /// <summary>Among the pictures seen when the game plays it a moment: the one of its card.</summary>
     internal static Engine.FramePicture CardFrame(int id, List<Engine.FramePicture> frames) =>
-        (kFaces.TryGetValue(id, out var face) ? frames.FirstOrDefault(x => x.Width > 0 && x.Graphics == face.G && x.Direction == face.D) : null) ?? frames.FirstOrDefault(x => x.Width > 0);
+        (SpritePlacementArt.FeaturedPose(id) is { } face ? frames.FirstOrDefault(x => x.Width > 0 && x.Graphics == face.Graphics && x.Direction == face.Direction) : null) ?? frames.FirstOrDefault(x => x.Width > 0);
 
     /// <summary>A sprite's card picture from the game's own objects, on the engine's thread (the self test too); null: none.</summary>
     internal static (int Width, int Height, uint[] Pixels)? CardPixels(int id)
@@ -672,12 +651,19 @@ public sealed partial class DatabaseWindow
             var im = id is 0xd9 or 0xda or 0xdb ? Triforge.Api.Game.Items.RupeePicture((Triforge.Api.SpriteId)id)
                 : id is 0xe1 or 0xe2 ? Triforge.Api.Game.Items.ArrowIcon : null;
             if (im != null) return (im.Width, im.Height, im.GetPixels());
-            var pics = Triforge.Api.Game.Sprites[(Triforge.Api.SpriteId)id].Pictures;
-            var fr = kFaces.TryGetValue(id, out var face) ? pics.Frame(face.G, face.D, face.B) ?? pics.Frame(0) : pics.Frame(0);
-            if (fr != null && fr.Width > 0 && fr.Image.GetPixels().Any(p => p >> 24 != 0)) return (fr.Width, fr.Height, fr.Image.GetPixels());
-            return StandIn(id) is { } st ? (st.Width, st.Height, st.Image.GetPixels()) : null;
+            return CardSpriteFrame(id) is { } frame ? (frame.Width, frame.Height, CardPixels(frame)) : null;
         }
         catch { return null; }
+    }
+
+    internal static SpriteFrame CardSpriteFrame(int id) => SpritePlacementArt.Reference((SpriteId)id)?.Frame;
+
+    internal static uint[] CardPixels(SpriteFrame frame)
+    {
+        var pixels = frame.Image.GetPixels();
+        if (frame.Mirrored)
+            for (int y = 0; y < frame.Height; y++) Array.Reverse(pixels, y * frame.Width, frame.Width);
+        return pixels;
     }
 
     private async Task PictureWork()

@@ -129,7 +129,7 @@ internal static partial class HudPlaces
     internal static bool TakeRedraw() => s_changed && !(s_changed = false);
 
     /// <summary>A piece may be elsewhere than the game has it, at another size, or with larger numbers.</summary>
-    public static bool Any => Set.HudSize != 100 || Set.LargeNumbers || IsStyled || Set.HudAtEdges && Side > 0 || Own.Count != 0
+    public static bool Any => OneScreen || Set.HudSize != 100 || Set.LargeNumbers || IsStyled || Set.HudAtEdges && Side > 0 || Own.Count != 0
         || Hud.StatusIsHigh && (s_found.Exists(f => f is { InHd: false, Now: true }) || s_pieces.Exists(p => p.OfGame == null && OnHighMagic(p.Area())));   // (a mod's line goes under its magic)
 
     /// <summary>The counters' numbers are asked for larger.</summary>
@@ -195,6 +195,8 @@ internal static partial class HudPlaces
     /// <summary>Where a piece shows, from where it is made.</summary>
     internal static HudSpot SpotOf(Piece p)
     {
+        if (OneScreen && p.OfGame is { } piece)
+            return SpotOf(0, piece);
         var usual = p.Area();
         float size = SizeOf(p, usual);
         if (!Own.TryGetValue(p.Id, out var own))

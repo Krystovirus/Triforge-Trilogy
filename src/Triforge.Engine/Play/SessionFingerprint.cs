@@ -19,7 +19,9 @@ public sealed record ModPrint(string Id, string Name, string Version, string Cod
 /// </summary>
 public sealed class SessionFingerprint
 {
-    /// <summary>The game's code (its assemblies' hash).</summary>
+    /// <summary>The game's version: the same code on every system (null: told by a game older than 1.13).</summary>
+    public string Version { get; init; }
+    /// <summary>The game's code (its assemblies' hash: not the same on each system).</summary>
     public string Code { get; init; }
     /// <summary>The game data's language (the ROM's version).</summary>
     public string Language { get; init; }
@@ -45,6 +47,7 @@ public sealed class SessionFingerprint
     /// <summary>This game, now.</summary>
     public static SessionFingerprint Current() => new()
     {
+        Version = typeof(ZeldaRtl).Assembly.GetName().Version?.ToString(3),
         Code = CodeHash(),
         Language = VersionTables.Language ?? "",
         GameData = DataHash(),
@@ -67,7 +70,7 @@ public sealed class SessionFingerprint
     public List<string> Differences(SessionFingerprint other, string theirs = "the other game")
     {
         var d = new List<string>();
-        if (Code != other.Code)
+        if (!SameVersion(other))
             d.Add($"The game itself is not the same version as {theirs}'s.");
         if (Language != other.Language || GameData != other.GameData)
             d.Add(Language != other.Language
@@ -96,6 +99,10 @@ public sealed class SessionFingerprint
         return d;
     }
 
+    /// <summary>The very same programs (the game's, the mods') and game data: whatever the options are, nobody tries a change here.</summary>
+    public bool SamePrograms(SessionFingerprint other) => Code == other.Code && Language == other.Language && GameData == other.GameData && Mods.Count == other.Mods.Count
+        && Mods.All(m => other.Mods.Exists(o => o.Id == m.Id && o.Version == m.Version && o.Code == m.Code));
+
     /// <summary>
     /// What keeps a player from joining a server (as Minecraft's): another version of the game, a mod missing, one
     /// more, or one at another version - in short lines for the player (the server's are <paramref name="other"/>).
@@ -103,7 +110,7 @@ public sealed class SessionFingerprint
     public List<string> ModDifferences(SessionFingerprint other)
     {
         var d = new List<string>();
-        if (Code != other.Code || Hack(Language) != Hack(other.Language))
+        if (!SameVersion(other) || Hack(Language) != Hack(other.Language))
             d.Add("Another version of the game");
         var mine = Mods.ToDictionary(m => m.Id);
         var them = other.Mods.ToDictionary(m => m.Id);
@@ -118,6 +125,8 @@ public sealed class SessionFingerprint
 
     // (Parallel Worlds, Parallel Remodel: each a game of its own, whatever the mods)
     private static string Hack(string language) => language is "pw" or "pr" ? language : null;
+
+    private bool SameVersion(SessionFingerprint other) => Version != null && other.Version != null ? Version == other.Version : Code == other.Code;
 
     private static string Show(string language) => string.IsNullOrEmpty(language) ? "unknown" : language;
 
@@ -135,7 +144,11 @@ public sealed class SessionFingerprint
         return s_code = Convert.ToHexString(h.GetHashAndReset())[..16];
     }
 
-    // The game data and every file beside it (the editor's database, its pictures and sounds, another version's tables).
+    // What lies beside the game data and changes nothing in it: the launcher's card of it (the day it was added...), the player's own file it was
+    // made of, the pictures of its title. Not the same on two devices that have the same game.
+    private static readonly string[] s_beside = { "rom.json", "rom.sfc", "title.tfclip" };
+
+    // The game data and every file beside it that counts (the editor's database, its pictures and sounds, another version's tables).
     private static string DataHash()
     {
         string file = GameFolders.AssetsFile;
@@ -144,11 +157,11 @@ public sealed class SessionFingerprint
         var h = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         string dir = Path.GetDirectoryName(file);
         var files = Directory.Exists(dir) ? Directory.GetFiles(dir, "*", SearchOption.AllDirectories) : new[] { file };
-        foreach (string f in files.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+        foreach (var (name, f) in files.Select(f => (Name: Path.GetRelativePath(dir ?? "", f).Replace('\\', '/').ToLowerInvariant(), f)).OrderBy(f => f.Name, StringComparer.Ordinal))
         {
-            if (!File.Exists(f))
+            if (!File.Exists(f) || s_beside.Contains(name))
                 continue;
-            h.AppendData(Encoding.UTF8.GetBytes(Path.GetRelativePath(dir ?? "", f).Replace('\\', '/').ToLowerInvariant()));
+            h.AppendData(Encoding.UTF8.GetBytes(name));
             h.AppendData(File.ReadAllBytes(f));
         }
         s_dataOf = file;
@@ -156,7 +169,7 @@ public sealed class SessionFingerprint
     }
 
     /// <summary>A short hash of a file's bytes (a mod's code).</summary>
-    public static string HashFile(string path) => s_files.GetOrAdd(path, static p => File.Exists(p) ? Hash(File.ReadAllBytes(p)) : "");
+    public static string HashFile(string path) => s_files.GetOrAdd(path ?? "", static p => File.Exists(p) ? Hash(File.ReadAllBytes(p)) : "");
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> s_files = new();   // (the code loaded does not change)
 

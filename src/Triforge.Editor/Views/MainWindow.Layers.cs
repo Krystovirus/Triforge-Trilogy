@@ -433,7 +433,7 @@ public sealed partial class MainWindow
         // the Door brush: the nearest wall's places lit, the door drawn where it would go
         if (InRoomObjects && _doorBrush && _tool == PaintTool.Pencil && _routed == '\0')
         {
-            if (c is { } dc) ShowDoorPlaces(dc, (int)Triforge.Api.RoomDoorType.Normal);
+            if (c is { } dc) ShowDoorPlaces(dc, _doorType);
             else { _map.Floating = null; ShowRoomBoxes(); }
             return;
         }

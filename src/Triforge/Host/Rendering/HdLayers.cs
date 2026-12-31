@@ -59,6 +59,9 @@ public sealed class HdLayers
 
     /// <summary>The mods' drawings under the HUD (Game.Ui.Hud.AddUnder) go over this picture: it is the world, not a map.</summary>
     public bool UnderOn { get; private set; }
+    /// <summary>The world of this picture is another view's (<see cref="WorldView"/>): the game's own is made too, its HUD and texts apart.</summary>
+    public bool OtherWorld { get; private set; }
+
     /// <summary>An effect's scene in the options, another place than the one the mods know: they draw nothing over it.</summary>
     public bool IsPreview { get; init; }
     // Where the HUD is, for them: asked of the PPU only while they draw something (a mod that darkens the dungeons draws
@@ -111,7 +114,8 @@ public sealed class HdLayers
             _underLeft--;
         Mods.Choose(GameHost.PortAdditions && !IsPreview, !WorldMapArt.Drawn && !ZeldaRtl.DungeonMapShown, WorldMapArt.Drawn);
         var ppu = ZeldaRtl.Env.ppu;
-        ppu.hudApart = !IsPreview && !WorldMapArt.Drawn && Presentation.Hd.Lens.Wanted;
+        OtherWorld = !IsPreview && !WorldMapArt.Drawn && WorldView.Current is { Shows: true };
+        ppu.hudApart = !IsPreview && !WorldMapArt.Drawn && Presentation.Hd.Lens.Wanted || OtherWorld;
         ppu.enhCapture = NeedWater || NeedLightMap || IceOn || Mods.NeedScene;
         SpriteFires.Mark(ppu, NeedLightMap);
         ppu.extMixKept = WaterOn || Mods.AtWater;   // (the water is drawn over the picture: what is see-through goes over it)
@@ -282,6 +286,9 @@ public sealed class HdLayers
                 fx.Parameters["NoiseTexture"]?.SetValue(NoiseTexture());
                 fx.Parameters["WorldOrigin"].SetValue(new Vector2(HdScene.DriftLeft, HdScene.DriftTop));
                 break;
+            case "Edges":
+                fx.Parameters["EnhTexture"].SetValue(_prep.LightMap);
+                break;
             case "GlowBright" or "Glow":
                 fx.Parameters["EnhTexture"].SetValue(_prep.LightMap);
                 fx.Parameters["GlowAmount"]?.SetValue(Engine.Settings.SettingsStore.General.Effects.Glow == Engine.Settings.SoftGlow.Strong ? 0.9f : 0.5f);
@@ -403,6 +410,7 @@ public sealed class HdLayers
 
     private const int FewLights = 5;   // (Screen.fx, FEW_LIGHTS)
     private readonly Vector4[] _fewLights = new Vector4[FewLights], _fewLightTints = new Vector4[FewLights];
+    private readonly Vector4[] _otherLamps = new Vector4[3];
     private float _nightTintMax = 1.1f;   // the strongest of the night's lights' colors (their picture holds 0 .. 1)
 
     // How far Link is out of the doorway he comes out of, down (1: out, or in none): his lamp's light comes out with him. Till then
@@ -423,10 +431,24 @@ public sealed class HdLayers
         fx.Parameters["EnhTexture"].SetValue(_prep.LightMap);   // (what is drawn over Link)
         // Link's middle on the picture (the light he carries); outdoors in the story's stormy night (HdScene.StormOutside), his
         // lamp lights his way if he has it
-        fx.Parameters["GradeLightPos"].SetValue(new Vector2(Ram.link_x_coord + MotionSmoothing.LinkDX - left + 8,
-            Ram.link_y_coord + MotionSmoothing.LinkDY - top + 12 - (sbyte)Ram.link_z_coord));
-        int face = (Ram.link_direction_facing >> 1) & 3;   // 0 up, 1 down, 2 left, 3 right: the lamp's cone
+        var link = HdScene.LinkShown;
+        fx.Parameters["GradeLightPos"].SetValue(new Vector2(link.X - left + 8, link.Y - top + 12 - link.Z));
+        int face = link.Face;   // 0 up, 1 down, 2 left, 3 right: the lamp's cone
         fx.Parameters["GradeLightFace"].SetValue(new Vector2(face == 2 ? -1 : face == 3 ? 1 : 0, face == 0 ? -1 : face == 1 ? 1 : 0));
+        for (int i = 0, n = 0; i < _otherLamps.Length; i++)   // (several players in the picture: each one's)
+        {
+            _otherLamps[i] = new Vector4(-9999, -9999, 0, 0);
+            for (; n < Partners.Count && Partners.ShowsAll && Partners.Apart; n++)
+            {
+                if (n == Partners.Here || Partners.IsDown(n))
+                    continue;
+                int way = Partners.Of(n, 0x2F) >> 1 & 3;
+                _otherLamps[i] = new Vector4(Partners.X(n) - left + 8, Partners.Y(n) - top + 12 - (sbyte)Partners.Of(n, 0x24), way == 2 ? -1 : way == 3 ? 1 : 0, way == 0 ? -1 : way == 1 ? 1 : 0);
+                n++;
+                break;
+            }
+        }
+        fx.Parameters["GradeOthers"].SetValue(_otherLamps);
         float lamp = Math.Max(0f, Presentation.Hd.GradeFx.LightRadius);
         if (HdScene.StormOutside() && Ram.link_item_torch != 0)
             lamp = Math.Max(lamp, 44f);

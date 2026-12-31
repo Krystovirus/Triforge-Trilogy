@@ -14,6 +14,7 @@ namespace Triforge.Modding;
 internal static class SpriteVariants
 {
     private static readonly Dictionary<string, SpriteVariant> s_placed = new();
+    private static readonly Dictionary<int, SpriteVariant> s_named = new();
     private static readonly SpriteVariant[] s_slot = new SpriteVariant[ExtSpriteSlots.Most];
 
     /// <summary>The key of a place: "r:C8:12:7" (a room, its tile), "a:18:10:20" (an area, its tile).</summary>
@@ -30,12 +31,38 @@ internal static class SpriteVariants
     public static void Clear()
     {
         s_placed.Clear();
+        s_named.Clear();
         Hook();
+    }
+
+    internal static void Register(int id, SpriteVariant variant)
+    {
+        s_named[id] = variant;
+        Hook();
+    }
+
+    internal static SpriteVariant Find(int id) => s_named.TryGetValue(id, out var v) ? v : null;
+
+    internal static SpriteVariant Of(Api.Sprite actor) => actor.Exists && s_slot[actor.Slot] is { } variant && variant.Base == actor.GameType ? variant : null;
+
+    internal static void ClearRegistered()
+    {
+        s_named.Clear();
+        Hook();
+    }
+
+    /// <summary>Apply after the game's spawn setup, just as a variant placed on a map.</summary>
+    internal static void Apply(Api.Sprite actor, SpriteVariant variant)
+    {
+        if (!actor.Exists || actor.GameType != variant.Base) return;
+        ModHost.Enemies.SpriteSlotSpeeds ??= new byte[ExtSpriteSlots.Most];
+        s_slot[actor.Slot] = variant;
+        Starts(actor.Slot, true);
     }
 
     private static void Hook()
     {
-        bool any = s_placed.Count > 0;
+        bool any = s_placed.Count > 0 || s_named.Count > 0;
         ModHost.Enemies.Starts = any ? Starts : null;
         ModHost.Enemies.SpriteSlotSpeeds = any || TraitRunner.Any ? ModHost.Enemies.SpriteSlotSpeeds ?? new byte[ExtSpriteSlots.Most] : null;
     }
@@ -84,7 +111,15 @@ internal static class SpriteVariants
         if (w.ContactDamage is int d) sprite_bump_damage[k] = (byte)(sprite_bump_damage[k] & 0xf0 | System.Math.Clamp(d, 0, 15));
         if (w.PrizePack is int p) sprite_flags5[k] = (byte)(sprite_flags5[k] & 0xf0 | System.Math.Clamp(p, 0, 7));
         ModHost.Enemies.SpriteSlotSpeeds[k] = (byte)(w.Speed is int s ? System.Math.Clamp(s, 1, 255) : 0);
-        if (w.Colors is { Count: 15 } c) SpritePalettes.Instance.SetSlotColors(k, -1, c);
+        if (w.Colors is { Count: 15 } mod && !s_named.ContainsValue(w)) SpritePalettes.Instance.SetSlotColors(k, -1, mod);   // (a mod's: its type's own palette)
+        else if (w.Colors is { Count: 15 } c)
+        {
+            var frame = SpritePlacementArt.Reference(w.Base, indoors: player_is_indoors != 0)?.Frame;
+            int row = SpritePlacementArt.PaletteOf(w.Base, frame);
+            var palettes = SpritePalettes.Instance;
+            var inherited = palettes.ColorsSet(w.Base, row) ?? palettes.ColorsSet(w.Base);
+            palettes.SetSlotColors(k, row, inherited == null ? c : c.Select((color, i) => color < 0 ? inherited[i] : color).ToArray());
+        }
         if ((w.Look != null || w.Scale != null) && ActorTable.At(k) is { } actor)
         {
             if (w.Look != null) actor.Look = w.Look;

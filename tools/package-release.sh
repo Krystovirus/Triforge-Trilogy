@@ -6,12 +6,12 @@
 # published: the archives and their SHA256SUMS.txt are left in local/release/<version>/.
 # Never in a package: the ROM nor anything made from it (the game's data is made by the launcher from the player's
 # own ROM); the script stops if such a file is found.
-# What comes out: win-x64 and win-x86, a setup (Inno Setup 6, tools/release/setup.iss) and a portable zip; linux-x64 and
-# linux-arm64, a tar.gz; osx-x64 and osx-arm64, a tar.gz with Triforge.app in it (tools/release/macos); flatpak, the linux-x64 package as one file for any Linux (tools/release/flatpak.sh);
+# What comes out: win-x64 and win-x86, a setup (Inno Setup 6, tools/release/setup.iss) and a portable zip; linux-x64,
+# a tar.gz; osx-x64 and osx-arm64, a tar.gz with Triforge.app in it (tools/release/macos); flatpak and flatpak-arm64, the linux-x64 and linux-arm64 packages as one file each for any Linux (tools/release/flatpak.sh; ARM has this one only: on its handhelds an archive finds no WebKitGTK, and the launcher does not open);
 # appimage, the same as one file to start, nothing to install (tools/release/appimage.sh);
 # android, an apk (src/Triforge.Android, for arm64 and x64), signed with the key given.
 # Usage: tools/package-release.sh <version> [rid...]
-#   default rids: win-x64 win-x86 linux-x64 linux-arm64 flatpak appimage osx-x64 osx-arm64 android
+#   default rids: win-x64 win-x86 linux-x64 flatpak flatpak-arm64 appimage osx-x64 osx-arm64 android
 #   --android-key=FOLDER  the folder of the apk's signing key (default local/android-key: docs/dev/release.md)
 #   --flatpak-key=FOLDER  the folder of the Flatpak's (default local/flatpak-key; none there: a file that brings no new version by itself)
 set -o pipefail
@@ -26,13 +26,15 @@ RIDS=""
 for a in "$@"; do
   case "$a" in --android-key=*) KEYS=${a#*=} ;; --flatpak-key=*) FLATPAK_KEY=${a#*=} ;; *) RIDS="$RIDS $a" ;; esac
 done
-RIDS=${RIDS:-win-x64 win-x86 linux-x64 linux-arm64 flatpak appimage osx-x64 osx-arm64 android}
+RIDS=${RIDS:-win-x64 win-x86 linux-x64 flatpak flatpak-arm64 appimage osx-x64 osx-arm64 android}
 ANDROID=0
 [[ " $RIDS " == *" android "* ]] && { ANDROID=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^android$' | tr '\n' ' '); }
 APPIMAGE=0
 [[ " $RIDS " == *" appimage "* ]] && { APPIMAGE=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^appimage$' | tr '\n' ' '); [[ " $RIDS " == *" linux-x64 "* ]] || RIDS="$RIDS linux-x64"; }
 FLATPAK=0
 [[ " $RIDS " == *" flatpak "* ]] && { FLATPAK=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^flatpak$' | tr '\n' ' '); [[ " $RIDS " == *" linux-x64 "* ]] || RIDS="$RIDS linux-x64"; }
+FLATPAK_ARM=0
+[[ " $RIDS " == *" flatpak-arm64 "* ]] && { FLATPAK_ARM=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^flatpak-arm64$' | tr '\n' ' '); [[ " $RIDS " == *" linux-arm64 "* ]] || RIDS="$RIDS linux-arm64"; }
 # what the Windows packages need, looked for before the long work
 if [[ " $RIDS" == *" win-"* ]]; then
   for d in "$(cygpath -F 0x1c)/Programs" "$(cygpath -F 0x2a)" "$(cygpath -F 0x26)"; do   # (the user's programs, Program Files (x86), Program Files)
@@ -96,6 +98,10 @@ for rid in $RIDS; do
     python tools/release/macos/make-app.py "$(cygpath -m "$S")" "$V" "$(cygpath -m "$A")" "$(cygpath -m "$SIGN")" || { echo "$rid: Triforge.app was not made"; exit 1; }
     mv "$A" "$S" || exit 1
   fi
+  # what the build of this system leaves beside its package: 1 to 2 GB, copied again into the next systems' (30/12/2026: 12 GB, the disk was full)
+  for p in Triforge/bin/Release/net9.0 Triforge.Server/bin/Release/net9.0 Triforge.Launcher/bin/Release/net9.0 Triforge.Editor/bin/Release/net9.0 Triforge.DevPanel/bin/Release/net9.0-windows; do
+    rm -rf "${R:?}/src/$p/${rid:?}"
+  done
 done
 
 # the Android app. Its version code must grow with each release: 1.2.3 is 1020399, its betas 10203<their number>; a trial
@@ -162,9 +168,12 @@ if found:
     sys.exit(1)
 PY
 
+SIGNED=(); [ -f "$FLATPAK_KEY/triforge-flatpak.asc" ] && SIGNED=("--key=$FLATPAK_KEY")
 if [ $FLATPAK = 1 ]; then
-  SIGNED=(); [ -f "$FLATPAK_KEY/triforge-flatpak.asc" ] && SIGNED=("--key=$FLATPAK_KEY")
   bash tools/release/flatpak.sh "$OUT/stage/linux-x64/Triforge" "$V" "$OUT/Triforge-$V-linux-x64.flatpak" "${SIGNED[@]}" || { echo "flatpak: failed"; exit 1; }
+fi
+if [ $FLATPAK_ARM = 1 ]; then
+  bash tools/release/flatpak.sh "$OUT/stage/linux-arm64/Triforge" "$V" "$OUT/Triforge-$V-linux-arm64.flatpak" "${SIGNED[@]}" || { echo "flatpak-arm64: failed"; exit 1; }
 fi
 if [ $APPIMAGE = 1 ]; then
   bash tools/release/appimage.sh "$OUT/stage/linux-x64/Triforge" "$V" "$OUT/Triforge-$V-linux-x64.AppImage" || { echo "appimage: failed"; exit 1; }
@@ -184,6 +193,8 @@ out, v, rids = sys.argv[1], sys.argv[2], sys.argv[3:]
 exe = {'Triforge', 'Triforge.Server', 'TriforgeLauncher', 'TriforgeEditor', 'createdump'}
 sums = []
 for rid in rids:
+    if rid == 'linux-arm64':   # (its Flatpak only)
+        continue
     top = os.path.join(out, 'stage', rid)
     name = f'Triforge-{v}-{rid}'
     if rid.startswith('win'):

@@ -1,10 +1,11 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: Triforge\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: es\n"
 "X-Name: Español\n"
 
 #. the launcher
@@ -86,10 +87,6 @@ msgstr "Algo salió mal."
 #. the launcher
 msgid "This mod is no longer there."
 msgstr "Este mod ya no está ahí."
-
-#. the launcher
-msgid "Remake"
-msgstr ""
 
 #. the launcher
 msgid "{0} KB"
@@ -303,22 +300,6 @@ msgstr "Reemplazar"
 msgid "That did not work"
 msgstr "Eso no funcionó"
 
-#. the launcher; the achievements: the original game's set
-msgid "A Link to the Past"
-msgstr "A Link to the Past"
-
-#. the launcher; the game
-msgid "The Legend of Zelda"
-msgstr ""
-
-#. the launcher
-msgid "or"
-msgstr ""
-
-#. the launcher
-msgid "Zelda II: The Adventure of Link"
-msgstr ""
-
 #. the launcher
 msgid ".ips, .ups, .bps, .zip, .rar, .7z"
 msgstr ""
@@ -352,8 +333,8 @@ msgid "Drop your ROM here"
 msgstr "Suelta tu ROM aquí"
 
 #. the launcher
-msgid ".sfc, .smc or .nes"
-msgstr ""
+msgid ".sfc or .smc"
+msgstr ".sfc o .smc"
 
 #. the launcher
 msgid "Choose the file…"
@@ -372,12 +353,20 @@ msgid "Add game data"
 msgstr "Añadir datos del juego"
 
 #. the launcher
-msgid "Triforge plays {0} from your own copy of it. Choose the game data of “{1}”."
-msgstr ""
+msgid "Triforge plays"
+msgstr "Triforge juega"
+
+#. the launcher; the achievements: the original game's set
+msgid "A Link to the Past"
+msgstr "A Link to the Past"
 
 #. the launcher
-msgid "Triforge makes the game data from your own ROM of {0}."
-msgstr ""
+msgid "from your own copy of it. Choose the game data of “{0}”."
+msgstr "desde tu propia copia. Elige los datos de juego de «{0}»."
+
+#. the launcher
+msgid "Triforge makes the game data from your own ROM of"
+msgstr "Triforge crea los datos del juego desde tu propia ROM de"
 
 #. the launcher
 msgid "or another ROM"
@@ -392,8 +381,8 @@ msgid "✓ Added: {0}"
 msgstr "✓ Añadido: {0}"
 
 #. the launcher
-msgid "This file is not a ROM of a game Triforge plays."
-msgstr ""
+msgid "This file is not a ROM of A Link to the Past."
+msgstr "Este archivo no es una ROM de A Link to the Past."
 
 #. the launcher
 msgid "Which game?"
@@ -440,6 +429,18 @@ msgid "The Game Data Editor: every map of the game: the worlds, the dungeons, th
 msgstr "El Editor de Datos del Juego: cada mapa del juego —mundos, mazmorras, casas— dibujado tal como lo dibuja el juego."
 
 #. the launcher
+msgid "Open folder"
+msgstr ""
+
+#. the launcher
+msgid "Delete…"
+msgstr ""
+
+#. the launcher
+msgid "Open the launcher’s deleted files"
+msgstr ""
+
+#. the launcher
 msgid "Tools"
 msgstr "Herramientas"
 
@@ -472,12 +473,20 @@ msgid "Your projects"
 msgstr "Tus proyectos"
 
 #. the launcher
+msgid "Deleted files"
+msgstr ""
+
+#. the launcher
 msgid "No project yet."
 msgstr "Aún no hay proyectos."
 
 #. the launcher
 msgid "Open the GD Editor and choose “New project” to start one. It will be listed here."
 msgstr "Abre el Editor GD y elige «Nuevo proyecto» para empezar uno. Aparecerá aquí."
+
+#. the launcher
+msgid "My game"
+msgstr "Mi juego"
 
 #. the launcher
 msgid "Played by {0}"
@@ -504,36 +513,32 @@ msgid "Nothing by that name."
 msgstr "Nada con ese nombre."
 
 #. the launcher
-msgid "Empty game"
-msgstr "Juego vacío"
+msgid "Start blank"
+msgstr ""
 
 #. the launcher
-msgid "One field of grass, {0} × {1}. Link stands in the middle with nothing. No story, no one around. All the game's tiles, sprites, music and sounds are yours."
-msgstr "Un prado de hierba, {0} × {1}. Link está en el centro sin nada. Sin historia ni nadie alrededor. Todos los tiles, sprites, música y sonidos del juego son tuyos."
+msgid "Start on a grass field with Link in the middle. Paint a path or build a house using the game’s artwork."
+msgstr ""
 
 #. the launcher
-msgid "The real game"
-msgstr "El juego real"
+msgid "Edit a copy"
+msgstr ""
 
 #. the launcher
-msgid "A Link to the Past whole: its maps, its people, its dungeons, ready to change like an RPG Maker project. It plays the same."
-msgstr "A Link to the Past completo: sus mapas, su gente, sus mazmorras, listo para modificar como un proyecto de RPG Maker. Se juega igual."
+msgid "Start with the complete game. Change its maps, characters and story in a separate project."
+msgstr ""
 
 #. the launcher
-msgid "An example"
-msgstr "Un ejemplo"
+msgid "Learn with The Lost Gem"
+msgstr ""
 
 #. the launcher
-msgid "“The Lost Gem”: a small game made with the GD Editor from an empty one: two maps of its own tiles, an elder, a cave, a chest, an item of its own. Open it to see how it is done."
-msgstr "«La Gema Perdida»: un pequeño juego hecho con el Editor GD desde cero: dos mapas con sus propios tiles, un anciano, una cueva, un cofre y un objeto propio. Ábrelo para ver cómo está hecho."
+msgid "Try a short two-map adventure. Press F9 to play, then explore how the elder, cave and chest work."
+msgstr ""
 
 #. the launcher
-msgid "The project is a copy: your game data stays as it is."
-msgstr "El proyecto es una copia: tus datos de juego quedan intactos."
-
-#. the launcher
-msgid "My game"
-msgstr "Mi juego"
+msgid "Your changes stay in the new project. The original stays safe."
+msgstr ""
 
 #. the launcher
 msgid "First map: width in tiles"
@@ -556,20 +561,32 @@ msgid "From your copy of the game"
 msgstr "Desde tu copia del juego"
 
 #. the launcher
+msgid "Create and open"
+msgstr "Crear y abrir"
+
+#. the launcher
+msgid "Make a copy…"
+msgstr ""
+
+#. the launcher
+msgid "Open project"
+msgstr ""
+
+#. the launcher
+msgid "Select a project or original to continue."
+msgstr ""
+
+#. the launcher
+msgid "Make a copy to keep the original safe. Editing the original changes its game data directly."
+msgstr ""
+
+#. the launcher
 msgid "New project"
 msgstr "Nuevo proyecto"
 
 #. the launcher
 msgid "Open a project or game data"
 msgstr "Abrir un proyecto o datos de juego"
-
-#. the launcher
-msgid "An original game data: your changes go into it. Make a new project to keep it as it is."
-msgstr "Datos del juego original: tus cambios irán en él. Crea un proyecto nuevo para conservarlo tal cual."
-
-#. the launcher
-msgid "Create and open"
-msgstr "Crear y abrir"
 
 #. the launcher
 msgid "A project is a game of your own"
@@ -580,8 +597,28 @@ msgid ", made from your copy of A Link to the Past, as in RPG Maker. The tool ch
 msgstr ", hecho desde tu copia de A Link to the Past, como en RPG Maker. La herramienta solo cambia el proyecto que abres; para jugarlo, elígelo como datos de juego al pulsar Jugar."
 
 #. the launcher
+msgid "Edit original…"
+msgstr ""
+
+#. the launcher
 msgid "✓ Made: {0}"
 msgstr "✓ Creado: {0}"
+
+#. the launcher
+msgid "Edit original game data?"
+msgstr ""
+
+#. the launcher
+msgid "Saving will change “{0}” directly. To keep it unchanged, go back and make a copy."
+msgstr ""
+
+#. the launcher; the options: after a change of the window or the screen; the buttons (options, Controls, Change buttons)
+msgid "Go back"
+msgstr "Atrás"
+
+#. the launcher
+msgid "Edit original"
+msgstr ""
 
 #. the launcher
 msgid "The Lost Gem"
@@ -692,8 +729,8 @@ msgid "Game data"
 msgstr "Datos del juego"
 
 #. the launcher
-msgid "Game data is the game itself as Triforge plays it, made from your own ROM. Each profile plays one."
-msgstr ""
+msgid "Game data is the game itself as Triforge plays it, made from your own ROM of A Link to the Past. Each profile plays one."
+msgstr "Los datos del juego son el propio juego tal como lo ejecuta Triforge, creados desde tu ROM de A Link to the Past. Cada perfil juega uno."
 
 #. the launcher
 msgid "Add a shared game…"
@@ -744,12 +781,12 @@ msgid "Welcome"
 msgstr "Bienvenido"
 
 #. the launcher
-msgid "To play, choose your copy of {0}."
-msgstr ""
+msgid "To play, choose your copy of"
+msgstr "Para jugar, elige tu copia de"
 
 #. the launcher
-msgid "Choose another copy of {0}."
-msgstr ""
+msgid "Choose another copy of"
+msgstr "Elige otra copia de"
 
 #. the launcher
 msgid "Making the game data"
@@ -1108,16 +1145,24 @@ msgid "Your profiles' folder cannot be found."
 msgstr "No se encuentra tu carpeta de perfiles."
 
 #. the launcher
-msgid "Is the drive plugged in, or your cloud drive started? Nothing is lost: your profiles are still in that folder."
-msgstr "¿Está conectada la unidad o iniciada tu nube? No se perdió nada: tus perfiles siguen en esa carpeta."
-
-#. the launcher
 msgid "Try again"
 msgstr "Reintentar"
 
 #. the launcher
 msgid "Choose another folder…"
 msgstr "Elegir otra carpeta…"
+
+#. the launcher
+msgid "Is its card in, and may Triforge still use your files? Nothing is lost: your profiles are still in that folder."
+msgstr ""
+
+#. the launcher
+msgid "Is the drive plugged in, or your cloud drive started? Nothing is lost: your profiles are still in that folder."
+msgstr "¿Está conectada la unidad o iniciada tu nube? No se perdió nada: tus perfiles siguen en esa carpeta."
+
+#. the launcher
+msgid "Use the app's own folder"
+msgstr ""
 
 #. the launcher
 msgid "Use this computer's folder"
@@ -1232,8 +1277,8 @@ msgid "Import a profile"
 msgstr "Importar perfil"
 
 #. the launcher
-msgid "{0} still coming from your other computer."
-msgstr "{0} aún se está sincronizando desde tu otro equipo."
+msgid "{0} still coming from your other {1}."
+msgstr ""
 
 #. the launcher
 msgid "One more profile is"
@@ -1254,18 +1299,6 @@ msgstr "El juego que usa este perfil, creado desde tu ROM"
 #. the launcher
 msgid "Choose…"
 msgstr "Elegir…"
-
-#. the launcher
-msgid "The game itself with both quests, or its first quest remade on A Link to the Past's engine: each has its own game files"
-msgstr ""
-
-#. the launcher
-msgid "How it plays"
-msgstr ""
-
-#. the launcher; the color picker's buttons; the options, tab VIDEO, "HUD layout"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"
-msgid "Original"
-msgstr "Original"
 
 #. the launcher
 msgid "Last played"
@@ -1412,14 +1445,6 @@ msgid "Update all ({0})"
 msgstr "Actualizar todo ({0})"
 
 #. the launcher
-msgid "by Krystovirus"
-msgstr ""
-
-#. the launcher
-msgid "Based on Triforge by Lejiww"
-msgstr ""
-
-#. the launcher
 msgid "Not played, “{0}” is above it: {1}"
 msgstr ""
 
@@ -1433,10 +1458,6 @@ msgstr ""
 
 #. the launcher
 msgid "This game was changed with the GD Editor: a patch cannot be put on it."
-msgstr ""
-
-#. the launcher
-msgid "Patches are for A Link to the Past: this profile plays another game."
 msgstr ""
 
 #. the launcher
@@ -1864,6 +1885,26 @@ msgid "None by that name. Try another word, or choose “All”."
 msgstr "Nada con ese nombre. Prueba otra palabra o elige «Todos»."
 
 #. the launcher
+msgid "Let Triforge use your files?"
+msgstr ""
+
+#. the launcher
+msgid "Open the settings"
+msgstr ""
+
+#. the launcher
+msgid "Android keeps each app in its own folder. To use one that your other apps see too, allow Triforge to access all files on the next screen, then come back here."
+msgstr ""
+
+#. the launcher
+msgid "Triforge only uses the folder you choose."
+msgstr ""
+
+#. the launcher
+msgid "Triforge was not allowed to use your files"
+msgstr ""
+
+#. the launcher
 msgid "Your profiles are there already"
 msgstr "Tus perfiles ya están ahí"
 
@@ -1876,8 +1917,8 @@ msgid "Use this folder"
 msgstr "Usar esta carpeta"
 
 #. the launcher
-msgid "{0}{1}On your other computers, choose this same folder."
-msgstr "{0}{1}En tus otros equipos, elige esta misma carpeta."
+msgid "Profiles of your other device are still coming in it."
+msgstr ""
 
 #. the launcher
 msgid "Profiles of your other computer are still coming in it."
@@ -1886,6 +1927,14 @@ msgstr "Los perfiles de tu otro equipo aún se están descargando en ella."
 #. the launcher
 msgid "Your {0} {1} there."
 msgstr "Tu {0} {1} ahí."
+
+#. the launcher
+msgid "On your other devices, choose this same folder."
+msgstr ""
+
+#. the launcher
+msgid "On your other computers, choose this same folder."
+msgstr ""
 
 #. the launcher
 msgid "A profile is"
@@ -1912,20 +1961,24 @@ msgid "Your profiles are in this folder"
 msgstr "Tus perfiles están en esta carpeta"
 
 #. the launcher
+msgid "Your profiles are in the app"
+msgstr ""
+
+#. the launcher
 msgid "Your profiles are on this computer"
 msgstr "Tus perfiles están en este equipo"
 
 #. the launcher
-msgid "Still open on another computer?"
-msgstr "¿Sigue abierto en otro equipo?"
+msgid "Still open on another device?"
+msgstr ""
 
 #. the launcher
 msgid "Look again"
 msgstr "Comprobar de nuevo"
 
 #. the launcher
-msgid "This profile was opened on your other computer {0}, and its game is not closed yet."
-msgstr "Este perfil se abrió en tu otro equipo {0} y su juego aún no se ha cerrado."
+msgid "This profile was opened on your other device {0}, and its game is not closed yet."
+msgstr ""
 
 #. the launcher
 msgid "Close it there first. If you play here too, only one of the two games is kept."
@@ -1936,16 +1989,32 @@ msgid "Your last game is still coming"
 msgstr "Tu última partida aún está llegando"
 
 #. the launcher
+msgid "You played on your other device until {0}. {1} of that game {2} not here yet."
+msgstr ""
+
+#. the launcher
+msgid "Wait for them to come. If you play now, you may lose that game."
+msgstr ""
+
+#. the launcher
+msgid "A file"
+msgstr "Un archivo"
+
+#. the launcher
+msgid "Still open on another computer?"
+msgstr "¿Sigue abierto en otro equipo?"
+
+#. the launcher
+msgid "This profile was opened on your other computer {0}, and its game is not closed yet."
+msgstr "Este perfil se abrió en tu otro equipo {0} y su juego aún no se ha cerrado."
+
+#. the launcher
 msgid "You played on your other computer until {0}. {1} of that game {2} not here yet."
 msgstr "Jugaste en tu otro equipo hasta {0}. {1} de esa partida {2} aún no ha llegado."
 
 #. the launcher
 msgid "Wait for your cloud drive to finish. If you play now, you may lose that game."
 msgstr "Espera a que termine tu nube. Si juegas ahora, podrías perder esa partida."
-
-#. the launcher
-msgid "A file"
-msgstr "Un archivo"
 
 #. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
 msgid "On"
@@ -1992,8 +2061,8 @@ msgid "Delete for good…"
 msgstr "Eliminar definitivamente…"
 
 #. the launcher
-msgid "Triforge Trilogy {0}{1}"
-msgstr ""
+msgid "Triforge {0}{1}"
+msgstr "Triforge {0}{1}"
 
 #. the launcher
 msgid "Guides"
@@ -2079,7 +2148,7 @@ msgstr "No hay versión más reciente anunciada."
 msgid "Other licenses"
 msgstr "Otras licencias"
 
-#. the launcher
+#. the launcher; what a player plays with
 msgid "Touch screen"
 msgstr "Pantalla táctil"
 
@@ -2226,6 +2295,18 @@ msgstr "Renombrar estos datos de juego"
 #. the launcher
 msgid "{0} will ask for game data before playing."
 msgstr "{0} pedirá datos de juego antes de jugar."
+
+#. the launcher
+msgid "Delete project “{0}”?"
+msgstr ""
+
+#. the launcher
+msgid "The project and its backups will move to Deleted files. Your original game data stays in place. Adding the ROM again will not restore your edits.{0}"
+msgstr ""
+
+#. the launcher
+msgid "Move to Deleted files"
+msgstr ""
 
 #. the launcher
 msgid "Remove “{0}”?"
@@ -2448,6 +2529,10 @@ msgid "Its mods, game files, settings and notes go with it."
 msgstr "Sus mods, partidas, ajustes y notas se eliminan con él."
 
 #. the launcher
+msgid "It goes away on your other devices too."
+msgstr ""
+
+#. the launcher
 msgid "It goes away on your other computers too."
 msgstr "También se elimina en tus otros equipos."
 
@@ -2464,6 +2549,10 @@ msgid "Not there yet"
 msgstr "Aún no está ahí"
 
 #. the launcher
+msgid "Use the app's own folder?"
+msgstr ""
+
+#. the launcher
 msgid "Use this computer's folder?"
 msgstr "¿Usar la carpeta de este equipo?"
 
@@ -2476,6 +2565,10 @@ msgid "Your profiles stay in the folder you had chosen: choose it again to find 
 msgstr "Tus perfiles siguen en la carpeta que elegiste: vuelve a elegirla para verlos."
 
 #. the launcher
+msgid "Back in the app?"
+msgstr ""
+
+#. the launcher
 msgid "Back on this computer only?"
 msgstr "¿Volver solo a este equipo?"
 
@@ -2486,6 +2579,10 @@ msgstr "Sin ellos"
 #. the launcher
 msgid "Copy {0} here"
 msgstr "Copiar {0} aquí"
+
+#. the launcher
+msgid "Your {0} can be copied back into the app. What is in the folder you had chosen stays there."
+msgstr ""
 
 #. the launcher
 msgid "Your {0} can be copied back to this computer. What is in the folder you had chosen stays there, for your other computers."
@@ -2731,7 +2828,7 @@ msgstr "Leyendo tus perfiles…"
 msgid "Getting the pictures ready…"
 msgstr "Preparando imágenes…"
 
-#. the launcher; the game; the keys' help; the pause menu's question; a game file saved with other mods
+#. the launcher; the keys' help; the pause menu's question; a game file saved with other mods
 msgid "Back"
 msgstr "Atrás"
 
@@ -2770,14 +2867,6 @@ msgstr "El juego"
 #. the launcher
 msgid "Choose the game it plays"
 msgstr "Elige el juego que ejecuta"
-
-#. the launcher; the game
-msgid "Its first quest, on A Link to the Past's engine"
-msgstr ""
-
-#. the launcher
-msgid "The game itself, both quests"
-msgstr ""
 
 #. the launcher
 msgid "{0} on"
@@ -3032,8 +3121,8 @@ msgid "Remove from this phone…"
 msgstr "Quitar de este teléfono…"
 
 #. the launcher
-msgid "The game itself, made from your own ROM. Each profile plays one."
-msgstr ""
+msgid "The game itself, made from your own ROM of A Link to the Past. Each profile plays one."
+msgstr "El propio juego, creado desde tu ROM de A Link to the Past. Cada perfil usa uno."
 
 #. the launcher
 msgid "A shared game (.tfgame) is made by someone with the GD Editor: it is played with your own ROM."
@@ -3050,6 +3139,22 @@ msgstr "Guardadas por perfil"
 #. the launcher
 msgid "No animation in the launcher"
 msgstr "Sin animaciones en el lanzador"
+
+#. the launcher
+msgid "Another folder…"
+msgstr ""
+
+#. the launcher
+msgid "One your other apps see too. An app that copies files between your devices can then carry your saves"
+msgstr ""
+
+#. the launcher
+msgid "Your profiles’ folder"
+msgstr ""
+
+#. the launcher
+msgid "Back in the app…"
+msgstr ""
 
 #. the launcher
 msgid "No newer version announced"
@@ -3256,10 +3361,6 @@ msgid "This game data is no longer there."
 msgstr "Estos datos de juego ya no están ahí."
 
 #. the launcher
-msgid "The GD Editor makes games from A Link to the Past."
-msgstr ""
-
-#. the launcher
 msgid "This game data could not be read."
 msgstr "No se pudieron leer estos datos de juego."
 
@@ -3284,10 +3385,6 @@ msgid "This is A Link to the Past ({0}). Triforge cannot play this version yet: 
 msgstr "Esto es A Link to the Past ({0}). Triforge aún no puede jugar esta versión: elige {1}."
 
 #. the launcher
-msgid "This NES ROM is not one Triforge can play. It needs The Legend of Zelda or Zelda II: The Adventure of Link: the USA version, or another one that keeps the game's data."
-msgstr ""
-
-#. the launcher
 msgid "The game's data could not be made from this ROM:"
 msgstr "No se pudieron crear los datos del juego desde esta ROM:"
 
@@ -3302,10 +3399,6 @@ msgstr "Falta el Editor GD. Vuelve a instalar Triforge."
 #. the launcher
 msgid "Choose this profile's ROM first."
 msgstr "Elige primero la ROM de este perfil."
-
-#. the launcher
-msgid "The remake needs your ROM of A Link to the Past too: add it first (Game data)."
-msgstr ""
 
 #. the launcher
 msgid "The game did not answer about its options."
@@ -3480,12 +3573,12 @@ msgid "{0} {1} could not be installed."
 msgstr "No se pudo instalar {0} {1}."
 
 #. the launcher
-msgid "Your ROM"
-msgstr ""
+msgid "Your A Link to the Past ROM"
+msgstr "Tu ROM de A Link to the Past"
 
 #. the launcher
-msgid "SNES or NES ROM, or a patch"
-msgstr ""
+msgid "SNES ROM, or a patch"
+msgstr "ROM de SNES o un parche"
 
 #. the launcher
 msgid "A patch of A Link to the Past"
@@ -3554,6 +3647,18 @@ msgstr "Este perfil ya no está ahí."
 #. the launcher
 msgid "Close the game before changing its files."
 msgstr "Cierra el juego antes de cambiar sus archivos."
+
+#. the launcher
+msgid "This project is no longer there."
+msgstr ""
+
+#. the launcher
+msgid "The project folder cannot be found."
+msgstr ""
+
+#. the launcher
+msgid "Close this project in the GD Editor before removing it."
+msgstr ""
 
 #. the launcher
 msgid "Close the game before taking its data away."
@@ -3755,6 +3860,10 @@ msgstr "No hay ninguna app para elegir archivos en este dispositivo."
 msgid "This file could not be written."
 msgstr "No se pudo escribir este archivo."
 
+#. the launcher
+msgid "Choose a folder of this device's own storage, or of its card."
+msgstr ""
+
 #. the game
 msgid "Play near water (a lake, a river, the sea) and its picture appears here."
 msgstr "Juega cerca del agua (un lago, un río, el mar) y su imagen aparecerá aquí."
@@ -3886,6 +3995,10 @@ msgstr "Mantén {0} para saltar"
 #. the game
 msgid "Press Start"
 msgstr "Pulsa Start"
+
+#. the game
+msgid "End the replay first."
+msgstr ""
 
 #. the game
 msgid "A section cannot start here"
@@ -4156,6 +4269,10 @@ msgid "Play from here"
 msgstr "Reproducir desde aquí"
 
 #. the game
+msgid "Back to the recording"
+msgstr ""
+
+#. the game
 msgid "Start here"
 msgstr "Empezar aquí"
 
@@ -4212,6 +4329,10 @@ msgid "Speed"
 msgstr "Velocidad"
 
 #. the game
+msgid "Differs from the recording until {0}"
+msgstr ""
+
+#. the game
 msgid "Differs from the recording"
 msgstr "Difiere de la grabación"
 
@@ -4240,751 +4361,31 @@ msgid "L3 or Tab: controls"
 msgstr "L3 o Tab: controles"
 
 #. the game
-msgid "A road under the land"
+msgid "Triforge is {0} here and {1} on {2}: the same version is needed."
 msgstr ""
 
 #. the game
-msgid "Medicine shop"
+msgid "Your game's ROM is not the same version as the one on {0}."
 msgstr ""
 
 #. the game
-msgid "Money making game"
+msgid "Your game's data is not the same as on {0}."
 msgstr ""
 
 #. the game
-msgid "A secret to everybody"
+msgid "You need the mod {0} {1}."
 msgstr ""
 
 #. the game
-msgid "A door that was not free"
+msgid "Turn off the mod {0}: {1} plays without it."
 msgstr ""
 
 #. the game
-msgid "Someone who sells advice"
+msgid "The mod {0} is {1} here and {2} on {3}: the same version is needed."
 msgstr ""
 
 #. the game
-msgid "Shop"
-msgstr ""
-
-#. the game
-msgid "Cave"
-msgstr ""
-
-#. the game
-msgid "Level {0}"
-msgstr ""
-
-#. the game
-msgid "The First Piece"
-msgstr ""
-
-#. the game
-msgid "Moonlit Halls"
-msgstr ""
-
-#. the game
-msgid "Third Time's the Charm"
-msgstr ""
-
-#. the game
-msgid "Snake Eyes"
-msgstr ""
-
-#. the game
-msgid "Leaping Lizard"
-msgstr ""
-
-#. the game
-msgid "Into the Dragon's Den"
-msgstr ""
-
-#. the game
-msgid "Under the Pond"
-msgstr ""
-
-#. the game
-msgid "In the Lion's Den"
-msgstr ""
-
-#. the game
-msgid "Never Go Alone"
-msgstr ""
-
-#. the game
-msgid "Take the wooden sword."
-msgstr ""
-
-#. the game
-msgid "A Sharper Edge"
-msgstr ""
-
-#. the game
-msgid "Earn the White Sword."
-msgstr ""
-
-#. the game
-msgid "Fit for a Hero"
-msgstr ""
-
-#. the game
-msgid "Earn the Magical Sword."
-msgstr ""
-
-#. the game
-msgid "Win the piece of the Triforce in Level {0}."
-msgstr ""
-
-#. the game
-msgid "Piece by Piece"
-msgstr ""
-
-#. the game
-msgid "Win six pieces of the Triforce."
-msgstr ""
-
-#. the game
-msgid "The Whole Picture"
-msgstr ""
-
-#. the game
-msgid "Win all eight pieces of the Triforce."
-msgstr ""
-
-#. the game
-msgid "Bringing Home the Bacon"
-msgstr ""
-
-#. the game
-msgid "Beat Ganon and take back his Triforce."
-msgstr ""
-
-#. the game
-msgid "Thanks, Link!"
-msgstr ""
-
-#. the game
-msgid "Find Princess Zelda and finish the quest."
-msgstr ""
-
-#. the game; an achievement
-msgid "It Comes Back"
-msgstr "Siempre vuelve"
-
-#. the game
-msgid "Find a boomerang."
-msgstr ""
-
-#. the game
-msgid "It Comes Back Faster"
-msgstr ""
-
-#. the game
-msgid "Find the Magical Boomerang."
-msgstr ""
-
-#. the game
-msgid "String Section"
-msgstr ""
-
-#. the game
-msgid "Find the bow."
-msgstr ""
-
-#. the game; an achievement of The Legend of Zelda
-msgid "Set Sail"
-msgstr ""
-
-#. the game; Zelda II: the achievement "Across the Sea"
-msgid "Find the raft."
-msgstr ""
-
-#. the game
-msgid "Mind the Gap"
-msgstr ""
-
-#. the game
-msgid "Find the stepladder."
-msgstr ""
-
-#. the game
-msgid "Whistle While You Walk"
-msgstr ""
-
-#. the game
-msgid "Find the recorder."
-msgstr ""
-
-#. the game
-msgid "Making Waves"
-msgstr ""
-
-#. the game
-msgid "Find the Magical Rod."
-msgstr ""
-
-#. the game
-msgid "Heavy Lifting"
-msgstr ""
-
-#. the game
-msgid "Find the Power Bracelet under a statue."
-msgstr ""
-
-#. the game
-msgid "Special Delivery"
-msgstr ""
-
-#. the game
-msgid "Get the letter that opens the medicine shops."
-msgstr ""
-
-#. the game
-msgid "Bright Idea"
-msgstr ""
-
-#. the game
-msgid "Buy a candle."
-msgstr ""
-
-#. the game; an achievement
-msgid "Playing with Fire"
-msgstr "Jugando con fuego"
-
-#. the game
-msgid "Find the Red Candle."
-msgstr ""
-
-#. the game
-msgid "Never Locked Out"
-msgstr ""
-
-#. the game
-msgid "Find the Magical Key."
-msgstr ""
-
-#. the game
-msgid "Fire Hazard"
-msgstr ""
-
-#. the game
-msgid "Find the Book of Magic."
-msgstr ""
-
-#. the game; an achievement
-msgid "Silver Lining"
-msgstr "Brillo plateado"
-
-#. the game; The Legend of Zelda: the achievement "One Arrow Left"
-msgid "Find the silver arrows."
-msgstr ""
-
-#. the game; an achievement
-msgid "Seeing Red"
-msgstr "Vestido de rojo"
-
-#. the game
-msgid "Get the Red Ring."
-msgstr ""
-
-#. the game
-msgid "Feeling Blue"
-msgstr ""
-
-#. the game
-msgid "Buy the Blue Ring."
-msgstr ""
-
-#. the game
-msgid "Bigger Is Better"
-msgstr ""
-
-#. the game; The Legend of Zelda: the achievement "Behind the Big One"
-msgid "Get the Magical Shield."
-msgstr ""
-
-#. the game
-msgid "Room for More"
-msgstr ""
-
-#. the game
-msgid "Buy room for more bombs from an old man."
-msgstr ""
-
-#. the game
-msgid "Big Hearted"
-msgstr ""
-
-#. the game
-msgid "Have eight hearts."
-msgstr ""
-
-#. the game
-msgid "Purse Strings"
-msgstr ""
-
-#. the game
-msgid "Carry 255 rupees, all a purse could hold in 1986."
-msgstr ""
-
-#. the game
-msgid "Wanderer"
-msgstr ""
-
-#. the game
-msgid "Explore half of the overworld."
-msgstr ""
-
-#. the game
-msgid "Mapmaker"
-msgstr ""
-
-#. the game
-msgid "Explore every screen of the overworld."
-msgstr ""
-
-#. the game
-msgid "What's This Doing Here?"
-msgstr ""
-
-#. the game
-msgid "Uncover a hidden way."
-msgstr ""
-
-#. the game
-msgid "Leave No Bush Unburned"
-msgstr ""
-
-#. the game
-msgid "Uncover 25 hidden ways."
-msgstr ""
-
-#. the game
-msgid "Between You and Me"
-msgstr ""
-
-#. the game
-msgid "Find a Moblin who pays you to keep quiet."
-msgstr ""
-
-#. the game
-msgid "Beginner's Luck"
-msgstr ""
-
-#. the game
-msgid "Win at the money making game."
-msgstr ""
-
-#. the game
-msgid "Sorry About the Door"
-msgstr ""
-
-#. the game
-msgid "Pay for a door you broke."
-msgstr ""
-
-#. the game
-msgid "Every Last Corner"
-msgstr ""
-
-#. the game
-msgid "Visit every room of a dungeon."
-msgstr ""
-
-#. the game
-msgid "The Way to His Heart"
-msgstr ""
-
-#. the game
-msgid "Feed someone hungry."
-msgstr ""
-
-#. the game; an achievement; an achievement of Zelda II
-msgid "Let There Be Light"
-msgstr "Hágase la luz"
-
-#. the game
-msgid "Light up a dark dungeon room."
-msgstr ""
-
-#. the game
-msgid "Untouched, Again: Aquamentus"
-msgstr ""
-
-#. the game
-msgid "Untouched: Four Heads"
-msgstr ""
-
-#. the game
-msgid "Untouched: The King of Evil"
-msgstr ""
-
-#. the game
-msgid "Untouched: {0}"
-msgstr ""
-
-#. the game
-msgid "Beat {0} in Level {1} without being hurt in the room."
-msgstr ""
-
-#. the game
-msgid "By a Thread"
-msgstr ""
-
-#. the game
-msgid "Beat a dungeon's boss with one heart or less."
-msgstr ""
-
-#. the game
-msgid "Who Needs a Sword?"
-msgstr ""
-
-#. the game
-msgid "Win the piece of the Triforce in Level 1 without a sword."
-msgstr ""
-
-#. the game
-msgid "The Whole Nine Yards"
-msgstr ""
-
-#. the game
-msgid "Free Zelda in the NES look, screen by screen."
-msgstr ""
-
-#. the game
-msgid "Like It's 1986"
-msgstr ""
-
-#. the game
-msgid "Win a piece of the Triforce in the NES look, screen by screen."
-msgstr ""
-
-#. the game
-msgid "Hints"
-msgstr ""
-
-#. the game
-msgid "Help with the hidden ways"
-msgstr ""
-
-#. the game
-msgid "A chime when a secret is near"
-msgstr ""
-
-#. the game
-msgid "A chime, and a sparkle around Link, on a screen or in a dungeon room that hides something you have not opened. It does not say where. Once for each visit."
-msgstr ""
-
-#. the game
-msgid "Secrets on the map"
-msgstr ""
-
-#. the game
-msgid "A sign on the spot itself: a bomb, a flame, arrows for what is pushed, a note for the recorder, a ! for a statue. Only where you have been, and gone once it is open. The plain grey map shows none."
-msgstr ""
-
-#. the game
-msgid "Only what you can open now"
-msgstr ""
-
-#. the game
-msgid "For both hints above. On: nothing for the candle, bombs, the bracelet or the recorder until you have found them. Off: everything, so you know where to come back to."
-msgstr ""
-
-#. the game
-msgid "The hints were @EliParker28's idea, on YouTube."
-msgstr ""
-
-#. the game
-msgid "A wall to bomb"
-msgstr ""
-
-#. the game
-msgid "A bush to burn"
-msgstr ""
-
-#. the game
-msgid "A rock to push"
-msgstr ""
-
-#. the game
-msgid "A grave to push"
-msgstr ""
-
-#. the game
-msgid "A statue to touch"
-msgstr ""
-
-#. the game
-msgid "A place for the recorder"
-msgstr ""
-
-#. the game
-msgid "Hyrule"
-msgstr ""
-
-#. the game
-msgid "You are here"
-msgstr ""
-
-#. the game
-msgid "Not explored yet"
-msgstr ""
-
-#. the game
-msgid "Look around"
-msgstr ""
-
-#. the game
-msgid "The whole land"
-msgstr ""
-
-#. the game
-msgid "Closer"
-msgstr ""
-
-#. the game
-msgid "Map and compass"
-msgstr ""
-
-#. the game; the lower screen: its page of the map; the buttons (options, Controls, Change buttons); the inspector
-msgid "Map"
-msgstr "Mapa"
-
-#. the game; the inspector
-msgid "Compass"
-msgstr "Brújula"
-
-#. the game
-msgid "No map yet: only the rooms you have been in"
-msgstr ""
-
-#. the game
-msgid "Zelda is saved"
-msgstr ""
-
-#. the game
-msgid "The Legend of Hyrule"
-msgstr ""
-
-#. the game
-msgid "Ganon is beaten. Peace has returned to Hyrule."
-msgstr ""
-
-#. the game
-msgid "To save Zelda, gather the eight pieces of the Triforce."
-msgstr ""
-
-#. the game
-msgid "Screens explored   {0} / 128"
-msgstr ""
-
-#. the game
-msgid "Look into the cave where your way begins. A sword waits for you there."
-msgstr ""
-
-#. the game
-msgid "Back to Hyrule"
-msgstr ""
-
-#. the game
-msgid "First quest"
-msgstr ""
-
-#. the game
-msgid "Scrolling"
-msgstr ""
-
-#. the game
-msgid "Smoothly"
-msgstr ""
-
-#. the game
-msgid "Screen by screen"
-msgstr ""
-
-#. the game
-msgid "Or press L and R together while playing. Smoothly follows Link. Screen by screen stays still until he walks off the edge, and plays in 4:3."
-msgstr ""
-
-#. the game
-msgid "Look"
-msgstr ""
-
-#. the game
-msgid "Zelda 3"
-msgstr ""
-
-#. the game
-msgid "Or hold L and R together for a second while playing. Zelda 3 draws the land, the dungeons and everyone in them with what Triforge's own game has. NES is the classic look: your ROM's own graphics for all of it, Link, the enemies and the opening too."
-msgstr ""
-
-#. the game
-msgid "A loaded game goes on"
-msgstr ""
-
-#. the game
-msgid "Where you saved"
-msgstr ""
-
-#. the game
-msgid "At the first screen, as in Zelda 1"
-msgstr ""
-
-#. the game
-msgid "Where you saved: on the land, in a cave or in the same room of a dungeon. Its enemies are back. A life lost still takes you to the dungeon's door or the first screen, as in Zelda 1."
-msgstr ""
-
-#. the game
-msgid "Sword beam"
-msgstr ""
-
-#. the game
-msgid "Zelda 1"
-msgstr ""
-
-#. the game
-msgid "Zelda 1: with all hearts full every sword throws its beam. Zelda 3: only the Master Sword does. The spin attack stays either way."
-msgstr ""
-
-#. the game
-msgid "Magic meter"
-msgstr ""
-
-#. the game
-msgid "Hidden"
-msgstr ""
-
-#. the game
-msgid "Shown"
-msgstr ""
-
-#. the game
-msgid "Zelda 1 has no magic, so nothing here uses it."
-msgstr ""
-
-#. the game
-msgid "Dark rooms"
-msgstr ""
-
-#. the game
-msgid "Until the candle burns"
-msgstr ""
-
-#. the game; the options, tab TOUCH, "Buttons on the screen"; the options, tab VIDEO, "Lower screen"
-msgid "Never"
-msgstr "Nunca"
-
-#. the game
-msgid "In Zelda 1 some dungeon rooms are dark until you light the candle there. Shows from the next room on."
-msgstr ""
-
-#. the game
-msgid "Light indoors"
-msgstr ""
-
-#. the game
-msgid "Lamp light"
-msgstr ""
-
-#. the game
-msgid "As dark as the night"
-msgstr ""
-
-#. the game
-msgid "Dark rooms only"
-msgstr ""
-
-#. the game
-msgid "Flat, as in Zelda 1"
-msgstr ""
-
-#. the game
-msgid "Lamp light: caves and dungeons are dim, and Link, his candle and the fires light them as they do outside at night. Rain, snow and fog stay outside in any case."
-msgstr ""
-
-#. the game
-msgid "Maps"
-msgstr ""
-
-#. the game
-msgid "X shows the land or the dungeon you are in as it really looks, filling in as you explore."
-msgstr ""
-
-#. the game
-msgid "A chime when a secret is near, and signs on the maps where one is. All off at first."
-msgstr ""
-
-#. the game
-msgid "What X shows"
-msgstr ""
-
-#. the game
-msgid "The land"
-msgstr ""
-
-#. the game
-msgid "Fills in as you explore"
-msgstr ""
-
-#. the game
-msgid "All of it"
-msgstr ""
-
-#. the game
-msgid "Squares, filling in"
-msgstr ""
-
-#. the game
-msgid "Plain grey, as in Zelda 1"
-msgstr ""
-
-#. the game
-msgid "Fills in as you explore: the real land, seen from far away, once you have been there. Squares: a square lights up for each screen you have been on. Plain grey: only Link's place, which is all Zelda 1 shows."
-msgstr ""
-
-#. the game
-msgid "Mark what you found"
-msgstr ""
-
-#. the game
-msgid "The numbers of the dungeons, the shops and the caves you have been in."
-msgstr ""
-
-#. the game
-msgid "Dungeons"
-msgstr ""
-
-#. the game
-msgid "The rooms themselves"
-msgstr ""
-
-#. the game
-msgid "Squares, as in Zelda 1"
-msgstr ""
-
-#. the game
-msgid "The rooms you have been in. The dungeon's map adds a square for each of the others."
-msgstr ""
-
-#. the game
-msgid "The compass"
-msgstr ""
-
-#. the game
-msgid "Shows the other rooms too"
-msgstr ""
-
-#. the game
-msgid "Only the Triforce"
-msgstr ""
-
-#. the game
-msgid "With the map and the compass, the rooms you have not been in show too, dark until you go there. The compass marks the Triforce either way."
-msgstr ""
-
-#. the game
-msgid "Your ROM is imported."
+msgid "The mod {0} is not the same file here and on {1}."
 msgstr ""
 
 #. the game
@@ -5099,7 +4500,7 @@ msgstr ""
 msgid "Blue potion"
 msgstr ""
 
-#. the game; a spell of Zelda II
+#. the game
 msgid "Fairy"
 msgstr ""
 
@@ -5215,6 +4616,10 @@ msgstr "Colores listos"
 msgid "OK"
 msgstr "Aceptar"
 
+#. the color picker's buttons; the options, tab VIDEO, "HUD layout"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"
+msgid "Original"
+msgstr "Original"
+
 #. the color picker's buttons: the game's own color put back
 msgid "Restore default"
 msgstr ""
@@ -5278,6 +4683,422 @@ msgstr "Todo original"
 #. the colors of Link's clothes
 msgid "Link's graphics in use have their own colors: his clothes keep them."
 msgstr "Los gráficos de Link en uso tienen sus propios colores: su ropa los mantiene."
+
+#. the pause menu: several players on this computer
+msgid "Players"
+msgstr ""
+
+#. several players on this computer: the screen's title
+msgid "Who's playing?"
+msgstr ""
+
+#. who's playing: under the title
+msgid "Everyone presses a button on their own controller"
+msgstr ""
+
+#. who's playing: no place left
+msgid "Four players: everybody is here"
+msgstr ""
+
+#. a player's number ({0}: 1 to 4)
+msgid "Player {0}"
+msgstr ""
+
+#. who's playing: a place nobody has
+msgid "Press a button on your controller"
+msgstr ""
+
+#. who's playing: a place nobody has
+msgid "Press a button on your controller, or a key on the keyboard"
+msgstr ""
+
+#. who's playing: a place nobody has
+msgid "Free"
+msgstr ""
+
+#. who's playing: a player's way out
+msgid "Leave"
+msgstr ""
+
+#. who's playing: the keys' help
+msgid "My color"
+msgstr ""
+
+#. who's playing: the button ({0}: 2 to 4)
+msgid "Play with {0} players"
+msgstr ""
+
+#. who's playing: the button, the others gone
+msgid "Play alone again"
+msgstr ""
+
+#. who's playing: the button, before a second player is there
+msgid "Two players at least"
+msgstr ""
+
+#. who's playing: each player their own part of the screen, or everybody in the same picture; the options: the header of a group
+msgid "The screen"
+msgstr "La pantalla"
+
+#. who's playing: each player their own part of the screen
+msgid "A part for each"
+msgstr ""
+
+#. who's playing: everybody in the same picture
+msgid "The same for all"
+msgstr ""
+
+#. who's playing: how the screen is cut
+msgid "The two views"
+msgstr ""
+
+#. who's playing: how the screen is cut
+msgid "Side by side"
+msgstr ""
+
+#. who's playing: how the screen is cut
+msgid "One above the other"
+msgstr ""
+
+#. who's playing
+msgid "Two on the same keyboard"
+msgstr ""
+
+#. who's playing
+msgid "Players can hurt each other"
+msgstr ""
+
+#. what a player plays with; the buttons (options, Controls, Change buttons); the options: the header of a group
+msgid "Controller"
+msgstr "Mando"
+
+#. what a player plays with ({0}: Xbox, PlayStation...)
+msgid "{0} controller"
+msgstr ""
+
+#. what a player plays with; the buttons (options, Controls, Change buttons)
+msgid "Keyboard"
+msgstr "Teclado"
+
+#. what a player plays with
+msgid "Keyboard, left side"
+msgstr ""
+
+#. what a player plays with
+msgid "Keyboard, right side"
+msgstr ""
+
+#. said over the game
+msgid "Player {0} joins the game"
+msgstr ""
+
+#. in the empty quarter of the screen, with three players
+msgid "Press a button on your controller to join"
+msgstr ""
+
+#. who's playing: on or off; each on a phone, a console, a computer of the same network; who's playing: on or off; each on a phone, a console, a computer of the same network
+msgid "The others play on their own device"
+msgstr ""
+
+#. who's playing: a button
+msgid "Join a game on the network"
+msgstr ""
+
+#. who's playing: a place nobody has, the game open to the network
+msgid "Here: a button on your controller. On another device: the pause menu, Players, Join a game on the network"
+msgstr ""
+
+#. who's playing: the button, the game open to the network
+msgid "Play: the others come in when they want"
+msgstr ""
+
+#. what a player plays with: the one this is shown on; the options: the header of a group
+msgid "This device"
+msgstr "Este dispositivo"
+
+#. who's playing: a button, and the title of the screen it opens
+msgid "My name on the network"
+msgstr ""
+
+#. above the name the player writes
+msgid "What the others see. Empty: the name of this device."
+msgstr ""
+
+#. the games found on the network: the screen's title
+msgid "Join a game"
+msgstr ""
+
+#. the games found on the network
+msgid "Looking for games on your network..."
+msgstr ""
+
+#. the games found on the network: how to have one there ({0}: the name of that line)
+msgid "On the device that has the game: the pause menu, Players, then turn on \"{0}\"."
+msgstr ""
+
+#. the games found on the network
+msgid "Both devices must be on the same network: the same Wi-Fi, or the same box."
+msgstr ""
+
+#. the games found on the network
+msgid "The game is played on that device's saves. Yours waits here, as it is now."
+msgstr ""
+
+#. a game found on the network ({0}: the name the player chose, or their device's; in every net. text); a game found on the network ({0}: the name the player chose, or their device's; in every net. text)
+msgid "{0}'s game"
+msgstr ""
+
+#. a game found on the network ({0}: 1 to 4)
+msgid "{0} of 4 players"
+msgstr ""
+
+#. a game found on the network, of another version
+msgid "Triforge {0}, not the same as here"
+msgstr ""
+
+#. a game of the network is being joined
+msgid "Joining {0}'s game..."
+msgstr ""
+
+#. a game of the network is being joined: a menu is open there
+msgid "You are in. It begins as soon as {0} goes back to the game."
+msgstr ""
+
+#. a game of the network was not joined: why, under it
+msgid "You cannot join {0}'s game"
+msgstr ""
+
+#. a game of the network was not joined
+msgid "{0} does not answer. Are both devices still on the same network?"
+msgstr ""
+
+#. who's playing: the game cannot be opened to the network
+msgid "The network cannot be used on this device"
+msgstr ""
+
+#. said over the game joined ({0}: 2 to 4)
+msgid "You are player {0}"
+msgstr ""
+
+#. said over the game joined
+msgid "You are back in the game"
+msgstr ""
+
+#. said over the game ({0}: the name of the device a player joins with)
+msgid "{0} joins the game"
+msgstr ""
+
+#. said over the game
+msgid "{0} is back in the game"
+msgstr ""
+
+#. said over the game
+msgid "{0} left the game"
+msgstr ""
+
+#. said over the game
+msgid "{0} lost the network: the game goes on without that player"
+msgstr ""
+
+#. said over the game while nothing is heard of a player's device
+msgid "{0}: the network is weak"
+msgstr ""
+
+#. said over the game joined while nothing comes from the device that has it
+msgid "Waiting for {0}..."
+msgstr ""
+
+#. said over the game
+msgid "This device lost the network: the others are out. They come back in once it is there."
+msgstr ""
+
+#. on the device that lost it, over the game joined
+msgid "The network is lost"
+msgstr ""
+
+#. on the device that lost it, over the game joined
+msgid "You are out of {0}'s game. The others play on. As soon as the network is there again, you are back in."
+msgstr ""
+
+#. on the device that lost the network
+msgid "Trying again..."
+msgstr ""
+
+#. on a device that had joined a game of the network
+msgid "You are out of the game"
+msgstr ""
+
+#. on a device that had joined a game of the network
+msgid "{0} closed the game."
+msgstr ""
+
+#. the button, on a device that had joined a game of the network
+msgid "Back to my own game"
+msgstr ""
+
+#. the pause menu's title while others play on other devices: nothing is paused; on a key, two players on one keyboard: short
+msgid "Menu"
+msgstr ""
+
+#. in the pause menu, in a game of the network
+msgid "In {0}'s game"
+msgstr ""
+
+#. in the pause menu, others playing on other devices
+msgid "The game goes on for everybody"
+msgstr ""
+
+#. in the pause menu, in a game of the network
+msgid "Leave this game"
+msgstr ""
+
+#. in the pause menu, in a game of the network: the question
+msgid "Leave this game?"
+msgstr ""
+
+#. in the pause menu, under the question
+msgid "The others play on. You are back in your own game."
+msgstr ""
+
+#. who's playing, in a game of the network: the button
+msgid "Back to the game"
+msgstr ""
+
+#. in the pause menu, others playing on other devices: the pictures and phrases to send them; the lower screen: the game's item menu there: what Link can do
+msgid "Talk"
+msgstr ""
+
+#. a few words written to the other players
+msgid "Say something"
+msgstr ""
+
+#. the ring of pictures and phrases: the button to write a few words; short; the ring of pictures and phrases: the button to write a few words; short
+msgid "Write"
+msgstr ""
+
+#. a few words written to the other players ({0}: 40)
+msgid "Shown over your Link, {0} letters at most"
+msgstr ""
+
+#. a few words, a picture or a phrase to the other players
+msgid "Send"
+msgstr ""
+
+#. said to the other players, over one's Link; short; said to the other players, over one's Link; short
+msgid "Hello!"
+msgstr ""
+
+#. said to the other players, over one's Link; short; said to the other players, over one's Link; short
+msgid "Follow me!"
+msgstr ""
+
+#. said to the other players, over one's Link; short; said to the other players, over one's Link; short
+msgid "Come here!"
+msgstr ""
+
+#. said to the other players, over one's Link; short; said to the other players, over one's Link; short
+msgid "Thank you!"
+msgstr ""
+
+#. said to the other players, over one's Link; short; said to the other players, over one's Link; short
+msgid "Help!"
+msgstr ""
+
+#. said to the other players, over one's Link; short; said to the other players, over one's Link; short
+msgid "Sorry!"
+msgstr ""
+
+#. said to the other players, over one's Link; short; said to the other players, over one's Link; short
+msgid "Wait for me!"
+msgstr ""
+
+#. said to the other players, over one's Link; short; said to the other players, over one's Link; short
+msgid "Well done!"
+msgstr ""
+
+#. said when a saved state, for example, is asked for in another device's game
+msgid "Not in a game played together"
+msgstr ""
+
+#. a controller was unplugged
+msgid "Player {0}, your controller?"
+msgstr ""
+
+#. a controller was unplugged
+msgid "It is not there any more. Plug it in again, or press a button on another one: it becomes yours."
+msgstr ""
+
+#. a controller was unplugged
+msgid "Go on without player {0}"
+msgstr ""
+
+#. on a key, two players on one keyboard: short; the buttons (options, Controls, Change buttons)
+msgid "Sword"
+msgstr "Espada"
+
+#. on a key, two players on one keyboard: short
+msgid "Action"
+msgstr ""
+
+#. on a key, two players on one keyboard: short; a piece of the HUD, its name (options, Video, Move the HUD)
+msgid "Item"
+msgstr "Objeto"
+
+#. on a key, two players on one keyboard: short; the lower screen: its page of the map; the buttons (options, Controls, Change buttons)
+msgid "Map"
+msgstr "Mapa"
+
+#. two players on one keyboard, under the drawing of it
+msgid "Choose a key to change it."
+msgstr ""
+
+#. two players on one keyboard, a key to change ({0}: Sword, Action..., {1}: Keyboard, left side)
+msgid "{0} ({1}): press the new key. Escape cancels."
+msgstr ""
+
+#. two players on one keyboard: a function key was pressed ({0}: F1...)
+msgid "{0} keeps its own work: choose another key."
+msgstr ""
+
+#. two players on one keyboard: the button that puts every key back
+msgid "The keys as they came"
+msgstr ""
+
+#. two players on one keyboard
+msgid "Every key is back as it came."
+msgstr ""
+
+#. a player's color
+msgid "Green"
+msgstr ""
+
+#. a player's color
+msgid "Blue"
+msgstr ""
+
+#. a player's color
+msgid "Red"
+msgstr ""
+
+#. a player's color
+msgid "Gold"
+msgstr ""
+
+#. a player's color
+msgid "Purple"
+msgstr ""
+
+#. a player's color
+msgid "Pink"
+msgstr ""
+
+#. a player's color
+msgid "Teal"
+msgstr ""
+
+#. a player's color
+msgid "White"
+msgstr ""
 
 #. the pause menu; the options' title; the buttons (options, Controls, Change buttons)
 msgid "Options"
@@ -5356,16 +5177,16 @@ msgid "Your bug report is saved"
 msgstr "Tu reporte de error se ha guardado"
 
 #. a bug reported from the pause menu
-msgid "Post it on GitHub with your report."
-msgstr ""
+msgid "Post it on Discord with your report."
+msgstr "Publícalo en Discord junto a tu reporte."
 
 #. the marked moments reported, closing the game ({0}: how many)
 msgid "Your {0} bug reports are saved"
 msgstr "Tus {0} reportes de error se han guardado"
 
 #. the marked moments reported, closing the game
-msgid "Post them on GitHub."
-msgstr ""
+msgid "Post them on Discord."
+msgstr "Publícalos en Discord."
 
 #. a moment marked while playing
 msgid "Marked for a bug report"
@@ -5475,33 +5296,33 @@ msgstr "Mayús"
 msgid "Delete"
 msgstr "Supr"
 
-#. a bug reported from the pause menu, once GitHub was opened
-msgid "The page opens in your browser. If it does not, paste its address there: it is copied."
-msgstr ""
+#. a bug reported from the pause menu, once Discord was opened
+msgid "The invite opens in your browser. If it does not, paste it there: the link is copied."
+msgstr "La invitación se abre en tu navegador. Si no, pégala ahí: el enlace ya está copiado."
 
-#. a bug reported from the pause menu ({0}: the page's address)
-msgid "Open this page and sign in to GitHub: {0}"
-msgstr ""
+#. a bug reported from the pause menu ({0}: the invite's link)
+msgid "Join the Discord: {0}"
+msgstr "Únete al Discord: {0}"
 
-#. a bug reported from the pause menu
-msgid "Make a new issue, with a short description of the bug as its title."
-msgstr ""
+#. a bug reported from the pause menu ({0}: the Discord channel)
+msgid "In {0}, make a new thread with a short description of the bug as the title."
+msgstr "En {0}, crea un nuevo hilo con una breve descripción del error como título."
 
 #. a bug reported from the pause menu ({0}: the files)
-msgid "Drop the files into it, the .tfreplay put in a .zip first: {0}"
-msgstr ""
+msgid "Attach the files to that thread: {0}"
+msgstr "Adjunta los archivos a ese hilo: {0}"
 
 #. a bug reported from the pause menu: a button
-msgid "Open GitHub"
-msgstr ""
+msgid "Open Discord"
+msgstr "Abrir Discord"
 
-#. the marked moments reported, closing the game
-msgid "Make a new issue for each report, with what you wrote: it is at the top of its .txt file."
-msgstr ""
+#. the marked moments reported, closing the game ({0}: the Discord channel)
+msgid "In {0}, make a new thread for each report, with what you wrote: it is at the top of its .txt file."
+msgstr "En {0}, crea un nuevo hilo para cada reporte con lo que escribiste: está al principio de su archivo .txt."
 
 #. the marked moments reported, closing the game ({0}: the folder)
-msgid "Drop the two files of each report into its own issue, the .tfreplay put in a .zip first. They are in: {0}"
-msgstr ""
+msgid "Attach the two files of each report (.txt and .tfreplay) to its own thread. They are in: {0}"
+msgstr "Adjunta los dos archivos de cada reporte (.txt y .tfreplay) a su hilo correspondiente. Están en: {0}"
 
 #. a bug reported from the pause menu
 msgid "No bug report to save"
@@ -6127,10 +5948,6 @@ msgstr "La pantalla anterior volverá en {0} s."
 msgid "Keep"
 msgstr "Mantener"
 
-#. the options: after a change of the window or the screen; the buttons (options, Controls, Change buttons)
-msgid "Go back"
-msgstr "Atrás"
-
 #. the options: GAME FILE's help ({0}: the file)
 msgid "These options belong to game file {0}."
 msgstr "Estas opciones pertenecen a la partida {0}."
@@ -6188,10 +6005,6 @@ msgid "Every HD effect"
 msgstr "Todos los efectos HD"
 
 #. the options, Video: the picture's presets
-msgid "In relief"
-msgstr ""
-
-#. the options, Video: the picture's presets
 msgid "Your own choices"
 msgstr "Tus propios ajustes"
 
@@ -6199,16 +6012,8 @@ msgstr "Tus propios ajustes"
 msgid "Items"
 msgstr "Objetos"
 
-#. the lower screen: its page of the mods' menus, while none is chosen
-msgid "Menus"
-msgstr "Menús"
-
 #. the lower screen: the page with the menu the game opens with Start
 msgid "Start menu"
-msgstr ""
-
-#. the lower screen: The Legend of Zelda's item menu there
-msgid "Triforce"
 msgstr ""
 
 #. the lower screen: the game's item menu there
@@ -6239,50 +6044,6 @@ msgstr ""
 msgid "Pieces of heart"
 msgstr ""
 
-#. the lower screen: Zelda II's Start menu there
-msgid "Spells"
-msgstr ""
-
-#. the lower screen: Zelda II's Start menu there (attack, magic, life)
-msgid "Levels"
-msgstr ""
-
-#. the lower screen: one of Link's levels in Zelda II, before its number
-msgid "Attack"
-msgstr ""
-
-#. the lower screen: one of Link's levels in Zelda II, before its number; a piece of the HUD, its name (options, Video, Move the HUD)
-msgid "Magic"
-msgstr "Magia"
-
-#. the lower screen: one of Link's levels in Zelda II, before its number; a spell of Zelda II; a piece of the HUD, its name (options, Video, Move the HUD)
-msgid "Life"
-msgstr "Vida"
-
-#. a spell of Zelda II
-msgid "Shield"
-msgstr ""
-
-#. a spell of Zelda II
-msgid "Jump"
-msgstr ""
-
-#. a spell of Zelda II
-msgid "Fire"
-msgstr ""
-
-#. a spell of Zelda II
-msgid "Reflect"
-msgstr ""
-
-#. a spell of Zelda II
-msgid "Spell"
-msgstr ""
-
-#. a spell of Zelda II
-msgid "Thunder"
-msgstr ""
-
 #. the lower screen: the game's item menu there
 msgid "Nothing"
 msgstr ""
@@ -6296,10 +6057,6 @@ msgid "Read"
 msgstr ""
 
 #. the lower screen: the game's item menu there: what Link can do
-msgid "Talk"
-msgstr ""
-
-#. the lower screen: the game's item menu there: what Link can do
 msgid "Pull"
 msgstr ""
 
@@ -6310,6 +6067,10 @@ msgstr ""
 #. the lower screen: the game's item menu there: what Link can do
 msgid "Swim"
 msgstr ""
+
+#. the lower screen: the list of the mods' menus
+msgid "Which menu to show here?"
+msgstr "¿Qué menú mostrar aquí?"
 
 #. the HUD's pieces moved (options, Video); the options, tab VIDEO, "Move the HUD"
 msgid "Move the HUD"
@@ -6340,8 +6101,8 @@ msgid "Put all back"
 msgstr "Restaurar todo"
 
 #. a piece of the HUD, its name (options, Video, Move the HUD)
-msgid "Item"
-msgstr "Objeto"
+msgid "Magic"
+msgstr "Magia"
 
 #. a piece of the HUD, its name (options, Video, Move the HUD)
 msgid "Rupees"
@@ -6354,6 +6115,10 @@ msgstr "Flechas"
 #. a piece of the HUD, its name (options, Video, Move the HUD)
 msgid "Keys"
 msgstr "Llaves"
+
+#. a piece of the HUD, its name (options, Video, Move the HUD)
+msgid "Life"
+msgstr "Vida"
 
 #. a piece of the HUD, its name: a dungeon's floor, the big bomb's countdown (options, Video, Move the HUD)
 msgid "Floor, big bomb"
@@ -6382,14 +6147,6 @@ msgstr "No hay mando conectado"
 #. the buttons (options, Controls, Change buttons)
 msgid "Connected: {0}"
 msgstr "Conectado: {0}"
-
-#. the buttons (options, Controls, Change buttons)
-msgid "Keyboard"
-msgstr "Teclado"
-
-#. the buttons (options, Controls, Change buttons); the options: the header of a group
-msgid "Controller"
-msgstr "Mando"
 
 #. the buttons (options, Controls, Change buttons)
 msgid "Restore every button…"
@@ -6580,18 +6337,6 @@ msgid "Screenshot"
 msgstr "Captura"
 
 #. the buttons (options, Controls, Change buttons)
-msgid "Back in time"
-msgstr ""
-
-#. the buttons (options, Controls, Change buttons)
-msgid "While held"
-msgstr ""
-
-#. the buttons (options, Controls, Change buttons)
-msgid "The game goes back while it is held, over the last half minute at most. You play on from where you let go."
-msgstr ""
-
-#. the buttons (options, Controls, Change buttons)
 msgid "Faster while held"
 msgstr "Más rápido al mantener"
 
@@ -6622,6 +6367,30 @@ msgstr "Vuelve al instante guardado con Guardar estado. Los logros obtenidos des
 #. the buttons (options, Controls, Change buttons)
 msgid "Saves what you see on the screen as a picture."
 msgstr "Guarda lo que ves en pantalla como imagen."
+
+#. the buttons (options, Controls, Change buttons)
+msgid "To the other players"
+msgstr ""
+
+#. the buttons (options, Controls, Change buttons)
+msgid "Playing on several devices: small pictures and phrases around your Link, sent to the others."
+msgstr ""
+
+#. the buttons (options, Controls, Change buttons)
+msgid "Fourth item"
+msgstr ""
+
+#. the buttons (options, Controls, Change buttons)
+msgid "The item you put on X"
+msgstr ""
+
+#. the buttons (options, Controls, Change buttons)
+msgid "With Items on L and R on: a button of its own for the item you put on X. X then opens the map again."
+msgstr ""
+
+#. a button of the touch controls
+msgid "Item 4"
+msgstr ""
 
 #. the buttons (options, Controls, Change buttons)
 msgid "Left of 1"
@@ -6658,10 +6427,6 @@ msgstr "No se pudo guardar la captura"
 #. the buttons (options, Controls, Change buttons)
 msgid "Lift, talk, read, dash"
 msgstr "Levantar, hablar, leer, correr"
-
-#. the buttons (options, Controls, Change buttons)
-msgid "Sword"
-msgstr "Espada"
 
 #. the buttons (options, Controls, Change buttons)
 msgid "Use the item"
@@ -6912,6 +6677,10 @@ msgid "Big key"
 msgstr "Llave Maestra"
 
 #. the inspector
+msgid "Compass"
+msgstr "Brújula"
+
+#. the inspector
 msgid "Show in the game"
 msgstr "Mostrar en el juego"
 
@@ -7156,12 +6925,12 @@ msgid "Mountain cave"
 msgstr "Cueva de la montaña"
 
 #. the loading screen
-msgid "by Krystovirus  •  based on Triforge by Lejiww"
-msgstr ""
+msgid "by Lejiww"
+msgstr "por Lejiww"
 
 #. the loading screen
-msgid "KRYSTOVIRUS  •  TRIFORGE TRILOGY"
-msgstr ""
+msgid "LEJIWW  •  TRIFORGE"
+msgstr "LEJIWW  •  TRIFORGE"
 
 #. the loading screen
 msgid "No mods: the original game"
@@ -7603,10 +7372,6 @@ msgstr "Correcciones que cambian juego"
 msgid "Fixes deeper bugs of the original game. Some well-known tricks and glitches that speedrunners use will no longer work."
 msgstr "Corrige fallos profundos del juego original. Algunos trucos conocidos de speedrun dejarán de funcionar."
 
-#. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Graphics style"
-msgid "UHD 3D"
-msgstr ""
-
 #. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's clothes"
 msgid "Custom"
 msgstr "Personalizado"
@@ -7624,52 +7389,8 @@ msgid "Every HD effect, as sharp as your screen allows: the sky and the sun in t
 msgstr "Todos los efectos HD a máxima nitidez: cielo y sol en el agua, cáusticas, salas iluminadas solo por antorchas y bruma de las Tinieblas. Para buena gráfica."
 
 #. the options, tab VIDEO, "Picture quality"
-msgid "Every HD effect, and the picture in relief: smoothed, lit from the side, a glow around the lights, its top and bottom out of focus as a small model's. For a very good graphics card."
-msgstr ""
-
-#. the options, tab VIDEO, "Picture quality"
 msgid "Your own choices, made in this tab and in HD effects. They are kept when you try another one: come back here to find them again."
 msgstr "Tus propios ajustes en esta pestaña y en Efectos HD. Se conservan si pruebas otro perfil."
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "Graphics style"
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "Classic"
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "Modern"
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "Modern HD"
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "Diorama"
-msgstr "Diorama"
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "The pictures each game had: 1986 and 1987 for the two NES games, 1991 for A Link to the Past. No HD effect."
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "The Legend of Zelda and Zelda II drawn anew, in the manner of A Link to the Past; the finer world maps. No HD effect: as fast as the first."
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "The same with every HD effect: water, reflections, torches, clouds, shadows."
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "All of that, smoothed, in relief, with a glow around the lights and the depth of a small model. For a good graphics card."
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "A Link to the Past in 3D as a small model you could touch: grass like felt, rounded stones, glossy roofs, no pixels. For a very good graphics card."
-msgstr "A Link to the Past en 3D como una pequeña maqueta que se podría tocar: hierba como de fieltro, piedras redondeadas, tejados brillantes, sin píxeles. Para una tarjeta gráfica muy buena."
 
 #. the options, tab VIDEO, "Resolution"
 msgid "Resolution"
@@ -7688,8 +7409,8 @@ msgid "Render resolution"
 msgstr "Resolución interna"
 
 #. the options, tab VIDEO, "Render resolution"
-msgid "How finely the filters, the HD effects and the drawn world maps are made before the picture is brought to your screen's size. Full is your screen's own. Lower is faster. Above your screen, all is drawn larger, then brought down: smoother edges, and much more work for the graphics card. Without them it changes nothing. The menus stay sharp."
-msgstr ""
+msgid "How finely the filters, the HD effects and the drawn world maps are made before the picture is enlarged to your screen. Full is the sharpest. Lower is faster. Without them it changes nothing. The menus stay sharp."
+msgstr "Nitidez de filtros, efectos HD y mapas antes de escalar a tu pantalla. Completa es la más nítida; menor es más rápida. Los menús siempre siguen nítidos."
 
 #. the options, tab VIDEO, "Render resolution"
 msgid "Full"
@@ -8307,86 +8028,6 @@ msgstr "Cáusticas"
 msgid "Enhancement. With HD water, faint moving patterns of light play on the bottom of shallow water."
 msgstr "Mejora. Con Agua HD, suaves patrones de luz se mueven en el fondo de aguas poco profundas."
 
-#. the options, tab HD EFFECTS, "Original pictures"
-msgid "Original pictures"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Original pictures"
-msgid "The Legend of Zelda and Zelda II are drawn anew, with cliffs, grass and shaded characters like those of A Link to the Past. On, they have the pictures they had in 1986 and 1987."
-msgstr ""
-
-#. the options, tab HD EFFECTS, "3D world"
-msgid "3D world"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "3D world"
-msgid "A Link to the Past in the UHD 3D style is a real world in three dimensions: cliffs, houses and trees with their shadows, seen from a tilted camera. Made from promptnpray's Zelda 3 HD-2D. Off: the relief on the flat picture. If the game slows down, choose a lower render resolution."
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Rounded characters"
-msgid "Rounded characters"
-msgstr "Personajes redondeados"
-
-#. the options, tab HD EFFECTS, "Rounded characters"
-msgid "In the Diorama style, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."
-msgstr "En el estilo Diorama, Link, los enemigos y todos los demás se ven redondeados a la luz del sol y de las antorchas, con todos los detalles de su dibujo. Desactivado: planos, como en los otros estilos."
-
-#. the options, tab HD EFFECTS, "Day and night"
-msgid "Day and night"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Day and night"
-msgid "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play."
-msgstr ""
-
-#. the options, tab HD EFFECTS, "3D relief"
-msgid "3D relief"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "3D relief"
-msgid "Enhancement. Stones, trees, walls and characters stand out, lit from the side or by the torches near them, with shade in the hollows and a shadow under what is above the ground. Best with the xBRZ filter. It asks a lot of the graphics card."
-msgstr ""
-
-#. the options, tab HD EFFECTS, "3D relief"
-msgid "Subtle"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "3D relief"
-msgid "Medium"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "3D relief"
-msgid "Deep"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Glow and miniature"
-msgid "Glow and miniature"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Glow and miniature"
-msgid "Enhancement. Glow: flames, magic and what shines spread a soft light around them. Miniature: the top and the bottom of the picture are out of focus, as if the land were a small model seen from near. The middle and the HUD stay sharp."
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Glow and miniature"
-msgid "Glow"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Glow and miniature"
-msgid "Miniature"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Glow and miniature"
-msgid "Both"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Clouds on the map"
-msgid "Clouds on the map"
-msgstr ""
-
-#. the options, tab HD EFFECTS, "Clouds on the map"
-msgid "The Legend of Zelda and Zelda II: on the lower screen's map, clouds hide the land until Link has been near it."
-msgstr ""
-
 #. the options, tab HD EFFECTS, "Torches and lamps light"
 msgid "Enhancement. Torches, flames and fire glow softly. In dark rooms, the lantern casts a smooth flickering light around Link, toward where he looks, instead of the hard cone."
 msgstr "Mejora. Antorchas, llamas y fuego brillan suavemente. En salas oscuras, el candil proyecta una luz parpadeante alrededor de Link."
@@ -8534,6 +8175,14 @@ msgstr "Cambiar botones"
 #. the options, tab CONTROLS, "Change buttons"
 msgid "The keyboard key and the controller button of each Super Nintendo button. Also what opens the pause menu and what saves and quits at once (several held together), and what confirms and goes back in the menus only. Every connected controller uses the same buttons. In the menus the arrows, Enter, Escape, Q and E always work too."
 msgstr "Tecla y botón del mando para cada botón de SNES, pausa, guardar y salir, y navegación en menús. Flechas, Enter, Esc, Q y E siempre funcionan."
+
+#. the options, tab CONTROLS, "Keys for two on one keyboard"
+msgid "Keys for two on one keyboard"
+msgstr ""
+
+#. the options, tab CONTROLS, "Keys for two on one keyboard"
+msgid "The keys of each player when two play on the same keyboard, one on its left side and one on its right side. Two players are chosen in the pause menu, under Players."
+msgstr ""
 
 #. the options, tab CONTROLS, "Game speed"
 msgid "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time, with faster sound too. The turbo key still goes faster. Playing faster than the console means the achievements earned after it are not marked clean until the game file is opened again."
@@ -8692,10 +8341,6 @@ msgid "On the screen"
 msgstr "En pantalla"
 
 #. the options: the header of a group
-msgid "The screen"
-msgstr "La pantalla"
-
-#. the options: the header of a group
 msgid "How much you see"
 msgstr "Campo de visión"
 
@@ -8726,10 +8371,6 @@ msgstr "Sonido"
 #. the options: the header of a group
 msgid "Quality"
 msgstr "Calidad"
-
-#. the options: the header of a group
-msgid "This device"
-msgstr "Este dispositivo"
 
 #. the options: the header of a group
 msgid "Debug"
@@ -9007,11 +8648,19 @@ msgstr "Arco y flechas"
 msgid "Get the bow."
 msgstr "Consigue el arco."
 
+#. an achievement
+msgid "Silver Lining"
+msgstr "Brillo plateado"
+
 #. the achievement "Silver Lining"
 msgid "Get the silver arrows."
 msgstr "Consigue las flechas de plata."
 
-#. the achievement "It Comes Back"; The Legend of Zelda: the achievement "There and Back"
+#. an achievement
+msgid "It Comes Back"
+msgstr "Siempre vuelve"
+
+#. the achievement "It Comes Back"
 msgid "Get the boomerang."
 msgstr "Consigue el bumerán."
 
@@ -9019,7 +8668,7 @@ msgstr "Consigue el bumerán."
 msgid "Faster Than Before"
 msgstr "Más rápido que antes"
 
-#. the achievement "Faster Than Before"; The Legend of Zelda: the achievement "Further and Back"
+#. the achievement "Faster Than Before"
 msgid "Get the magical boomerang."
 msgstr "Consigue el bumerán mágico."
 
@@ -9046,6 +8695,10 @@ msgstr "Una pizca de magia"
 #. the achievement "A Pinch of Magic"
 msgid "Get the magic powder."
 msgstr "Consigue los polvos mágicos."
+
+#. an achievement
+msgid "Playing with Fire"
+msgstr "Jugando con fuego"
 
 #. the achievement "Playing with Fire"
 msgid "Get the fire rod."
@@ -9082,6 +8735,10 @@ msgstr "Sacudetierra"
 #. the achievement "Earth Shaker"
 msgid "Get the Quake medallion."
 msgstr "Consigue el medallón Terremoto."
+
+#. an achievement
+msgid "Let There Be Light"
+msgstr "Hágase la luz"
 
 #. the achievement "Let There Be Light"
 msgid "Get the lamp."
@@ -9230,6 +8887,10 @@ msgstr "Vestido de azul"
 #. the achievement "Dressed in Blue"
 msgid "Get the blue mail."
 msgstr "Consigue la túnica azul."
+
+#. an achievement
+msgid "Seeing Red"
+msgstr "Vestido de rojo"
 
 #. the achievement "Seeing Red"
 msgid "Get the red mail."
@@ -9506,6 +9167,1378 @@ msgstr "El cofre morado"
 #. the achievement "The Purple Chest"
 msgid "Have the locksmith open the purple chest."
 msgstr "Haz que el cerrajero abra el cofre morado."
+
+#. a place's name
+msgid "Hyrule Castle"
+msgstr "Castillo de Hyrule"
+
+#. a place's name
+msgid "Eastern Palace"
+msgstr "Palacio del Este"
+
+#. a place's name
+msgid "Desert Palace"
+msgstr "Palacio del Desierto"
+
+#. a place's name
+msgid "Agahnim's Tower"
+msgstr "Torre de Agahnim"
+
+#. a place's name
+msgid "Swamp Palace"
+msgstr "Palacio del Pantano"
+
+#. a place's name
+msgid "Palace of Darkness"
+msgstr "Palacio Oscuro"
+
+#. a place's name
+msgid "Misery Mire"
+msgstr "Pantano de la Miseria"
+
+#. a place's name
+msgid "Skull Woods"
+msgstr "Bosque de las Calaveras"
+
+#. a place's name
+msgid "Ice Palace"
+msgstr "Palacio de Hielo"
+
+#. a place's name
+msgid "Tower of Hera"
+msgstr "Torre de Hera"
+
+#. a place's name
+msgid "Thieves' Town"
+msgstr "Guarida de los Ladrones"
+
+#. a place's name
+msgid "Turtle Rock"
+msgstr "Roca de la Tortuga"
+
+#. a place's name
+msgid "Ganon's Tower"
+msgstr "Torre de Ganon"
+
+#. a place's name
+msgid "Lost Woods"
+msgstr "Bosque Perdido"
+
+#. a place's name
+msgid "Death Mountain"
+msgstr "Montaña de la Muerte"
+
+#. a place's name
+msgid "Kakariko Village"
+msgstr "Pueblo Kakariko"
+
+#. a place's name
+msgid "Zora's River"
+msgstr "Río de los Zora"
+
+#. a place's name
+msgid "Link's House"
+msgstr "Casa de Link"
+
+#. a place's name
+msgid "Desert of Mystery"
+msgstr "Desierto del Misterio"
+
+#. a place's name
+msgid "Great Swamp"
+msgstr "Gran Pantano"
+
+#. a place's name
+msgid "Lake Hylia"
+msgstr "Lago Hylia"
+
+#. a place's name
+msgid "Haunted Grove"
+msgstr "Claro Encantado"
+
+#. a place's name
+msgid "Dark Death Mountain"
+msgstr "Montaña de la Muerte Oscura"
+
+#. a place's name
+msgid "Village of Outcasts"
+msgstr "Pueblo de los Proscritos"
+
+#. a place's name
+msgid "Dark Chapel"
+msgstr "Capilla Oscura"
+
+#. a place's name
+msgid "Pyramid of Power"
+msgstr "Pirámide del Poder"
+
+#. a place's name
+msgid "Bomb Shop"
+msgstr "Tienda de Bombas"
+
+#. a place's name
+msgid "Dark Woods"
+msgstr "Bosque Oscuro"
+
+#. a place's name
+msgid "Graveyard"
+msgstr "Cementerio"
+
+#. a place's name
+msgid "Witch's Hut"
+msgstr "Cabaña de la Bruja"
+
+#. a place's name
+msgid "Lake of Ill Omen"
+msgstr "Lago del Mal Presagio"
+
+#. a version of the game
+msgid "USA"
+msgstr "EE. UU."
+
+#. a version of the game
+msgid "Japan 1.0"
+msgstr "Japón 1.0"
+
+#. a version of the game
+msgid "Japan 1.1"
+msgstr "Japón 1.1"
+
+#. a version of the game
+msgid "Japan 1.2"
+msgstr "Japón 1.2"
+
+#. a version of the game
+msgid "Europe"
+msgstr "Europa"
+
+#. a version of the game
+msgid "France"
+msgstr "Francia"
+
+#. a version of the game
+msgid "Germany"
+msgstr "Alemania"
+
+#. a version of the game
+msgid "Canada"
+msgstr "Canadá"
+
+#. a version of the game
+msgid "Parallel Worlds"
+msgstr "Parallel Worlds"
+
+#. a version of the game
+msgid "Parallel Remodel"
+msgstr "Parallel Remodel"
+
+#. the buttons (options, Controls, Change buttons)
+msgid "Choose a line, then press the new key or button. An input another button had moves to it."
+msgstr "Elige una línea y pulsa la nueva tecla o botón. Si otro botón la usaba, se intercambiará."
+
+#. the options' tabs
+msgid "TOUCH"
+msgstr "TÁCTIL"
+
+#. the options, tab TOUCH, "Buttons on the screen"
+msgid "Buttons on the screen"
+msgstr "Botones en pantalla"
+
+#. the options, tab TOUCH, "Buttons on the screen"
+msgid "The Super Nintendo's buttons drawn over the game. Auto hides them while a controller is connected. With Never, the system's Back opens the pause menu."
+msgstr "Botones de Super Nintendo dibujados en pantalla. Auto los oculta al conectar un mando. Con Nunca, el botón Atrás del sistema abre la pausa."
+
+#. the options, tab TOUCH, "Buttons on the screen"; the options, tab VIDEO, "Lower screen"
+msgid "Never"
+msgstr "Nunca"
+
+#. the options, tab TOUCH, "Opacity"
+msgid "Opacity"
+msgstr "Opacidad"
+
+#. the options, tab TOUCH, "Opacity"
+msgid "How much the buttons hide the game under them: 10% lets almost everything through, 100% is solid."
+msgstr "Cuánto tapan los botones al juego: 10% es casi transparente y 100% sólido."
+
+#. the options, tab TOUCH, "Button size"
+msgid "Button size"
+msgstr "Tamaño de botones"
+
+#. the options, tab TOUCH, "Button size"
+msgid "How big the buttons are."
+msgstr "Tamaño de los botones."
+
+#. the options, tab TOUCH, "Move, change, add buttons"
+msgid "Move, change, add buttons"
+msgstr ""
+
+#. the options, tab TOUCH, "Move, change, add buttons"
+msgid "Drag the cross and each group of buttons where your thumbs want them. Tap a button to choose what it does: another button of the game, a state saved or loaded, a picture, or a control of one of your mods. You can add up to six buttons more."
+msgstr ""
+
+#. the options, tab TOUCH, "Move Link with"
+msgid "Move Link with"
+msgstr "Mover a Link con"
+
+#. the options, tab TOUCH, "Move Link with"
+msgid "The Super Nintendo's cross, or a round stick you push toward where Link should go. Link walks in the game's eight directions with both. With Cross under the thumb, the stick too comes wherever your thumb lands."
+msgstr "La cruceta de Super Nintendo o un stick redondo. Ambos permiten moverse en las ocho direcciones y siguen al pulgar si tienes «Cruceta bajo el pulgar» activo."
+
+#. the options, tab TOUCH, "Move Link with"
+msgid "Cross"
+msgstr "Cruceta"
+
+#. the options, tab TOUCH, "Move Link with"
+msgid "Round stick"
+msgstr "Stick redondo"
+
+#. the options, tab TOUCH, "Cross under the thumb"
+msgid "Cross under the thumb"
+msgstr "Cruceta bajo el pulgar"
+
+#. the options, tab TOUCH, "Cross under the thumb"
+msgid "The cross comes under your thumb wherever it lands on the left of the screen, and follows it. Off, the cross stays in its place."
+msgstr "La cruceta aparece bajo tu pulgar al tocar la izquierda y lo sigue. Desactivado, permanece fija."
+
+#. the options, tab TOUCH, "Vibration"
+msgid "A light tap under the finger for each button pressed. The phone's own vibration settings still apply."
+msgstr "Pequeño toque bajo el dedo al pulsar cada botón. Sigue respetando los ajustes de vibración del teléfono."
+
+#. the options, tab TOUCH, "Fast-forward button"
+msgid "Fast-forward button"
+msgstr "Botón de avance rápido"
+
+#. the options, tab TOUCH, "Fast-forward button"
+msgid "One more button: touch it and the game runs faster, touch it again and it is back to normal. Turbo speed (Controls) sets how fast. The achievements earned after using it are not marked clean until the game file is opened again."
+msgstr "Un botón extra: tócalo para acelerar el juego y tócalo de nuevo para volver a la velocidad normal. Usarlo desmarca logros limpios hasta reabrir la partida."
+
+#. the options, tab VIDEO, "Screen orientation"
+msgid "Screen orientation"
+msgstr "Orientación de pantalla"
+
+#. the options, tab VIDEO, "Screen orientation"
+msgid "Which way you hold the screen. Auto turns with it. Held upright, the game is at the top, the buttons at the bottom, and between them the hearts, the counters, the items (touch one to put it on Y) and the map."
+msgstr "Orientación de la pantalla. Auto gira con el dispositivo. En vertical, muestra juego arriba, botones abajo y objetos/mapa en medio."
+
+#. the options, tab VIDEO, "Screen orientation"
+msgid "Landscape"
+msgstr "Horizontal"
+
+#. the options, tab VIDEO, "Screen orientation"
+msgid "Portrait"
+msgstr "Vertical"
+
+#. the options, tab VIDEO, "Lower screen"; the options, tab VIDEO, "Show the HUD on"
+msgid "Lower screen"
+msgstr "Pantalla inferior"
+
+#. the options, tab VIDEO, "Lower screen"
+msgid "Shows the hearts, the counters, the items (touch one to put it on Y) and the map on the lower screen, while the game has the upper one. Auto does it on the consoles with two screens. Always does it on any screen connected, a television too: it then shows this instead of a copy of the game."
+msgstr "Muestra corazones, contadores, objetos y mapa en la pantalla inferior mientras el juego va arriba."
+
+#. the options, tab VIDEO, "Swap the screens"
+msgid "Swap the screens"
+msgstr ""
+
+#. the options, tab VIDEO, "Swap the screens"
+msgid "The game goes on the other screen, and the hearts, the items and the map come on this device's own: for a second screen placed above it, or a television. It needs a controller, or a device with its own buttons."
+msgstr ""
+
+#. the options, tab VIDEO, "Show the HUD on"
+msgid "Show the HUD on"
+msgstr "Mostrar el HUD en"
+
+#. the options, tab VIDEO, "Show the HUD on"
+msgid "Where the hearts, the magic and the counters are: over the game on the upper screen, or on the lower screen. Never on both. With one screen held upright, the lower screen is the part under the game."
+msgstr "Dónde mostrar corazones, magia y contadores: sobre el juego en la pantalla superior o en la inferior."
+
+#. the options, tab VIDEO, "Show the HUD on"
+msgid "Upper screen"
+msgstr "Pantalla superior"
+
+#. the options, tab VIDEO, "Render resolution"
+msgid "How finely the filters, the HD effects and the drawn world maps are made before the picture is enlarged to your screen. Full is the sharpest. Lower is faster and saves the battery. Without them it changes nothing. The menus stay sharp."
+msgstr "Nitidez de filtros, efectos HD y mapas antes de escalar. Completa es más nítida; menor es más rápida y ahorra batería."
+
+#. the options, tab VIDEO, "Fill screen"
+msgid "Scales the picture to fill the screen. Off keeps every pixel exactly the same size which can leave black borders around the picture."
+msgstr "Escala la imagen para llenar la pantalla. Desactivado mantiene píxeles exactos, pudiendo dejar bordes negros."
+
+#. the options, tab VIDEO, "Show FPS"
+msgid "Frames per second of the display. How many pictures your screen shows each second. It is in the top right corner."
+msgstr "Fotogramas por segundo mostrados en la esquina superior derecha."
+
+#. the options, tab VIDEO, "Show play time"
+msgid "The time played on the game file, as the FPS are shown. It stops while the game is paused. A plus after it: the game file was begun before its time was counted. It is in the top right corner."
+msgstr "Tiempo jugado en la partida, mostrado en la esquina superior derecha."
+
+#. the options, tab VIDEO, "Show UPS"
+msgid "Updates per second of the game. How many game frames run each second. Sixty is the normal Super Nintendo speed. It is in the top right corner."
+msgstr "Actualizaciones por segundo del juego (60 es la velocidad SNES), mostrado en la esquina superior derecha."
+
+#. the options, tab CONTROLS, "Change buttons"
+msgid "The buttons of a controller or a keyboard connected to this device: which one does each Super Nintendo button, which open the pause menu, which save and quit at once, and which confirm in the menus. The buttons on the screen have their own tab, Touch."
+msgstr "Botones de mando o teclado conectados para SNES, menú de pausa, guardar/salir y menús. Los táctiles tienen su propia pestaña, Táctil."
+
+#. the options, tab CONTROLS, "Game speed"
+msgid "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time, with faster sound too. The fast-forward button still goes faster. Playing faster than the console means the achievements earned after it are not marked clean until the game file is opened again."
+msgstr "Normal corre a velocidad de SNES; 2x al doble todo el tiempo. Usar mayor velocidad desmarca logros limpios hasta reabrir la partida."
+
+#. the options, tab CONTROLS, "Turbo speed"
+msgid "How much faster the game runs with the fast-forward button. Two four or eight times the normal speed. The sound plays faster too like a fast forward."
+msgstr "Cuánto acelera el juego con el botón de avance rápido (2x, 4x u 8x)."
+
+#. the options, tab CONTROLS, "Vibration"
+msgid "The controller or the phone shakes when a mod asks for it, such as a fish biting. The game itself has no vibration."
+msgstr "El mando o teléfono vibra cuando un mod lo pide (por ejemplo al picar un pez). El juego original no tiene vibración."
+
+#. the launcher
+msgid "Remake"
+msgstr ""
+
+#. the launcher; the game
+msgid "The Legend of Zelda"
+msgstr ""
+
+#. the launcher
+msgid "or"
+msgstr ""
+
+#. the launcher
+msgid "Zelda II: The Adventure of Link"
+msgstr ""
+
+#. the launcher
+msgid ".sfc, .smc or .nes"
+msgstr ""
+
+#. the launcher
+msgid "Triforge plays {0} from your own copy of it. Choose the game data of “{1}”."
+msgstr ""
+
+#. the launcher
+msgid "Triforge makes the game data from your own ROM of {0}."
+msgstr ""
+
+#. the launcher
+msgid "This file is not a ROM of a game Triforge plays."
+msgstr ""
+
+#. the launcher
+msgid "Game data is the game itself as Triforge plays it, made from your own ROM. Each profile plays one."
+msgstr ""
+
+#. the launcher
+msgid "To play, choose your copy of {0}."
+msgstr ""
+
+#. the launcher
+msgid "Choose another copy of {0}."
+msgstr ""
+
+#. the launcher
+msgid "The game itself with both quests, or its first quest remade on A Link to the Past's engine: each has its own game files"
+msgstr ""
+
+#. the launcher
+msgid "How it plays"
+msgstr ""
+
+#. the launcher
+msgid "by Krystovirus"
+msgstr ""
+
+#. the launcher
+msgid "Based on Triforge by Lejiww"
+msgstr ""
+
+#. the launcher
+msgid "Patches are for A Link to the Past: this profile plays another game."
+msgstr ""
+
+#. the launcher
+msgid "Triforge Trilogy {0}{1}"
+msgstr ""
+
+#. the launcher; the game
+msgid "Its first quest, on A Link to the Past's engine"
+msgstr ""
+
+#. the launcher
+msgid "The game itself, both quests"
+msgstr ""
+
+#. the launcher
+msgid "The game itself, made from your own ROM. Each profile plays one."
+msgstr ""
+
+#. the launcher
+msgid "The GD Editor makes games from A Link to the Past."
+msgstr ""
+
+#. the launcher
+msgid "This NES ROM is not one Triforge can play. It needs The Legend of Zelda or Zelda II: The Adventure of Link: the USA version, or another one that keeps the game's data."
+msgstr ""
+
+#. the launcher
+msgid "The remake needs your ROM of A Link to the Past too: add it first (Game data)."
+msgstr ""
+
+#. the launcher
+msgid "Your ROM"
+msgstr ""
+
+#. the launcher
+msgid "SNES or NES ROM, or a patch"
+msgstr ""
+
+#. the game
+msgid "A road under the land"
+msgstr ""
+
+#. the game
+msgid "Medicine shop"
+msgstr ""
+
+#. the game
+msgid "Money making game"
+msgstr ""
+
+#. the game
+msgid "A secret to everybody"
+msgstr ""
+
+#. the game
+msgid "A door that was not free"
+msgstr ""
+
+#. the game
+msgid "Someone who sells advice"
+msgstr ""
+
+#. the game
+msgid "Shop"
+msgstr ""
+
+#. the game
+msgid "Cave"
+msgstr ""
+
+#. the game
+msgid "Level {0}"
+msgstr ""
+
+#. the game
+msgid "The First Piece"
+msgstr ""
+
+#. the game
+msgid "Moonlit Halls"
+msgstr ""
+
+#. the game
+msgid "Third Time's the Charm"
+msgstr ""
+
+#. the game
+msgid "Snake Eyes"
+msgstr ""
+
+#. the game
+msgid "Leaping Lizard"
+msgstr ""
+
+#. the game
+msgid "Into the Dragon's Den"
+msgstr ""
+
+#. the game
+msgid "Under the Pond"
+msgstr ""
+
+#. the game
+msgid "In the Lion's Den"
+msgstr ""
+
+#. the game
+msgid "Never Go Alone"
+msgstr ""
+
+#. the game
+msgid "Take the wooden sword."
+msgstr ""
+
+#. the game
+msgid "A Sharper Edge"
+msgstr ""
+
+#. the game
+msgid "Earn the White Sword."
+msgstr ""
+
+#. the game
+msgid "Fit for a Hero"
+msgstr ""
+
+#. the game
+msgid "Earn the Magical Sword."
+msgstr ""
+
+#. the game
+msgid "Win the piece of the Triforce in Level {0}."
+msgstr ""
+
+#. the game
+msgid "Piece by Piece"
+msgstr ""
+
+#. the game
+msgid "Win six pieces of the Triforce."
+msgstr ""
+
+#. the game
+msgid "The Whole Picture"
+msgstr ""
+
+#. the game
+msgid "Win all eight pieces of the Triforce."
+msgstr ""
+
+#. the game
+msgid "Bringing Home the Bacon"
+msgstr ""
+
+#. the game
+msgid "Beat Ganon and take back his Triforce."
+msgstr ""
+
+#. the game
+msgid "Thanks, Link!"
+msgstr ""
+
+#. the game
+msgid "Find Princess Zelda and finish the quest."
+msgstr ""
+
+#. the game
+msgid "Find a boomerang."
+msgstr ""
+
+#. the game
+msgid "It Comes Back Faster"
+msgstr ""
+
+#. the game
+msgid "Find the Magical Boomerang."
+msgstr ""
+
+#. the game
+msgid "String Section"
+msgstr ""
+
+#. the game
+msgid "Find the bow."
+msgstr ""
+
+#. the game; an achievement of The Legend of Zelda
+msgid "Set Sail"
+msgstr ""
+
+#. the game; Zelda II: the achievement "Across the Sea"
+msgid "Find the raft."
+msgstr ""
+
+#. the game
+msgid "Mind the Gap"
+msgstr ""
+
+#. the game
+msgid "Find the stepladder."
+msgstr ""
+
+#. the game
+msgid "Whistle While You Walk"
+msgstr ""
+
+#. the game
+msgid "Find the recorder."
+msgstr ""
+
+#. the game
+msgid "Making Waves"
+msgstr ""
+
+#. the game
+msgid "Find the Magical Rod."
+msgstr ""
+
+#. the game
+msgid "Heavy Lifting"
+msgstr ""
+
+#. the game
+msgid "Find the Power Bracelet under a statue."
+msgstr ""
+
+#. the game
+msgid "Special Delivery"
+msgstr ""
+
+#. the game
+msgid "Get the letter that opens the medicine shops."
+msgstr ""
+
+#. the game
+msgid "Bright Idea"
+msgstr ""
+
+#. the game
+msgid "Buy a candle."
+msgstr ""
+
+#. the game
+msgid "Find the Red Candle."
+msgstr ""
+
+#. the game
+msgid "Never Locked Out"
+msgstr ""
+
+#. the game
+msgid "Find the Magical Key."
+msgstr ""
+
+#. the game
+msgid "Fire Hazard"
+msgstr ""
+
+#. the game
+msgid "Find the Book of Magic."
+msgstr ""
+
+#. the game; The Legend of Zelda: the achievement "One Arrow Left"
+msgid "Find the silver arrows."
+msgstr ""
+
+#. the game
+msgid "Get the Red Ring."
+msgstr ""
+
+#. the game
+msgid "Feeling Blue"
+msgstr ""
+
+#. the game
+msgid "Buy the Blue Ring."
+msgstr ""
+
+#. the game
+msgid "Bigger Is Better"
+msgstr ""
+
+#. the game; The Legend of Zelda: the achievement "Behind the Big One"
+msgid "Get the Magical Shield."
+msgstr ""
+
+#. the game
+msgid "Room for More"
+msgstr ""
+
+#. the game
+msgid "Buy room for more bombs from an old man."
+msgstr ""
+
+#. the game
+msgid "Big Hearted"
+msgstr ""
+
+#. the game
+msgid "Have eight hearts."
+msgstr ""
+
+#. the game
+msgid "Purse Strings"
+msgstr ""
+
+#. the game
+msgid "Carry 255 rupees, all a purse could hold in 1986."
+msgstr ""
+
+#. the game
+msgid "Wanderer"
+msgstr ""
+
+#. the game
+msgid "Explore half of the overworld."
+msgstr ""
+
+#. the game
+msgid "Mapmaker"
+msgstr ""
+
+#. the game
+msgid "Explore every screen of the overworld."
+msgstr ""
+
+#. the game
+msgid "What's This Doing Here?"
+msgstr ""
+
+#. the game
+msgid "Uncover a hidden way."
+msgstr ""
+
+#. the game
+msgid "Leave No Bush Unburned"
+msgstr ""
+
+#. the game
+msgid "Uncover 25 hidden ways."
+msgstr ""
+
+#. the game
+msgid "Between You and Me"
+msgstr ""
+
+#. the game
+msgid "Find a Moblin who pays you to keep quiet."
+msgstr ""
+
+#. the game
+msgid "Beginner's Luck"
+msgstr ""
+
+#. the game
+msgid "Win at the money making game."
+msgstr ""
+
+#. the game
+msgid "Sorry About the Door"
+msgstr ""
+
+#. the game
+msgid "Pay for a door you broke."
+msgstr ""
+
+#. the game
+msgid "Every Last Corner"
+msgstr ""
+
+#. the game
+msgid "Visit every room of a dungeon."
+msgstr ""
+
+#. the game
+msgid "The Way to His Heart"
+msgstr ""
+
+#. the game
+msgid "Feed someone hungry."
+msgstr ""
+
+#. the game
+msgid "Light up a dark dungeon room."
+msgstr ""
+
+#. the game
+msgid "Untouched, Again: Aquamentus"
+msgstr ""
+
+#. the game
+msgid "Untouched: Four Heads"
+msgstr ""
+
+#. the game
+msgid "Untouched: The King of Evil"
+msgstr ""
+
+#. the game
+msgid "Untouched: {0}"
+msgstr ""
+
+#. the game
+msgid "Beat {0} in Level {1} without being hurt in the room."
+msgstr ""
+
+#. the game
+msgid "By a Thread"
+msgstr ""
+
+#. the game
+msgid "Beat a dungeon's boss with one heart or less."
+msgstr ""
+
+#. the game
+msgid "Who Needs a Sword?"
+msgstr ""
+
+#. the game
+msgid "Win the piece of the Triforce in Level 1 without a sword."
+msgstr ""
+
+#. the game
+msgid "The Whole Nine Yards"
+msgstr ""
+
+#. the game
+msgid "Free Zelda in the NES look, screen by screen."
+msgstr ""
+
+#. the game
+msgid "Like It's 1986"
+msgstr ""
+
+#. the game
+msgid "Win a piece of the Triforce in the NES look, screen by screen."
+msgstr ""
+
+#. the game
+msgid "Hints"
+msgstr ""
+
+#. the game
+msgid "Help with the hidden ways"
+msgstr ""
+
+#. the game
+msgid "A chime when a secret is near"
+msgstr ""
+
+#. the game
+msgid "A chime, and a sparkle around Link, on a screen or in a dungeon room that hides something you have not opened. It does not say where. Once for each visit."
+msgstr ""
+
+#. the game
+msgid "Secrets on the map"
+msgstr ""
+
+#. the game
+msgid "A sign on the spot itself: a bomb, a flame, arrows for what is pushed, a note for the recorder, a ! for a statue. Only where you have been, and gone once it is open. The plain grey map shows none."
+msgstr ""
+
+#. the game
+msgid "Only what you can open now"
+msgstr ""
+
+#. the game
+msgid "For both hints above. On: nothing for the candle, bombs, the bracelet or the recorder until you have found them. Off: everything, so you know where to come back to."
+msgstr ""
+
+#. the game
+msgid "The hints were @EliParker28's idea, on YouTube."
+msgstr ""
+
+#. the game
+msgid "A wall to bomb"
+msgstr ""
+
+#. the game
+msgid "A bush to burn"
+msgstr ""
+
+#. the game
+msgid "A rock to push"
+msgstr ""
+
+#. the game
+msgid "A grave to push"
+msgstr ""
+
+#. the game
+msgid "A statue to touch"
+msgstr ""
+
+#. the game
+msgid "A place for the recorder"
+msgstr ""
+
+#. the game
+msgid "Hyrule"
+msgstr ""
+
+#. the game
+msgid "You are here"
+msgstr ""
+
+#. the game
+msgid "Not explored yet"
+msgstr ""
+
+#. the game
+msgid "Look around"
+msgstr ""
+
+#. the game
+msgid "The whole land"
+msgstr ""
+
+#. the game
+msgid "Closer"
+msgstr ""
+
+#. the game
+msgid "Map and compass"
+msgstr ""
+
+#. the game
+msgid "No map yet: only the rooms you have been in"
+msgstr ""
+
+#. the game
+msgid "Zelda is saved"
+msgstr ""
+
+#. the game
+msgid "The Legend of Hyrule"
+msgstr ""
+
+#. the game
+msgid "Ganon is beaten. Peace has returned to Hyrule."
+msgstr ""
+
+#. the game
+msgid "To save Zelda, gather the eight pieces of the Triforce."
+msgstr ""
+
+#. the game
+msgid "Screens explored   {0} / 128"
+msgstr ""
+
+#. the game
+msgid "Look into the cave where your way begins. A sword waits for you there."
+msgstr ""
+
+#. the game
+msgid "Back to Hyrule"
+msgstr ""
+
+#. the game
+msgid "First quest"
+msgstr ""
+
+#. the game
+msgid "Scrolling"
+msgstr ""
+
+#. the game
+msgid "Smoothly"
+msgstr ""
+
+#. the game
+msgid "Screen by screen"
+msgstr ""
+
+#. the game
+msgid "Or press L and R together while playing. Smoothly follows Link. Screen by screen stays still until he walks off the edge, and plays in 4:3."
+msgstr ""
+
+#. the game
+msgid "Look"
+msgstr ""
+
+#. the game
+msgid "Zelda 3"
+msgstr ""
+
+#. the game
+msgid "Or hold L and R together for a second while playing. Zelda 3 draws the land, the dungeons and everyone in them with what Triforge's own game has. NES is the classic look: your ROM's own graphics for all of it, Link, the enemies and the opening too."
+msgstr ""
+
+#. the game
+msgid "A loaded game goes on"
+msgstr ""
+
+#. the game
+msgid "Where you saved"
+msgstr ""
+
+#. the game
+msgid "At the first screen, as in Zelda 1"
+msgstr ""
+
+#. the game
+msgid "Where you saved: on the land, in a cave or in the same room of a dungeon. Its enemies are back. A life lost still takes you to the dungeon's door or the first screen, as in Zelda 1."
+msgstr ""
+
+#. the game
+msgid "Sword beam"
+msgstr ""
+
+#. the game
+msgid "Zelda 1"
+msgstr ""
+
+#. the game
+msgid "Zelda 1: with all hearts full every sword throws its beam. Zelda 3: only the Master Sword does. The spin attack stays either way."
+msgstr ""
+
+#. the game
+msgid "Magic meter"
+msgstr ""
+
+#. the game
+msgid "Hidden"
+msgstr ""
+
+#. the game
+msgid "Shown"
+msgstr ""
+
+#. the game
+msgid "Zelda 1 has no magic, so nothing here uses it."
+msgstr ""
+
+#. the game
+msgid "Dark rooms"
+msgstr ""
+
+#. the game
+msgid "Until the candle burns"
+msgstr ""
+
+#. the game
+msgid "In Zelda 1 some dungeon rooms are dark until you light the candle there. Shows from the next room on."
+msgstr ""
+
+#. the game
+msgid "Light indoors"
+msgstr ""
+
+#. the game
+msgid "Lamp light"
+msgstr ""
+
+#. the game
+msgid "As dark as the night"
+msgstr ""
+
+#. the game
+msgid "Dark rooms only"
+msgstr ""
+
+#. the game
+msgid "Flat, as in Zelda 1"
+msgstr ""
+
+#. the game
+msgid "Lamp light: caves and dungeons are dim, and Link, his candle and the fires light them as they do outside at night. Rain, snow and fog stay outside in any case."
+msgstr ""
+
+#. the game
+msgid "Maps"
+msgstr ""
+
+#. the game
+msgid "X shows the land or the dungeon you are in as it really looks, filling in as you explore."
+msgstr ""
+
+#. the game
+msgid "A chime when a secret is near, and signs on the maps where one is. All off at first."
+msgstr ""
+
+#. the game
+msgid "What X shows"
+msgstr ""
+
+#. the game
+msgid "The land"
+msgstr ""
+
+#. the game
+msgid "Fills in as you explore"
+msgstr ""
+
+#. the game
+msgid "All of it"
+msgstr ""
+
+#. the game
+msgid "Squares, filling in"
+msgstr ""
+
+#. the game
+msgid "Plain grey, as in Zelda 1"
+msgstr ""
+
+#. the game
+msgid "Fills in as you explore: the real land, seen from far away, once you have been there. Squares: a square lights up for each screen you have been on. Plain grey: only Link's place, which is all Zelda 1 shows."
+msgstr ""
+
+#. the game
+msgid "Mark what you found"
+msgstr ""
+
+#. the game
+msgid "The numbers of the dungeons, the shops and the caves you have been in."
+msgstr ""
+
+#. the game
+msgid "Dungeons"
+msgstr ""
+
+#. the game
+msgid "The rooms themselves"
+msgstr ""
+
+#. the game
+msgid "Squares, as in Zelda 1"
+msgstr ""
+
+#. the game
+msgid "The rooms you have been in. The dungeon's map adds a square for each of the others."
+msgstr ""
+
+#. the game
+msgid "The compass"
+msgstr ""
+
+#. the game
+msgid "Shows the other rooms too"
+msgstr ""
+
+#. the game
+msgid "Only the Triforce"
+msgstr ""
+
+#. the game
+msgid "With the map and the compass, the rooms you have not been in show too, dark until you go there. The compass marks the Triforce either way."
+msgstr ""
+
+#. the game
+msgid "Your ROM is imported."
+msgstr ""
+
+#. a bug reported from the pause menu
+msgid "Post it on GitHub with your report."
+msgstr ""
+
+#. the marked moments reported, closing the game
+msgid "Post them on GitHub."
+msgstr ""
+
+#. a bug reported from the pause menu, once GitHub was opened
+msgid "The page opens in your browser. If it does not, paste its address there: it is copied."
+msgstr ""
+
+#. a bug reported from the pause menu ({0}: the page's address)
+msgid "Open this page and sign in to GitHub: {0}"
+msgstr ""
+
+#. a bug reported from the pause menu
+msgid "Make a new issue, with a short description of the bug as its title."
+msgstr ""
+
+#. a bug reported from the pause menu ({0}: the files)
+msgid "Drop the files into it, the .tfreplay put in a .zip first: {0}"
+msgstr ""
+
+#. a bug reported from the pause menu: a button
+msgid "Open GitHub"
+msgstr ""
+
+#. the marked moments reported, closing the game
+msgid "Make a new issue for each report, with what you wrote: it is at the top of its .txt file."
+msgstr ""
+
+#. the marked moments reported, closing the game ({0}: the folder)
+msgid "Drop the two files of each report into its own issue, the .tfreplay put in a .zip first. They are in: {0}"
+msgstr ""
+
+#. the options, Video: the picture's presets
+msgid "In relief"
+msgstr ""
+
+#. the lower screen: The Legend of Zelda's item menu there
+msgid "Triforce"
+msgstr ""
+
+#. the lower screen: Zelda II's Start menu there
+msgid "Spells"
+msgstr ""
+
+#. the lower screen: Zelda II's Start menu there (attack, magic, life)
+msgid "Levels"
+msgstr ""
+
+#. the lower screen: one of Link's levels in Zelda II, before its number
+msgid "Attack"
+msgstr ""
+
+#. a spell of Zelda II
+msgid "Shield"
+msgstr ""
+
+#. a spell of Zelda II
+msgid "Jump"
+msgstr ""
+
+#. a spell of Zelda II
+msgid "Fire"
+msgstr ""
+
+#. a spell of Zelda II
+msgid "Reflect"
+msgstr ""
+
+#. a spell of Zelda II
+msgid "Spell"
+msgstr ""
+
+#. a spell of Zelda II
+msgid "Thunder"
+msgstr ""
+
+#. the buttons (options, Controls, Change buttons)
+msgid "Back in time"
+msgstr ""
+
+#. the buttons (options, Controls, Change buttons)
+msgid "While held"
+msgstr ""
+
+#. the buttons (options, Controls, Change buttons)
+msgid "The game goes back while it is held, over the last half minute at most. You play on from where you let go."
+msgstr ""
+
+#. the loading screen
+msgid "by Krystovirus  •  based on Triforge by Lejiww"
+msgstr ""
+
+#. the loading screen
+msgid "KRYSTOVIRUS  •  TRIFORGE TRILOGY"
+msgstr ""
+
+#. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Graphics style"
+msgid "UHD 3D"
+msgstr ""
+
+#. the options, tab VIDEO, "Picture quality"
+msgid "Every HD effect, and the picture in relief: smoothed, lit from the side, a glow around the lights, its top and bottom out of focus as a small model's. For a very good graphics card."
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "Graphics style"
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "Classic"
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "Modern"
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "Modern HD"
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "Diorama"
+msgstr "Diorama"
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "The pictures each game had: 1986 and 1987 for the two NES games, 1991 for A Link to the Past. No HD effect."
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "The Legend of Zelda and Zelda II drawn anew, in the manner of A Link to the Past; the finer world maps. No HD effect: as fast as the first."
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "The same with every HD effect: water, reflections, torches, clouds, shadows."
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "All of that, smoothed, in relief, with a glow around the lights and the depth of a small model. For a good graphics card."
+msgstr ""
+
+#. the options, tab VIDEO, "Graphics style"
+msgid "A Link to the Past in 3D as a small model you could touch: grass like felt, rounded stones, glossy roofs, no pixels. For a very good graphics card."
+msgstr "A Link to the Past en 3D como una pequeña maqueta que se podría tocar: hierba como de fieltro, piedras redondeadas, tejados brillantes, sin píxeles. Para una tarjeta gráfica muy buena."
+
+#. the options, tab VIDEO, "Render resolution"
+msgid "How finely the filters, the HD effects and the drawn world maps are made before the picture is brought to your screen's size. Full is your screen's own. Lower is faster. Above your screen, all is drawn larger, then brought down: smoother edges, and much more work for the graphics card. Without them it changes nothing. The menus stay sharp."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Original pictures"
+msgid "Original pictures"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Original pictures"
+msgid "The Legend of Zelda and Zelda II are drawn anew, with cliffs, grass and shaded characters like those of A Link to the Past. On, they have the pictures they had in 1986 and 1987."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D world"
+msgid "3D world"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D world"
+msgid "A Link to the Past in the UHD 3D style is a real world in three dimensions: cliffs, houses and trees with their shadows, seen from a tilted camera. Made from promptnpray's Zelda 3 HD-2D. Off: the relief on the flat picture. If the game slows down, choose a lower render resolution."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Rounded characters"
+msgid "Rounded characters"
+msgstr "Personajes redondeados"
+
+#. the options, tab HD EFFECTS, "Rounded characters"
+msgid "In the Diorama style, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."
+msgstr "En el estilo Diorama, Link, los enemigos y todos los demás se ven redondeados a la luz del sol y de las antorchas, con todos los detalles de su dibujo. Desactivado: planos, como en los otros estilos."
+
+#. the options, tab HD EFFECTS, "Day and night"
+msgid "Day and night"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Day and night"
+msgid "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D relief"
+msgid "3D relief"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D relief"
+msgid "Enhancement. Stones, trees, walls and characters stand out, lit from the side or by the torches near them, with shade in the hollows and a shadow under what is above the ground. Best with the xBRZ filter. It asks a lot of the graphics card."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D relief"
+msgid "Subtle"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D relief"
+msgid "Medium"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "3D relief"
+msgid "Deep"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Glow and miniature"
+msgid "Glow and miniature"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Glow and miniature"
+msgid "Enhancement. Glow: flames, magic and what shines spread a soft light around them. Miniature: the top and the bottom of the picture are out of focus, as if the land were a small model seen from near. The middle and the HUD stay sharp."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Glow and miniature"
+msgid "Glow"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Glow and miniature"
+msgid "Miniature"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Glow and miniature"
+msgid "Both"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Clouds on the map"
+msgid "Clouds on the map"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Clouds on the map"
+msgid "The Legend of Zelda and Zelda II: on the lower screen's map, clouds hide the land until Link has been near it."
+msgstr ""
 
 #. an achievement of The Legend of Zelda
 msgid "Never Alone"
@@ -10047,10 +11080,6 @@ msgstr ""
 msgid "Reach eastern Hyrule."
 msgstr ""
 
-#. an achievement of Zelda II; a place's name
-msgid "Death Mountain"
-msgstr "Montaña de la Muerte"
-
 #. Zelda II: the achievement "Death Mountain"
 msgid "Reach Death Mountain."
 msgstr ""
@@ -10063,310 +11092,6 @@ msgstr ""
 msgid "Have five Link dolls."
 msgstr ""
 
-#. a place's name
-msgid "Hyrule Castle"
-msgstr "Castillo de Hyrule"
-
-#. a place's name
-msgid "Eastern Palace"
-msgstr "Palacio del Este"
-
-#. a place's name
-msgid "Desert Palace"
-msgstr "Palacio del Desierto"
-
-#. a place's name
-msgid "Agahnim's Tower"
-msgstr "Torre de Agahnim"
-
-#. a place's name
-msgid "Swamp Palace"
-msgstr "Palacio del Pantano"
-
-#. a place's name
-msgid "Palace of Darkness"
-msgstr "Palacio Oscuro"
-
-#. a place's name
-msgid "Misery Mire"
-msgstr "Pantano de la Miseria"
-
-#. a place's name
-msgid "Skull Woods"
-msgstr "Bosque de las Calaveras"
-
-#. a place's name
-msgid "Ice Palace"
-msgstr "Palacio de Hielo"
-
-#. a place's name
-msgid "Tower of Hera"
-msgstr "Torre de Hera"
-
-#. a place's name
-msgid "Thieves' Town"
-msgstr "Guarida de los Ladrones"
-
-#. a place's name
-msgid "Turtle Rock"
-msgstr "Roca de la Tortuga"
-
-#. a place's name
-msgid "Ganon's Tower"
-msgstr "Torre de Ganon"
-
-#. a place's name
-msgid "Lost Woods"
-msgstr "Bosque Perdido"
-
-#. a place's name
-msgid "Kakariko Village"
-msgstr "Pueblo Kakariko"
-
-#. a place's name
-msgid "Zora's River"
-msgstr "Río de los Zora"
-
-#. a place's name
-msgid "Link's House"
-msgstr "Casa de Link"
-
-#. a place's name
-msgid "Desert of Mystery"
-msgstr "Desierto del Misterio"
-
-#. a place's name
-msgid "Great Swamp"
-msgstr "Gran Pantano"
-
-#. a place's name
-msgid "Lake Hylia"
-msgstr "Lago Hylia"
-
-#. a place's name
-msgid "Haunted Grove"
-msgstr "Claro Encantado"
-
-#. a place's name
-msgid "Dark Death Mountain"
-msgstr "Montaña de la Muerte Oscura"
-
-#. a place's name
-msgid "Village of Outcasts"
-msgstr "Pueblo de los Proscritos"
-
-#. a place's name
-msgid "Dark Chapel"
-msgstr "Capilla Oscura"
-
-#. a place's name
-msgid "Pyramid of Power"
-msgstr "Pirámide del Poder"
-
-#. a place's name
-msgid "Bomb Shop"
-msgstr "Tienda de Bombas"
-
-#. a place's name
-msgid "Dark Woods"
-msgstr "Bosque Oscuro"
-
-#. a place's name
-msgid "Graveyard"
-msgstr "Cementerio"
-
-#. a place's name
-msgid "Witch's Hut"
-msgstr "Cabaña de la Bruja"
-
-#. a place's name
-msgid "Lake of Ill Omen"
-msgstr "Lago del Mal Presagio"
-
-#. a version of the game
-msgid "USA"
-msgstr "EE. UU."
-
-#. a version of the game
-msgid "Japan 1.0"
-msgstr "Japón 1.0"
-
-#. a version of the game
-msgid "Japan 1.1"
-msgstr "Japón 1.1"
-
-#. a version of the game
-msgid "Japan 1.2"
-msgstr "Japón 1.2"
-
-#. a version of the game
-msgid "Europe"
-msgstr "Europa"
-
-#. a version of the game
-msgid "France"
-msgstr "Francia"
-
-#. a version of the game
-msgid "Germany"
-msgstr "Alemania"
-
-#. a version of the game
-msgid "Canada"
-msgstr "Canadá"
-
-#. a version of the game
-msgid "Parallel Worlds"
-msgstr "Parallel Worlds"
-
-#. a version of the game
-msgid "Parallel Remodel"
-msgstr "Parallel Remodel"
-
-#. the buttons (options, Controls, Change buttons)
-msgid "Choose a line, then press the new key or button. An input another button had moves to it."
-msgstr "Elige una línea y pulsa la nueva tecla o botón. Si otro botón la usaba, se intercambiará."
-
-#. the options' tabs
-msgid "TOUCH"
-msgstr "TÁCTIL"
-
-#. the options, tab TOUCH, "Buttons on the screen"
-msgid "Buttons on the screen"
-msgstr "Botones en pantalla"
-
-#. the options, tab TOUCH, "Buttons on the screen"
-msgid "The Super Nintendo's buttons drawn over the game. Auto hides them while a controller is connected. With Never, the system's Back opens the pause menu."
-msgstr "Botones de Super Nintendo dibujados en pantalla. Auto los oculta al conectar un mando. Con Nunca, el botón Atrás del sistema abre la pausa."
-
-#. the options, tab TOUCH, "Opacity"
-msgid "Opacity"
-msgstr "Opacidad"
-
-#. the options, tab TOUCH, "Opacity"
-msgid "How much the buttons hide the game under them: 10% lets almost everything through, 100% is solid."
-msgstr "Cuánto tapan los botones al juego: 10% es casi transparente y 100% sólido."
-
-#. the options, tab TOUCH, "Button size"
-msgid "Button size"
-msgstr "Tamaño de botones"
-
-#. the options, tab TOUCH, "Button size"
-msgid "How big the buttons are."
-msgstr "Tamaño de los botones."
-
-#. the options, tab TOUCH, "Move, change, add buttons"
-msgid "Move, change, add buttons"
-msgstr ""
-
-#. the options, tab TOUCH, "Move, change, add buttons"
-msgid "Drag the cross and each group of buttons where your thumbs want them. Tap a button to choose what it does: another button of the game, a state saved or loaded, a picture, or a control of one of your mods. You can add up to six buttons more."
-msgstr ""
-
-#. the options, tab TOUCH, "Move Link with"
-msgid "Move Link with"
-msgstr "Mover a Link con"
-
-#. the options, tab TOUCH, "Move Link with"
-msgid "The Super Nintendo's cross, or a round stick you push toward where Link should go. Link walks in the game's eight directions with both. With Cross under the thumb, the stick too comes wherever your thumb lands."
-msgstr "La cruceta de Super Nintendo o un stick redondo. Ambos permiten moverse en las ocho direcciones y siguen al pulgar si tienes «Cruceta bajo el pulgar» activo."
-
-#. the options, tab TOUCH, "Move Link with"
-msgid "Cross"
-msgstr "Cruceta"
-
-#. the options, tab TOUCH, "Move Link with"
-msgid "Round stick"
-msgstr "Stick redondo"
-
-#. the options, tab TOUCH, "Cross under the thumb"
-msgid "Cross under the thumb"
-msgstr "Cruceta bajo el pulgar"
-
-#. the options, tab TOUCH, "Cross under the thumb"
-msgid "The cross comes under your thumb wherever it lands on the left of the screen, and follows it. Off, the cross stays in its place."
-msgstr "La cruceta aparece bajo tu pulgar al tocar la izquierda y lo sigue. Desactivado, permanece fija."
-
-#. the options, tab TOUCH, "Vibration"
-msgid "A light tap under the finger for each button pressed. The phone's own vibration settings still apply."
-msgstr "Pequeño toque bajo el dedo al pulsar cada botón. Sigue respetando los ajustes de vibración del teléfono."
-
-#. the options, tab TOUCH, "Fast-forward button"
-msgid "Fast-forward button"
-msgstr "Botón de avance rápido"
-
-#. the options, tab TOUCH, "Fast-forward button"
-msgid "One more button: touch it and the game runs faster, touch it again and it is back to normal. Turbo speed (Controls) sets how fast. The achievements earned after using it are not marked clean until the game file is opened again."
-msgstr "Un botón extra: tócalo para acelerar el juego y tócalo de nuevo para volver a la velocidad normal. Usarlo desmarca logros limpios hasta reabrir la partida."
-
-#. the options, tab VIDEO, "Screen orientation"
-msgid "Screen orientation"
-msgstr "Orientación de pantalla"
-
-#. the options, tab VIDEO, "Screen orientation"
-msgid "Which way you hold the screen. Auto turns with it. Held upright, the game is at the top, the buttons at the bottom, and between them the hearts, the counters, the items (touch one to put it on Y) and the map."
-msgstr "Orientación de la pantalla. Auto gira con el dispositivo. En vertical, muestra juego arriba, botones abajo y objetos/mapa en medio."
-
-#. the options, tab VIDEO, "Screen orientation"
-msgid "Landscape"
-msgstr "Horizontal"
-
-#. the options, tab VIDEO, "Screen orientation"
-msgid "Portrait"
-msgstr "Vertical"
-
-#. the options, tab VIDEO, "Lower screen"; the options, tab VIDEO, "Show the HUD on"
-msgid "Lower screen"
-msgstr "Pantalla inferior"
-
-#. the options, tab VIDEO, "Lower screen"
-msgid "Shows the hearts, the counters, the items (touch one to put it on Y) and the map on the lower screen, while the game has the upper one. Auto does it on the consoles with two screens. Always does it on any screen connected, a television too: it then shows this instead of a copy of the game."
-msgstr "Muestra corazones, contadores, objetos y mapa en la pantalla inferior mientras el juego va arriba."
-
-#. the options, tab VIDEO, "Show the HUD on"
-msgid "Show the HUD on"
-msgstr "Mostrar el HUD en"
-
-#. the options, tab VIDEO, "Show the HUD on"
-msgid "Where the hearts, the magic and the counters are: over the game on the upper screen, or on the lower screen. Never on both. With one screen held upright, the lower screen is the part under the game."
-msgstr "Dónde mostrar corazones, magia y contadores: sobre el juego en la pantalla superior o en la inferior."
-
-#. the options, tab VIDEO, "Show the HUD on"
-msgid "Upper screen"
-msgstr "Pantalla superior"
-
 #. the options, tab VIDEO, "Render resolution"
 msgid "How finely the filters, the HD effects and the drawn world maps are made before the picture is brought to your screen's size. Full is your screen's own. Lower is faster and saves the battery. Above your screen, all is drawn larger, then brought down: smoother edges, and much more work for the graphics card. Without them it changes nothing. The menus stay sharp."
 msgstr ""
-
-#. the options, tab VIDEO, "Fill screen"
-msgid "Scales the picture to fill the screen. Off keeps every pixel exactly the same size which can leave black borders around the picture."
-msgstr "Escala la imagen para llenar la pantalla. Desactivado mantiene píxeles exactos, pudiendo dejar bordes negros."
-
-#. the options, tab VIDEO, "Show FPS"
-msgid "Frames per second of the display. How many pictures your screen shows each second. It is in the top right corner."
-msgstr "Fotogramas por segundo mostrados en la esquina superior derecha."
-
-#. the options, tab VIDEO, "Show play time"
-msgid "The time played on the game file, as the FPS are shown. It stops while the game is paused. A plus after it: the game file was begun before its time was counted. It is in the top right corner."
-msgstr "Tiempo jugado en la partida, mostrado en la esquina superior derecha."
-
-#. the options, tab VIDEO, "Show UPS"
-msgid "Updates per second of the game. How many game frames run each second. Sixty is the normal Super Nintendo speed. It is in the top right corner."
-msgstr "Actualizaciones por segundo del juego (60 es la velocidad SNES), mostrado en la esquina superior derecha."
-
-#. the options, tab CONTROLS, "Change buttons"
-msgid "The buttons of a controller or a keyboard connected to this device: which one does each Super Nintendo button, which open the pause menu, which save and quit at once, and which confirm in the menus. The buttons on the screen have their own tab, Touch."
-msgstr "Botones de mando o teclado conectados para SNES, menú de pausa, guardar/salir y menús. Los táctiles tienen su propia pestaña, Táctil."
-
-#. the options, tab CONTROLS, "Game speed"
-msgid "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time, with faster sound too. The fast-forward button still goes faster. Playing faster than the console means the achievements earned after it are not marked clean until the game file is opened again."
-msgstr "Normal corre a velocidad de SNES; 2x al doble todo el tiempo. Usar mayor velocidad desmarca logros limpios hasta reabrir la partida."
-
-#. the options, tab CONTROLS, "Turbo speed"
-msgid "How much faster the game runs with the fast-forward button. Two four or eight times the normal speed. The sound plays faster too like a fast forward."
-msgstr "Cuánto acelera el juego con el botón de avance rápido (2x, 4x u 8x)."
-
-#. the options, tab CONTROLS, "Vibration"
-msgid "The controller or the phone shakes when a mod asks for it, such as a fish biting. The game itself has no vibration."
-msgstr "El mando o teléfono vibra cuando un mod lo pide (por ejemplo al picar un pez). El juego original no tiene vibración."

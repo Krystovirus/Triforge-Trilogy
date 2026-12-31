@@ -105,7 +105,8 @@ public sealed partial class MainWindow
                     10=>0x94915au,11=>0x76643fu,12=>0x858948u,13=>0x746c50u,15=>0x9b874du,_=>0x929558u};
                 else if(Dark)c=Water.Contains(p)?0x263257u:Soil[y,x] switch {
                     10=>0x475342u,11=>0x746073u,12=>0x326267u,13=>0x935f58u,15=>0xbf4828u,_=>0x694783u};
-                if(Rise[y,x]>=3)c=Dark?0xffcfdfu:0xfff2d9u;
+                if(Rise[y,x]>3)c=(uint)ElevationColor(Rise[y,x]);
+                else if(Rise[y,x]==3)c=Dark?0xffcfdfu:0xfff2d9u;
                 else if(Dark && Rise[y,x]>0)c=Soil[y,x]==15?(Rise[y,x]>1?0xffc24cu:0xef702du):Rise[y,x]>1?0xf094a2u:0xa5708du;
                 else if(Rise[y,x]>0)c=Rise[y,x]>1?0xe0d3bcu:0xb29d83u;
                 if(Faults.ContainsKey(p) && !Water.Contains(p))c=Dark?0x512c49u:0x645362u;
@@ -138,6 +139,8 @@ public sealed partial class MainWindow
             double curves=style.Bends/50d;
             double contrast=single?0:style.Contrast/100d,detail=single?0:style.Detail/100d;
             double hillScale=15*patch*(style.HillSize/100d);
+            // Scale the elevation interval, not the amount of hilly land.
+            double tierGap=style.MaxTier<=3?.36:.72/(style.MaxTier-1);
             double hillLine=.65-(style.Hills-50)*(.008+.005*contrast);
             int w=a.Width,h=a.Height;
             double[,] z=a.HeightMap;
@@ -399,7 +402,7 @@ public sealed partial class MainWindow
                 if(style.Hills>0 && !a.Water.Contains(p) && !a.Reserve.Contains(p) && r>hillLine && z[y,x]>.107)
                 {
                     int tier=1;
-                    while(tier<style.MaxTier && r>hillLine+.36*tier*(style.TierSpacing/100d))tier++;
+                    while(tier<style.MaxTier && r>hillLine+tierGap*tier*(style.TierSpacing/100d))tier++;
                     a.Rise[y,x]=tier;
                 }
             }
@@ -446,6 +449,31 @@ public sealed partial class MainWindow
                         !a.Water.Contains(new(p.X,p.Y+1)) && !a.Water.Contains(new(p.X+1,p.Y+1)))
                         .OrderByDescending(p=>a.Rise[p.Y-2,p.X]==level && a.Rise[p.Y-2,p.X+1]==level)
                         .ThenByDescending(p=>Noise(p.X,p.Y,773)).ToArray();
+                    // A thin shelf may not have two adjacent tiles at exactly this
+                    // elevation. Cut a two-lane landing into the higher ground instead
+                    // of deleting the entire mountain for want of a level approach.
+                    if(style.MaxTier>3 && exits.Length==0 && part.Count>=style.MinHill && !outcrops.Contains(part[0]))
+                    {
+                        int Run(PixelPoint p)=>FaceRows(level-a.Rise[p.Y+1,p.X]);
+                        bool CanCut(PixelPoint p)
+                        {
+                            if(!a.RoomForRamp(p))return false;
+                            int floor=a.Rise[p.Y+1,p.X];
+                            if(floor>=level || a.Rise[p.Y+1,p.X+1]!=floor)return false;
+                            var run=Run(p);
+                            if(a.At(p.X,p.Y-run)!=a.At(p.X,p.Y))return false;
+                            for(int dx=0;dx<2;dx++)
+                            {
+                                if(a.Water.Contains(new(p.X+dx,p.Y+1)))return false;
+                                for(int dy=0;dy<run;dy++)
+                                    if(a.Rise[p.Y-dy,p.X+dx]<level)return false;
+                            }
+                            return true;
+                        }
+                        exits=part.Where(CanCut).OrderBy(Run)
+                            .ThenBy(p=>a.Rise[p.Y,p.X]+a.Rise[p.Y,p.X+1])
+                            .ThenByDescending(p=>Noise(p.X,p.Y,773)).ToArray();
+                    }
                     if(outcrops.Contains(part[0]) && exits.Length==0)continue; // Decorative spires without room for a landing.
                     if(exits.Length==0 || part.Count<style.MinHill && !outcrops.Contains(part[0]))
                     {
@@ -457,9 +485,11 @@ public sealed partial class MainWindow
                     {
                         if(chosen.Any(q=>Math.Abs(q.X-exit.X)+Math.Abs(q.Y-exit.Y)<8))continue;
                         chosen.Add(exit);
-                        for(int i=0;i<=1;i++)for(int j=-2;j<=1;j++)
+                        int runLength=style.MaxTier>3?FaceRows(level-a.Rise[exit.Y+1,exit.X]):2;
+                        for(int i=0;i<=1;i++)for(int j=-runLength;j<=1;j++)
                         {
                             var p=new PixelPoint(exit.X+i,exit.Y+j);
+                            if(j<=0 && j>-runLength)a.Rise[p.Y,p.X]=level;
                             if(j==0)a.Ramps.Add(p);
                             a.Reserve.Add(p);
                         }

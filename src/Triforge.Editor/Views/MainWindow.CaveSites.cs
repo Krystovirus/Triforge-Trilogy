@@ -6,7 +6,7 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class MainWindow
 {
-    internal const int CanopyBlock=-4; // Outside the three signed hill levels.
+    internal const int CanopyBlock=-(MaxHill+1); // Signed rock levels use both signs.
     internal readonly record struct CaveCut(int Width,int Rows,bool Inset,bool Legacy=false);
     internal static int RockFace(DecorBook.Mark m,int tile,int upper,bool flat)
     {
@@ -15,7 +15,7 @@ public sealed partial class MainWindow
             m.Plant!=0 || m.WaterArt || m.Trail || m.Ramp || upper!=m.Detail ||
             upper>=0 && upper<BookMap.OwnBase)return 0;
         int h=m.Terrain=="auto:cliff"?1:m.Rise;
-        if(h is <1 or >3)return 0;
+        if(h is <1 or >MaxHill)return 0;
         // Negative cells are the top of the existing ledge. Both central
         // columns must be real wall tiles, never a shelf or a ramp.
         return m.Surface>0 || m.Surface<0 && !flat?h:-h;
@@ -58,11 +58,11 @@ public sealed partial class MainWindow
     {
         if(site.Rock==null || (uint)p.X>=site.Rock.GetLength(1) || (uint)p.Y>=site.Rock.GetLength(0) ||
            site.Rock[p.Y,p.X] is 0 or CanopyBlock)return p;
-        for(int d=1;d<=4;d++)
+        for(int d=1;d<=Math.Max(4,FaceRows(MaxHill));d++)
         {
             var q=new PixelPoint(p.X,p.Y+d);
             if(site.Spots.Contains(q) && CutAt(site,q).Inset)return q;
-            if(q.Y>=site.Rock.GetLength(0) || site.Rock[q.Y,q.X]==0)break;
+            if(q.Y>=site.Rock.GetLength(0) || site.Rock[q.Y,q.X] is 0 or CanopyBlock)break;
         }
         return p;
     }

@@ -119,7 +119,7 @@ public sealed partial class LinkLimits
             ExtStats.Push();
     }
 
-    /// <summary>After a game frame: what the game did to the stand-ins; the hearts the HUD's rows cannot show.</summary>
+    /// <summary>After a game frame: what the game did to the stand-ins.</summary>
     internal void AfterFrame()
     {
         if (main_module_index < 0x05)
@@ -127,57 +127,5 @@ public sealed partial class LinkLimits
         if (!ExtStats.On)
             return;
         ExtStats.Pull();
-        if (ExtStats.MaxHealth / 8 > Hud.ExtHeartsShown && ModItemRegistry.Instance.HudShown())
-            DrawMoreHearts();
-    }
-
-    private ModImage[] s_hearts;
-    private int s_heartsKey = -1;
-
-    // Hearts past the HUD's 4 rows, in rows below them, as the HUD draws them (pictures of its own heart tiles).
-    private void DrawMoreHearts()
-    {
-        var hearts = HeartImages();
-        int perRow = Hud.ExtHeartsPerRow, shown = Hud.ExtHeartsShown, n = ExtStats.MaxHealth / 8 + ((ExtStats.MaxHealth & 7) != 0 ? 1 : 0);
-        int filled = (ExtStats.Health + 3) & ~3;
-        for (int i = shown; i < n; i++)
-        {
-            int left = filled - i * 8;
-            int kind = left >= 5 ? 0 : left > 0 ? 1 : 2;   // full, half, empty
-            int row = 1 + i / perRow;
-            int y = ((row + 2) * 8 - (short)BG3VOFS_copy2) & 0xff;   // the HUD buffer starts at BG3's third row
-            GraphicsRegistry.Instance.DrawHud(hearts[kind], 0, (Hud.ExtHeartsX + i % perRow) * 8, y);
-        }
-    }
-
-    // The HUD's heart tiles 0xA0 (full), 0xA1 (half), 0xA2 (empty), BG3 palette 1, from VRAM and CGRAM as they are.
-    private ModImage[] HeartImages()
-    {
-        var ppu = ZeldaRtl.Env.ppu;
-        ushort inside = HeartColors.Chosen is >= 0 and var chosen ? (ushort)chosen : ppu.cgram[HeartColors.Inside];
-        int key = ppu.bgLayer[2].tileAdr ^ inside ^ ppu.cgram[6] << 5 ^ ppu.cgram[7] << 10;
-        if (s_hearts != null && key == s_heartsKey)
-            return s_hearts;
-        s_heartsKey = key;
-        s_hearts = new ModImage[3];
-        for (int t = 0; t < 3; t++)
-        {
-            var px = new uint[64];
-            int adr = (ppu.bgLayer[2].tileAdr + (0xa0 + t) * 8) & 0x7fff;
-            for (int y = 0; y < 8; y++)
-            {
-                ushort w = ppu.vram[(adr + y) & 0x7fff];
-                for (int x = 0; x < 8; x++)
-                {
-                    int c = ((w >> (7 - x)) & 1) | ((w >> (15 - x)) & 1) << 1;
-                    if (c == 0)
-                        continue;
-                    ushort bgr = 4 + c == HeartColors.Inside ? inside : ppu.cgram[4 + c];
-                    px[y * 8 + x] = 0xff000000u | (uint)((bgr >> 10) & 31) << 19 | (uint)((bgr >> 5) & 31) << 11 | (uint)(bgr & 31) << 3;
-                }
-            }
-            s_hearts[t] = new ModImage(8, 8, px);
-        }
-        return s_hearts;
     }
 }

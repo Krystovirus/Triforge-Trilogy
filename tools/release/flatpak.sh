@@ -1,5 +1,6 @@
 #!/bin/bash
-# Makes the Flatpak (one file, for any Linux: a Steam Deck and older systems too) from the linux-x64 package's folder.
+# Makes the Flatpak (one file, for any Linux: a Steam Deck and older systems too) from the linux-x64 package's folder, or linux-arm64's
+# (the processor is read in the program: nothing of ARM is run here).
 # Runs on Linux; from Windows it runs itself again in WSL. It needs flatpak, python3 with Pillow (python3-pil), curl
 # and dpkg-deb there (apt install flatpak python3-pil curl). The game's folder is put in /app, never written to: the
 # player's files are in ~/.var/app/io.github.lejiww.triforge/data/Triforge (src/Triforge.Game/PlayerFolder.cs).
@@ -24,7 +25,12 @@ if [[ "$(uname)" != Linux ]]; then
 fi
 FROM=$1; V=$2; OUT=$3; FILES=${HERE_FILES:-$HERE/flatpak}
 ID=io.github.lejiww.triforge
-RUNTIME=org.gnome.Platform/x86_64/51
+case "$(od -An -tx1 -j18 -N2 "$FROM/Launcher/TriforgeLauncher" | tr -d ' ')" in   # (the program's own header: its processor)
+  3e00) ARCH=x86_64; DEB=libnotify4_0.8.1-1_amd64.deb; SUM=00faff691fcfc7df906fea00733493ef85197a0a478412dd355af269bc6e4b5e ;;
+  b700) ARCH=aarch64; DEB=libnotify4_0.8.1-1_arm64.deb; SUM=34b24ee99bb073df4b9824b0b598446dbd6fc2ad1de3207cc92b5153d8dc4344 ;;
+  *) echo "flatpak: $FROM/Launcher/TriforgeLauncher is for no processor known here"; exit 1 ;;
+esac
+RUNTIME=org.gnome.Platform/$ARCH/51
 for t in flatpak python3 curl dpkg-deb; do command -v $t > /dev/null || { echo "flatpak: $t is missing (apt install flatpak python3-pil curl)"; exit 1; }; done
 python3 -c "import PIL" 2> /dev/null || { echo "flatpak: Pillow is missing (apt install python3-pil)"; exit 1; }
 W=$(mktemp -d); trap 'gpgconf --homedir "$W/gpg" --kill all 2> /dev/null || true; rm -rf "$W"' EXIT
@@ -38,11 +44,10 @@ ln -s ../lib/triforge/Launcher/TriforgeLauncher "$A/files/bin/triforge"
 ln -s ../lib/triforge/Triforge.Server "$A/files/bin/triforge-server"
 
 # libnotify, which the launcher's window library asks for and GNOME's runtime has no more (Debian's build of it)
-DEB=libnotify4_0.8.1-1_amd64.deb; SUM=00faff691fcfc7df906fea00733493ef85197a0a478412dd355af269bc6e4b5e
 curl -sSfL -o "$W/$DEB" "https://snapshot.debian.org/archive/debian/20230601T000000Z/pool/main/libn/libnotify/$DEB"
 [[ "$(sha256sum "$W/$DEB" | cut -d' ' -f1)" == "$SUM" ]] || { echo "flatpak: $DEB is not the file expected"; exit 1; }
 dpkg-deb -x "$W/$DEB" "$W/deb"
-cp -L "$W/deb/usr/lib/x86_64-linux-gnu/libnotify.so.4" "$A/files/lib/"
+cp -L "$W/deb/usr/lib/$ARCH-linux-gnu/libnotify.so.4" "$A/files/lib/"
 mkdir -p "$A/files/share/licenses/libnotify"; cp "$W/deb/usr/share/doc/libnotify4/copyright" "$A/files/share/licenses/libnotify/"
 
 tr -d '\r' < "$FILES/$ID.desktop" > "$A/files/share/applications/$ID.desktop"
@@ -76,7 +81,7 @@ cat > "$A/metadata" <<META
 [Application]
 name=$ID
 runtime=$RUNTIME
-sdk=org.gnome.Sdk/x86_64/51
+sdk=org.gnome.Sdk/$ARCH/51
 command=triforge
 META
 flatpak build-finish "$A" --share=network --share=ipc --socket=x11 --socket=pulseaudio --device=all \
@@ -90,7 +95,7 @@ if [[ -n "$KEY" ]]; then
   SIGN=(--gpg-sign="$ID_KEY" --gpg-homedir="$W/gpg")
   FROM_SITE=(--repo-url="$SITE" --gpg-keys="$W/key.gpg")
 fi
-flatpak build-export --arch=x86_64 --subject="Triforge $V" "${SIGN[@]}" "$W/repo" "$A" stable > "$W/log" 2>&1 || { cat "$W/log"; exit 1; }
-flatpak build-bundle --arch=x86_64 --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo "${FROM_SITE[@]}" "$W/repo" "$W/out.flatpak" "$ID" stable > "$W/log" 2>&1 || { cat "$W/log"; exit 1; }
+flatpak build-export --arch=$ARCH --subject="Triforge $V" "${SIGN[@]}" "$W/repo" "$A" stable > "$W/log" 2>&1 || { cat "$W/log"; exit 1; }
+flatpak build-bundle --arch=$ARCH --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo "${FROM_SITE[@]}" "$W/repo" "$W/out.flatpak" "$ID" stable > "$W/log" 2>&1 || { cat "$W/log"; exit 1; }
 cp "$W/out.flatpak" "$OUT"
 echo "$(basename "$OUT"): $(($(stat -c %s "$OUT") >> 20)) MB$([[ -n "$KEY" ]] && echo ", signed" || echo ", not signed: brings no new version by itself")"

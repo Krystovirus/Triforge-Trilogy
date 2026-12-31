@@ -69,9 +69,9 @@ internal static partial class SelfTest
         Close();
         Draw("Lake",8,0,11,29);
         Draw("Hills & ramps",18,0,23,29);
-        Draw("Hills & ramps",20,20,24,22,3);
+        Draw("Hills & ramps",20,20,24,22,MainWindow.OpenRamp);
         Draw("Hills & ramps",1,16,6,21);
-        Draw("Hills & ramps",3,15,4,18,3);
+        Draw("Hills & ramps",3,15,4,18,MainWindow.OpenRamp);
         Draw("Lake",1,22,6,27);
         Draw("Dirt path",0,7,7,9);
         Draw("Dirt path",12,7,17,9);

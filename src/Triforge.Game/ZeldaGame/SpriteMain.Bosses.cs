@@ -2962,6 +2962,7 @@ public static partial class SpriteMain
     static void Lightning_SpawnGarnish(int k) {
         int j = GarnishAllocOverwriteOld();
         garnish_type[j] = 9;
+        Sprite.GarnishGraphicsFor(j, k);
         garnish_active = 9;
         garnish_sprite[j] = sprite_A[k];
         garnish_x_lo[j] = sprite_x_lo[k];
@@ -4013,6 +4014,7 @@ public static partial class SpriteMain
             if (garnish_type[i] == 0)
             {
                 garnish_type[i] = 2;
+                Sprite.GarnishGraphicsFor(i, k);
                 garnish_active = 2;
                 garnish_x_lo[i] = sprite_x_lo[k];
                 garnish_x_hi[i] = sprite_x_hi[k];

@@ -855,19 +855,22 @@ public static partial class LoadGfx
         LoadSpriteAuxPalettes();
         foreach (int dst in new[] { palette_swap_flag != 0 ? kPal_sp7l : kPal_sp0l, kPal_sp5l, kPal_sp6l })
         {
-            int at = (dst + overworld_palette_aux_or_main) >> 1;
+            int at = dst >> 1;
             for (int i = 0; i < 7; i++)
                 main_palette_buffer[at + i] = aux_palette_buffer[at + i];
         }
         flag_update_cgram_in_nmi++;
     }
 
-    /// <summary>Port: the three of them into the wanted colors alone.</summary>
+    /// <summary>Port: the three of them into the wanted colors alone, wherever the game loads colors now (after a boss: the shown ones).</summary>
     internal static void LoadSpriteAuxPalettes()
     {
+        ushort target = overworld_palette_aux_or_main;
+        overworld_palette_aux_or_main = 0;
         Palette_Load_Sp0L();
         Palette_Load_Sp5L();
         Palette_Load_Sp6L();
+        overworld_palette_aux_or_main = target;
     }
 
     public static void Palette_Load_Sp5L()

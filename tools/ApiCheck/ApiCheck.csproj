@@ -3,7 +3,7 @@
     The GD Editor's part of the game (its database, its maps, its rooms, its events with commands) built again here as a
     mod would be: against the public API only (Triforge.Api, Triforge.Presentation). A member of the API that is not
     public, or a layer under it, used by one of these files fails this build, and with it the solution's: what the
-    editor does stays something any mod can do.
+    editor does stays something any mod can do. NotYet.cs: what it still takes from the engine, and nothing else.
   -->
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\Triforge.Presentation\Triforge.Presentation.csproj" Private="false" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="NotYet.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\GameDatabase.cs" Link="GameDatabase.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\WorldBook.cs" Link="WorldBook.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\SurfaceRecipe.cs" Link="SurfaceRecipe.cs" />
@@ -30,6 +31,11 @@
     <Compile Include="..\..\src\Triforge.Api\Runtime\ProjectItems.cs" Link="ProjectItems.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\ProjectTitle.cs" Link="ProjectTitle.cs" />
     <Compile Include="..\..\src\Triforge.Api\Graphics\DatabaseLook.cs" Link="DatabaseLook.cs" />
-    <Compile Include="..\..\src\Triforge.Api\Runtime\MapEvents\*.cs" Exclude="..\..\src\Triforge.Api\Runtime\MapEvents\EventBook.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EventCommands.cs" LinkBase="MapEvents" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemEffectArt.cs" Link="ItemEffectArt.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemParts.cs" Link="ItemParts.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemPalette.cs" Link="ItemPalette.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemEffect.cs" Link="ItemEffect.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ItemGameArt.cs" Link="ItemGameArt.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\MapEvents\*.cs" Exclude="..\..\src\Triforge.Api\Runtime\MapEvents\EventBook.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EventCommands.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EnemyAttackPlan.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EnemyCombatSettings.cs" LinkBase="MapEvents" />
   </ItemGroup>
 </Project>

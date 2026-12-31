@@ -12,8 +12,8 @@ namespace Triforge.Host.Rendering;
 /// </summary>
 public sealed class HudLayer
 {
-    /// <summary>A cell: where it is in the textures; where the game has its first pixel; where it shows.</summary>
-    internal readonly record struct Cell(Rectangle In, int X, int Y, HudSpot Spot);
+    /// <summary>A cell: where it is in the textures; where the game has its first pixel; where it shows; how much of what is under it does.</summary>
+    internal readonly record struct Cell(Rectangle In, int X, int Y, HudSpot Spot, float Faint);
 
     private const int kGap = 4;       // (a filter looks at a pixel's neighbours)
     private const int kStep = 16;     // (a counter wider by a figure: the same textures)
@@ -63,7 +63,7 @@ public sealed class HudLayer
         int wide = 0, high = kGap;
         foreach (var cell in sheet.Cells)
         {
-            Cells.Add(new Cell(new Rectangle(kGap, high, cell.Image.Width, cell.Image.Height), cell.X, cell.Y, cell.Spot));
+            Cells.Add(new Cell(new Rectangle(kGap, high, cell.Image.Width, cell.Image.Height), cell.X, cell.Y, cell.Spot, cell.Faint));
             wide = Math.Max(wide, cell.Image.Width + 2 * kGap);
             high += cell.Image.Height + kGap;
         }
@@ -94,11 +94,11 @@ public sealed class HudLayer
         if (_sent != Version)
         {
             _sent = Version;
-            _colors.Next(_gd, _size.X, _size.Y).SetData(_pixels);
+            _colors.Next(_gd, _size.X, _size.Y).Send(_pixels);
             var cover = new uint[_pixels.Length];
             for (int i = 0; i < cover.Length; i++)
                 cover[i] = _pixels[i] == 0 ? 0xff000000u : 0xffffffffu;
-            _cover.Next(_gd, _size.X, _size.Y).SetData(cover);
+            _cover.Next(_gd, _size.X, _size.Y).Send(cover);
         }
         return (_colors.Now, _cover.Now);
     }
@@ -114,21 +114,22 @@ public sealed class HudLayer
         var shown = Cells.ConvertAll(c => c.Spot.Of(c.X, c.Y, c.In.Width, c.In.Height));
         bool same = _evenSent == Version && _evenCells.Count == shown.Count;
         for (int i = 0; same && i < shown.Count; i++)
-            same = _evenCells[i].X == shown[i].X && _evenCells[i].Y == shown[i].Y && _evenCells[i].In.Width == shown[i].W && _evenCells[i].In.Height == shown[i].H;
+            same = _evenCells[i].X == shown[i].X && _evenCells[i].Y == shown[i].Y && _evenCells[i].In.Width == shown[i].W && _evenCells[i].In.Height == shown[i].H && _evenCells[i].Faint == Cells[i].Faint;
         if (same)
             return (_even.Now, _evenCells);
         _evenSent = Version;
         _evenCells.Clear();
         int wide = 0, high = kGap;
-        foreach (var (x, y, w, h) in shown)
+        for (int i = 0; i < shown.Count; i++)
         {
-            _evenCells.Add(new Cell(new Rectangle(kGap, high, w, h), x, y, HudSpot.Usual));
+            var (x, y, w, h) = shown[i];
+            _evenCells.Add(new Cell(new Rectangle(kGap, high, w, h), x, y, HudSpot.Usual, Cells[i].Faint));
             (wide, high) = (Math.Max(wide, w + 2 * kGap), high + h + kGap);
         }
         var pixels = new uint[wide * high];
         for (int i = 0; i < shown.Count; i++)
             Mean(Cells[i], _evenCells[i], pixels, wide);
-        _even.Next(_gd, wide, high).SetData(pixels);
+        _even.Next(_gd, wide, high).Send(pixels);
         return (_even.Now, _evenCells);
     }
 

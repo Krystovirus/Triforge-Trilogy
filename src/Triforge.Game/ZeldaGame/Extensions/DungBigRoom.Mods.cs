@@ -282,7 +282,7 @@ public static partial class DungBigRoom
     }
 
     // The part's sprites wait: a mod put it to sleep, or by the rules till Link is in it.
-    private static bool PartSleeps(int room) => s_sleeping.Contains(room) || Has(Rules.EnemiesWait) && room != LinkPart();
+    private static bool PartSleeps(int room) => s_sleeping.Contains(room) && !(Partners.On && AnyIn(room)) || Has(Rules.EnemiesWait) && !AnyIn(room);
 
     /// <summary>No enemy of this part is left (what counts for the game's tags), nor one that its spawners still bring.</summary>
     public static bool IsCleared(int part, bool onScreen = false)
@@ -300,6 +300,11 @@ public static partial class DungBigRoom
     internal static bool OwnEnemiesOnly => Has(Rules.OwnEnemies);
     // (the part of the sprite that asks, else the one whose tags run)
     internal static int PartAsking => s_home >= 0 ? s_home : s_cur;
+
+    /// <summary>Sprite <paramref name="k"/> is among those the current tag's check looks at (Sprite_CheckIfRoomIsClear / ScreenIsClear).</summary>
+    internal static bool HoldsTag(int k, bool onScreen) =>
+        (k < ExtSpriteSlots.First || s_active && !ExtSpriteSlots.IsMods(k) && HomeOf(k) >= 0)
+        && (!OwnEnemiesOnly || RoomOf(k) == PartAsking) && (!onScreen || OnScreen(k));
 
     private static void ResetSprites(int part, bool revive)
     {
@@ -340,17 +345,17 @@ public static partial class DungBigRoom
         int link = LinkPart();
         if (link != s_linkWas && s_linkWas >= 0)
         {
-            if (Has(Rules.EnemiesReturn))
+            if (Has(Rules.EnemiesReturn) && !AnyIn(s_linkWas))
                 Ask(s_linkWas, Order.ResetSprites);
         }
         s_linkWas = link;
         if (s_pushed.Count != 0 && Has(Rules.BlocksReturn) && !Locked())
             foreach (int part in PartsOf(s_head, s_w, s_h))
-                if (part != link)
+                if (!AnyIn(part))
                     PutBlocksBack(part, false);
         if (s_fallen.Count != 0 && Has(Rules.FloorsReturn))
             foreach (int part in PartsOf(s_head, s_w, s_h))
-                if (part != link)
+                if (!AnyIn(part))
                     MendFloors(part);
         for (int n = 0; n < s_orders.Count && submodule_index == 0 && !Locked();)
         {

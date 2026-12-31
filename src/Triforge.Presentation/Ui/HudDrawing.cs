@@ -20,10 +20,13 @@ internal sealed class HudDrawing
 
     private bool _known;
 
-    public HudDrawing(Action<UiPainter> draw, bool isFixed) => (Draw, _known) = (draw, isFixed);
+    public HudDrawing(Action<UiPainter> draw, bool isFixed) => (Draw, _known, IsFixed) = (draw, isFixed, isFixed);
+
+    /// <summary>It goes with the world, not with the HUD: each player's view has it, on a split screen.</summary>
+    public bool IsFixed { get; private init; }
 
     /// <summary>One with a name of its own in the player's settings.</summary>
-    public HudDrawing(Action<UiPainter> draw, string id, Func<string> name) : this(draw, true) => Piece = HudPlaces.Drawing(null, id, name);
+    public HudDrawing(Action<UiPainter> draw, string id, Func<string> name) : this(draw, true) => (Piece, IsFixed) = (HudPlaces.Drawing(null, id, name), false);
 
     /// <summary>Drawn, where the player has it.</summary>
     public void Paint(UiPainter p)

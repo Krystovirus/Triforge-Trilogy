@@ -27,6 +27,9 @@ public sealed partial class UiLayer
     /// <summary>The game's title screen: shown, waiting for the player, kept up, left for the file select.</summary>
     public TitleScreen Title => TitleScreen.Instance;
 
+    /// <summary>The lower screen of a device that has two: its pages, its hearts and counters.</summary>
+    public LowerScreen LowerScreen => LowerScreen.Instance;
+
     /// <summary>The file select: its files, its cursor, a screen of one's own over it.</summary>
     public FileSelectScreen FileSelect => FileSelectScreen.Instance;
 

@@ -77,7 +77,7 @@ public sealed class DebugOverlay
     internal static void Start(Func<(uint Frame, int Speed, bool Paused)> host)
     {
         s_host = host;
-        UiScreens.AddHud(DrawHud);
+        UiScreens.AddHud(DrawHud, isFixed: true);
         ModHost.Enemies.OverlayWatches = _ => Inspector.Instance.IsAvailable;
         ModHost.Enemies.OverlayDrawn = SpriteDrawn;
     }

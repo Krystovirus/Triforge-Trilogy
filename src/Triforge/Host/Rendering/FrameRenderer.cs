@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Triforge.Host.DevTools;
 using Triforge.ZeldaGame;
 using Triforge.Diagnostics;
+using Triforge.Presentation;
 using Triforge.Presentation.Hd;
 
 namespace Triforge.Host.Rendering;
@@ -88,6 +89,8 @@ public sealed class FrameRenderer
         ZeldaRtl.RepeatPicture = _picturesThisFrame++ > 0;
         try { ZeldaRtl.DrawPpuFrame(pixelBuffer, w * 4, renderFlags); }
         finally { if (smooth) MotionSmoothing.Restore(); ZeldaRtl.RepeatPicture = false; }
+        if (_hd.OtherWorld)
+            WorldView.Current?.Read(frame);
         Hud.Take(ZeldaRtl.Env.ppu);
         if (!_hd.IsPreview)
             Lens.Take(ppu.hudApart, ownWidth, ownHeight, part);
@@ -124,7 +127,7 @@ public sealed class FrameRenderer
         }
 
         long ps = Profiler.Begin();
-        _pictures.Next(_gd, w, h).SetData(pixelBuffer);
+        _pictures.Next(_gd, w, h).Send(pixelBuffer);
         Profiler.End("picture upload", ps);
         GpuTimes.Mark("picture upload");
         _hd.Prepare(Picture, renderScale);

@@ -59,7 +59,7 @@ internal static partial class SelfTest
         Check(!d.Output.Values.Any(m=>m.Rise>0),"Whole-field flatten leaves no ring of walls around the start");
         Stop();Pump(w.UndoStep(true));Pump(w.UndoStep(true));Wait();
         Open("Hills & ramps");Drag(2,2,12,12);d.HillTool.SelectedIndex=1;Drag(4,4,10,9);
-        d.HillTool.SelectedIndex=3;Drag(6,10,8,13);End(true);
+        d.HillTool.SelectedIndex=MainWindow.OpenRamp;Drag(6,10,8,13);End(true);
         Open("Lake");Drag(17,2,27,12);End(true);
         Open("Dirt path");Drag(2,17,27,19);End(true);
         Open("Biome brush");d.Species.SelectedIndex=3;Drag(2,21,13,28);End(true);

@@ -97,7 +97,8 @@ public static class OwExtTilemap
             cur = key;   // playing in the area (e.g. after loading a saved state): the buffer is this area's map
         bool open = overworld && OpenWorld.Shown;   // the open world: every BG2 tile from the world's map, the view may show the neighbours
         ppu.extTileSource = overworld && (cur.Valid || prev.Valid || open) ? source : null;
-        ppu.extCoreToo = open;
+        // (several players: the game loads what its camera comes to step by step, and theirs goes from one Link to another)
+        ppu.extCoreToo = open || Partners.On && ppu.extTileSource != null;
         ppu.extWorldX = Ram.BG2HOFS_copy2;
         ppu.extWorldY = Ram.BG2VOFS_copy2;
         OpenWorld.BeforeDraw(ppu);   // the neighbours drawn with their own graphics (the PPU's banks)

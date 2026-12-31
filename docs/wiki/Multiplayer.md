@@ -1,5 +1,78 @@
 # Multiplayer
 
+There are two ways of playing together, and a mod may care for one, the other, both or none:
+
+- **Several players in one file**: two to four Links in the same game, on one computer (a view each, or all on one screen) or each on
+  their own device on the same network. See the next part. A mod that does nothing about it already works.
+- **Each in their own file, joined to a server**: the rest of this page.
+
+## Several players in one file
+
+`Game.Link` is one Link at a time. In an event about Link (hurt, an item, a button...), and in what an enemy does with the Link it aims at,
+it is the one it happens to. The rest of the time it is the one the game follows, usually the first player. So a mod made for one player
+needs no change, unless it looks for Link by itself: a trap, an enemy of its own, a mark over his head.
+
+```csharp
+Game.Events.Frame.Ended.Subscribe(_ =>
+{
+    var spikes = new Box(1200, 640, 32, 32);
+    foreach (var player in Game.Players.Links)                 // one player alone: a list of one
+        if (!player.IsDown && player.HitBox.Overlaps(spikes))
+            player.Do(link => link.Damage(8));                 // Game.Link is that one until it is over
+});
+```
+
+| In `Game.Players` | What it is |
+|---|---|
+| `Links` | Every Link of the file ([LinkPlayer](LinkPlayer)): number, color, place, hearts, magic, whether they are down. |
+| `Current` | The one `Game.Link` is now. |
+| `Nearest(x, y)` | The closest one standing: who an enemy of yours should go for. |
+
+What each one has of their own: their place, hearts, magic, item in hand, color. What belongs to all: the items found, rupees, bombs, arrows,
+keys, the hearts' number, the story. A player with no heart left lies there five seconds, then comes back beside another one.
+
+Nobody has to give a name: around one screen `Name` is empty, and the color says who is who. On several devices it is the name the player wrote, else
+their device's. Two players may have the same one, and it may change at any time: for what you show, never for what the game does.
+
+On several devices, the players talk with small pictures, phrases and a few words over their Links
+([Controls](Controls#talking-to-the-other-players)): a mod has nothing to do for it.
+
+`Input.Read` is about the first player's buttons. The others' come one after the other in `Input.ReadOther`, and `Held` tells what one of them holds
+now. In both, `MapButton` is the button that opens the map for that player: X, or Select while X uses an item. The items (`Player.ItemUsing`) come for every player already:
+
+```csharp
+Game.Events.Input.ReadOther.Subscribe(e =>
+{
+    if ((e.Held & ~e.Previous & Buttons.L) != 0)
+    {
+        e.Player.Do(link => link.Damage(8));
+        e.Held &= ~Buttons.L;                                  // the game does not see that button
+    }
+});
+```
+
+The game's maps show every player, in their color, and so do the maps the engine draws for a mod's world or dungeon. A map your mod draws itself
+can do the same with `Head` (their head, 16 x 16) and `Room` (the room they are in; null outdoors):
+
+```csharp
+void DrawPlayers(int mapX, int mapY)                          // a map at 1 pixel for 16 of the world
+{
+    foreach (var player in Game.Players.Links)
+        Game.Graphics.DrawScreen(player.Head, 0, mapX + player.X / 16 - 8, mapY + player.Y / 16 - 8);
+}
+```
+
+With one screen for all, the camera stands back as the players spread out, up to about twice as far, and comes back as they gather. A mod has
+nothing to do; `Game.Camera.Zoom` says how far it is.
+
+What a mod draws in the world shows in each player's view, at its place there; what it puts on the HUD shows in each view too. Its cards and its
+screens show once, over the whole window.
+
+On the same network, every device runs the same game at the same time, mods too: a mod must do the same thing everywhere. Use `Game.Random`,
+never the clock of the computer or a file of its own, to decide what happens in the game.
+
+## Each in their own file
+
 Triforge plays together in the manner of Minecraft: one game is the **server**, the others join it. Every mod has
 two parts, and the engine makes them talk whether the player is alone, hosting or joined.
 
@@ -9,7 +82,7 @@ two parts, and the engine makes them talk whether the player is alone, hosting o
 Playing alone, the game is its own server and messages arrive at once: a mod written this way works alone and
 together with the same code.
 
-## The two parts
+### The two parts
 
 ```csharp
 public sealed class Tide { public bool High { get; set; } }
@@ -43,7 +116,7 @@ public sealed class TideMod : Mod
 
 `LoadServer` must be written by every mod. A mod with nothing to decide leaves it empty.
 
-## Messages
+### Messages
 
 A message is any class with public properties. It is named by a key, the same on both sides.
 
@@ -61,7 +134,7 @@ A message is any class with public properties. It is named by a key, the same on
 | `Send(key, message)` | A request to the server. |
 | `IsRemote` | True when the server is another PC. |
 
-## The players
+### The players
 
 ```csharp
 foreach (var player in Game.Players.All)
@@ -72,7 +145,7 @@ Game.Players.ShowsLinks = true;          // the other players' Links drawn where
 
 `Game.Time` and `Game.Weather` are the server's: the same for everyone.
 
-## The rules of playing together
+### The rules of playing together
 
 - Nothing but messages goes over the network: never a file. Each player has the game and the mods themselves.
 - Joining needs the same game and exactly the same mods at the same versions; a difference is refused, with a
@@ -83,7 +156,7 @@ Game.Players.ShowsLinks = true;          // the other players' Links drawn where
   own: a server part must never need `Game.Link` or the screen. `server.IsDedicated` says so; `server.Command`
   adds a command to its console.
 
-## Lower down
+### Lower down
 
 `Game.Net` is the session itself, for the mods that need more: typed messages between players, actors shared with
 their look ([NetSession](NetSession)), the games heard on the local network, a transport of one's own.

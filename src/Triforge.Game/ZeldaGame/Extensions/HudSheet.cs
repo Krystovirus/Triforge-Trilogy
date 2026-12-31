@@ -39,6 +39,10 @@ public sealed class HudSheet
         public HudSpot Spot;
         public int X, Y;
         public Ppu.ExtImage Image;
+
+        /// <summary>How much of what is under it shows, 0 to 1.</summary>
+        public float Faint;
+
         internal readonly List<Ppu.ExtObj> Parts = new();   // front to back
         internal Ppu.ExtImage Coarse;                       // as it shows, in the game's pixels
     }
@@ -78,7 +82,7 @@ public sealed class HudSheet
         if (cell == null)
         {
             cell = _free.TryPop(out var old) ? old : new Cell();
-            cell.Spot = spot;
+            (cell.Spot, cell.Faint) = (spot, part.Faint / 16f);
             Cells.Add(cell);
         }
         cell.Parts.Add(part);

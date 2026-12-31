@@ -115,7 +115,7 @@ public sealed partial class MainWindow
         if (c.X < 0 || c.Y < 0 || c.X >= t.GetLength(1) || c.Y >= t.GetLength(0)) return;
         _typeCell = c;
         ShowTypes();
-        if (_tab != SideTab.Edit) ShowTab(SideTab.Edit); else BuildEditPanel();
+        RevealChoice(c);
     }
 
     /// <summary>The Edit tab in the view: the tile chosen, its four squares and their types.</summary>

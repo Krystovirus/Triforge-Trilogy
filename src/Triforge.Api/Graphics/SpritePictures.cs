@@ -18,7 +18,7 @@ namespace Triforge.Api;
 /// </code>
 /// Made the first time a frame is asked, between two game frames (a Frame event, a mod's update): not from Load.
 /// </summary>
-public sealed class SpritePictures
+public sealed partial class SpritePictures
 {
     private static readonly Dictionary<(SpriteId, int), SpritePictures> s_all = new();
 
@@ -30,6 +30,9 @@ public sealed class SpritePictures
             s_all[(id, key)] = p = new SpritePictures(id, area);
         return p;
     }
+
+    // The outdoor Boulder is spawned by Death Mountain's trap and has no placement to look up.
+    internal static SpritePictures OutdoorBoulder => Of(SpriteId.Boulder, AreaId.DeathMountainWest);
 
     private readonly Dictionary<(int, int, int), SpriteFrame> _frames = new();
     private readonly AreaId? _asked;
@@ -50,6 +53,13 @@ public sealed class SpritePictures
     /// <summary>The same sprite as it looks in <paramref name="area"/> (that area's graphics and colors: the game loads
     /// other ones in the Dark World...). The sprite's own area when it lives in several.</summary>
     public SpritePictures In(AreaId area) => Of(Id, area);
+
+    /// <summary>The way the game moves this sprite, picture after picture, to show on an actor of yours; null when the game has none to show.</summary>
+    public IActorAnimation Play(bool loop = false) => Modding.NativeAnimationPlayback.Create(Id, motion: true, 0, 0, loop);
+
+    /// <summary>One of its pictures (the game's sprite_graphics and direction) held for that many frames, to show on an actor of yours; null when there is none.</summary>
+    public IActorAnimation Hold(int graphics, int direction = 0, int frames = 30, bool loop = false) =>
+        Modding.NativeAnimationPlayback.Create(Id, motion: false, graphics << 8 | direction & 255, frames, loop);
 
     /// <summary>The same sprite as it looks in a room (internal, the editor's database: a sprite the game spawns from
     /// another, drawn with the graphics of a room where that one lives).</summary>
@@ -100,13 +110,14 @@ public sealed class SpritePictures
     /// facing <paramref name="direction"/> (the game's <c>sprite_D</c>, for the sprites that draw by it), standing still on
     /// the ground, without its shadow (<see cref="GraphicsRegistry.DrawShadow"/>). <paramref name="behavior"/>: the part of
     /// its behavior it is in (the game's <c>sprite_ai_state</c>), for a sprite that draws only in some (a bee flies in 1;
-    /// -1: as the game sets it up). Null when the game draws nothing for it (the log says why).
+    /// -1: as the game sets it up). A graphics or direction of -1 keeps that value from native setup.
+    /// Null when the game draws nothing for it (the log says why).
     /// </summary>
     public SpriteFrame Frame(int graphics, int direction = 0, int behavior = -1)
     {
+        Place();
         if (_frames.TryGetValue((graphics, direction, behavior), out var f))
             return f;
-        Place();
         f = Exists ? Make(graphics, direction, behavior) : null;
         _frames[(graphics, direction, behavior)] = f;
         return f;
@@ -128,6 +139,7 @@ public sealed class SpritePictures
 
     private static byte[] s_origOw, s_origOwOffs, s_origRooms, s_origRoomOffs;
     private static int s_origVersion;
+    internal static int SourceRevision => s_origVersion;
     private int _placedVersion;
 
     /// <summary>
@@ -137,12 +149,15 @@ public sealed class SpritePictures
     internal static void UseOriginal(string originalData)
     {
         (s_origOw, s_origOwOffs, s_origRooms, s_origRoomOffs) = (null, null, null, null);
+        s_headers = s_headerOffsets = null;
         try
         {
             if (originalData != null && System.IO.File.Exists(originalData))
             {
                 var a = Triforge.Modding.SpriteFit.ReadAssets(originalData);
                 (s_origOw, s_origOwOffs, s_origRooms, s_origRoomOffs) = (a["kOverworldSprites"], a["kOverworldSpriteOffs"], a["kDungeonSprites"], a["kDungeonSpriteOffs"]);
+                s_headers = a["kDungeonRoomHeaders"];
+                s_headerOffsets = a["kDungeonRoomHeadersOffs"];
             }
         }
         catch (Exception e) { Triforge.Modding.ModLog.Write("pictures", $"the original game's sprites not read ({e.Message})"); }
@@ -162,6 +177,8 @@ public sealed class SpritePictures
         }
         _placed = true;
         _placedVersion = s_origVersion;
+        _sourceStyle = null;
+        if (_placement) { SelectDungeonSource(); return; }
         if (_asked == null && _askedRoom < 0 && s_origOw != null && PlaceIn(true))
             return;
         if (_askedRoom >= 0)
@@ -219,18 +236,6 @@ public sealed class SpritePictures
                     return true;
                 }
         return false;
-    }
-
-    /// <summary>The first room an overlord of <paramref name="type"/> is put in (internal, the editor: a sprite it spawns
-    /// drawn with that room's graphics); -1 none.</summary>
-    internal static int RoomWithOverlord(int type)
-    {
-        var rooms = WorldRegistry.Instance.Rooms;
-        for (int r = 0; r < 0x128; r++)
-            foreach (var sp in rooms[r].Sprites)
-                if ((sp.B1 & 0xe0) == 0xe0 && sp.Type == type)
-                    return r;
-        return -1;
     }
 
     private bool AreaHas(int area, int phase)
@@ -311,6 +316,7 @@ public sealed class SpritePictures
             if (Id == SpriteId.PurpleChest) Waiting();
             ZeldaGame.Sprite.SpriteModule_Initialize(k);
             if (sprite_state[k] != 9) return seen;
+            PrepareTrapPicture(k);
             sprite_flags3[k] &= unchecked((byte)~0x10);   // no shadow
             link_x_coord = x; link_y_coord = (ushort)(y + 40);
             submodule_index = 0;
@@ -325,7 +331,7 @@ public sealed class SpritePictures
                 ZeldaGame.Sprite.Sprite_ExecuteSingle(k);   // as the game's sprite loop: its timers, then its behavior
                 int mx = (sprite_x_lo[k] | sprite_x_hi[k] << 8) - bx, my = (sprite_y_lo[k] | sprite_y_hi[k] << 8) - by;
                 // each picture it shows, once (as drawn this frame); the first side's frames: which one, in time
-                var shot = seen.Count < 64 || f < 300 ? Capture() : null;
+                var shot = seen.Count < 64 || f < 300 ? Capture(sprite_graphics[k], sprite_D[k]) : null;
                 int at = shot == null ? -1 : seen.FindIndex(o => o.Frame.Width == shot.Width && o.Frame.Height == shot.Height && o.Frame.Image.GetPixels().AsSpan().SequenceEqual(shot.Image.GetPixels()));
                 if (shot != null && at < 0 && seen.Count < 64)
                 {
@@ -440,11 +446,12 @@ public sealed class SpritePictures
             sprite_delay_main[k] = sprite_delay_aux1[k] = sprite_delay_aux2[k] = sprite_delay_aux3[k] = 0;
         if (pass >= 2)
             sprite_E[k] = 0;
+        PrepareTrapPicture(k);
         if (behavior >= 0)
             sprite_ai_state[k] = (byte)behavior;
         sprite_flags3[k] &= unchecked((byte)~0x10);   // no shadow
-        sprite_graphics[k] = (byte)graphics;
-        sprite_D[k] = (byte)direction;
+        if (graphics >= 0) sprite_graphics[k] = (byte)graphics;
+        if (direction >= 0) sprite_D[k] = (byte)direction;
         sprite_pause[k] = 0;
         submodule_index = 1;   // the game's sprites draw, then stop there (Sprite_ReturnIfInactive)
 
@@ -457,7 +464,7 @@ public sealed class SpritePictures
         ZeldaGame.Sprite.Sprite_Get16BitCoords(k);
         SpriteMain.RunGameRoutine(k);
 
-        var drawn = Capture();
+        var drawn = Capture(sprite_graphics[k], sprite_D[k]);
         if (drawn == null && pass == 2)
             Triforge.Modding.ModLog.Write("pictures", $"{Id} frame {graphics}: the game drew nothing (behavior {sprite_ai_state[k]})");
         return drawn;
@@ -467,7 +474,7 @@ public sealed class SpritePictures
     // unmirrored as the game's graphics hold it, and (for the editor's database) its pieces, colours and sheets.
     private static readonly Dictionary<string, ushort[]> s_vram = new();
 
-    private static SpriteFrame Capture()
+    private static SpriteFrame Capture(int graphics, int direction)
     {
         // What it drew: the OAM entries (the first in front), from the area's sprite graphics and colors.
         var pieces = new List<(int X, int Y, int Char, int Pal, bool H, bool V, int Size)>();
@@ -541,7 +548,8 @@ public sealed class SpritePictures
         Array.Copy(vram, 0x4400, low, 0, low.Length);
         string key = Convert.ToBase64String(System.Security.Cryptography.SHA1.HashData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(low.AsSpan())));
         if (!s_vram.TryGetValue(key, out var shared)) s_vram[key] = shared = low;
-        return new SpriteFrame(new ModImage(w, h, px32), 128 - left, 112 - top) { Pieces = placed, Colours = colours, BlockSheets = sheets, BlockHigh = high, Mirrored = mirrored, SpriteVram = shared };
+        return new SpriteFrame(new ModImage(w, h, px32), 128 - left, 112 - top) { Pieces = placed, Colours = colours, BlockSheets = sheets, BlockHigh = high, Mirrored = mirrored, SpriteVram = shared,
+            Graphics = graphics, Direction = direction };
     }
 
     // An overworld area's sprite graphics and colors.
@@ -589,10 +597,11 @@ public sealed class SpritePictures
     }
 
     // A room's sprite graphics and colors, from its header as the game reads it (Dungeon's room loading).
-    private static void SetUpRoom(int room)
+    private void SetUpRoom(int room)
     {
         int hdr = RoomStore.Header(room);
         byte h1 = Assets.GetAssetU8(Assets.kDungeonRoomHeaders_idx, hdr + 1), h3 = Assets.GetAssetU8(Assets.kDungeonRoomHeaders_idx, hdr + 3);
+        if (_sourceStyle is { } style) (h1, h3) = style;
         main_module_index = 0x07;
         submodule_index = 0;
         player_is_indoors = 1;
@@ -625,8 +634,14 @@ public sealed class SpriteFrame
     internal readonly record struct Piece(int X, int Y, int Char, int Pal, bool H, bool V, int Size);
 
     internal Piece[] Pieces { get; init; } = Array.Empty<Piece>();
+    /// <summary>The number of the picture in the sprite's own code (what <see cref="SpritePictures.Hold"/> takes).</summary>
+    public int Graphics { get; internal init; }
+    /// <summary>The way it looks, as the sprite's own code counts it.</summary>
+    public int Direction { get; internal init; }
     /// <summary>The 128 sprite colours the frame was drawn with (the Super Nintendo's words).</summary>
     internal ushort[] Colours { get; init; } = Array.Empty<ushort>();
+    /// <summary>The 128 colors it was drawn with, eight palettes of 16 (the game's: <see cref="Triforge.Api.Colors.FromSnes"/>); empty: not known.</summary>
+    public IReadOnlyList<ushort> Colors => Colours;
     /// <summary>The sprite sheet each block of 64 tiles held (-1: block 0, Link's own).</summary>
     internal int[] BlockSheets { get; init; } = Array.Empty<int>();
     /// <summary>The blocks put in the upper half of their palettes' colours (3 bits to 4: +8).</summary>

@@ -473,7 +473,9 @@ public sealed partial class DatabaseWindow
         back.Click += (_, _) => { s.Colors = null; SprMark(); BuildDetail(); };
         var pic = new PixelCanvas { Zoom = Math.Max(1, 96 / Math.Max(f.Width, f.Height)), ShowGrid = false, IsHitTestVisible = false };
         pic.ShowColours(f.WithColours(pal, s.Colors).Draw(SheetNow), f.Width, f.Height);
-        var left = new StackPanel { Spacing = 8, Children = { sw, RowOf($"Colour {_ownColour}", hex), back } };
+        var adjust = new Button { Name = "AdjustSpritePalette", Content = "Adjust palette...", Classes = { "gold" }, Margin = new Thickness(0, 0, 8, 0) };
+        adjust.Click += async (_, _) => await AdjustSpritePalette(s, f);
+        var left = new StackPanel { Spacing = 8, Children = { sw, new WrapPanel { Children = { adjust, back } }, RowOf($"Colour {_ownColour}", hex) } };
         return new DockPanel
         {
             Children =

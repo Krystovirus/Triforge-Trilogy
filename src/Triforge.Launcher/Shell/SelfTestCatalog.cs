@@ -573,6 +573,7 @@ internal static class SelfTestCatalog
                 var all = JsonSerializer.SerializeToNode(ModsBridge.UpdateAll(p, null), State.Json)!;
                 check($"updates: \"Update all\" downloads it from the catalogue and the game installs it ({all["problems"]!.ToJsonString()})",
                     all["done"]!.AsArray().Count == 1 && p.Mods.First(x => x.Id == real.Id).Version == newer.Version && Library.Find(real.Id).Version == newer.Version);
+                Everywhere(check, p, real, newer);
                 var state = JsonSerializer.SerializeToNode(ModsBridge.Install(real.Id, real.Version, new[] { p.Id }, false, keep: true), State.Json)!;
                 // (the older version is no longer in the library after the update: asked from the catalogue again)
                 if (state["done"]!.AsArray().Count == 0)
@@ -590,6 +591,37 @@ internal static class SelfTestCatalog
             p.Remove(there);
         if (Library.VersionsOf(real.Id).Count > 0)
             Library.Remove(real.Id);
+    }
+
+    // My mods' "Update all": the older version put back in the profile and in two others, one where it is off, one that keeps it.
+    private static void Everywhere(Action<string, bool> check, Profile p, ModInfo real, ModInfo newer)
+    {
+        JsonNode Run() => JsonSerializer.SerializeToNode(ModsBridge.UpdateEverywhere(null), State.Json)!;
+        string In(Profile x) => x.Mods.FirstOrDefault(m => m.Id == real.Id)?.Version;
+        var made = new[] { ProfileStore.Create(ProfileStore.FreeName("Update off")), ProfileStore.Create(ProfileStore.FreeName("Update kept")) };
+        ProfileStore.Reload();
+        try
+        {
+            Library.Remove(real.Id);
+            ModsBridge.Fetch(real.Id, real.Version, null);
+            ModsBridge.Install(real.Id, real.Version, made.Select(x => x.Id).Append(p.Id), false, keep: false);
+            Profile here = ProfileStore.Find(p.Id), off = ProfileStore.Find(made[0].Id), kept = ProfileStore.Find(made[1].Id);
+            off.SetOn(off.Mods.First(m => m.Id == real.Id), false);
+            kept.Keep(real.Id, real.Version);
+            bool before = new[] { here, off, kept }.All(x => In(x) == real.Version);
+            var all = Run();
+            check($"My mods, \"Update all\": every profile that has an older version ({all["problems"]!.ToJsonString()})",
+                before && all["done"]!.AsArray().Count == 1 && all["problems"]!.AsArray().Count == 0 && In(here) == newer.Version && In(off) == newer.Version);
+            check("My mods, \"Update all\": a mod turned off stays off", off.Mods.Single(m => m.Id == real.Id).Off && !here.Mods.First(m => m.Id == real.Id).Off);
+            check("My mods, \"Update all\": a profile that keeps its version is left", In(kept) == real.Version && kept.KeptAt(real.Id) == real.Version);
+            check("My mods, \"Update all\": nothing left to do the second time", Run()["done"]!.AsArray().Count == 0);
+        }
+        finally
+        {
+            foreach (var x in made)
+                ProfileStore.Delete(ProfileStore.Find(x.Id));
+            ProfileStore.Reload();
+        }
     }
 
     // A package made here: a zip with only a mod.json (enough for the launcher, which never installs it itself).

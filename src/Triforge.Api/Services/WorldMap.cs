@@ -1,5 +1,8 @@
 using System;
+using System.Linq;
 using Microsoft.Xna.Framework;
+using Triforge.Modding;
+using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
 
 namespace Triforge.Api;
@@ -52,7 +55,16 @@ internal sealed class WorldMapScreen : ModScreen
                 c.FillRect(ax + 1, ay + 1, cell * nw - 2, cell * nh - 2, _w.Visited.Contains(a) ? Seen : Unseen);
             }
         }
-        if ((_time / 16 & 1) == 0)
+        if (Partners.On)
+        {
+            // every player (world pixels: 512 a cell), a spot of their color
+            var links = GamePlayers.Instance.Links;
+            var at = links.Select(l => ((float)(ox + (l.X + 8) * cell / 512), (float)(oy + (l.Y + 12) * cell / 512))).ToArray();
+            Partners.MoveApart(at, 7);
+            for (int i = at.Length - 1; i >= 0; i--)
+                c.DrawImage(PartnerPictures.Spot(links[i].Color), 0, (int)at[i].Item1 - 3, (int)at[i].Item2 - 3);
+        }
+        else if ((_time / 16 & 1) == 0)
         {
             // Link (world pixels: 512 a cell).
             int lx = ox + (link_x_coord + 8) * cell / 512, ly = oy + (link_y_coord + 12) * cell / 512;

@@ -29,6 +29,7 @@ public sealed partial class MainWindow
         public List<OverworldSprite>[] Sprites { get; set; }
         public List<OverworldSecret> Secrets { get; set; }
         public string Pieces { get; set; }           // (a room: its pieces as the game stores them, hex)
+        public List<RoomBook.PieceLook> PieceLooks { get; set; }
         public List<ushort> Blocks { get; set; }
         public List<ushort> Torches { get; set; }
         public List<RmSprite> RoomSprites { get; set; }
@@ -105,6 +106,7 @@ public sealed partial class MainWindow
             m.Kind = "room";
             var s = _ro.Get(id);
             m.Pieces = Convert.ToHexString(s.Encode(out _));
+            m.PieceLooks=RoomBook.PieceLook.Capture(s.Objects);
             m.Blocks = s.Blocks.ToList();
             m.Torches = s.Torches.ToList();
             m.RoomSprites = _rm.Sprites(id).ToList();
@@ -264,6 +266,7 @@ public sealed partial class MainWindow
         {
             var bytes = Convert.FromHexString(m.Pieces);
             var shape = RoomShape.Decode(bytes, 0, out _);
+            RoomBook.PieceLook.Restore(shape.Objects,m.PieceLooks);
             shape.Blocks = m.Blocks ?? new();
             shape.Torches = m.Torches ?? new();
             await Put($"ro:{id}", shape);

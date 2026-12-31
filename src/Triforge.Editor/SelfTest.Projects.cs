@@ -49,9 +49,13 @@ internal static partial class SelfTest
         Check("30 x 30 tiles, all the grass of the Light World", t0 != null && t0.GetLength(0) == 30 && t0.GetLength(1) == 30 && t0.Cast<int>().All(v => v == ground), $"{t0?.GetLength(1)}x{t0?.GetLength(0)} ground {ground:X}");
         Check("the tree: the project's folder and its map, no game map", string.Join("|", w.TreeRows) == "My game|Field", string.Join("|", w.TreeRows));
         var start = w.OpenEvents.FirstOrDefault(e => e.Kind == EventKind.GameStart);
-        Check("Link's start: the gold S in its middle", start != null && start.X == 15 && start.Y == 15, $"{start?.X},{start?.Y}");
+        Check("Link's start: the gold star in its middle", start != null && start.X == 15 && start.Y == 15, $"{start?.X},{start?.Y}");
         Snap(w, Path.Combine(folder, "projects_empty.png"));
 
+        w.StartFirstSteps();
+        string Guide() { Pump(Task.Delay(320)); return Find<TextBlock>(w, b => b.Name == "FirstEditHint")?.Text ?? ""; }
+        Check("guide attached", Guide().Length > 0);
+        Snap(w, Path.Combine(folder, "guided.png"));
         // ---------------------------------------------------------------- the palette; painting, undo, redo
         w.ShowTab(SideTab.Place); w.SetZoom(2); Settle();
         w.ShowPalette(false); Settle();
@@ -60,20 +64,84 @@ internal static partial class SelfTest
         int brush = w.Brush?[0, 0] ?? -1;
         w.SetTool(PaintTool.Pencil);
         Click(new PixelPoint(3, 3));
+        Check("guide offers undo", Guide().Contains("Ctrl+Z"));
         Check("the pencil paints the field", w.OpenTiles[3, 3] == brush && brush != ground, $"{w.OpenTiles[3, 3]:X} brush {brush:X}");
         Pump(w.UndoStep(true)); Settle();
+        Check("guide offers redo", Guide().Contains("Ctrl+Y"));
         Check("undo: the grass again", w.OpenTiles[3, 3] == ground);
         Pump(w.UndoStep(false)); Settle();
+        string restored = Guide();
+        Check("guide offers play after redo", restored.Contains("F9"), restored);
+        Press(Find<Button>(w, b => b.Content as string == "End guide" || b.Content as string == "Finish"));
+        Check("guide closes", Guide() == "");
         Check("redo: painted again", w.OpenTiles[3, 3] == brush);
+
+        // A real pointer path. A cell is safe to inspect even when Delete
+        // is pressed, and changing layers must keep the same map position.
+        Button ActionAt(string label) => Find<Button>(w, b => b.IsEffectivelyVisible &&
+            (b.Content as string == label || Avalonia.Automation.AutomationProperties.GetName(b) == label));
+        bool Docked() => Find<Border>(w, b => b.Name == "MapInspector")?.IsEffectivelyVisible == true;
+        var beforeInspect = w.JournalAt;
+        var keepBrush = w.Brush;
+        w.TestKey(Avalonia.Input.Key.S); Settle();
+        Click(new PixelPoint(3, 3));
+        Check("Inspect opens beside the map with tile actions", Docked() && ActionAt("Use tile as stamp") != null && ActionAt("New event here…") != null);
+        Snap(w, Path.Combine(folder, "inspect-tile.png"));
+        Press(ActionAt("Pop out"));
+        var floating = w.OwnedWindows.OfType<Window>().FirstOrDefault(win => win.Title == "Inspector");
+        Check("floating inspector keeps the same tile", !Docked() && floating != null &&
+            Find<Button>(floating, b => Avalonia.Automation.AutomationProperties.GetName(b) == "Use tile as stamp") != null);
+        if (floating != null) Press(Find<Button>(floating, b => b.Content as string == "Dock inspector"));
+        Check("dock returns to the same tile", Docked() && ActionAt("Use tile as stamp") != null);
+        w.TestKey(Avalonia.Input.Key.Delete); Settle();
+        Check("inspecting one tile never erases it or changes the brush", w.OpenTiles[3, 3] == brush && w.JournalAt == beforeInspect && w.Brush == keepBrush);
+        Press(ActionAt("Inspect upper layer"));
+        Check("inspect empty upper layer without sampling transparency", ActionAt("Inspect ground below") != null && ActionAt("Use tile as stamp") == null);
+        Press(ActionAt("Inspect ground below"));
+        Check("switch back to the ground at the same point", ActionAt("Use tile as stamp") != null);
+        Click(new PixelPoint(15, 15));
+        Press(ActionAt("Link starts here"));
+        Check("select the event on top of the ground", ActionAt("Play from start") != null && ActionAt("Inspect ground below") != null);
+        Snap(w, Path.Combine(folder, "inspect-start.png"));
+        Press(ActionAt("Inspect ground below"));
+        Click(new PixelPoint(7, 7));
+        Press(ActionAt("Reset ground"));
+        if (w.Shapes != null) Pump(w.Shapes.Pending);
+        Check("ground reset opens the right brush without painting", w.Shapes?.Style == "Reset ground" && !Docked() && w.JournalAt == beforeInspect);
+        w.TestKey(Avalonia.Input.Key.Escape); Settle();
+        w.TestKey(Avalonia.Input.Key.S); Settle(); Click(new PixelPoint(7, 7));
+        Press(ActionAt("Use tile as stamp"));
+        Check("sampling sets the pencil without applying a change", w.Tool == PaintTool.Pencil && w.Brush[0, 0] == ground && w.JournalAt == beforeInspect && !Docked());
+        w.TestKey(Avalonia.Input.Key.F7); Settle();
+        Click(new PixelPoint(6, 8));
+        Check("empty event cell offers creation, start and test", Docked() && ActionAt("New event here…") != null && ActionAt("Set game start here") != null && ActionAt("Play from here") != null);
+        Press(ActionAt("Set game start here"));
+        Check("start moved by inspector", w.TestStartText == "1:6,8");
+        if (w.JournalAt > beforeInspect) { Pump(w.UndoStep(true)); Settle(); }
+        Check("inspector start is one undo step", w.TestStartText == "1:15,15" && w.JournalAt == beforeInspect);
+        w.TestKey(Avalonia.Input.Key.F4); Settle();
+        Click(new PixelPoint(6, 8));
+        Check("hiding the inspector sticks until reopened", !Docked());
+        w.TestKey(Avalonia.Input.Key.S); Settle();
+        Check("Inspect reopens a hidden inspector", Docked());
+        w.TestKey(Avalonia.Input.Key.F5); Settle();
+        Check("Inspect stays safe after leaving Events", w.Tool == PaintTool.Select && Docked());
+        w.TestKey(Avalonia.Input.Key.F7); Settle();
+        Press(ActionAt("Map details"));
+        Click(new PixelPoint(4, 6));
+        Check("selecting on map returns from map details", ActionAt("Set game start here") != null);
+        Press(ActionAt("Hide"));
+        w.TestKey(Avalonia.Input.Key.Escape); Settle();
 
         // ---------------------------------------------------------------- Link starts here (the right click, in the events' layer)
         w.SetLayer(EditLayer.Events); Settle();
         w.SetTool(PaintTool.Select);
         Click(new PixelPoint(5, 6), MouseButton.Right);
         Check("the right click offers \"Link starts here\"", w.LastMenu.Contains("Set Link's start here"), string.Join(", ", w.LastMenu));
+        Check("play from the clicked tile", w.LastMenu.Any(x => x.StartsWith("Play from here")));
         w.TestMenuClick("Set Link's start here"); Settle();
         start = w.OpenEvents.FirstOrDefault(e => e.Kind == EventKind.GameStart);
-        Check("Link starts on the tile clicked: the S moved", w.TestStartText == "1:5,6" && start?.X == 5 && start?.Y == 6, w.TestStartText);
+        Check("Link starts on the tile clicked: the star moved", w.TestStartText == "1:5,6" && start?.X == 5 && start?.Y == 6, w.TestStartText);
         Pump(w.UndoStep(true)); Settle();
         Check("undo: the start in the middle again", w.TestStartText == "1:15,15", w.TestStartText);
         Pump(w.UndoStep(false)); Settle();
@@ -223,7 +291,7 @@ internal static partial class SelfTest
             for (int i = 0; i < 100; i++) Pump(Task.Delay(10));
             w.ShowTab(SideTab.Place); Settle();
             // (its pieces drawn as in the game's room it looks like: the same pictures)
-            var like = Engine.RoomLook.Palette(looks[k][0].Room, w.PropsModel.Header(looks[k][0].Room), w.RoomModel.Get(looks[k][0].Room).FloorByte & 15); Pump(like);
+            var like = Engine.RoomLook.Palette(looks[k][0].Room, w.PropsModel.Header(looks[k][0].Room), w.RoomModel.Get(looks[k][0].Room).FloorByte & 15, rockWalls: k == 2, madeHouse: k == 1); Pump(like);   // (a cave made has walls of rock, a house Link's house's graphics)
             int same = w.RoomPieces.Count(p => like.Result.Any(q => q.Family == p.Family && q.Id == p.Id && q.Rgba.AsSpan().SequenceEqual(p.Rgba)));
             Check($"{new[] { "a dungeon", "a house", "a cave" }[k]} made: its room open, the pieces of its style to put", w.OpenNode?.Kind == MapKind.Room && w.OpenId == room && w.RoomPieces.Count(p => p.Here) > 10
                 && w.RoomPieces.Count(p => p.Here) == like.Result.Count(p => p.Here) && same == w.RoomPieces.Count,

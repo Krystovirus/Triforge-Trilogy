@@ -144,6 +144,8 @@ public sealed partial class ShaderPipeline
     public void Draw(Texture2D picture, Rectangle dest, uint frame, int snesWidth, int snesHeight, HudLayer layer)
     {
         _began = Profiler.Begin();
+        if (_hd.OtherWorld && DrawOtherWorld(dest, frame, snesWidth, snesHeight, layer))
+            return;
         var size = DrawnSize(dest.Size, snesWidth, snesHeight);
         if (size == dest.Size)
         {
@@ -181,6 +183,22 @@ public sealed partial class ShaderPipeline
         Done("enlarged");
     }
 
+    // The world as another view shows it (WorldView), the game's HUD and texts over it. False: it could not.
+    private bool DrawOtherWorld(Rectangle dest, uint frame, int snesWidth, int snesHeight, HudLayer layer)
+    {
+        (_frame, _ownWidth, _ownHeight, _snesWidth, _snesHeight) = (frame, snesWidth, snesHeight, snesWidth, snesHeight);
+        var hud = MakeHud(layer, dest.Width, dest.Height, new());
+        if (WorldView.Current?.Draw(Output, dest, snesHeight) != true)
+            return false;
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        _spriteBatch.Draw(_hd.Apart, dest, new Rectangle((_hd.Apart.Width - snesWidth) / 2, 0, snesWidth, snesHeight), Color.White);
+        _spriteBatch.End();
+        if (hud != null)
+            DrawHud(hud.Value, dest, _gd.Viewport.Width, _gd.Viewport.Height);
+        Done("another view of the world");
+        return true;
+    }
+
     // (enlarged: shown larger once drawn; its HUD is left for then where nothing goes over it)
     private void DrawAt(Texture2D picture, Rectangle dest, uint frame, int snesWidth, int snesHeight, HudLayer layer, bool enlarged)
     {
@@ -199,6 +217,7 @@ public sealed partial class ShaderPipeline
             at = 0;
             Add(mods.At(FxStep.Filter, FxPlace.Instead));
         }
+        int filters = at;   // (the first passes: the filter's)
         Add(mods.At(FxStep.Filter, FxPlace.After));
         if (_hd.UhdReliefOn && _hd.HasLightMap)
             passes.Insert(at++, "UhdRelief");   // (before the water and the lights: their soft edges are no slopes)
@@ -265,14 +284,16 @@ public sealed partial class ShaderPipeline
             Add(mods.At(step, FxPlace.After));
         }
 
-        Texture2D src = BeforeFilter(picture);
+        Texture2D src = BeforeFilter(picture), plain = src;
         bool filtered = false;
+        _hasEdges = false;
         if (WorldMapArt.Texture != null && WorldMap(picture, dest.Width, dest.Height) is { } map)
         {
             // the real world map, drawn at the screen's size: no filter over it (it has no pixels to smooth), only the
             // screen effect
             src = map;
             filtered = true;
+            filters = 0;
             if (Shaders.FilterIndex(cfg.Filter) > 0 && passes.Count != 0 && !modFilter)
             {
                 passes.RemoveAt(0);
@@ -340,6 +361,8 @@ public sealed partial class ShaderPipeline
             src = rt;
             filtered = true;
             Done(mods.NameOf(passes[i]));
+            if (i == filters - 1 && _hd.HasLightMap && !apart && passes.FindIndex(filters, ReadsLayers) >= 0)
+                MakeEdges(src, plain);
             if (water != null && passes[i] == water)
                 DrawOver(rt.Bounds);
             if (hud != null && i == at - 1)
@@ -422,6 +445,25 @@ public sealed partial class ShaderPipeline
             fx.Parameters["GlowStep"]?.SetValue(new Vector2(x / w, y / h));
             DrawQuad(fx, rt.Bounds, w, h);
         }
+    }
+
+    // What each point of the filtered picture shows, the HUD or the world: for the passes that leave the HUD as it is (Screen.fx: LayerAt).
+    private RenderTarget2D _edges;
+    private bool _hasEdges;
+    private static readonly Predicate<string> ReadsLayers = pass => pass is "Lights" or "Atmosphere" or "Grade" or "Glow" or "Under";
+
+    private void MakeEdges(Texture2D filtered, Texture2D plain)
+    {
+        var (w, h) = (filtered.Width, filtered.Height);
+        var rt = PassTarget(ref _edges, w, h);
+        if (Pass("Edges", filtered, w, h, true) is not { } fx)
+            return;
+        fx.Parameters["OrigTexture"]?.SetValue(plain);
+        fx.Parameters["OrigSize"]?.SetValue(new Vector2(plain.Width, plain.Height));
+        _gd.SetRenderTarget(rt);
+        DrawQuad(fx, rt.Bounds, w, h);
+        _hasEdges = true;
+        Done("the HUD's edges");
     }
 
     private const string kZoom = "Zoom", kMirror = "Mirror";
@@ -551,6 +593,8 @@ public sealed partial class ShaderPipeline
         fx.Parameters["SpriteTexture"]?.SetValue(input);
         fx.Parameters["OutputSize"]?.SetValue(new Vector2(outW, outH));
         fx.Parameters["Filtered"]?.SetValue(filtered ? 1f : 0f);
+        fx.Parameters["EdgeTexture"]?.SetValue(_hasEdges ? _edges : input);
+        fx.Parameters["HasEdges"]?.SetValue(_hasEdges ? 1f : 0f);
         fx.Parameters["Time"]?.SetValue((float)(_frame / 60.0 % 3600.0));   // (the VHS effect's noise)
         fx.Parameters["Brightness"]?.SetValue(Brightness / 100f);
         fx.Parameters["Fade"]?.SetValue(ZeldaRtl.Env.ppu.enhFade);   // the HD passes fade to black with the game

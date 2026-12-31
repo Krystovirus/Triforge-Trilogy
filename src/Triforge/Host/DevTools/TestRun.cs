@@ -55,7 +55,7 @@ public sealed class TestRun
         string open = Triforge.LaunchArgs.Get("TF_OPEN");
         if (open != null && open.Contains(':') && open[(open.IndexOf(':') + 1)..].Split(',') is var ats && int.TryParse(ats[0], out int openAt))
         {
-            (_openAt, _openAsk, open) = (openAt, open.StartsWith("quit") ? "Quit" : open.StartsWith("hud") ? "Hud" : open.StartsWith("touch") ? "Touch" : null, null);
+            (_openAt, _openAsk, open) = (openAt, open.StartsWith("quit") ? "Quit" : open.StartsWith("hud") ? "Hud" : open.StartsWith("touch") ? "Touch" : open.StartsWith("buttons") ? "Buttons" : null, null);
             foreach (var a in ats.Skip(1)) if (int.TryParse(a, out int more)) _openMore.Enqueue(more);
         }
         return open;
@@ -122,7 +122,7 @@ public sealed class TestRun
             Buttons buttons = 0;
             foreach (string name in held[0].Split('+', StringSplitOptions.RemoveEmptyEntries))
                 buttons |= Enum.Parse<Buttons>(name);
-            pads.Add((int.Parse(r[0]), uint.Parse(ft[0]), uint.Parse(ft[1]), new GamePadState(new Vector2(Number(1), Number(2)), Vector2.Zero, 0, 0, buttons)));
+            pads.Add((int.Parse(r[0]), uint.Parse(ft[0]), uint.Parse(ft[1]), new GamePadState(new Vector2(Number(1), Number(2)), Vector2.Zero, (buttons & Buttons.LeftTrigger) != 0 ? 1 : 0, (buttons & Buttons.RightTrigger) != 0 ? 1 : 0, buttons)));
         }
         if (pads.Count != 0)
             Presentation.Input.InputBindings.PadState = p => pads.FindLast(x => x.Pad == p && frame() >= x.From && frame() <= x.To).State;
@@ -259,7 +259,13 @@ public sealed class TestRun
     {
         if (_keys.Count == 0)
             return false;
-        Presentation.Input.PlayerKeys.Scripted = _keys.Where(k => frame >= k.From && frame <= k.To).SelectMany(k => k.Keys).Distinct().ToArray();
+        var before = Presentation.Input.PlayerKeys.Scripted ?? Array.Empty<Microsoft.Xna.Framework.Input.Keys>();
+        var held = _keys.Where(k => frame >= k.From && frame <= k.To).SelectMany(k => k.Keys).Distinct().ToArray();
+        // (letters, figures and the space are typed too, as the system would say it)
+        foreach (var key in held.Except(before))
+            if (key is >= Microsoft.Xna.Framework.Input.Keys.A and <= Microsoft.Xna.Framework.Input.Keys.Z or >= Microsoft.Xna.Framework.Input.Keys.D0 and <= Microsoft.Xna.Framework.Input.Keys.D9 or Microsoft.Xna.Framework.Input.Keys.Space)
+                Presentation.Ui.UiScreens.Typed(char.ToLowerInvariant((char)key));
+        Presentation.Input.PlayerKeys.Scripted = held;
         return true;
     }
 
@@ -316,6 +322,9 @@ public sealed class TestRun
         if (_second is { IsDisposed: false })
             using (var file = File.Create(Path.Combine(_shotDir, $"second_{f}.png")))
                 _second.SaveAsPng(file, _second.Width, _second.Height);
+        if (WindowPicture.Elsewhere != null && WindowPicture.Instead is { IsDisposed: false } window)   // (the screens swapped: the first file has the game)
+            using (var file = File.Create(Path.Combine(_shotDir, $"window_{f}.png")))
+                window.SaveAsPng(file, window.Width, window.Height);
         return _shotFrames.Count == 0;
     }
 

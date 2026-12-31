@@ -15,11 +15,23 @@ Every element there is (`Game.Elements`).
 
 | Member | What it does |
 |---|---|
+| `Element Darkness { get; }` | The darkness element. |
+| `Element Earth { get; }` | The earth element. |
 | `Element Fire { get; }` | The fire rod, Bombos, and burning. |
+| `Element Flowers { get; }` | The flowers element. |
+| `Element Gold { get; }` | The gold element. |
+| `Element Grass { get; }` | The grass element. |
 | `Element Ice { get; }` | The ice rod, Ether, being frozen or slowed. |
+| `Element Light { get; }` | The light element. |
 | `Element Lightning { get; }` | Being shocked; no weapon of the game's. |
 | `Element Magic { get; }` | The magic powder. |
+| `Element Mushroom { get; }` | The mushroom element. |
 | `Element Poison { get; }` | Being poisoned; no weapon of the game's. |
+| `Element Sand { get; }` | The sand element. |
+| `Element Smoke { get; }` | The smoke element. |
+| `Element Stone { get; }` | The stone element. |
+| `Element Water { get; }` | The water element. |
+| `Element Wind { get; }` | The wind element. |
 
 **Methods**
 

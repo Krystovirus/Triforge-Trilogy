@@ -54,7 +54,7 @@ internal static partial class SelfTest
             w.TestCommandWindow = cw => { cw.Show(); Dispatcher.UIThread.RunJobs(); set(cw); Dispatcher.UIThread.RunJobs(); cw.TestOk(); };
             var list = Commands(win);
             list.SelectedIndex = list.ItemCount - 1;
-            Press(win, "Insert...");
+            Press(win, "Add command");
             for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); Pump(Task.Delay(10)); }
             w.TestPickCommand = null; w.TestCommandWindow = null;
         }
@@ -93,13 +93,15 @@ internal static partial class SelfTest
         bool shown = false;
         InWindow(win =>
         {
+            win.GetVisualDescendants().OfType<Expander>().Single(e => e.Name == "EventAppearance").IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
             win.UpdateLayout();
             var move = win.GetVisualDescendants().OfType<ComboBox>().First(c => c.ItemsSource is IEnumerable<string> l && l.Contains("Follows its route"));
             move.SelectedIndex = 3; Dispatcher.UIThread.RunJobs(); for (int i = 0; i < 6; i++) { Dispatcher.UIThread.RunJobs(); Pump(Task.Delay(10)); }
             win.UpdateLayout();
-            shown = win.GetVisualDescendants().OfType<Button>().Any(b => b.Content as string == "Its route..." && b.IsEffectivelyVisible);
+            shown = win.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "EditPageRoute" && b.IsEffectivelyVisible);
             w.TestRouteWindow = (rw, steps) => { rw.Show(); Dispatcher.UIThread.RunJobs(); Press(rw, "Down"); Press(rw, "Up"); Press(rw, "Wait"); rw.TestOk(); };
-            Press(win, "Its route...");
+            win.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "EditPageRoute").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             for (int i = 0; i < 6; i++) { Dispatcher.UIThread.RunJobs(); Pump(Task.Delay(10)); }
             w.TestRouteWindow = null;
             var pri = win.GetVisualDescendants().OfType<ComboBox>().First(c => c.ItemsSource is IEnumerable<string> l && l.Any(x => x.StartsWith("Under Link")));
@@ -345,8 +347,20 @@ internal static partial class SelfTest
             InWindow(win =>
             {
                 var list = Commands(win);
-                string Seq() => string.Concat(list.Items.OfType<ListBoxItem>().Select(i => (i.Content as string ?? "").Trim()).Select(t =>
-                    t.Contains("Wait ") ? new string(t.Where(char.IsDigit).ToArray()) : t.EndsWith("Else") ? "E" : t.EndsWith("End") ? "N" : t == "◆" ? "" : "I"));
+                string Seq()
+                {
+                    var rows = list.Items.OfType<ListBoxItem>().Select(row => row.Content).ToList();
+                    if (rows.LastOrDefault() is not string add || !add.StartsWith("+ Add ")) return "[missing Add row]";
+                    return string.Concat(rows.SkipLast(1).Select(content =>
+                        content is TextBlock { Text: string label } ? label.Split(' ', StringSplitOptions.RemoveEmptyEntries) switch
+                        {
+                            ["◆", "Wait", var frames, "frames"] => frames,
+                            ["◆", "If", ..] => "I",
+                            ["◆", "Else"] => "E",
+                            ["◆", "End"] => "N",
+                            _ => "[" + label + "]"
+                        } : "[missing command text]"));
+                }
                 void Key(Avalonia.Input.Key k, Avalonia.Input.KeyModifiers m)
                 {
                     list.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = k, KeyModifiers = m });
@@ -357,7 +371,8 @@ internal static partial class SelfTest
                 seen.Add(Seq());                                         // 12I3E4N5
                 Choose(0, 1); Key(Avalonia.Input.Key.D, ctrl); seen.Add(Seq());       // 1212I3E4N5
                 Key(Avalonia.Input.Key.Z, ctrl); seen.Add(Seq());                     // undone
-                Key(Avalonia.Input.Key.Y, ctrl); Key(Avalonia.Input.Key.Z, ctrl);     // redone, undone again
+                Key(Avalonia.Input.Key.Y, ctrl); seen.Add(Seq());                     // redone
+                Key(Avalonia.Input.Key.Z, ctrl); seen.Add(Seq());                     // undone again
                 Choose(7); Key(Avalonia.Input.Key.Up, alt); seen.Add(Seq());          // 12I3E45N: into the block's end
                 Key(Avalonia.Input.Key.Up, alt); Key(Avalonia.Input.Key.Up, alt); seen.Add(Seq());   // 12I35E4N: into its first part
                 Key(Avalonia.Input.Key.Down, alt); Key(Avalonia.Input.Key.Down, alt); Key(Avalonia.Input.Key.Down, alt); Key(Avalonia.Input.Key.Down, alt); seen.Add(Seq());   // 12I3E4N5: out again
@@ -366,8 +381,11 @@ internal static partial class SelfTest
                 Choose(1); Key(Avalonia.Input.Key.V, ctrl); seen.Add(Seq());          // 2I3E4N51: pasted back
                 Choose(3); Key(Avalonia.Input.Key.Delete, Avalonia.Input.KeyModifiers.None); elseAlone = Seq() == "2I3E4N51";   // an "Else" alone: not deleted
             });
+            var saved = ev.Pages[0].Commands.Select(c => c.Op == "wait" ? c.Arg(0).ToString() : c.Op).ToList();
             Check("the list of commands: several lines duplicated, undone and redone; a line into a block and out with Alt+Up / Down; dragged; a block cut and pasted whole",
-                seen.SequenceEqual(new[] { "12I3E4N5", "1212I3E4N5", "12I3E4N5", "12I3E45N", "12I35E4N", "12I3E4N5", "2I3E4N51", "251", "2I3E4N51" }) && elseAlone, string.Join(" ", seen) + $", else alone {elseAlone}");
+                seen.SequenceEqual(new[] { "12I3E4N5", "1212I3E4N5", "12I3E4N5", "1212I3E4N5", "12I3E4N5", "12I3E45N", "12I35E4N", "12I3E4N5", "2I3E4N51", "251", "2I3E4N51" }) &&
+                elseAlone && saved.SequenceEqual(["2", "if", "3", "else", "4", "end", "5", "1"]),
+                string.Join(" → ", seen) + $", Else protected {elseAlone}, saved {string.Join(" ", saved)}");
             book.Events.Remove(ev);
         }
 
@@ -492,9 +510,15 @@ internal static partial class SelfTest
                 "person" => q.Pages[0] is { Sprite: >= 0, GameBehavior: false, Trigger: EventTrigger.Action } p0 && p0.Commands.Any(c => c.Op == "text"),
                 "sign" => q.Pages[0] is { Sprite: -1, Trigger: EventTrigger.Action } p1 && p1.Commands.Any(c => c.Op == "text"),
                 "chest" => q.Pages.Count == 2 && q.Pages[0].Commands.Any(c => c.Op == "item") && q.Pages[1].SelfSwitch == "A",
-                _ => q.Pages[0] is { Trigger: EventTrigger.Touch } p2 && p2.Commands.Any(c => c.Op == "transfer"),
+                "door" => q.Pages[0] is { Trigger: EventTrigger.Touch } door && door.Commands.Any(c => c.Op == "transfer"),
+                "enemy" => q.Name == "Enemy encounter" && q.Pages is [{ Sprite: (int)EnemyId.Octorok, GameBehavior: true,
+                    Trigger: EventTrigger.Enter, Combat: null, Commands.Count: 0 }],
+                "touchreaction" => q.Name == "Touch reaction" && q.Pages is [{ Sprite: (int)EnemyId.Buzzblob, GameBehavior: true,
+                    Trigger: EventTrigger.Touch, Commands: [{ Op: "text", T: "AAAAA!" }, { Op: "actorflash" } flash, { Op: "actorexplode" } explode] }] &&
+                    flash.Arg(0) == EventCombat.ThisEvent && explode.Arg(0) == EventCombat.ThisEvent,
+                _ => false,
             };
-            Check($"quick event: {k}", good, string.Join(" / ", q.Pages.Select(p => string.Join(", ", p.Commands.Select(c => c.Op)))));
+            Check($"quick event: {k}", good, string.Join(" / ", q.Pages.Select(p => $"{p.Trigger}, sprite {p.Sprite}, native {p.GameBehavior}, commands [{string.Join(", ", p.Commands.Select(c => c.Op))}]")));
             w.BookModel.Events.Remove(q);
         }
         made = (ScriptRef)w.TestNewScript(2, 2);

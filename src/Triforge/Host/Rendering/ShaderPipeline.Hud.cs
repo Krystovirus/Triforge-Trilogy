@@ -99,7 +99,8 @@ public sealed partial class ShaderPipeline
                 b += at.Location.ToVector2();
                 if (_hudCorners + 6 > _hudQuads.Length)
                     Array.Resize(ref _hudQuads, _hudQuads.Length * 2);
-                var light = new Color(layer.Light, layer.Light, layer.Light, 1f);
+                float there = 1 - cell.Faint;   // (premultiplied)
+                var light = new Color(layer.Light * there, layer.Light * there, layer.Light * there, there);
                 Corner(a.X, a.Y, first.X, first.Y);
                 Corner(b.X, a.Y, last.X, first.Y);
                 Corner(a.X, b.Y, first.X, last.Y);

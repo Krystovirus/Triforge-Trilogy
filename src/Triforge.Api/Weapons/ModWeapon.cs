@@ -39,6 +39,10 @@ public sealed class ModWeapon
 
     /// <summary>Its picture, pointing right; several frames: they follow each other through a stroke. Null: a plain blade.</summary>
     public ModImage Image { get; set; }
+    /// <summary>Optional shaft for straight strokes. Only the shaft extends to match the reach, keeping the weapon picture at its own pixel size.</summary>
+    public ModImage Handle { get; set; }
+    /// <summary>Draw a straight stroke at its grip and original pixel size, independent of its hit reach.</summary>
+    public bool DrawAtGrip { get; set; }
     /// <summary>Where Link holds it, pixels from the picture's left (2).</summary>
     public double GripX { get; set; } = 2;
     /// <summary>Where Link holds it, pixels from the picture's top; null: its middle.</summary>

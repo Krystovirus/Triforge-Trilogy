@@ -25,7 +25,7 @@ internal static class OtherPads
     private static int s_taken;
 
     /// <summary>That device is another player's now: not Link's.</summary>
-    public static bool Taken(int device) => (s_taken >> device & 1) != 0;
+    public static bool Taken(int device) => Party.Several ? device != Party.First : (s_taken >> device & 1) != 0;
 
     /// <summary>That player's device (<see cref="InputBindings.Device"/>), -1: none.</summary>
     public static int DeviceOf(int player) => s_of[player - 1];
@@ -37,7 +37,7 @@ internal static class OtherPads
     public static void Update()
     {
         var (asked, used, alone) = Wanted?.Invoke() ?? default;
-        if (asked == 0)
+        if (asked == 0 || Party.Several)   // (several players on this computer: each has theirs, the mods' players none)
         {
             if (s_taken != 0 || s_of[1] >= 0)
                 Array.Fill(s_of, -1);

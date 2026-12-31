@@ -2,6 +2,8 @@
 
 Several players can play together, each in their own game file, on one server: a player's own game that hosts, or a [dedicated server](Dedicated-Server). This page is for the players who join and for the player who hosts from the game.
 
+> **Several players in one game file**, on one screen or each on their own device of the same network, need neither a server nor a mod: see [Playing together](Playing-Together).
+
 ## What the game gives and what needs a mod
 
 | Part | Where it is |

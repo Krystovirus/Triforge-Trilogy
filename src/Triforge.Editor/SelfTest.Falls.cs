@@ -39,7 +39,7 @@ internal static partial class SelfTest
         Open("Blend biomes");d.RegionPicker.SelectedIndex=6;Draw(0,0,15,29);
         d.RegionPicker.SelectedIndex=14;Draw(16,0,29,29);Commit();
         Open("Hills & ramps");d.HillTool.SelectedIndex=2;Draw(1,2,28,15);
-        d.HillTool.SelectedIndex=3;Draw(13,12,16,17);Commit();
+        d.HillTool.SelectedIndex=MainWindow.OpenRamp;Draw(13,12,16,17);Commit();
         Open("Lake");Draw(2,16,12,24);Commit();
         Open("Biome brush");d.Species.SelectedIndex=20;Draw(17,16,27,24);Commit();
         Open("Biome brush");d.Species.SelectedIndex=5;Draw(6,6,13,11);Commit();

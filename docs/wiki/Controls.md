@@ -117,7 +117,7 @@ The bindings are general settings of the profile, kept in its `settings.json` un
 
 ### In the options
 
-Options, tab **CONTROLS**, **Change buttons** opens the buttons screen. It has one line per Super Nintendo button, then nine more, and two columns: the keyboard key and the controller input.
+Options, tab **CONTROLS**, **Change buttons** opens the buttons screen. It has one line per Super Nintendo button, then eleven more, and two columns: the keyboard key and the controller input.
 
 | Line | What it is |
 |---|---|
@@ -127,16 +127,28 @@ Options, tab **CONTROLS**, **Change buttons** opens the buttons screen. It has o
 | **Save state** | Keeps the exact moment you are at, in a place of its own: the states of `F1` to `F10` stay as they are. One input, or up to four together; nothing until you choose |
 | **Load state** | Goes back to the moment kept with **Save state** |
 | **Screenshot** | Saves what you see as a picture. `F11` until you choose another |
+| **Talk** | Several devices playing one game: opens [what you can say](#talking-to-the-other-players) to the others. `T`, and both triggers together on a controller, as long as you use them for nothing else |
+| **Fourth item** | With [Items on L and R](Game-Options): a button of its own for the item you put on X. X then opens the map again. In the item menu, hold that button and choose with a direction, as with L and R. Nothing until you choose: X uses the item, and Select opens the map |
 | **Mark a bug** | One input, or two to four held together |
 | **Confirm**, **Go back** | In the menus only: the game keeps its own buttons |
 
 1. Choose a line and a column (`←` `→`), then confirm.
-2. Press the new key, or the new input on any controller. `Esc` cancels, and so does waiting six seconds. For the pause menu, save and quit, and the four lines after them, hold the inputs you want together, then let go.
+2. Press the new key, or the new input on any controller. `Esc` cancels, and so does waiting six seconds. For the pause menu, save and quit, and the six lines after them, hold the inputs you want together, then let go.
 3. If another button had that input, the two are swapped and the screen says so.
 
-`Delete` or Y clears the chosen cell. The last line, **Restore every button…**, asks first, then gives every line its first keys and controller inputs back. Cleared, **Save and quit** and the four lines after it do nothing any more, and **Confirm** or **Go back** is as in the game again. A key the game keeps for itself is refused with the reason: `Esc`, `F1` to `F10` and `F12`, `P` (pause), the keys chosen for the turbo and the screenshots, and `Ctrl`. The same inputs cannot do two things.
+`Delete` or Y clears the chosen cell. The last line, **Restore every button…**, asks first, then gives every line its first keys and controller inputs back. Cleared, **Save and quit** and the six lines after it do nothing any more, and **Confirm** or **Go back** is as in the game again. A key the game keeps for itself is refused with the reason: `Esc`, `F1` to `F10` and `F12`, `P` (pause), the keys chosen for the turbo and the screenshots, and `Ctrl`. The same inputs cannot do two things.
 
 When the screen is wide enough, the Super Nintendo controller is drawn beside the lines: the chosen button glows on it, and a button held lights up, so a press shows which button it is.
+
+### Talking to the other players
+
+When several devices play one game on the same network (see [Playing together](Playing-Together)), `T`, or both triggers of a controller held together, opens a ring around your Link while the game goes on. The pause menu has it too: **Talk** (on a phone, use that one, or put a button of your own on the screen).
+
+- A direction (or the mouse, or a finger) points at one of the eight choices; **Confirm** sends it.
+- L and R (`Q` and `E`, the wheel, a swipe) turn the pages: two of small pictures, then the phrases ("Follow me!", "Wait for me!"...). Everybody reads a phrase in their own language.
+- **Write** sends a few words of your own, 40 letters at most: typed on a keyboard (`T` again), or on the keys drawn on the screen.
+
+What a player says shows in a bubble over their Link, edged with their color, for a few seconds. When they are out of your picture, it shows at its edge, on their side, with their name. Nothing of it is kept.
 
 ### By hand, in settings.json
 
@@ -153,6 +165,8 @@ Close the game first: it writes `settings.json` again when its options close.
 | `keyboardSaveState`, `gamepadSaveState`, `keyboardLoadState`, `gamepadLoadState` | Your own save state, kept and gone back to, written the same way | Nothing |
 | `keyboardRewind`, `gamepadRewind` | The game goes back while it is held, over the last half minute at most | Nothing |
 | `keyboardScreenshot`, `gamepadScreenshot` | The picture of the screen, written the same way | `F11` |
+| `keyboardTalk`, `gamepadTalk` | What you say to the other players, written the same way; `none` for nothing | `T`, `L2 & R2` |
+| `keyboardFourthItem`, `gamepadFourthItem` | The item you put on X, on a button of its own, written the same way | nothing: X |
 | `keyboardInMenus`, `gamepadInMenus` | What confirms and what goes back in the menus, in that order, separated by a comma (`A, B`) | The game's A and B |
 
 An empty entry means the defaults. An empty or unknown name between two commas leaves that button with no input.

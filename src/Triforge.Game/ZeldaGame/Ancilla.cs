@@ -268,9 +268,13 @@ public static partial class Ancilla
                 FarObjects.Begin(Ram.Get_ancilla_x_lo(i) | Ram.Get_ancilla_x_hi(i) << 8, Ram.Get_ancilla_y_lo(i) | Ram.Get_ancilla_y_hi(i) << 8);   // port
                 OamOverflow.Begin(17 + i);   // port
                 World3DFeed.Begin(World3DFeed.Ancilla, i);   // port
+                int home = Partners.On ? Partners.BeginWeapon(i) : 0;   // port: several players, with the one whose it is
+                if (Partners.On) OpenWorld.BeginVisit(Ram.Get_ancilla_x_lo(i) | Ram.Get_ancilla_x_hi(i) << 8, Ram.Get_ancilla_y_lo(i) | Ram.Get_ancilla_y_hi(i) << 8);   // port: ... in the area it is in
                 try { Ancilla_ExecuteOne(Ram.ancilla_type[i], i); }
                 finally
                 {
+                    OpenWorld.EndVisit();   // port
+                    if (Partners.On) Partners.End(home);
                     World3DFeed.End();   // port
                     OamOverflow.End();   // port
                     FarObjects.End();    // port
@@ -1125,7 +1129,10 @@ public static partial class Ancilla
             if (a == 0x3e)
                 flag_is_link_immobilized = 0;
             if (ExtStats.AddHeartContainer(a != 0x3e))
+            {
+                if (a != 0x3e && Partners.On) Partners.EachOfTheOthers(() => ExtStats.FullHeal = true);
                 Ancilla_Sfx3_Near(0xd);
+            }
         }
         else if (a == 0x26 || a == 0x3f)
         {
@@ -1133,6 +1140,7 @@ public static partial class Ancilla
             {
                 link_health_capacity = (byte)(link_health_capacity + 8);
                 link_hearts_filler = (byte)(link_hearts_filler + link_health_capacity - link_health_current);
+                if (Partners.On) Partners.EachOfTheOthers(() => link_hearts_filler = (byte)(link_health_capacity - link_health_current));   // port: several players, a boss's reward is everybody's
                 Ancilla_Sfx3_Near(0xd);
             }
         }

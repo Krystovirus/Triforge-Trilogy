@@ -69,7 +69,25 @@ public sealed partial class MainWindow
         var ev = Script(id);
         if (ev == null) return null;
         _scriptPage = 0;
+        _eventDisclosures.Clear();
+        _eventSettingsScroll = null;
+        _eventTestStart = NearbyEventStart(ev);
+        _eventTestStarted = false;
         var w = new EventWindow(EventTitle(ev), $"An event with commands - {ev.Map}", win => ScriptBody(win, ev));
+        _state.PropertyChanged += EventDraftStateChanged;
+        w.KeyDown += (_, e) => {
+            if (e.Key != Avalonia.Input.Key.F9) return;
+            EventDraftTestAction = RunEventDraftTest(w, ev); e.Handled = true;
+        };
+        w.Closed += (_, _) => {
+            _eventDraftTestGeneration++;
+            _state.PropertyChanged -= EventDraftStateChanged;
+            _eventMapPreview = null; _eventDraftReading = _eventTestLocation = null;
+            if (_eventTestStarted) StopTest();
+        };
+        w.AcceptLabel = "Done";
+        w.MinWidth = 950;
+        w.MinHeight = 680;
         w.OkCheck = WarnOnce(() => string.Join(" ", ev.Pages.Select((p, i) => Problems(p.Commands, $"Page {i + 1}", p.Trigger)).Where(x => x != null)));
         AskBeforeClosing(w);
         return w;
@@ -84,11 +102,17 @@ public sealed partial class MainWindow
     private string Problems(List<EventCommand> cmds, string where, EventTrigger trigger)
     {
         var l = new List<string>();
+        if (trigger == EventTrigger.Scene && !GameScenes.AtOnce(cmds))
+            l.Add("this scene can defer all story changes until after the game reads them. Keep time-critical changes in an immediate scene");
         var labels = cmds.Where(c => c.Op == "label").Select(c => (c.T ?? "").Trim()).ToHashSet();
         foreach (var j in cmds.Where(c => c.Op == "jump").Select(c => (c.T ?? "").Trim()).Distinct())
             if (!labels.Contains(j)) l.Add($"it jumps to the label \"{j}\", which it has not");
         foreach (var c in cmds.Where(c => c.Op == "common").Select(c => c.Arg(0)).Distinct())
             if (!_book.Common.Any(x => x.Id == c)) l.Add($"it calls the common event {c:D3}, deleted");
+        foreach (var c in cmds.Where(c => EventCombat.IsCommand(c.Op)))
+            if (EnemyCommandProblem(c) is { } why) l.Add(why);
+        foreach (var c in cmds.Where(c => EventCues.IsCommand(c.Op)))
+            if ((EventCues.Problem(c) ?? CueTargetProblem(c)) is { } why) l.Add(why);
         // an Autorun ends when its own conditions change: a switch, a self switch, a variable, its erasing, Link sent elsewhere
         bool Stops(EventCommand c) => c.Op is "switch" or "selfswitch" or "variable" or "erase" or "transfer"
             || c.Op == "common" && _book.Common.Any(x => x.Id == c.Arg(0)) || c.Op == "callevent";   // (what is called may stop it)
@@ -127,17 +151,17 @@ public sealed partial class MainWindow
         if (ev.Pages.Count == 0) ev.Pages.Add(new EventPage());
         _scriptPage = Math.Clamp(_scriptPage, 0, ev.Pages.Count - 1);
         var page = ev.Pages[_scriptPage];
-        w.SetTitle(EventTitle(ev), $"An event with commands - {ev.Map}");
+        w.SetTitle(EventTitle(ev), $"{StoryMap(ev.Map)?.Path ?? ev.Map} · tile {ev.X}, {ev.Y} · Edit this event, then return to the map.");
 
         // the top: name, place, the pages' buttons
         int n = _open?.Kind == MapKind.Room ? 31 : _open != null && MapCatalog.IsLarge(_open.Id) ? 63 : 31, ny = n;
         if (_open?.Kind == MapKind.Field && _project.Map(_open.Id) is { } fm) { n = fm.Width - 1; ny = fm.Height - 1; }
-        var name = w.Text(ev.Name, v => ev.Name = v);
+        var name = w.Text(ev.Name, v => { ev.Name = v; w.SetTitle(EventTitle(ev), $"{StoryMap(ev.Map)?.Path ?? ev.Map} · tile {ev.X}, {ev.Y} · Edit this event, then return to the map."); });
         name.Width = 240;
-        var x = w.Number(ev.X, 0, n, v => ev.X = v); x.Width = 110;
-        var y = w.Number(ev.Y, 0, ny, v => ev.Y = v); y.Width = 110;
+        var x = w.Number(ev.X, 0, n, v => { ev.X = v; MoveDraftLocation(ev); }); x.Width = 110; x.Name = "EventDraftX";
+        var y = w.Number(ev.Y, 0, ny, v => { ev.Y = v; MoveDraftLocation(ev); }); y.Width = 110; y.Name = "EventDraftY";
         Control Label(string t) => new TextBlock { Text = t, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
-        var place = new StackPanel { Orientation = Orientation.Horizontal };
+        var place = new WrapPanel();
         foreach (var c in new[] { Label("Name"), name, Label("   X"), x, Label("  Y"), y }) { c.Margin = new Thickness(0, 0, 6, 0); place.Children.Add(c); }
         var delete = EventWindow.Action("Delete event", async () =>
         {
@@ -148,7 +172,7 @@ public sealed partial class MainWindow
         DockPanel.SetDock(delete, Dock.Right);
         top.Children.Add(delete);
         top.Children.Add(place);
-        var pages = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var pages = new WrapPanel { ItemSpacing = 5, LineSpacing = 5 };
         void PageButton(string text, string tip, Action a) { var b = EventWindow.Action(text, a, tip); pages.Children.Add(b); }
         PageButton("New page", "A new page after the others (the game takes the last page whose conditions hold)", () => { ev.Pages.Add(new EventPage()); _scriptPage = ev.Pages.Count - 1; w.Rebuild(); });
         PageButton("Copy page", "This page kept to paste", () => s_pageClip = PageJson(page));
@@ -170,23 +194,25 @@ public sealed partial class MainWindow
         var tabs = new DockPanel { Margin = new Thickness(18, 0, 18, 10) };
         DockPanel.SetDock(pages, Dock.Right);
         tabs.Children.Add(pages);
-        var strip = new StackPanel { Orientation = Orientation.Horizontal, Children = { new TextBlock { Text = "Pages", Classes = { "head" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) } } };
+        var strip = new WrapPanel { LineSpacing = 4, Children = { new TextBlock { Text = "State pages", Classes = { "head" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) } } };
         tabs.Children.Add(strip);
         for (int i = 0; i < ev.Pages.Count; i++)
         {
             int k = i;
-            var t = new Avalonia.Controls.Primitives.ToggleButton { Content = $"  {i + 1}  ", Classes = { "tab" }, IsChecked = i == _scriptPage, Margin = new Thickness(0, 0, 4, 0), MinWidth = 44 };
-            ToolTip.SetTip(t, $"Page {i + 1}: {ev.Pages[i].Trigger}, {ev.Pages[i].Commands.Count} command(s)");
+            var t = new Avalonia.Controls.Primitives.ToggleButton { Content = EventPageCaption(ev.Pages[i], i), Classes = { "tab" }, IsChecked = i == _scriptPage, Margin = new Thickness(0, 0, 4, 0), MinWidth = 44 };
+            ToolTip.SetTip(t, $"Page {i + 1}: {CampaignConditions(ev.Pages[i])}. {ev.Pages[i].Commands.Count} commands.");
             t.Click += (_, _) => { _scriptPage = k; w.Rebuild(); };
             strip.Children.Add(t);
         }
 
         // the left: conditions, look, start
         var left = new StackPanel { Spacing = 12 };
-        left.Children.Add(Box("Conditions", ConditionsOf(w, page)));
-        left.Children.Add(Box("Event graphic", GraphicOf(w, page)));
+        left.Children.Add(EventDisclosure("EventAppearance", EventAppearanceHeading(page), GraphicOf(w, ev, page), false));
+        left.Children.Add(EventEnemyCombatCard(w, page));
         var start = new StackPanel { Spacing = 6 };
         start.Children.Add(w.Choice(kTriggers, (int)page.Trigger, v => page.Trigger = (EventTrigger)v, true));
+        if (page.Trigger == EventTrigger.Hit)
+            start.Children.Add(w.Choice(HitChoices, (int)(page.HitBy ?? BlowKind.Any), v=>page.HitBy=(BlowKind)v, true));
         if (page.Trigger == EventTrigger.Scene) start.Children.Add(ScenePick(w, () => page.Scene, v => page.Scene = v, page.Commands));
         start.Children.Add(EventWindow.Note(page.Trigger switch
         {
@@ -195,13 +221,32 @@ public sealed partial class MainWindow
             EventTrigger.Autorun => "At once, Link held still; over and over while this page is at work: let a command change a switch.",
             EventTrigger.Parallel => "Over and over, the game going on meanwhile.",
             EventTrigger.Scene => "When the game's scene happens, wherever Link is (this page at work then).",
+            EventTrigger.Call => "When another event or a puzzle calls this page.",
+            EventTrigger.Hit => "When the selected attack touches the event.",
+            EventTrigger.BlockOn => "When a block comes to rest here.",
+            EventTrigger.SteppedOff => "When Link leaves this tile.",
+            EventTrigger.EnemiesBeaten => "When the last enemy falls.",
             _ => "Once, each time Link comes into the map.",
         }));
-        left.Children.Add(Box("Trigger", start));
-        var leftScroll = new ScrollViewer { Content = left, Width = 400, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        left.Children.Add(Box("When it runs", start));
+        bool conditional = page.Switch1 > 0 || page.Switch2 > 0 || page.Variable > 0 || page.SelfSwitch.Length > 0 || page.Item >= 0;
+        var conditionHeading = new StackPanel { Spacing = 5, Children = {
+            new TextBlock { Text = "Only if…", FontWeight = FontWeight.SemiBold },
+            new TextBlock { Text = conditional ? CampaignConditions(page) : "Always available · no conditions", TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = .85 }
+        } };
+        left.Children.Add(EventDisclosure("EventConditions" + _scriptPage, conditionHeading, ConditionsOf(w, page), conditional));
+        left.Children.Add(EventWindow.Note("Pages are different states of this event. The last page whose conditions are met is used."));
+        var scrollOffset = _eventSettingsScroll?.Offset ?? default;
+        var leftScroll = new ScrollViewer { Name = "EventSettingsScroll", Content = left, Width = 400, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        _eventSettingsScroll = leftScroll;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_eventSettingsScroll == leftScroll) leftScroll.Offset = scrollOffset; }, Avalonia.Threading.DispatcherPriority.Background);
 
         // the right: the commands
-        var right = Box("Event commands", CommandList(w, page.Commands, ev), fill: true);
+        var right = new DockPanel();
+        var context = EventDraftContext(w, ev, page);
+        DockPanel.SetDock(context, Dock.Top);
+        right.Children.Add(context);
+        right.Children.Add(Box("What happens · in order", CommandList(w, page.Commands, ev), fill: true));
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,14,*"), Margin = new Thickness(18, 0, 18, 0) };
         body.Children.Add(leftScroll);
         Grid.SetColumn(right, 2);
@@ -211,6 +256,10 @@ public sealed partial class MainWindow
         DockPanel.SetDock(tabs, Dock.Top);
         root.Children.Add(top);
         root.Children.Add(tabs);
+        var keep = EventWindow.Note("Apply keeps this window open. Done returns to the map. Save the project to keep your changes on disk.");
+        keep.Margin = new Thickness(20, 8, 20, 0);
+        DockPanel.SetDock(keep, Dock.Bottom);
+        root.Children.Add(keep);
         root.Children.Add(body);
         return root;
     }
@@ -258,45 +307,55 @@ public sealed partial class MainWindow
     }
 
     // RPG Maker's event graphic: the game sprite drawn, its list
-    private Control GraphicOf(EventWindow w, EventPage p)
+    private Control GraphicOf(EventWindow w, ScriptEvent ev, EventPage p)
     {
-        var img = new Image { Width = 96, Height = 96, Stretch = Stretch.Uniform };
+        var img = new Image { Name = "EventGraphicPreview", Width = 96, Height = 96, Stretch = Stretch.Uniform };
         RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.None);
         var frame = new Border { Width = 112, Height = 112, CornerRadius = new CornerRadius(0), Background = new SolidColorBrush(Color.Parse("#150d12")), Child = img };
-        _ = ShowSprite(img, p.Sprite);
+        var caption = new TextBlock { Name = "EventGraphicCaption", Classes = { "muted" }, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Width = 230, VerticalAlignment = VerticalAlignment.Center };
+        _ = ShowSpritePreview(img, p, caption);
         var looks = new[] { (-1, "(none: an invisible event)") }.Concat(SpriteChoices.Select(c => (c.Type, c.Name))).ToList();
-        var list = WithFind(w, w.Choice(looks, p.Sprite, v => { p.Sprite = v; _ = ShowSprite(img, v); }), looks, async v => await SpritePicture(v), "sprite");
+        var list = WithFind(w, w.Choice(looks, p.Sprite, v => { if (p.Sprite != v) p.EnemyVariant = 0; p.Sprite = v; w.Rebuild(); }), looks, async v => await SpritePreview(v), "sprite");
         var move = w.Choice(new[] { ((int)EventMove.Fixed, "Stays where it is"), ((int)EventMove.Random, "Walks about at random"), ((int)EventMove.TowardLink, "Comes toward Link"), ((int)EventMove.Route, "Follows its route") }, (int)p.Move, v => p.Move = (EventMove)v, true);
+        bool fieldFigure = ev.Map.StartsWith("map:", StringComparison.Ordinal) && SpritePlacementArt.UseFieldFigure((SpriteId)p.Sprite);
         var speed = w.Choice(new[] { (1, "Slow"), (2, "Normal"), (3, "Fast"), (4, "Very fast") }, p.Speed, v => p.Speed = v);
         var priority = w.Choice(new[] { ((int)EventPriority.Below, "Under Link (a rug: never in his way)"), ((int)EventPriority.Same, "Like Link (in his way)"), ((int)EventPriority.Above, "Over Link (a bird)") }, (int)p.Priority, v => p.Priority = (EventPriority)v);
         var through = w.Check("Through (walls and Link do not stop it)", p.Through, v => p.Through = v);
-        var stepping = w.Check("Stepping (its steps shown standing)", p.Stepping, v => p.Stepping = v);
+        var stepping = w.Check("Stepping (its steps shown standing)", p.Stepping && !(fieldFigure && p.GameBehavior),
+            v => { if (fieldFigure) p.GameBehavior = false; p.Stepping = v; });
         var fixedFacing = w.Check("Fixed facing", p.FixedFacing, v => p.FixedFacing = v);
         ToolTip.SetTip(fixedFacing, "It keeps facing the same way as it moves");
         var routeSummary = new TextBlock { Text = EventRoute.Short(p.Route ?? new(), 4), Classes = { "muted" }, FontSize = 12, TextWrapping = TextWrapping.Wrap };
-        var routeButton = EventWindow.Action("Its route...", () => _ = EditPageRoute(w, p, () => routeSummary.Text = EventRoute.Short(p.Route ?? new(), 4)), "The steps it follows over and over");
+        var routeButton = EventWindow.Action("Edit movement route…", () => _ = EditPageRoute(w, ev, p, () => routeSummary.Text = EventRoute.Short(p.Route ?? new(), 4)), "Draw and edit the steps this page repeats");
+        routeButton.Name = "EditPageRoute";
         var routeRow = new StackPanel { Spacing = 4, IsVisible = p.Move == EventMove.Route, Children = { routeButton, routeSummary } };
         var own = new Control[] { move, speed, priority, through, stepping, fixedFacing, routeButton };
-        foreach (var c in own) c.IsEnabled = !p.GameBehavior;
-        var ai = w.Check("Plays the game's own behavior (its AI)", p.GameBehavior, v => { p.GameBehavior = v; foreach (var c in own) c.IsEnabled = !v; });
+        foreach (var c in own) c.IsEnabled = fieldFigure || !p.GameBehavior;
+        var ai = w.Check("Plays the game's own behavior (its AI)", p.GameBehavior, v => { p.GameBehavior = v; foreach (var c in own) c.IsEnabled = !v; w.Rebuild(); });
+        ai.IsVisible = !fieldFigure;
         ToolTip.SetTip(ai, "Ticked: the game's sprite itself, moving, animating and fighting as in the game. Not ticked: the event's own figure, moved as chosen below, in Link's way (or not), never fighting.");
         return new StackPanel { Spacing = 8, Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { frame,
-            new TextBlock { Text = "The event itself in the world while this page is at work, drawn with that sprite's own graphics and colours, anywhere. Its commands start where it is.", Classes = { "muted" }, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Width = 230, VerticalAlignment = VerticalAlignment.Center } } }, list,
-            ai, EventWindow.Row("Movement", move), routeRow, EventWindow.Row("Speed", speed), EventWindow.Row("Priority", priority), through, stepping, fixedFacing } };
+            caption } }, list,
+            fieldFigure ? EventWindow.Note("Uses this page’s movement on custom fields.") : ai,
+            EventWindow.Row("Movement", move), routeRow, EventWindow.Row("Speed", speed), EventWindow.Row("Priority", priority), through, stepping, fixedFacing } };
     }
 
     private readonly Dictionary<int, Avalonia.Media.Imaging.WriteableBitmap> _spritePictures = new();
 
     /// <summary>A game sprite's picture as the game draws it (its first frame), made once; null when the game has none.</summary>
-    internal async Task<Avalonia.Media.Imaging.WriteableBitmap> SpritePicture(int sprite)
+    internal async Task<Avalonia.Media.Imaging.WriteableBitmap> SpritePicture(int sprite, int room = -1)
     {
         if (sprite < 0) return null;
-        if (_spritePictures.TryGetValue(sprite, out var known)) return known;
+        int generation = _spritePreviewGeneration;
+        int key = room < 0 ? sprite : StoryRoomPortrait(sprite, room);
+        if (_spritePictures.TryGetValue(key, out var known)) return known;
         var px = await GameEngine.Run(() =>
         {
             try
             {
-                var f = Game.Sprites[(SpriteId)sprite].Pictures.Frame(0);
+                if (room < 0) return DatabaseWindow.CardPixels(sprite);
+                var frames = Game.Sprites[(SpriteId)sprite].Pictures;
+                var f = sprite == 0x76 ? StoryFollowerFrame(frames) : frames.InRoom(room).Frame(0);
                 return f == null ? null : (f.Width, f.Height, f.Image.GetPixels());
             }
             catch { return ((int, int, uint[])?)null; }
@@ -313,7 +372,8 @@ public sealed partial class MainWindow
             }
             bmp = Bitmaps.From(pic);
         }
-        _spritePictures[sprite] = bmp;
+        if (generation != _spritePreviewGeneration) return null;
+        _spritePictures[key] = bmp;
         return bmp;
     }
 
@@ -323,28 +383,21 @@ public sealed partial class MainWindow
     /// yet are made, then the marks shown again.</summary>
     private IImage EventPicture(MapEvent ev)
     {
-        int sprite = ev.Source switch
-        {
-            ScriptRef r when Script(r.Id) is { Pages.Count: > 0 } e => e.Pages[0].Sprite,
-            OverworldSprite s => s.Type,
-            RmSprite s when !s.IsOverlord => s.Type,
-            _ => -1,
-        };
+        var (sprite, variant) = EventSprite(ev);
         if (sprite < 0) return null;
-        if (_spritePictures.TryGetValue(sprite, out var bmp)) return bmp;
-        _ = PictureThenMarks(sprite);
+        if (_spritePreviews.TryGetValue((sprite, variant), out var bmp)) return bmp;
+        _ = PictureThenMarks(sprite, variant);
         return null;
     }
 
-    private async Task PictureThenMarks(int sprite)
+    private async Task PictureThenMarks(int sprite, int variant)
     {
-        if (_picturesAsked.Contains(sprite)) return;
-        _picturesAsked.Add(sprite);
-        await SpritePicture(sprite);
+        if (!_picturesAsked.Add((sprite, variant))) return;
+        await SpritePreview(sprite, variant);
         ShowMarkers();
     }
 
-    private readonly HashSet<int> _picturesAsked = new();
+    private readonly HashSet<(int Sprite, int Variant)> _picturesAsked = new();
 
     private static readonly (int, string)[] kTriggers =
     {
@@ -353,6 +406,11 @@ public sealed partial class MainWindow
         ((int)EventTrigger.Autorun, "Autorun"),
         ((int)EventTrigger.Parallel, "Parallel process"),
         ((int)EventTrigger.Enter, "When Link comes into the map"),
+        ((int)EventTrigger.Call, "Called by another event"),
+        ((int)EventTrigger.Hit, "Hit by a weapon or tool"),
+        ((int)EventTrigger.SteppedOff, "Player steps off"),
+        ((int)EventTrigger.BlockOn, "Block lands on tile"),
+        ((int)EventTrigger.EnemiesBeaten, "Last enemy defeated"),
         ((int)EventTrigger.Scene, "When a scene of the game's story happens"),
     };
 
@@ -449,7 +507,7 @@ public sealed partial class MainWindow
         ParamKind.Common => _book.Common.Select(c => (c.Id, $"{c.Id:D3}: {c.Name}")).ToList(),
         ParamKind.Event => new List<(int, string)> { (0, "This event") }.Concat(_book.Events.OrderBy(e => e.Map != OpenMapKey).ThenBy(e => e.Id)
             .Select(e => (e.Id, $"{e.Id:D3}: {EventTitle(e)}" + (e.Map == OpenMapKey ? "" : $" ({e.Map})")))).ToList(),
-        _ => null,
+        _ => EnemyChoices(k),
     };
 
     private const int kMyRoom = 100;   // ("Transfer Link": a room made, in the window's list only)
@@ -475,14 +533,30 @@ public sealed partial class MainWindow
     /// </summary>
     private Control CommandList(EventWindow w, List<EventCommand> cmds, ScriptEvent ev)
     {
-        var list = new ListBox { FontSize = 13.5, FontFamily = new FontFamily("Consolas, Menlo, monospace"), Background = new SolidColorBrush(Color.Parse("#150d12")), SelectionMode = SelectionMode.Multiple };
+        var list = new ListBox { FontSize = 14, Background = new SolidColorBrush(Color.Parse("#150d12")), SelectionMode = SelectionMode.Multiple };
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
+        var undo = new Stack<List<EventCommand>>();
+        var redo = new Stack<List<EventCommand>>();
+        int doorRow = -1;
+        var destination = EventWindow.Note(""); destination.Name = "DoorDestination"; destination.VerticalAlignment = VerticalAlignment.Center;
+        destination.Foreground = Ui.Cream; destination.Margin = new Thickness(8, 0, 0, 0);
+        var door = EventWindow.Buttons();
+        var editDestination = EventWindow.Action("Edit destination…", () =>
+        {
+            if (doorRow < 0) return;
+            list.Selection.Clear(); list.SelectedIndex = doorRow; Edit();
+        }, "Choose where this door sends Link");
+        editDestination.Name = "EditDoorDestination";
+        door.Children.Add(editDestination);
+        door.Children.Add(destination);
+        door.Margin = new Thickness(0, 0, 0, 6);
         void Fill(int select)
         {
             list.Items.Clear();
             for (int i = 0; i < cmds.Count; i++)
             {
                 var c = cmds[i];
-                string line = new string(' ', EventCommands.Indent(cmds, i) * 3) + "◆ " + EventCommands.Describe(c, _book, Word);
+                string line = "◆ " + (c.Op == "text" ? "Say: " + (c.T ?? "") : EventCommands.Describe(c, _book, Word));
                 if (c.Op == "when")
                 {
                     int open = i; int depth = 0;
@@ -498,10 +572,19 @@ public sealed partial class MainWindow
                     "text" or "message" or "gamewords" or "choices" => "#f7ece2",
                     _ => "#f2c17d",
                 };
-                list.Items.Add(new ListBoxItem { Content = line, Foreground = new SolidColorBrush(Color.Parse(color)), Padding = new Thickness(8, 3), MinHeight = 0 });
+                list.Items.Add(new ListBoxItem { Content = new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(EventCommands.Indent(cmds, i) * 18, 0, 0, 0) }, Foreground = new SolidColorBrush(Color.Parse(color)), Padding = new Thickness(8, 8), MinHeight = 32 });
             }
-            list.Items.Add(new ListBoxItem { Content = new string(' ', 0) + "◆", Foreground = new SolidColorBrush(Color.Parse("#d9c9d0")), Padding = new Thickness(8, 3), MinHeight = 0 });
+            list.Items.Add(new ListBoxItem { Content = cmds.Count == 0 ? "+ Add the first command…" : "+ Add a command here…", Foreground = new SolidColorBrush(Color.Parse("#d9c9d0")), Padding = new Thickness(8, 10), MinHeight = 32 });
             list.SelectedIndex = Math.Clamp(select, 0, cmds.Count);
+            doorRow = cmds.FindIndex(c => c.Op == "transfer");
+            door.IsVisible = doorRow >= 0 && ev?.Pages.FirstOrDefault(p => p.Commands == cmds)?.Trigger == EventTrigger.Touch
+                && EventCommands.Indent(cmds, doorRow) == 0 && cmds.FindIndex(doorRow + 1, c => c.Op == "transfer") < 0;
+            if (door.IsVisible)
+            {
+                var c = cmds[doorRow];
+                destination.Text = TransferTitle(c.Arg(0), c.Arg(1)) + (c.Arg(0) == 1 ? " · entrance" : $" · tile {c.Arg(2)}, {c.Arg(3)}");
+            }
         }
         Fill(cmds.Count);
         int Sel() => Math.Clamp(list.SelectedIndex < 0 ? cmds.Count : list.SelectedIndex, 0, cmds.Count);
@@ -525,8 +608,6 @@ public sealed partial class MainWindow
         }
 
         // Ctrl+Z / Ctrl+Y in the window: the commands as they were before each change
-        var undo = new Stack<List<EventCommand>>();
-        var redo = new Stack<List<EventCommand>>();
         List<EventCommand> Now() => cmds.Select(c => c.Copy()).ToList();
         void Changing() { undo.Push(Now()); redo.Clear(); }
         void Back(Stack<List<EventCommand>> from, Stack<List<EventCommand>> to)
@@ -542,7 +623,7 @@ public sealed partial class MainWindow
         async void Insert()
         {
             int at = Range()?.At ?? Sel();
-            var made = await PickCommand(w, ev);
+            var made = await PickCommand(w, ev, ev?.Pages.FirstOrDefault(page => page.Commands == cmds));
             if (made == null) return;
             Changing();
             cmds.InsertRange(at, made);
@@ -557,7 +638,7 @@ public sealed partial class MainWindow
             if (copy.Op == "gamewords") { await EditDatabase("Texts", copy.Arg(0)); Fill(at); return; }
             if (copy.Op == "gamegift") { await EditDatabase("Person", copy.Arg(0)); Fill(at); return; }
             if (EventCommands.Kind(copy.Op) is { } k && k.Params.Length == 0 && k.TextLabel == null) return;   // (nothing to set)
-            if (await EditCommand(w, copy, ev))
+            if (await EditCommand(w, copy, ev, activePage: ev?.Pages.FirstOrDefault(page => page.Commands == cmds)))
             {
                 // fewer answers: the commands of the answers gone are lost - asked first
                 if (copy.Op == "choices" && AnswersLost(cmds, at, copy) is int lost and > 0
@@ -668,14 +749,17 @@ public sealed partial class MainWindow
         {
             Items =
             {
-                Item("Insert...", Insert, "Insert"), Item("Edit...", Edit, "Enter"), new Separator(),
+                Item("Add command", Insert, "Insert"), Item("Edit...", Edit, "Enter"), new Separator(),
                 Item("Cut", Cut, "Ctrl+X"), Item("Copy", Copy, "Ctrl+C"), Item("Paste", Paste, "Ctrl+V"), Item("Duplicate", Duplicate, "Ctrl+D"), new Separator(),
                 Item("Delete", Delete, "Delete"), new Separator(), Item("Up", () => Move(-1), "Alt+Up"), Item("Down", () => Move(1), "Alt+Down"), new Separator(),
                 Item("Undo", () => Back(undo, redo), "Ctrl+Z"), Item("Redo", () => Back(redo, undo), "Ctrl+Y"),
             },
         };
+        var addCommand = EventWindow.Action("Add command", Insert, "Add above the selected line, or at the end. Double-click an existing command to edit it.");
+        addCommand.Name = "AddEventCommand";
+        addCommand.Classes.Add("gold");
         var buttons = EventWindow.Buttons(
-            EventWindow.Action("Insert...", Insert, "A command above the line chosen (the last line: at the end) - a double click on it does the same"),
+            addCommand,
             EventWindow.Action("Edit...", Edit, "The line chosen's settings (a double click, Enter)"),
             EventWindow.Action("Cut", Cut), EventWindow.Action("Copy", Copy), EventWindow.Action("Paste", Paste, "The commands copied, above the line chosen"),
             EventWindow.Action("Duplicate", Duplicate, "The lines chosen again under them (Ctrl+D)"),
@@ -684,9 +768,11 @@ public sealed partial class MainWindow
             EventWindow.Action("Undo", () => Back(undo, redo), "The last change in this list undone (Ctrl+Z; Ctrl+Y again)"));
         buttons.Margin = new Thickness(0, 8, 0, 0);
         var d = new DockPanel();
+        DockPanel.SetDock(door, Dock.Top);
+        d.Children.Add(door);
         DockPanel.SetDock(buttons, Dock.Bottom);
         d.Children.Add(buttons);
-        d.Children.Add(new Border { CornerRadius = new CornerRadius(0), ClipToBounds = true, Child = list, MinHeight = 200 });
+        d.Children.Add(new Border { CornerRadius = new CornerRadius(0), ClipToBounds = true, Child = list, MinHeight = 60 });
         return d;
     }
 
@@ -742,17 +828,19 @@ public sealed partial class MainWindow
     /// A command to put in, in one window: at the left every command (the ones put in last first, then by group; a
     /// search by words), at the right the settings of the one chosen; OK (or a double click on it) puts it in.
     /// </summary>
-    private async Task<List<EventCommand>> PickCommand(Window owner, ScriptEvent ev)
+    private async Task<List<EventCommand>> PickCommand(Window owner, ScriptEvent ev, EventPage activePage = null)
     {
         CommandKind k = null;
+        EventMusicPicker musicPicker = null;
         List<EventCommand> made = null;
         List<int> n = null;
         var tb = new System.Runtime.CompilerServices.StrongBox<string>("");
         var win = new EventWindow("Event commands", "Choose a command at the left (each says what it does), then its settings", w =>
         {
             if (k == null) { w.Page("Its settings").Children.Add(EventWindow.Note("Choose a command at the left: its settings come here.")); w.OkCheck = () => "Choose a command first."; return; }
+            if (musicPicker != null) { musicPicker.Show(w); return; }
             if (k.Params.Length == 0 && k.TextLabel == null) { w.Page(k.Name).Children.Add(EventWindow.Note(k.Help + ". Nothing to set.")); w.OkCheck = null; return; }
-            CommandSettings(w, made[0], k, ev, true, n, tb);
+            CommandSettings(w, made[0], k, ev, true, n, tb, activePage);
         }, 1) { Width = 1240, Height = 760 };
 
         var search = new TextBox { Name = "CommandSearch", Watermark = "Search a command", FontSize = 13 };
@@ -762,8 +850,12 @@ public sealed partial class MainWindow
         {
             k = EventCommands.Kind(op);
             made = EventCommands.Make(op);
-            n = CommandNumbers(made[0], k);
+            musicPicker = IsEventMusic(op) ? new EventMusicPicker(this, made[0]) : null;
+            n = CommandNumbers(made[0], k, newCommonCommand: ev == null);
+            if (op == "transfer") StartTransferAtEvent(n, ev);
             tb.Value = made[0].T ?? "";
+            if (op == "enemyanimation" && CueLookForPage(activePage ?? ev?.Pages.FirstOrDefault()) == null)
+                n[3] = EventCues.NativeMotion;
             win.SetTitle(k.Name, k.Help);
             win.Rebuild();
         }
@@ -771,8 +863,9 @@ public sealed partial class MainWindow
         {
             filling = true;
             list.Items.Clear();
-            string words = (search.Text ?? "").Trim();
-            bool Hit(CommandKind c) => words.Length == 0 || c.Name.Contains(words, StringComparison.OrdinalIgnoreCase) || c.Help.Contains(words, StringComparison.OrdinalIgnoreCase) || c.Group.Contains(words, StringComparison.OrdinalIgnoreCase);
+            var words = (search.Text ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            bool Hit(CommandKind c) => words.All(word => c.Name.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || c.Help.Contains(word, StringComparison.OrdinalIgnoreCase) || c.Group.Contains(word, StringComparison.OrdinalIgnoreCase));
             void Head(string t) => list.Items.Add(new ListBoxItem { Content = t.ToUpperInvariant(), IsEnabled = false, FontSize = 11.5, Padding = new Thickness(6, 8, 6, 2), MinHeight = 0, Foreground = new SolidColorBrush(Color.Parse("#c9a96e")) });
             void Add(CommandKind c)
             {
@@ -822,7 +915,8 @@ public sealed partial class MainWindow
             await win.ShowDialog(owner);
             if (!win.Ok || k == null) return null;
         }
-        KeepSettings(made[0], k, n, tb.Value);
+        if (musicPicker != null) musicPicker.Apply(made[0], owner);
+        else KeepSettings(made[0], k, n, tb.Value);
         if (k.Op == "choices") FitAnswers(made, 0, made[0]);
         s_recentCommands.Remove(k.Op);
         s_recentCommands.Insert(0, k.Op);
@@ -835,13 +929,17 @@ public sealed partial class MainWindow
     internal Action<EventWindow> TestCommandWindow;
 
     /// <summary>A command's window: its numbers and text; OK keeps them in <paramref name="c"/>.</summary>
-    private async Task<bool> EditCommand(Window owner, EventCommand c, ScriptEvent ev, bool fresh = false)
+    internal async Task<bool> EditCommand(Window owner, EventCommand c, ScriptEvent ev, bool fresh = false, EventPage activePage = null)
     {
         var k = EventCommands.Kind(c.Op);
         if (k == null) return false;
-        var n = CommandNumbers(c, k);
+        if (IsEventMusic(c.Op)) return await EditEventMusic(owner, c);
+        if (c.Op == "enemyplan") return await EditEnemyAttackPlan(owner, c);
+        var n = CommandNumbers(c, k, newCommonCommand: fresh && ev == null);
+        if (fresh && c.Op == "transfer") StartTransferAtEvent(n, ev);
         var tb = new System.Runtime.CompilerServices.StrongBox<string>(c.T ?? "");
-        var win = new EventWindow(k.Name, k.Help, w => CommandSettings(w, c, k, ev, fresh, n, tb));
+        if (!fresh && c.Op == "enemyanimation" && EventCues.StopsAnimation(c)) n[3] = EventCues.Restore;
+        var win = new EventWindow(k.Name, k.Help, w => CommandSettings(w, c, k, ev, fresh, n, tb, activePage));
         if (TestCommandWindow != null) TestCommandWindow(win);
         else await win.ShowDialog(owner);
         if (!win.Ok) return false;
@@ -849,23 +947,47 @@ public sealed partial class MainWindow
         return true;
     }
 
-    private static List<int> CommandNumbers(EventCommand c, CommandKind k)
+    private static List<int> CommandNumbers(EventCommand c, CommandKind k, bool newCommonCommand = false)
     {
-        var n = c.N.ToList();
-        while (n.Count < Math.Max(k.Params.Length, 6)) n.Add(0);
+        var n = c.N?.ToList() ?? new List<int>();
+        while (n.Count < Math.Max(k.Params.Length, 6))
+        {
+            int fallback = n.Count < k.Params.Length ? k.Params[n.Count].Default : 0;
+            n.Add(c.Op == "transfer" ? 0 : c.Op == "route" && n.Count < 4 ? SavedRouteArgument(c, n.Count) : fallback);
+        }
+        if (newCommonCommand && c.Op == "route" && n[0] == -1) n[0] = 0;
         return n;
     }
 
     private static void KeepSettings(EventCommand c, CommandKind k, List<int> n, string text)
     {
+        if (c.Op == "route") { KeepRouteSettings(c, n, text); return; }
+        if (c.Op == "transfer")
+        {
+            // Keep abbreviated and extended records intact unless an author changes a value.
+            var saved = c.N ?? [];
+            int last = Enumerable.Range(0, 6).LastOrDefault(i => n[i] != (i < saved.Length ? saved[i] : 0), -1);
+            if (last >= 0) c.N = n.Take(Math.Max(saved.Length, last + 1)).ToArray();
+            return;
+        }
         c.N = n.Take(Math.Max(k.Params.Length, c.Op is "if" ? 5 : c.Op is "variable" ? 6 : k.Params.Length)).ToArray();
         c.T = text;
     }
 
     /// <summary>A command's settings in a window (its numbers in <paramref name="n"/>, its text in <paramref name="tb"/>), the window's check at OK.</summary>
-    private void CommandSettings(EventWindow w, EventCommand c, CommandKind k, ScriptEvent ev, bool fresh, List<int> n, System.Runtime.CompilerServices.StrongBox<string> tb)
+    private void CommandSettings(EventWindow w, EventCommand c, CommandKind k, ScriptEvent ev, bool fresh, List<int> n, System.Runtime.CompilerServices.StrongBox<string> tb, EventPage activePage = null)
     {
-        var p = w.Page(k.Name);
+        var p = w.Page(c.Op switch { "route" => "Actor and path", "transfer" => "Destination", _ => k.Name });
+        if (c.Op == "enemyanimation" || EventCues.IsCommand(c.Op))
+        {
+            var check = ActorCueSettings(w, p, c, ev, activePage, n, tb);
+            w.OkCheck = () =>
+            {
+                var made = new EventCommand(c.Op, tb.Value, n.ToArray());
+                return check?.Invoke() ?? EventCombat.Problem(made) ?? EventCues.Problem(made) ?? CueTargetProblem(made, ev, activePage);
+            };
+            return;
+        }
         Control Field(int i, CommandParam prm)
         {
             if (prm.Kind is ParamKind.Switch or ParamKind.Variable) return NamePick(w, prm.Kind == ParamKind.Variable, n[i], v => n[i] = v);
@@ -889,6 +1011,19 @@ public sealed partial class MainWindow
         }
         switch (c.Op)
         {
+            case "enemyplan": EnemyPlanCommandSettings(w, p, n, tb); break;
+            case "enemypattern": EnemyPatternSettings(w, p, k, n); break;
+            case "enemypalette": EnemyPaletteSettings(w, p, k, n); break;
+            case "enemyappearance":
+                p.Children.Add(EventWindow.Row(k.Params[0].Label, Field(0, k.Params[0])));
+                p.Children.Add(EventWindow.Row(k.Params[1].Label, w.Choice(Choices(ParamKind.EnemyAppearance), n[1], v => n[1] = v, true)));
+                if (n[1] != -1)
+                {
+                    p.Children.Add(EventWindow.Row(k.Params[2].Label, Field(2, k.Params[2])));
+                    p.Children.Add(EventWindow.Row(k.Params[3].Label, Field(3, k.Params[3])));
+                    w.Page("Appearance preview").Children.Add(EnemyAppearancePreview(n[1]));
+                }
+                break;
             case "if":
                 p.Children.Add(EventWindow.Row("Condition", w.Choice(EventCommands.IfKinds.Select((s, i) => (i, s)), n[0], v => { n[0] = v; n[1] = v is 0 or 2 ? (v == 0 ? 1 : 0) : v == 12 ? -1 : v is 15 or 16 ? 1 : v == 20 && ev != null ? -1 : v == 20 ? RouteTargets(ev).FirstOrDefault(x => x.Item1 > 0).Item1 : 0; n[4] = 0; n[2] = v == 12 ? 0 : 1; n[3] = 0; }, true)));
                 switch (n[0])
@@ -951,14 +1086,6 @@ public sealed partial class MainWindow
                         break;
                 }
                 if (n[0] is 9 or 10 && string.IsNullOrEmpty(tb.Value)) tb.Value = DefaultRoom(ev);   // (shown is kept)
-                break;
-            case "musicfile":
-                p.Children.Add(EventWindow.Row("The music", w.Choice(new[] { (0, "Play a file of the game data"), (1, "The game's music back") }, n[0], v => n[0] = v, true)));
-                if (n[0] == 0)
-                {
-                    p.Children.Add(FileRow(w, "music", ".ogg|.mp3|.wav", "File", "(none)", "A music (.ogg, .mp3, .wav)", "Looping (an .ogg's loop point kept), instead of the game's music until The game's music back", tb.Value, v => tb.Value = v));
-                    p.Children.Add(EventWindow.Note("The game's own music comes back with \"The game's music back\", or when the game file is left."));
-                }
                 break;
             case "soundfile":
                 p.Children.Add(FileRow(w, "sounds", ".ogg|.mp3|.wav", "File", "(none)", "A sound (.ogg, .mp3, .wav)", "Played once, over the game's sounds", tb.Value, v => tb.Value = v));
@@ -1076,55 +1203,34 @@ public sealed partial class MainWindow
                 if (n[3] == 2) { p.Children.Add(EventWindow.Row("From", w.Number(n[4], -99999, 99999, v => n[4] = v))); p.Children.Add(EventWindow.Row("To", w.Number(n[5], -99999, 99999, v => n[5] = v))); }
                 break;
             case "transfer":
-            {
-                var tos = new List<(int, string)> { (0, "An area's tile"), (2, "A room's tile"), (1, "A room, through an entrance") };
-                if (_project.Maps.Count > 0) tos.Insert(0, (3, "A tile of one of my maps"));
-                var ownRooms = OwnRoomChoices;
-                if (ownRooms.Count > 0) tos.Insert(_project.Maps.Count > 0 ? 1 : 0, (kMyRoom, "A tile in one of my dungeons, houses or caves"));
-                int to = n[0] == 2 && _places.Room(n[1]) != null ? kMyRoom : n[0];   // (kept as "a room's tile")
-                p.Children.Add(EventWindow.Row("To", w.Choice(tos, to, v =>
-                {
-                    n[1] = v == kMyRoom ? ownRooms[0].Item1 : v == 0 ? 0x2c : v == 2 ? 0x104 : v == 3 ? _project.Maps[0].Id : 0;
-                    n[0] = v == kMyRoom ? 2 : v;
-                    n[2] = n[3] = n[0] == 2 ? 8 : 16;
-                }, true)));
-                if (n[0] is 0 or 2 or 3)
-                {
-                    bool room = n[0] == 2, field = n[0] == 3;
-                    int max = room ? 31 : 63, maxY = max;
-                    if (field && _project.Map(n[1]) is { } fm) { max = fm.Width - 1; maxY = fm.Height - 1; }
-                    p.Children.Add(field ? EventWindow.Row("Map", w.Choice(FieldChoices, n[1], v => n[1] = v, true))
-                        : room ? EventWindow.Row("Room", w.Choice(to == kMyRoom ? ownRooms : RoomChoices, n[1], v => n[1] = v, true)) : EventWindow.Row("Area", w.Choice(AreaChoices, n[1], v => n[1] = v, true)));
-                    var pick = EventWindow.Action("Choose on the map...", async () =>
-                    {
-                        var pic = await MapPictureOf(field ? EventBook.FieldKey(n[1]) : EventBook.MapKey(room, n[1]));
-                        if (pic == null) return;
-                        var pw = new PlacePickWindow("Where Link arrives", pic, 16, new PixelPoint(n[2], n[3]));
-                        await pw.ShowDialog(w);
-                        if (pw.Chosen is { } c2) { n[2] = Math.Clamp(c2.X, 0, max); n[3] = Math.Clamp(c2.Y, 0, maxY); w.Rebuild(); }
-                    }, "Click the tile on the map's picture");
-                    p.Children.Add(EventWindow.Row("Tile x", w.Number(Math.Min(n[2], max), 0, max, v => n[2] = v), "16 pixels from the map's left", pick));
-                    p.Children.Add(EventWindow.Row("Tile y", w.Number(Math.Min(n[3], maxY), 0, maxY, v => n[3] = v), "Link's feet"));
-                    if (room && to != kMyRoom) p.Children.Add(EventWindow.Note("Link comes in as through the game's door into that room nearest the tile (its dungeon, its music), standing on the tile."));
-                }
-                else p.Children.Add(EventWindow.Row("Entrance", w.Choice(EntranceChoicesNow, n[1], v => n[1] = v), "Link comes into its room as through that door (its arrival: the entrance's window)"));
-                p.Children.Add(EventWindow.Row("Facing", w.Choice(new[] { (0, "As he is"), (1, "Up"), (2, "Down"), (3, "Left"), (4, "Right") }, n[4], v => n[4] = v)));
-                p.Children.Add(EventWindow.Row("The screen", w.Choice(new[] { (0, "As the game goes (its iris into a room)"), (1, "Fades to black and back") }, n[5], v => n[5] = v)));
+                TransferSettings(w, p, n);
                 break;
-            }
             case "route":
             {
-                var targets = RouteTargets(ev);
-                if (!targets.Any(t => t.Item1 == n[0])) n[0] = targets[0].Item1;   // (shown is kept: a new command in a common event moves Link)
-                p.Children.Add(EventWindow.Row("Who", w.Choice(targets, n[0], v => n[0] = v, true), "This event, Link, or another event of the map (its own figure: not one playing the game's behavior)"));
-                p.Children.Add(w.Check("Over and over (until another route is given)", n[1] != 0, v => n[1] = v ? 1 : 0, true));
-                p.Children.Add(w.Check("Skip a step a wall or Link blocks", n[2] != 0, v => n[2] = v ? 1 : 0));
-                var waitBox = w.Check("Wait until the route is done", n[3] != 0 && n[1] == 0, v => n[3] = v ? 1 : 0);
+                var targets = RouteTargets(ev).Select(t => (t.Item1, t.Item1 > 0 && Script(t.Item1) is { } actor
+                    ? $"{t.Item2} · ({actor.X}, {actor.Y}) · #{actor.Id}" : t.Item2)).ToList();
+                if (ev == null) targets.Insert(1, (-1, "Calling event at runtime"));
+                if (targets.All(t => t.Item1 != n[0]))
+                {
+                    string label = n[0] < 0 ? (ev == null ? "Calling event at runtime" : "This event")
+                        : ev?.Id == n[0] ? $"{EventTitle(ev)} · this event (#{ev.Id})" : $"Event {n[0]} · unavailable on this map";
+                    targets.Add((n[0], label));
+                }
+                var who = w.Choice(targets, n[0], v => n[0] = v, true); who.Name = "RouteTarget";
+                p.Children.Add(EventWindow.Row("Move", who));
+                bool showingRepeat = false;
+                var waitBox = w.Check("Wait for route", n[1] == 0 && n[3] != 0, v => { if (!showingRepeat) n[3] = v ? 1 : 0; });
                 waitBox.IsEnabled = n[1] == 0;
-                p.Children.Add(waitBox);
+                var repeat = w.Check("Repeat route", n[1] != 0, v =>
+                {
+                    n[1] = v ? 1 : 0;
+                    showingRepeat = true; waitBox.IsChecked = !v && n[3] != 0; showingRepeat = false;
+                    waitBox.IsEnabled = !v;
+                });
+                var skip = w.Check("Skip blocked steps", n[2] != 0, v => n[2] = v ? 1 : 0);
+                p.Children.Add(EventWindow.Buttons(repeat, skip, waitBox));
                 var steps = EventRoute.Lines(tb.Value);
-                var route = w.Page("Steps");
-                route.Children.Add(RouteSteps(w, steps, n[0] == 0, () => tb.Value = string.Join("\n", steps)));
+                p.Children.Add(RouteSteps(w, steps, RouteSubjectFor(ev, activePage, n[0]), ev?.Map ?? OpenMapKey, () => tb.Value = string.Join("\n", steps)));
                 break;
             }
             default:
@@ -1152,7 +1258,8 @@ public sealed partial class MainWindow
             else p.Children.Add(w.Text(tb.Value, v => tb.Value = v, k.TextLines));
             if (c.Op == "choices") p.Children.Add(EventWindow.Note("The first line asks; the next two or three are the answers (each with its commands: When ...). [Var 12] in a line: variable 12's number when it shows."));
         }
-        w.OkCheck = () => c.Op == "text" && _texts?.Check(System.Text.RegularExpressions.Regex.Replace(tb.Value ?? "", @"\[Var \d+\]", "0")) is { } why ? why : null;
+        w.OkCheck = () => EventCombat.IsCommand(c.Op) ? EnemyCommandProblem(new EventCommand(c.Op, tb.Value, n.ToArray()))
+            : c.Op == "text" && _texts?.Check(System.Text.RegularExpressions.Regex.Replace(tb.Value ?? "", @"\[Var \d+\]", "0")) is { } why ? why : null;
     }
 
     private List<(int, string)> AllMapKeys()
@@ -1187,10 +1294,11 @@ public sealed partial class MainWindow
     /// The common events, RPG Maker's database's way: their list at the left (New, Delete), the one chosen at the right
     /// (its name, how it runs - called by a command, or on its own while a switch is on - and its commands).
     /// </summary>
-    public async Task EditCommonEvents(Window owner = null)
+    public async Task EditCommonEvents(Window owner = null, int selectedId = 0)
     {
         var before = Begin("Change the common events", new[] { "book" }, MapNode.None);
-        int chosen = _book.Common.Count > 0 ? 0 : -1;
+        int chosen = _book.Common.FindIndex(c => c.Id == selectedId);
+        if (chosen < 0 && _book.Common.Count > 0) chosen = 0;
         var w = new EventWindow("Common events", "Commands any event can call, or that run on their own while a switch is on", win =>
         {
             var list = new ListBox { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
@@ -1253,7 +1361,8 @@ public sealed partial class MainWindow
 
     internal static readonly (string Kind, string Name)[] QuickEvents =
     {
-        ("person", "a person who talks"), ("sign", "a sign to read"), ("chest", "a chest (an item, once)"), ("door", "a door to elsewhere"),
+        ("person", "a person who talks"), ("sign", "a sign to read"), ("chest", "a chest (an item, once)"), ("door", "a door to elsewhere"), ("enemy", "an enemy encounter"),
+        ("touchreaction", "a touch reaction"),
     };
 
     /// <summary>
@@ -1276,6 +1385,15 @@ public sealed partial class MainWindow
         EventCommand Cmd(string op, string text, params int[] n) => new() { Op = op, N = n, T = text ?? "" };
         switch (kind)
         {
+            case "enemy":
+                e.Name = "Enemy encounter";
+                e.Pages[0] = new EventPage { Sprite = (int)EnemyId.Octorok, GameBehavior = true, Trigger = EventTrigger.Enter };
+                break;
+            case "touchreaction":
+                e.Name = "Touch reaction";
+                e.Pages[0] = new EventPage { Sprite = (int)EnemyId.Buzzblob, GameBehavior = true, Trigger = EventTrigger.Touch,
+                    Commands = { Cmd("text", "AAAAA!"), EventCommands.Make("actorflash")[0], EventCommands.Make("actorexplode")[0] } };
+                break;
             case "person":
                 e.Name = "Person";
                 e.Pages[0] = new EventPage { Sprite = (int)SpriteId.KakarikoAdult, GameBehavior = false, Move = EventMove.Random, Speed = 1, Trigger = EventTrigger.Action,
@@ -1294,8 +1412,12 @@ public sealed partial class MainWindow
                 break;
             default:
                 e.Name = "Door";
+                int targetKind = own != null ? 3 : room ? 2 : 0;
+                int targetId = targetKind == 0 && mapId is < 0 or >= 0x80 ? 0x2c : mapId;
+                int height = own?.Height ?? (room || !MapCatalog.IsLarge(TransferArea(targetId)) ? 32 : 64);
+                var landing = DoorLanding(targetKind, new(x, y), new(own?.Width ?? height, height));
                 e.Pages[0] = new EventPage { Trigger = EventTrigger.Touch,
-                    Commands = { Cmd("sound", null, (int)SoundEffect.DoorOpen), Cmd("transfer", null, own != null ? 3 : room ? 2 : 0, mapId, x, Math.Min(y + 2, own != null ? own.Height - 1 : room ? 31 : 63), 2, 1) } };
+                    Commands = { Cmd("sound", null, (int)SoundEffect.DoorOpen), Cmd("transfer", null, targetKind, targetId, landing.X, landing.Y, 2, 1) } };
                 break;
         }
     }

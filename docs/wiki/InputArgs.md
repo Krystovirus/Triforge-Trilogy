@@ -9,7 +9,7 @@ public sealed class InputArgs
 
 Buttons of the coming frame. Change [InputArgs.Held](InputArgs) to press or release buttons.
 
-**Reached with** `Game.Events.Input.Read[...]`
+**Reached with** `Game.Events.Input.Read[...]`, `Game.Events.Input.ReadOther[...]`
 
 **Properties**
 
@@ -17,7 +17,9 @@ Buttons of the coming frame. Change [InputArgs.Held](InputArgs) to press or rele
 |---|---|
 | `long Frame { get; }` | The number of the coming frame (game frames since the game started). |
 | `Buttons Held { get; set; }` | Buttons held during the coming frame. |
+| `Buttons MapButton { get; }` | Of the buttons held, the one that opens the map ([Buttons.None](Buttons): not held): [Buttons.X](Buttons), or [Buttons.Select](Buttons) while X uses the item the player put on it (the option "Items on L and R"); X again where that item has a button of its own ([Buttons.FourthItem](Buttons)). A mod with its own map asks this, never X: `Game.Events.Input.Read.Subscribe(input => { if ((input.Pressed & input.MapButton) == 0) return; input.Held &= ~input.MapButton; // the game does not see it: its map stays closed Game.Ui.Notifications.Show(null, 0, "The map", "My own map opens here"); });` |
+| `LinkPlayer Player { get; }` | Whose buttons they are: the first player in [InputEvents.Read](EventHub.InputEvents), another one in [InputEvents.ReadOther](EventHub.InputEvents). |
 | `Buttons Pressed { get; }` | Buttons pressed this frame (held now, not before). |
 | `Buttons Previous { get; }` | Buttons held during the previous frame. |
 
-**Types used here:** [Buttons](Buttons)
+**Types used here:** [Buttons](Buttons), [LinkPlayer](LinkPlayer)

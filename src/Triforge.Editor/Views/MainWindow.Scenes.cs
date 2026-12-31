@@ -21,7 +21,16 @@ public partial class MainWindow
         foreach (var scene in GameScenes.All)
         {
             var page = new EventPage { Trigger = EventTrigger.Scene, Scene = scene.Event.ToString(), Commands = scene.Commands() };
-            var at = scene.Sprite >= 0 ? PlaceOf(scene.Sprite, scene.Map) : null;
+            // These actors have two placements. The sleeping old man at home and
+            // the Light World apparition cannot dispatch these particular events.
+            string hint=scene.Event switch
+            {
+                StoryEvent.OldManFollows => "room:0F0",
+                StoryEvent.OldManHome => "room:0E4",
+                StoryEvent.FluteKidDone => "area:6A",
+                _ => scene.Map
+            };
+            var at = scene.Sprite >= 0 ? PlaceOf(scene.Sprite, hint) : null;
             if (at is { } p)
                 _book.Events.Add(new ScriptEvent { Id = _book.NewEventId(), Name = scene.Name, Map = p.Map, X = p.X, Y = p.Y, Pages = new() { page } });
             else

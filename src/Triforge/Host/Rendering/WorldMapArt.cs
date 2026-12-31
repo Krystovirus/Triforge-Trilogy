@@ -128,11 +128,18 @@ public static class WorldMapArt
         public uint[] ShoreData;
         public Texture2D Tex;
         public int Level, Row;
-        public int Version;   // the mods' tiles it is made with
+        public int Version;   // what it is made with (Version)
     }
 
-    // What the picture is made with: the mods' tiles, and whether the open world's mended ground is in it.
-    private static int Version => OverworldMap.Instance.TilesVersion * 2 + (OpenWorld.Chosen ? 1 : 0);
+    // What world w's picture is made with: the mods' tiles, whether the open world's mended ground is in it, and what has
+    // changed for good in its areas (the pyramid's hole, a bombed cave...).
+    private static int Version(int w)
+    {
+        uint made = (uint)OverworldMap.Instance.TilesVersion * 2 + (OpenWorld.Chosen ? 1u : 0);
+        for (int s = 0; s < 64; s++)
+            made = made * 31 + (uint)OwChanges.Of(s | w << 6);
+        return (int)(made & int.MaxValue);   // (-1: none made yet)
+    }
     private static readonly Build[] s_builds = new Build[2];
 
     /// <summary>Each picture: while Link plays in the overworld with the Real world or Parchment map chosen, a little
@@ -181,9 +188,9 @@ public static class WorldMapArt
     // The next part of world w's map (all that is left with finish).
     private static void Step(GraphicsDevice gd, int w, bool finish)
     {
-        if (s_failed[w] || s_textures[w] != null && s_builtVersion[w] == Version && s_builds[w] == null)
+        if (s_failed[w] || s_textures[w] != null && s_builtVersion[w] == Version(w) && s_builds[w] == null)
             return;
-        var b = s_builds[w] ??= new Build { Version = Version, Tex = TakeTexture(gd) };
+        var b = s_builds[w] ??= new Build { Version = Version(w), Tex = TakeTexture(gd) };
         try
         {
             while (b.NextScreen < 64)
@@ -389,6 +396,10 @@ public static class WorldMapArt
             for (int tx = 0; tx < 32; tx++)
                 if (OverworldMap.Instance.PatchedTile(area, ax + tx, ay + ty) is int t and >= 0)
                     map[ty, tx] = t;
+        // what has changed there for good, over them, as Link finds it
+        foreach (var (x, y, t) in OwChanges.Tiles(area))
+            if (x >= ax && x < ax + 32 && y >= ay && y < ay + 32)
+                map[y - ay, x - ax] = t;
         // (behind the pyramid the ground of the areas around it, as they show it: its own is the black behind the sky)
         uint backdrop = area == OwBorders.kPyramid && OpenWorld.Chosen
             ? GraphicsRegistry.Rgba(GraphicsRegistry.Instance.Colors((AreaId)(area - 1))[0]) : 0;

@@ -292,7 +292,7 @@ internal static partial class SelfTest
         Pump(w.UndoStep(true));Pump(w.UndoStep(true));Wait();
         Open("Blend biomes");d.RegionPicker.SelectedIndex=6;Draw(0,1,0,0,0,29,29);Commit();
         Open("Hills & ramps");d.HillTool.SelectedIndex=1;Draw(0,1,0,1,1,28,22);
-        d.HillTool.SelectedIndex=3;Draw(0,1,0,9,20,11,25);Commit();
+        d.HillTool.SelectedIndex=MainWindow.OpenRamp;Draw(0,1,0,9,20,11,25);Commit();
         var relief=w.DecorModel.ToJson();var hill=(int[,])w.OpenTiles.Clone();var top=(int[,])w.OpenUpper.Clone();
         Open("Dirt path");Draw(0,1,0,9,16,10,19);Draw(0,1,0,9,15,22,16);Draw(0,1,0,21,14,22,15);Commit();
         relief=w.DecorModel.ToJson();hill=(int[,])w.OpenTiles.Clone();top=(int[,])w.OpenUpper.Clone();

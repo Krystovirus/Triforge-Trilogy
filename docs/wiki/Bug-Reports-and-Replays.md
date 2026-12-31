@@ -129,6 +129,9 @@ cause is, start from the beginning of the file.
 
 > **Warning:** Do not jump past the cause. The file holds the whole state of the game every 30 seconds, as it was on the player's
 > side. A jump may land on one of these, with the damage of the bug already in it, and your fix would seem not to work.
+>
+> For the same reason, a replay played with another version of the game or of a mod is left to go its own way once it differs.
+> **Back to the recording**, in the controls, puts it right again at the next state of the file.
 
 ### 4. Read the result
 
@@ -138,6 +141,7 @@ cause is, start from the beginning of the file.
 | The bug does not happen, and nothing differs | The bug does not come from the game's own values (a picture, a sound), or the replay did not go through it. Look at step 1 again. |
 | The bug still happens | It is not fixed, or you jumped past the cause. Play from the beginning of the file once. |
 | It differs well **before** the cause | Something else changed too: another version, a mod, an option. Make the setup nearer to the player's. |
+| **Differs from the recording until 1:24** | The game and the mods are the ones of the recording, but a mod did not play the same twice. Until that time, what you see never took place; then the replay is right again. |
 
 Once it differs, the player's buttons may no longer fit: they walked around a chest that is now open, and walk into a wall. What
 comes long after your fix proves nothing, good or bad.

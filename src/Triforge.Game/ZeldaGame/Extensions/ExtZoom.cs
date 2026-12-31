@@ -35,6 +35,8 @@ public static class ExtZoom
     public static double Zoom { get; private set; } = 1;
     public static double Before { get; private set; } = 1;
     public static double Goal => s_zoomTo;
+    /// <summary>A mod turned the camera to a place of its own (<see cref="LookAt"/>).</summary>
+    public static bool HasPlace => s_hasPlace || s_aimStep < s_aimSteps || ExtCamera.Active;
     public static Aim LooksAt { get; private set; } = new(0, 0, 1);
     public static Aim LookedAt { get; private set; } = new(0, 0, 1);
     public static bool Moving => s_zoomStep < s_zoomSteps || s_aimStep < s_aimSteps;
@@ -97,6 +99,9 @@ public static class ExtZoom
         else
             s_least = FarthestHere;
         Zoom = s_zoom < 1 ? Math.Max(s_zoom, s_least) : s_zoom;
+        Partners.StandBack();
+        if (Zoom <= 1)
+            Zoom = Math.Min(Zoom, Partners.Far);   // several players in one picture: far enough for all
         var to = s_hasPlace ? new Aim(s_placeX, s_placeY, 0) : Followed();
         if (s_aimStep < s_aimSteps)
             to = Aim.Between(s_aimFrom, to, Ease(++s_aimStep / (double)s_aimSteps));
@@ -132,6 +137,8 @@ public static class ExtZoom
             var ppu = ZeldaRtl.Env.ppu;
             if (!GameHost.PortAdditions || ppu == null)
                 return 1;
+            if (Partners.Together && Partners.Apart)
+                return Partners.FarthestForAll;
             double across, down;
             if (player_is_indoors != 0)
             {

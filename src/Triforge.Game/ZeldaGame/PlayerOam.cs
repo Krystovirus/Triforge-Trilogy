@@ -563,6 +563,8 @@ public static partial class PlayerOam
         return pieces;
     }
 
+    internal static void DrawPartner() => LinkOam_MainBody();   // port (Partners)
+
     public static void LinkOam_Main()
     {
         OamOwners.Begin();   // port: the OAM entries Link writes are his (motion smoothing)
@@ -579,6 +581,7 @@ public static partial class PlayerOam
         }
         OamOwners.End(0);    // port
         LinkTinted.End();    // port
+        LinkParts.ColorHookGrip();
     }
 
     // The high bits of an entry of Link's (its x is written already), as the game gives them. Port (widescreen): most of

@@ -8,9 +8,7 @@ using Avalonia.Media;
 namespace Triforge.Editor.Views;
 
 /// <summary>
-/// The first start's guided tour (six bubbles, each beside what it tells of: the map, Go to a map, the column's tabs, the
-/// database, Test here, Save and More) and the keys' help (F1). The tour is shown once (the game's
-/// LauncherData\editor-settings.json keeps it seen); More › Guided tour shows it again.
+/// First-run reference tour, replayable from Help. The optional practice guide works on the current map.
 /// </summary>
 public sealed partial class MainWindow
 {
@@ -20,14 +18,14 @@ public sealed partial class MainWindow
 
     private static readonly (string Target, string Title, string Text)[] kTour =
     {
-        ("map", "Your map", "The map open, drawn by the game itself. Click and drag to paint with the tiles chosen at the left; a right click takes the tiles under the mouse as the brush. Ctrl+Z takes anything back."),
-        ("layers", "Three layers, as in RPG Maker", "Lower layer (F5): the ground. Upper layer (F6): tiles drawn over Link - tree tops, roofs, arches; Link passes under them. Events (F7): people, doors, chests and events with commands; double click a tile for a new event, right click for the menu."),
-        ("tabs", "The chipset", "The tiles of the map's look: the game's objects whole (trees, houses, rocks), then every tile by kind. Click or drag a rectangle to paint with it. In the event layer: the things to put on the map."),
-        ("tools", "The drawing tools", "Select (a rectangle to copy, cut or move), pencil, rectangle, ellipse, fill, eraser, and the grid. Zoom 1x to 4x beside them."),
-        ("tree", "Your maps", "Every map of the game and your own, in folders. Right click a map: properties, new map, copy it into your maps. Map > Go to a map (Ctrl+O) shows them all as pictures."),
-        ("database", "The database (F8)", "The game itself: enemies and bosses, items, shops, music and sounds, the HUD, the menus, the texts, Link, every picture and colour."),
-        ("test", "Test play (F9)", "Play at once with your changes, saved or not: a new game, Link begins on his start tile (the gold S: right click a tile of a map, Set Link's start here). Your own saves are never touched."),
-        ("menu", "The menus", "Everything else is in the menus: File (save, check my game, share it), Edit, View (the grid, the marks, the areas beside), Mode (layers, tools), Map, Tools, Game. Texts too small? View > Interface size. Help > Keys (F1): every key."),
+        ("map", "Your first playable map", "Stamp places exact tiles. Paint draws paths, water and trees. Build places structures on your own fields. Generate previews larger changes. Try a guided edit below or choose Next for a tour."),
+        ("layers", "Ground, overhead and interactions", "Lower layer (F5) draws ground. Upper layer (F6) adds roofs and tree tops. Inspect (S) shows actions for a tile or object. Events (F7) shows people, doors and chests. F4 hides the inspector."),
+        ("tabs", "Tiles and objects", "Choose a tile or drag across several. Stamp draws them on your map. Right-drag on the map to sample tiles. For a house with a working door, use Build and enable Generate interiors."),
+        ("tools", "Drawing and undo", "Use the pencil, shapes or fill. Try Ctrl+Z to undo and Ctrl+Y to redo. In Paint, check whether a stroke applies on release or stays in a draft. Apply changes the map. Ctrl+S saves the project."),
+        ("tree", "Find a map", "Find map (Ctrl+O) shows thumbnails. Right-click a map for properties and copies. Events (F7) opens map event authoring. Campaign holds progress flags, variables and shared events."),
+        ("database", "Shared definitions (F8)", "The database holds enemies, items, shops, pictures and sounds. Changes here can affect many maps. To edit one event, select it on the Events layer instead."),
+        ("test", "Test play (F9)", "F9 starts a new game with your applied edits, even before saving. On your maps, look for the gold star. On Events (F7), right-click a tile and choose Set Link's start here. Your player saves stay separate."),
+        ("menu", "Check, save and share", "Tools > Check my game finds problems. Tools > What I changed shows edits. File saves, restores and shares your project. View > Interface size changes text and controls. Help reopens the guides and keys (F1)."),
     };
 
     private static string SettingsFile => Path.Combine(PlayerFiles, "LauncherData", "editor-settings.json");
@@ -120,6 +118,8 @@ public sealed partial class MainWindow
         next.Click += (_, _) => NextTourStep();
         var skip = new Button { Content = "Skip the tour", Classes = { "flat" }, Padding = new Thickness(10, 6) };
         skip.Click += (_, _) => EndTour();
+        var practice = new Button { Content = "Try a guided edit", IsVisible = _tourStep == 0 && CanGuideEdit, HorizontalAlignment = HorizontalAlignment.Stretch };
+        practice.Click += (_, _) => { EndTour(); StartFirstSteps(); };
         const double bw = 340;
         var bubble = new Border
         {
@@ -133,6 +133,7 @@ public sealed partial class MainWindow
                     new TextBlock { Text = $"{_tourStep + 1} / {kTour.Length}", Foreground = Ui.Muted, FontSize = 12 },
                     new TextBlock { Text = title, Classes = { "title" }, FontSize = 18 },
                     new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 13.5, LineHeight = 20 },
+                    practice,
                     new DockPanel { Margin = new Thickness(0, 6, 0, 0), Children = { Docked(next, Dock.Right), skip } },
                 },
             },
@@ -162,8 +163,9 @@ public sealed partial class MainWindow
         }),
         ("Drawing (the lower and upper layers)", new[]
         {
-            ("B / P", "The pencil"), ("R / O / G / E", "Rectangle, ellipse, fill, eraser"), ("S / V / A", "Select: a rectangle of tiles to copy, cut, move"),
-            ("Right click (drag)", "Take the tiles under the mouse as the brush"), ("Shift + click", "A straight line"),
+            ("B / P", "The pencil"), ("R / O / G / E", "Rectangle, ellipse, fill, eraser"), ("S / V / A", "Inspect a tile or object. Drag to select a region."),
+            ("Right-drag", "Sample tiles while drawing"), ("Shift + click", "A straight line"),
+            ("Right-click", "Open actions in a room or in Inspect"), ("Alt + click", "Use a room piece as the brush"),
         }),
         ("The events (F7)", new[]
         {
@@ -176,7 +178,7 @@ public sealed partial class MainWindow
             ("F / Ctrl+0", "The whole map in the window"), ("+ / - / Ctrl+1...4", "Zoom"), ("Ctrl+G", "The grid"), ("Middle drag / Space + drag", "Move the view"), ("H", "Hide or show the marks"), ("K", "Where the doors lead (the links)"),
             ("C", "An area's tile types / a room's walls and floors"), ("L", "A room's layers"), ("N", "The areas beside"), ("Ctrl + arrows", "The map beside, in that way"), ("Alt + Left", "Back to the map before"),
         }),
-        ("Windows", new[] { ("Enter / F4", "The Inspector: the settings of what is chosen"), ("M", "The map's details"), ("Ctrl+O", "Go to a map"), ("Tab", "A dungeon's floor plan (a room open)") }),
+        ("Windows", new[] { ("F4", "Show or hide the inspector"), ("M", "The map's details"), ("Ctrl+O", "Go to a map"), ("Tab", "A dungeon's floor plan (a room open)") }),
         ("Everything", new[]
         {
             ("Ctrl+Z / Ctrl+Y", "Undo, redo (Ctrl+Shift+Z too)"), ("Ctrl+S / Ctrl+Shift+S", "Save, save as a new game data"), ("F9", "Test play: a new game, Link on his start tile"), ("F8", "The database"),
@@ -208,6 +210,7 @@ public sealed partial class MainWindow
         d.Children.Add(Docked(tour, Dock.Bottom));
         d.Children.Add(new ScrollViewer { Content = list });
         _keysWindow = new Window { Title = "Keys", Width = 600, Height = 680, MinWidth = 420, MinHeight = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Content = d };
+        tour.IsVisible = Shapes == null && !GeneratorsOpen && _overview == null && _storyView == null;
         tour.Click += (_, _) => { _keysWindow.Close(); StartTour(); };
         TitleChrome.Dialog(_keysWindow);
         _keysWindow.KeyDown += (_, e) => { if (e.Key is Key.Escape or Key.F1) { _keysWindow.Close(); e.Handled = true; } };

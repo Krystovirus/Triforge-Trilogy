@@ -78,7 +78,7 @@ internal static partial class SelfTest
                 win.UpdateLayout();
                 var list = win.GetVisualDescendants().OfType<ListBox>().First();
                 list.SelectedIndex = at;
-                Press(win, "Insert...");
+                Press(win, "Add command");
                 for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); Pump(Task.Delay(10)); }
             }
             // RPG Maker's way: a command goes above the line chosen

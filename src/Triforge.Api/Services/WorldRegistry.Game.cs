@@ -73,16 +73,24 @@ public sealed partial class WorldRegistry
     /// <summary>
     /// The part of the world on the screen now (world pixels), the wide sides included. With a mod's own zoom (<see cref="GameCamera.ZoomTo"/>)
     /// the part the game draws: more than shows when the camera is nearer, a little more when it is farther away.
+    /// Several players on a split screen: while the game runs, all they see together (<see cref="IsOnScreen"/> asks each view); in a
+    /// drawing made for each view (<see cref="HudDrawings.AddFixed"/>, <see cref="HudDrawings.AddUnder"/>), that one.
     /// </summary>
     public (int X, int Y, int Width, int Height) View
     {
         get
         {
+            if (EachSees && Partners.Seen is { } all)
+                return (all.Left - FarOffX, all.Top - FarOffY, all.Right - all.Left, all.Bottom - all.Top);
             var ppu = ZeldaRtl.Env.ppu;
             return (Triforge.ZeldaGame.FarObjects.ViewX + ppu.viewShiftX - ppu.extraLeftRight, Triforge.ZeldaGame.FarObjects.ViewY - ppu.viewShiftY,
                     256 + 2 * ppu.extraLeftRight, 224 + ppu.extraBottomMax);
         }
     }
+    // The game runs and each player has a view of their own.
+    private static bool EachSees => Partners.On && !Partners.Together && Partners.Viewing < 0 && !Presentation.Hd.MotionSmoothing.Drawing && Partners.Seen != null;
+    private static int FarOffX => (short)(BG2HOFS_copy2 - Triforge.ZeldaGame.FarObjects.ViewX);
+    private static int FarOffY => (short)(BG2VOFS_copy2 - Triforge.ZeldaGame.FarObjects.ViewY);
     /// <summary>
     /// The same in the picture being drawn: with motion smoothing, a picture between two of the game's frames has the view part
     /// of the way. For a drawing at the window's size (<see cref="HudDrawings"/>); elsewhere the same as <see cref="View"/>.
@@ -125,6 +133,14 @@ public sealed partial class WorldRegistry
     /// <summary>Whether a rectangle of the world (world pixels) shows on the screen now, even in part.</summary>
     public bool IsOnScreen(int x, int y, int width, int height)
     {
+        if (EachSees)
+        {
+            (x, y) = (x + FarOffX, y + FarOffY);
+            for (int i = 0; i < Partners.Count; i++)
+                if (Partners.Sees(i) is var one && x + width > one.Left && x < one.Right && y + height > one.Top && y < one.Bottom)
+                    return true;
+            return false;
+        }
         var v = View;
         return x + width > v.X && x < v.X + v.Width && y + height > v.Y && y < v.Y + v.Height;
     }

@@ -155,6 +155,7 @@ public sealed partial class DatabaseWindow
         _anRight.Children.Clear();
         var look = Look;
         _anCenter.Children.Add(new TextBlock { Text = OwnerName + (look == null ? " · the game's look" : " · its own look"), Classes = { "title" }, FontSize = 15 });
+        _anCenter.Children.Add(SpriteSheetImportButton());
         if (look == null)
         {
             _anTimer.Stop();

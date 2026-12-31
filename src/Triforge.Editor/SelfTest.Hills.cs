@@ -25,7 +25,7 @@ internal static partial class SelfTest
         void Commit(){d.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump(action);Wait();}
         void Again(){action=w.ShapePaint();Wait();d=w.Shapes;Open();}
         Open();
-        Draw(8,3,3,26,26,2);
+        Draw(MainWindow.AutoTerrace,3,3,26,26,2);
         Check(d.Output.Values.Where(m=>m.Ramp).Select(m=>m.Rise).Distinct().Count()==3,"One stroke connects three tiers");
         var reached=new HashSet<PixelPoint>();
         var queue=new Queue<PixelPoint>();queue.Enqueue(new(15,29));
@@ -44,15 +44,15 @@ internal static partial class SelfTest
         Check(d.Output[new(15,26)].Surface>0,"Closed south approach");
         var before=d.Output.ToDictionary(k=>k.Key,v=>v.Value);
         var bare=before.ToDictionary(k=>k.Key,v=>d.TerrainPictures[v.Value.Tile]);
-        Draw(5,0,0,29,29);
+        Draw(MainWindow.HangVines,0,0,29,29);
         Check(d.Output.Any(k=>!bare[k.Key].AsSpan().SequenceEqual(d.TerrainPictures[k.Value.Tile])),"Vines change visible faces");
         Check(d.Output.All(k=>before[k.Key].Surface==k.Value.Surface),"Vines preserve collisions");
-        Draw(3,14,23,16,28);Draw(3,14,17,16,21);Draw(3,14,11,16,15);
+        Draw(MainWindow.OpenRamp,14,23,16,28);Draw(MainWindow.OpenRamp,14,17,16,21);Draw(MainWindow.OpenRamp,14,11,16,15);
         Check(Enumerable.Range(10,17).All(y=>d.Output[new(15,y)].Surface==0),"Continuous route up all three ledges");
         Image("hills");
         d.ShowSlopes.IsChecked=true;Pump(d.Pending);Image("walk");
         d.ShowSlopes.IsChecked=false;Pump(d.Pending);
-        Draw(4,14,23,16,28);Check(d.Output[new(15,26)].Surface>0,"Closing the ramp rebuilds the ledge");
+        Draw(MainWindow.CloseRamp,14,23,16,28);Check(d.Output[new(15,26)].Surface>0,"Closing the ramp rebuilds the ledge");
         d.UndoMask();Pump(d.Pending);Check(d.Output[new(15,26)].Ramp,"Undo close");
         Draw(0,0,0,29,29,1,true);Check(d.Output.Count==0,"Lift draft");
         d.UndoMask();Pump(d.Pending);
@@ -66,9 +66,9 @@ internal static partial class SelfTest
         reopened.Show();Pump(reopened.Ready);Pump(reopened.Open(reopened.OpenNode));Wait();
         Check(applied.Cast<int>().SequenceEqual(reopened.OpenTiles.Cast<int>()) && reopened.DecorModel.ToJson()==marks,"Hill levels and crossings survive reopening");
         reopened.Close();
-        Again();Draw(7,0,0,29,29);Check(d.Output.Values.All(m=>m.Tile==52 && m.Rise==0),"Flatten restores source floor");
+        Again();Draw(MainWindow.FlattenHill,0,0,29,29);Check(d.Output.Values.All(m=>m.Tile==52 && m.Rise==0),"Flatten restores source floor");
         d.Close();Pump(action);Wait();
-        Again();Draw(4,14,23,16,28);Check(d.Output[new(15,26)].Surface>0,"Close saved ramp");d.Close();Pump(action);Wait();
+        Again();Draw(MainWindow.CloseRamp,14,23,16,28);Check(d.Output[new(15,26)].Surface>0,"Close saved ramp");d.Close();Pump(action);Wait();
         Again();Open("Meadow");Draw(0,0,0,29,29);
         Check(d.Output.Values.Any(m=>m.Rise>0 && m.Plant>0) && !d.Output.Values.Any(m=>m.Ramp),"Native meadow follows high ground");d.Close();Pump(action);Wait();
         Again();Open("Biome brush");d.Species.SelectedIndex=5;Draw(0,0,0,29,29);
@@ -84,12 +84,12 @@ internal static partial class SelfTest
         Again();Open("Wilderness");d.Improve.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump(d.Pending);
         Check(d.Output.Values.Any(m=>m.Rise>0) && !d.Output.Values.Any(m=>m.Ramp),"Wilderness respects hill routes");
         Image("forest");d.Close();Pump(action);Wait();
-        Again();Draw(2,0,0,29,29,2);Draw(5,0,0,29,29);Draw(3,0,13,5,16);Image("high");
+        Again();Draw(2,0,0,29,29,2);Draw(MainWindow.HangVines,0,0,29,29);Draw(MainWindow.OpenRamp,0,13,5,16);Image("high");
         Check(d.Output.Any(k=>k.Key.X<3 && k.Value.Ramp && k.Value.Surface==0),"Side crossing");
         d.Close();Pump(action);Wait();
-        Again();Draw(7,0,0,29,29);Commit();
+        Again();Draw(MainWindow.FlattenHill,0,0,29,29);Commit();
         Again();Open("Cliff");Draw(0,3,3,26,25,2);Commit();
-        Again();Draw(3,13,22,16,27);
+        Again();Draw(MainWindow.OpenRamp,13,22,16,27);
         Check(d.Output.Values.Any(m=>m.Ramp) && d.Output.Values.Any(m=>m.Rise==1 && !m.Ramp),"Existing cliff converts as a connected shape");
         Image("converted");d.Close();Pump(action);Wait();
         Pump(w.UndoStep(true));Wait();
@@ -97,9 +97,9 @@ internal static partial class SelfTest
         Draw(0,1,2,28,25,2);Draw(0,3,9,21,26,2);
         Draw(1,3,2,24,19,2);Draw(1,6,6,19,20,2);
         Draw(2,5,2,20,13,2);Draw(2,10,1,22,10,2);
-        Draw(5,3,10,12,26);Draw(5,17,5,24,19);
-        Draw(3,14,8,16,27);
-        d._size.Value=3;Draw(3,22,22,18,16,0);Draw(3,18,16,20,11,0);
+        Draw(MainWindow.HangVines,3,10,12,26);Draw(MainWindow.HangVines,17,5,24,19);
+        Draw(MainWindow.OpenRamp,14,8,16,27);
+        d._size.Value=3;Draw(MainWindow.OpenRamp,22,22,18,16,0);Draw(MainWindow.OpenRamp,18,16,20,11,0);
         Check(d.Output.Values.Any(m=>m.Ramp && m.Rise==2),"Diagonal bend between levels");
         Image("bends");Commit();
         Again();Open("Biome brush");d.Species.SelectedIndex=3;

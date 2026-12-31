@@ -608,7 +608,7 @@ public static partial class Audio
         if (g_msu_player.f != null && channels == 2)
             MsuPlayer_Mix(g_msu_player, music, 0, samples);
         if (s_modActive)
-            ModMusicMix(music, samples, channels);   // port: a mod's music
+            ModMusicMix(musicOff && !AudioMix.ModMusicOff && s_replacing < 0 ? audio_buffer : music, samples, channels);   // port: a mod's music
         if (PackMixing)
             PackMix(music, samples, channels);       // port: a mod's music pack
         if (musicApart && rises)

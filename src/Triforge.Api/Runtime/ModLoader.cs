@@ -26,6 +26,8 @@ internal sealed class ModEntry
     public bool StaysOff { get; internal set; }
     internal ModContext Context;
     internal Assembly Assembly;
+    /// <summary>The file it was read from (a phone's assembly does not say it).</summary>
+    internal string File;
 }
 
 /// <summary>
@@ -194,7 +196,7 @@ internal static class ModLoader
         ModLoading.SetPhase("Initializing mods");
         foreach (var e in running)
         {
-            e.Context = new ModContext(e.Mod, e.Folder);
+            e.Context = new ModContext(e.Mod, e.Folder) { CodeFile = e.File };
             e.Mod.Context = e.Context;
             Step(e, "Initializing", () =>
             {
@@ -326,7 +328,7 @@ internal static class ModLoader
             foreach (var t in types.Where(t => typeof(Mod).IsAssignableFrom(t) && !t.IsAbstract))
             {
                 found++;
-                var entry = new ModEntry { Folder = dir, Assembly = asm };
+                var entry = new ModEntry { Folder = dir, Assembly = asm, File = dll };
                 try { entry.Mod = (Mod)Activator.CreateInstance(t); }
                 catch (Exception ex) { entry.Problem = $"cannot create {t.FullName}: {ex.InnerException?.Message ?? ex.Message}"; }
                 into.Add(entry);

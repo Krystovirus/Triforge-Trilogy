@@ -113,7 +113,7 @@ public sealed partial class MainWindow
             for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)
                 if(name=="Dirt path"?y is 1 or 2:x is >0 and <4 && y is >0 and <4)shape.Add(new(x,y));
             Hill At(int x,int y)=>new(y<3?1:0,false,0);
-            var layers=name=="Hills & ramps"?new[]{1,2,3}.Select(n=>new Contour((x,y)=>At(x,y).Level>=n,range:64)).ToArray():null;
+            var layers=name=="Hills & ramps"?HillContours(At,1):null;
             var ramp=new Contour((x,y)=>false,true);
             uint[] Tile(int id)=>_w._openPicture.TilePictures.GetValueOrDefault(id)??(id>=0 && id<_w._tiles.Count?FieldTile(id):FieldTile(_base));
             for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)

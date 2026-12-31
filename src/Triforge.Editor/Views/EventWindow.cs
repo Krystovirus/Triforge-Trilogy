@@ -25,6 +25,9 @@ public sealed class EventWindow : Window
     private readonly TextBlock _title = new() { Classes = { "title" }, FontSize = 18, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _subtitle = new() { Classes = { "muted" }, FontSize = 13, TextWrapping = TextWrapping.Wrap };
     private bool _building;
+    private Button _acceptButton;
+
+    public string AcceptLabel { get => _acceptButton.Content as string; set => _acceptButton.Content = value; }
 
     public bool Ok { get; private set; }
 
@@ -60,6 +63,7 @@ public sealed class EventWindow : Window
         var head = new StackPanel { Spacing = 2, Margin = new Thickness(22, 18, 22, 6), Children = { _title, _subtitle } };
         var error = new TextBlock { Foreground = new SolidColorBrush(Color.Parse("#ff8a6a")), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 340 };
         var ok = new Button { Content = "OK", Classes = { "gold" }, MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
+        _acceptButton = ok;
         var cancel = new Button { Content = "Cancel", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
         ok.Click += (_, _) =>
         {

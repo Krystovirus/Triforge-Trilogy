@@ -25,7 +25,9 @@ public partial class Ppu
     public bool Grown => _isGrown;
 
     /// <summary>The picture shows more than the OAM can tell places apart in: a grown one, or a 32:9 screen's.</summary>
-    public bool ReachesFar => _isGrown || extraLeftRight > kPpuExtraLeftRight;
+    public bool ReachesFar => _isGrown || ManyViews || extraLeftRight > kPpuExtraLeftRight;
+    /// <summary>Several players, each with a view of his own (ZeldaGame.Partners): they may be far apart.</summary>
+    public bool ManyViews;
     private bool _isGrown;
     private int _ownLeftRight;
 
@@ -95,7 +97,6 @@ public partial class Ppu
         extLine = new ushort[extLineLen];
         extBankLine = new AreaBank[extLineLen];
         extBankBlendLine = new int[extLineLen];
-        colorLine = new ExtBgTile[extLineLen];
         enhInfo = new uint[roomWidth * roomLines];
         enhObj = new uint[roomWidth * roomLines];
         enhBg2H = new ushort[roomLines];

@@ -165,14 +165,24 @@ internal static partial class ModHooks
     private static readonly Buttons[] kItemButtons = { Buttons.Y, Buttons.X, Buttons.L, Buttons.R };   // (Hud.ItemOnButton's order)
 
     // Y pressed for the item on Y (or X, L, R for theirs), Link free to use it (playing, no item in hand): the mods may keep it from the game.
-    private static int ItemUsing(int inputs)
+    // Each player's own item, with several in the game: Game.Link is that one.
+    private static int ItemUsing(int inputs, int player, Buttons previous)
+    {
+        if (!EventHub.Instance.Player.ItemUsing.HasHandlers)
+            return inputs;
+        if (!Partners.On)
+            return ItemUsing(inputs, previous);
+        int home = Partners.Turn(player);
+        try { return ItemUsing(inputs, previous); }
+        finally { Partners.Turn(home); }
+    }
+
+    private static int ItemUsing(int inputs, Buttons previous)
     {
         var ev = EventHub.Instance.Player.ItemUsing;
-        if (!ev.HasHandlers)
-            return inputs;
         // (one at a time, as the game reads them: Y first)
-        int button = System.Array.FindIndex(kItemButtons, 0, (Features.enhanced_features0 & Features.kFeatures0_SwitchLR) != 0 ? 4 : 1, b => (inputs & (int)b) != 0);
-        if (button < 0 || (s_prevButtons & kItemButtons[button]) != 0)
+        int button = System.Array.FindIndex(kItemButtons, 0, (Features.enhanced_features0 & Features.kFeatures0_SwitchLR) != 0 ? 4 : 1, b => (b == Buttons.X ? ForFourthItem(inputs) : inputs & (int)b) != 0);
+        if (button < 0 || (previous & (kItemButtons[button] == Buttons.X ? (Buttons)ForFourthItem(inputs) : kItemButtons[button])) != 0)
             return inputs;
         int item = button == 0 ? current_item_y : Hud.ItemOnButton(button) is not 0 and var there ? Hud.Hud_LookupInventoryItem((byte)there) : 0;
         if (main_module_index is not (0x07 or 0x09) || submodule_index != 0 || item == 0
@@ -180,8 +190,11 @@ internal static partial class ModHooks
             return inputs;
         var a = new ItemUsingArgs((ItemId)System.Math.Min(item, 20));
         ev.Raise(a);
-        return a.Cancel ? inputs & ~(int)kItemButtons[button] : inputs;
+        return a.Cancel ? inputs & ~(kItemButtons[button] == Buttons.X ? ForFourthItem(inputs) : (int)kItemButtons[button]) : inputs;
     }
+
+    // The buttons held that ask for the item put on X: its own where it has one, else X.
+    private static int ForFourthItem(int inputs) => inputs & (FourthItem.Button | ((inputs & FourthItem.XIsTheMap) == 0 ? (int)Buttons.X : 0));
 
     // ---------------------------------------------------------------- texts and chests
 

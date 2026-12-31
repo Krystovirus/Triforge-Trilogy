@@ -34,7 +34,7 @@ internal static partial class HudPlaces
     private static int HeartCount => ExtStats.On ? (ExtStats.MaxHealth + 7) / 8 : Ram.link_health_capacity / 8;
 
     // (past the game's twenty, more rows of them: the engine's own pictures)
-    private static int HeartRows => BoxOf(HudPiece.Life) is { IsEmpty: false } b ? Math.Clamp((HeartCount + b.Width / 8 - 1) / (b.Width / 8), 1, 7) : 0;
+    private static int HeartRows => BoxOf(HudPiece.Life) is { IsEmpty: false } b ? Math.Clamp((HeartCount + b.Width / 8 - 1) / (b.Width / 8), 1, 10) : 0;
 
     private static Rectangle Counters => Ram.link_num_keys != 0xff
         ? SeenOf(HudPiece.Rupees, HudPiece.Bombs, HudPiece.Arrows, HudPiece.Keys) : SeenOf(HudPiece.Rupees, HudPiece.Bombs, HudPiece.Arrows);

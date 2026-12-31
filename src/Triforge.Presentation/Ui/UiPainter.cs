@@ -246,6 +246,9 @@ public sealed class UiPainter
         Begin();
     }
 
+    /// <summary>The part of the window drawn in now (<see cref="Within"/>).</summary>
+    internal Rectangle Window => _gd.Viewport.Bounds;
+
     // ---- Background ----
 
     private static readonly (float x, float y, float speed, float size, float phase, bool gold)[] s_sparkles = MakeSparkles();

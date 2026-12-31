@@ -53,6 +53,7 @@ public sealed partial class MainWindow
     /// <summary>A change begun on the map open (or none): its parts as they are now; then <see cref="End"/>, <see cref="Revert"/> or <see cref="Discard"/>.</summary>
     internal Step Begin(string label, IEnumerable<string> parts, MapNode where = null, bool session = true)
     {
+        FinishInlineDialogue();
         where ??= _open;
         var s = new Step { Label = label, Where = where == null || where.Kind == MapKind.Folder ? null : (where.Kind, where.Id) };
         if (s.Where is { } w) s.Maps.Add(w);
@@ -137,6 +138,7 @@ public sealed partial class MainWindow
     /// <summary>The marks (the maps' dots, the title's star) and the buttons as the journal says.</summary>
     private void Changed()
     {
+        _practiceChanged?.Invoke();
         RefreshMarks();
         ShowTitle();
         UpdateButtons();
@@ -154,6 +156,7 @@ public sealed partial class MainWindow
 
     internal async Task UndoStep(bool back)
     {
+        FinishInlineDialogue();
         if (_painting || !CanUndo(back)) return;
         await _gate.WaitAsync();
         try

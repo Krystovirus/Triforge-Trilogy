@@ -1,13 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- (made for Android 16: an app made for 17 may no longer speak to the devices around - the games on the same network, the file sent to a
+       TV - without one question more to the player) -->
+  <uses-sdk android:targetSdkVersion="36" />
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- the game played on the same network: its Wi-Fi kept awake, and what is said to the whole network heard (AwakeWifi) -->
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.VIBRATE" />
   <!-- the launcher brings Triforge up to date: the system asks the player before each installation -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <!-- only for the player who keeps their profiles in a folder their other apps see (SharedStorage): asked when they choose one -->
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
   <uses-feature android:glEsVersion="0x00030000" android:required="true" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <uses-feature android:name="android.hardware.wifi" android:required="false" />
   <uses-feature android:name="android.hardware.gamepad" android:required="false" />
   <uses-feature android:name="android.software.leanback" android:required="false" />
   <!-- the profiles and saves stay the player's: no copy of them in the system's cloud backup (they may be big) -->
-  <application android:allowBackup="false" android:icon="@mipmap/icon" android:banner="@drawable/banner" android:label="Triforge Trilogy" android:isGame="true" android:appCategory="game" android:largeHeap="true" />
+  <application android:allowBackup="false" android:icon="@mipmap/icon" android:banner="@drawable/banner" android:label="Triforge Trilogy" android:isGame="true" android:appCategory="game" android:largeHeap="true" android:requestLegacyExternalStorage="true" />
 </manifest>

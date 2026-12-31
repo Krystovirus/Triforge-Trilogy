@@ -139,6 +139,35 @@ public static class LinkColors
         };
     }
 
+    /// <summary>
+    /// A color of Link as he is drawn now, as it is in the green mail: his tunic's and his cap's, whatever mail he wears, also while a
+    /// fade darkens them (several players: each one's color is made from the game's green). Another color: itself.
+    /// </summary>
+    public static ushort InGreenMail(ushort c)
+    {
+        int mail = link_armor;
+        int[] clothes = ClothesChosen;
+        if (c == 0 || mail >= kMails || !IsGameLook(mail) || mail == 0 && clothes[0] < 0 && clothes[1] < 0)
+            return c;
+        int Of(int color, int i) => color >> 5 * i & 31;
+        foreach (bool exact in new[] { true, false })
+            for (int place = kTunicDark; place <= kCap; place++)
+            {
+                int now = Shown(mail, place, 0, clothes, -1), green = s_original[place];
+                if (exact)
+                {
+                    if (now == c)
+                        return (ushort)green;
+                    continue;
+                }
+                float light = Math.Max(Of(c, 0), Math.Max(Of(c, 1), Of(c, 2))) / (float)Math.Max(1, Math.Max(Of(now, 0), Math.Max(Of(now, 1), Of(now, 2))));
+                if (light > 1 || Math.Abs(Of(now, 0) * light - Of(c, 0)) > 1 || Math.Abs(Of(now, 1) * light - Of(c, 1)) > 1 || Math.Abs(Of(now, 2) * light - Of(c, 2)) > 1)
+                    continue;
+                return (ushort)((int)(Of(green, 0) * light) | (int)(Of(green, 1) * light) << 5 | (int)(Of(green, 2) * light) << 10);
+            }
+        return c;
+    }
+
     private static int Wanted(int mail, int place, int gloves) => GameHost.PortAdditions && Config.Instance is { } c
         ? Wanted(mail, place, gloves, c.LinkClothes, c.LinkHairColor)
         : Wanted(mail, place, gloves, kNone, -1);
@@ -270,6 +299,17 @@ public static class LinkColors
             GlovesLoaded(kInGame, link_armor, link_item_gloves);
         if (s_changed)   // (else the game is the state loaded, to the byte)
             flag_update_cgram_in_nmi++;
+    }
+
+    /// <summary>The state of another device's game came here, with the colors of the Link chosen there: this device's own take their place.</summary>
+    public static void TakeOwnLook()
+    {
+        if (!s_known || main_module_index is not (7 or 9 or 11) || submodule_index != 0 || link_is_bunny != 0 || link_armor >= kMails)
+            return;
+        for (int i = 0; i < kColors; i++)   // (a fade, an effect: the next palette loaded is his own)
+            if (main_palette_buffer[kInGame + i] != aux_palette_buffer[kInGame + i])
+                return;
+        LoadGfx.Palette_Load_LinkArmorAndGloves();
     }
 
     private static bool s_changed;   // by Put, since AfterStateLoad began

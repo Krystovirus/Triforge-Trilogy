@@ -87,8 +87,8 @@ internal static class GameSettings
 
     public const string GameFileTab = "GAME FILE";
 
-    /// <summary>Menu tabs; MODS only shows when there are mods in the Mods folder.</summary>
-    public static string[] Tabs => Only != null ? s_tabsOfOnly ??= kTabs.Where(t => All.Any(s => s.Tab == t && Only.Contains(s.Key))).ToArray()
+    /// <summary>Menu tabs; MODS only shows when there are mods in the Mods folder. In another device's game: only what is this device's own.</summary>
+    public static string[] Tabs => Engine.Play.LocalPlayers.Follows ? kTabsAsGuest : Only != null ? s_tabsOfOnly ??= kTabs.Where(t => All.Any(s => s.Tab == t && Only.Contains(s.Key))).ToArray()
         : s_modLines.Count != 0 ? kTabsWithMods : kTabs;
     private static string[] s_tabsOfOnly;
 
@@ -102,11 +102,12 @@ internal static class GameSettings
         ? new[] { GameFileTab, "TOUCH", "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" }
         : new[] { GameFileTab, "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" };
     private static readonly string[] kTabsWithMods = kTabs.Append("MODS").ToArray();
+    private static readonly string[] kTabsAsGuest = kTabs.Where(t => t != GameFileTab).ToArray();
 
     // What a phone or a tablet has not: a window, video modes, a keyboard's turbo key, the mod makers' tools (its touch
     // buttons, where a player has them, are the TOUCH tab's)
-    private static readonly string[] kNotOnTouch = { "WindowSize", "Fullscreen", "VSync", "TurboKey", "ControllerInBackground", "DebugMode" };
-    private static readonly string[] kOnlyOnTouch = { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout", "TouchMoves", "TouchFollow", "TouchVibration", "TouchFast", "Orientation", "SecondScreen", "HudOnPanel" };
+    private static readonly string[] kNotOnTouch = { "WindowSize", "Fullscreen", "VSync", "TurboKey", "KeyboardHalves", "ControllerInBackground", "DebugMode" };
+    private static readonly string[] kOnlyOnTouch = { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout", "TouchMoves", "TouchFollow", "TouchVibration", "TouchFast", "Orientation", "SecondScreen", "SwapScreens", "HudOnPanel" };
 
     private static bool OnThisSystem(Setting s) => !(Input.TouchPad.Exists ? kNotOnTouch : kOnlyOnTouch).Contains(s.Key);
 
@@ -146,7 +147,7 @@ internal static class GameSettings
         ("TOUCH", "On the screen", new[] { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout" }),
         ("TOUCH", "Playing", new[] { "TouchMoves", "TouchFollow", "TouchVibration", "TouchFast" }),
         ("VIDEO", "", new[] { "Quality", "GraphicsStyle", "RenderLines" }),
-        ("VIDEO", "The screen", new[] { "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "HudOnPanel", "FillScreen", "FpsLimit", "MotionSmoothing", "VSync" }),
+        ("VIDEO", "The screen", new[] { "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "SwapScreens", "HudOnPanel", "FillScreen", "FpsLimit", "MotionSmoothing", "VSync" }),
         ("VIDEO", "How much you see", new[] { "ExtendedAspectRatio", "ExtendY", "WideCamera", "ConsoleEnemies" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "LinkHairColor", "LinkClothes" }),
         ("VIDEO", "The HUD and the menus", new[] { "HudStyle", "HudSize", "LargeNumbers", "HeartColor", "HudAtEdges", "HudLayout", "MenuTextSize" }),
@@ -159,7 +160,7 @@ internal static class GameSettings
         ("HD EFFECTS", "Sprites", new[] { "NoSpriteLimits" }),
         ("AUDIO", "Sound", new[] { "Volume", "MusicPackVolume", "Music", "SoundEffects", "EffectSides" }),
         ("AUDIO", "Quality", new[] { "AudioFrequency" }),
-        ("CONTROLS", "Buttons", new[] { "Buttons" }),
+        ("CONTROLS", "Buttons", new[] { "Buttons", "KeyboardHalves" }),
         ("CONTROLS", "Speed", new[] { "GameSpeed", "TurboKey", "TurboSpeed" }),
         ("CONTROLS", "Controller", new[] { "PadLayout", "SwapButtons", "StickAsDpad", "Deadzone", "ControllerInBackground", "Vibration" }),
         ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress", "BugLog", "DebugMenu" }),
@@ -468,6 +469,8 @@ internal static class GameSettings
         Pick("VIDEO", "SecondScreen", "Lower screen", new[] { "Auto", "Always", "Never" },
             new[] { SecondScreenMode.Auto, SecondScreenMode.Always, SecondScreenMode.Never }, () => G.Display.SecondScreen, v => G.Display.SecondScreen = v,
             "Shows the hearts, the counters, the items (touch one to put it on Y) and the map on the lower screen, while the game has the upper one. Auto does it on the consoles with two screens. Always does it on any screen connected, a television too: it then shows this instead of a copy of the game."),
+        Toggle("VIDEO", "SwapScreens", "Swap the screens", () => G.Display.SwapScreens, v => G.Display.SwapScreens = v,
+            "The game goes on the other screen, and the hearts, the items and the map come on this device's own: for a second screen placed above it, or a television. It needs a controller, or a device with its own buttons.", original: 0),
         Pick("VIDEO", "HudOnPanel", "Show the HUD on", new[] { "Upper screen", "Lower screen" }, new[] { false, true },
             () => G.Display.HudOnPanel, v => G.Display.HudOnPanel = v,
             "Where the hearts, the magic and the counters are: over the game on the upper screen, or on the lower screen. Never on both. With one screen held upright, the lower screen is the part under the game.", original: -1),
@@ -527,6 +530,7 @@ internal static class GameSettings
             () => G.Display.MenuTextSize >= 130 ? 130 : G.Display.MenuTextSize >= 115 ? 115 : 100, v => G.Display.MenuTextSize = v,
             "The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. Larger reads better from a sofa or on a small screen. The game's own text keeps its size, and its display has an option of its own: HUD size."),
         ButtonsLine(),
+        HalvesLine(),
         Counter("ShowUps", "Show UPS",
             () => G.Display.ShowUps, v => G.Display.ShowUps = v,
             "Updates per second of the game. How many game frames run each second. Sixty is the normal Super Nintendo speed."),
@@ -687,6 +691,15 @@ internal static class GameSettings
         Help = Input.TouchPad.Exists
             ? "The buttons of a controller or a keyboard connected to this device: which one does each Super Nintendo button, which open the pause menu, which save and quit at once, and which confirm in the menus. The buttons on the screen have their own tab, Touch."
             : "The keyboard key and the controller button of each Super Nintendo button. Also what opens the pause menu and what saves and quits at once (several held together), and what confirms and goes back in the menus only. Every connected controller uses the same buttons. In the menus the arrows, Enter, Escape, Q and E always work too.",
+    };
+
+    // Two players on one keyboard: the keys of each.
+    private static Setting HalvesLine() => new Setting
+    {
+        Tab = "CONTROLS", Key = "KeyboardHalves", Label = "Keys for two on one keyboard", Choices = new[] { "Open" },
+        Get = () => 0, Set = v => { },
+        Run = HalfKeyboardScreen.Show,
+        Help = "The keys of each player when two play on the same keyboard, one on its left side and one on its right side. Two players are chosen in the pause menu, under Players.",
     };
 
     // Where the controller's four buttons are: two presses, and the line under it is set.

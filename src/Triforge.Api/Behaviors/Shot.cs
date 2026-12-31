@@ -56,5 +56,11 @@ public sealed class Shot
     /// <summary>A type as it is.</summary>
     public static implicit operator Shot(CreatureType type) => type == null ? null : new Shot(type);
 
-    internal void MakeReady(Sprite shot) => _ready?.Invoke(shot);
+    internal void MakeReady(Sprite shot)
+    {
+        _ready?.Invoke(shot);
+        Triforge.Modding.OwnGraphics.GiveShot(shot);
+        // Authored arrows may fly between the native four directions, even in games with no custom looks.
+        if (shot.GameType == SpriteId.Arrow) LookRunner.Install();
+    }
 }
