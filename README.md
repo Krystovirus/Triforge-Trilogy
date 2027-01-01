@@ -64,7 +64,7 @@ are read from your file.
 <details>
 <summary><b>More pictures</b></summary>
 
-![Zelda II: day, night, a house and the lava](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda2-day-night.jpg)
+![Zelda II: the beach, a cave over lava, old pillars and a red palace](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda2-places.jpg)
 ![The Legend of Zelda: day, evening, night and the cellars](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda1-day-night-cellars.jpg)
 ![Diorama: day, evening and night](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-day-evening-night.jpg)
 ![Diorama: a palace](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-palace.jpg)
