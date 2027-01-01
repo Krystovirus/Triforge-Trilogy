@@ -57,6 +57,9 @@ public static class GameOptions
             throw new InvalidOperationException(GameInstall.Missing);
         var call = new List<string> { "--profile", p.Folder };
         LauncherSettings.TellGame(call);
+        // (an NES game has options and a mod menu of its own: the game sees which it is by its ROM)
+        if (!p.PlaysRemake && GameData.Of(p) is { IsNes: true } nes && GameData.DataOf(nes) is { } data)
+            call.AddRange(["--assets", data]);
         call.AddRange(args);
         var (exit, _, errors) = GameSystem.Current.Run(call, 30000) ?? throw new InvalidOperationException("The game did not answer about its options.");
         if (exit != 0)

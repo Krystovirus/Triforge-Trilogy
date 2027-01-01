@@ -38,14 +38,13 @@ public sealed class ClassicEngine : Game
         "Seasons", "Weather", "WeatherSound", "WorldClock", "HitsTake", "HeartsBack", "StrongSword", "EndlessKeys", "Diorama", "DayAndNight",
     };
 
-    /// <summary>The options menu is that game's: its settings alone, and its mod menu.</summary>
-    internal static void UseSettings(ZeldaGameId game)
+    /// <summary>The options menu is that game's: its settings alone, and its mod menu; null: A Link to the Past's again (a phone's launcher reads one after the other).</summary>
+    internal static void UseSettings(ZeldaGameId? game)
     {
-        bool second = game == ZeldaGameId.Zelda2;
-        s_settings.UnionWith(second ? ["MagicBack", "Experience", "EndlessMagic", "EndlessLives"] : ["EndlessBombs", "EndlessRupees", "FastTexts", "LitRooms"]);
-        GameSettings.Only = s_settings;
-        Engine.Settings.PicturePresets.NewPictures = Engine.Settings.PicturePresets.HasDiorama = true;
-        Engine.Settings.PicturePresets.NesGame = second ? 2 : 1;
+        bool second = game == ZeldaGameId.Zelda2, nes = game is ZeldaGameId.Zelda1 or ZeldaGameId.Zelda2;
+        GameSettings.Only = nes ? new HashSet<string>(s_settings.Concat<string>(second ? ["MagicBack", "Experience", "EndlessMagic", "EndlessLives"] : ["EndlessBombs", "EndlessRupees", "FastTexts", "LitRooms"])) : null;
+        Engine.Settings.PicturePresets.NewPictures = Engine.Settings.PicturePresets.HasDiorama = nes;
+        Engine.Settings.PicturePresets.NesGame = !nes ? 0 : second ? 2 : 1;
     }
 
     // What the player has made easier goes to the game; what is achieved so does not count as without it.

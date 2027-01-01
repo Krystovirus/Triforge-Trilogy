@@ -477,6 +477,7 @@ body.dropping .romdrop { border-color: var(--gold); background: #f2c17d1a; }
 .pf-mtools input { width: 320px; padding: 8px 12px; }
 .pf-mlist { display: grid; gap: 8px; }
 .pf-mrow { display: grid; grid-template-columns: 44px 1fr auto auto auto; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 20px; background: var(--s1); box-shadow: 0 6px 20px #0a040899; }
+.pf-mrow.menu-row { display: flex; padding: 10px 16px; } .menu-row > :first-child { flex: 1; }
 .pf-mrow.off > :not(.tgl):not(.acts2) { opacity: .5; }
 .pf-mrow .ic { width: 44px; height: 44px; border-radius: 14px; } .pf-mrow .noic { background: #f2c17d26; }
 .pf-mrow .nm { font-weight: 700; } .pf-mrow .au { font-weight: 400; font-size: 12px; color: var(--mut); }

@@ -11887,3 +11887,271 @@ msgstr "Соберите пять куколок Линка."
 #. the options, tab VIDEO, "Render resolution"
 msgid "How finely the filters, the HD effects and the drawn world maps are made before the picture is brought to your screen's size. Full is your screen's own. Lower is faster and saves the battery. Above your screen, all is drawn larger, then brought down: smoother edges, and much more work for the graphics card. Without them it changes nothing. The menus stay sharp."
 msgstr "Насколько подробно считаются фильтры, HD-эффекты и нарисованные карты мира, прежде чем картинка растянется на экран. «Полное» — разрешение вашего экрана. Ниже — быстрее и бережёт батарею. Выше экрана — всё рисуется крупнее, а потом уменьшается: края глаже, но видеокарте намного тяжелее. Без фильтров и эффектов ничего не меняется. Меню остаются чёткими."
+
+#. the mod menu of the three games
+msgid "Seasons"
+msgstr "Времена года"
+
+#. the mod menu of the three games
+msgid "One after the other"
+msgstr "По очереди"
+
+#. the mod menu of the three games
+msgid "Spring"
+msgstr "Весна"
+
+#. the mod menu of the three games
+msgid "Summer"
+msgstr "Лето"
+
+#. the mod menu of the three games
+msgid "Autumn"
+msgstr "Осень"
+
+#. the mod menu of the three games
+msgid "Winter"
+msgstr "Зима"
+
+#. the mod menu of the three games
+msgid "The woods and the grass change with the season: blossom in spring, red and gold leaves in autumn, snow over everything in winter. One after the other: a new season each day of the game, which is an hour of play. Needs the UHD 3D style."
+msgstr "Леса и трава меняются со временем года: весной всё цветёт, осенью листья красные и золотые, зимой всё под снегом. «По очереди»: новое время года каждый игровой день, то есть через час игры. Нужен стиль UHD 3D."
+
+#. the mod menu of the three games
+msgid "Weather"
+msgstr "Погода"
+
+#. the mod menu of the three games
+msgid "As it comes"
+msgstr "Как придётся"
+
+#. the mod menu of the three games
+msgid "Rain"
+msgstr "Дождь"
+
+#. the mod menu of the three games
+msgid "Storm"
+msgstr "Гроза"
+
+#. the mod menu of the three games
+msgid "Snow"
+msgstr "Снег"
+
+#. the mod menu of the three games
+msgid "Fog"
+msgstr "Туман"
+
+#. the mod menu of the three games
+msgid "Outside it rains, with puddles on the ground, it snows, or fog lies over the land. As it comes: fine hours and wet ones, as the season has them. Needs the UHD 3D style."
+msgstr "Под открытым небом идёт дождь и стоят лужи, падает снег или лежит туман. «Как придётся»: то ясно, то ненастье, смотря по времени года. Нужен стиль UHD 3D."
+
+#. the mod menu of the three games
+msgid "Sound of the weather"
+msgstr "Звуки погоды"
+
+#. the mod menu of the three games
+msgid "The rain, the wind and the thunder are heard under the game's music."
+msgstr "Под музыку игры слышны дождь, ветер и гром."
+
+#. the mod menu of the three games
+msgid "Clock"
+msgstr "Часы"
+
+#. the mod menu of the three games
+msgid "The hour, the season and the weather of the game's world, in a corner of the picture."
+msgstr "Время, время года и погода в мире игры, в углу экрана."
+
+#. the mod menu of the three games
+msgid "A hit takes"
+msgstr "Удар отнимает"
+
+#. the mod menu of the three games
+msgid "As in the game"
+msgstr "Как в игре"
+
+#. the mod menu of the three games
+msgid "Half"
+msgstr "Половину"
+
+#. the mod menu of the three games
+msgid "How much life an enemy's hit takes. A fall into a pit or into lava is still the end."
+msgstr "Сколько жизни отнимает удар врага. Падение в яму или в лаву всё равно смертельно."
+
+#. the mod menu of the three games
+msgid "Hearts come back"
+msgstr "Сердца восстанавливаются"
+
+#. the mod menu of the three games
+msgid "Slowly"
+msgstr "Медленно"
+
+#. the mod menu of the three games
+msgid "Steadily"
+msgstr "Ровно"
+
+#. the mod menu of the three games
+msgid "Link's life comes back by itself as time goes by."
+msgstr "Жизнь Линка со временем восстанавливается сама."
+
+#. the mod menu of the three games
+msgid "Magic comes back"
+msgstr "Магия восстанавливается"
+
+#. the mod menu of the three games
+msgid "Link's magic comes back by itself as time goes by."
+msgstr "Магия Линка со временем восстанавливается сама."
+
+#. the mod menu of the three games
+msgid "One hit is enough"
+msgstr "Хватает одного удара"
+
+#. the mod menu of the three games
+msgid "An enemy that can be hurt falls at the first hit. Ganon still has to be fought."
+msgstr "Враг, которого можно ранить, падает с первого удара. С Ганоном всё равно придётся сразиться."
+
+#. the mod menu of the three games
+msgid "Experience"
+msgstr "Опыт"
+
+#. the mod menu of the three games
+msgid "x1"
+msgstr "x1"
+
+#. the mod menu of the three games
+msgid "x2"
+msgstr "x2"
+
+#. the mod menu of the three games
+msgid "x4"
+msgstr "x4"
+
+#. the mod menu of the three games
+msgid "Enemies give more experience: the levels come sooner."
+msgstr "За врагов дают больше опыта: уровни растут быстрее."
+
+#. the mod menu of the three games
+msgid "A spell takes no magic."
+msgstr "Заклинания не тратят магию."
+
+#. the mod menu of the three games
+msgid "Lives"
+msgstr "Жизни"
+
+#. the mod menu of the three games
+msgid "The game goes on from where Link fell, and never from its beginning."
+msgstr "Игра продолжается с того места, где Линк погиб, а не с самого начала."
+
+#. the mod menu of the three games
+msgid "Once Link has bombs, he always has as many."
+msgstr "Если у Линка есть бомбы, они не убывают."
+
+#. the mod menu of the three games
+msgid "The purse is always full. What is in it stays when this is turned off."
+msgstr "Кошелёк всегда полон. Если выключить, то, что в нём было, останется."
+
+#. the mod menu of the three games
+msgid "A key that opens a door is not used up. Link still has to find his first one."
+msgstr "Ключ, открывший дверь, не тратится. Первый ключ всё равно нужно найти."
+
+#. the mod menu of the three games
+msgid "Fast texts"
+msgstr "Быстрый текст"
+
+#. the mod menu of the three games
+msgid "What people say is written five times as fast."
+msgstr "Слова жителей появляются впятеро быстрее."
+
+#. the mod menu of the three games
+msgid "The red candle lights the rooms"
+msgstr "Красная свеча освещает комнаты"
+
+#. the mod menu of the three games
+msgid "With the red candle, a dark room is lit as Link comes in."
+msgstr "С красной свечой тёмная комната освещается, как только Линк входит."
+
+#. the mod menu of the three games
+msgid "Living world"
+msgstr "Живой мир"
+
+#. the mod menu of the three games
+msgid "Help in the game"
+msgstr "Помощь в игре"
+
+#. the mod menu of the three games
+msgid "Never runs out"
+msgstr "Не заканчивается"
+
+#. the mod menu of the three games
+msgid "Fine"
+msgstr "Ясно"
+
+#. the mod menu of the three games
+msgid "Challenges"
+msgstr "Испытания"
+
+#. the mod menu of the three games
+msgid "Sound and looks"
+msgstr "Звук и внешность"
+
+#. the mod menu of the three games
+msgid "Weather, seasons, day and night"
+msgstr "Погода, времена года, день и ночь"
+
+#. the mod menu of the three games
+msgid "Never get hurt, endless magic, every item"
+msgstr "Неуязвимость, бесконечная магия, любые предметы"
+
+#. the mod menu of the three games
+msgid "Hearts and magic come back"
+msgstr "Сердца и магия восстанавливаются"
+
+#. the mod menu of the three games
+msgid "What can be found, on the map"
+msgstr "Находки на карте"
+
+#. the mod menu of the three games
+msgid "Rooms without a change of screen"
+msgstr "Комнаты без смены экрана"
+
+#. the mod menu of the three games
+msgid "The items in a ring"
+msgstr "Предметы по кругу"
+
+#. the mod menu of the three games
+msgid "Change items as you play"
+msgstr "Смена предметов на ходу"
+
+#. the mod menu of the three games
+msgid "The shovel stays beside the flute"
+msgstr "Лопата остаётся вместе с флейтой"
+
+#. the mod menu of the three games
+msgid "One life, no healing, against the clock"
+msgstr "Одна жизнь, без лечения, на время"
+
+#. the mod menu of the three games
+msgid "The items are in other places"
+msgstr "Предметы лежат в других местах"
+
+#. the mod menu of the three games
+msgid "The figures of your adventure"
+msgstr "Цифры вашего приключения"
+
+#. the mod menu of the three games
+msgid "Your own music"
+msgstr "Своя музыка"
+
+#. the mod menu of the three games
+msgid "Another look for Link"
+msgstr "Другой облик Линка"
+
+#. the mod menu of the three games
+msgid "Other mods"
+msgstr "Другие моды"
+
+#. the mod menu of the three games
+msgid "Weather, seasons, help in the game"
+msgstr "Погода, времена года, помощь в игре"
+
+#. the mod menu of the three games
+msgid "None at all"
+msgstr "Ничего"

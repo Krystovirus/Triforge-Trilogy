@@ -48,6 +48,8 @@ are read from your file.
 - **UHD 3D** makes a small handmade model of the world, a Diorama, in all three games: real cliffs, houses and trees in
   soft light, with shadows and water that mirrors. The characters keep every detail of their drawings. The switch Diorama, in Video, gives the pixels back.
 - **Zelda II in 3D**: its map from above, with mountains, woods and lava, and its towns, fields and palaces from their side, built of bricks, tiles and planks.
+- **A mod menu for each game**, in its profile. The two NES games have theirs built in: seasons, rain, storms, snow and fog in the 3D world, and help in the game
+  (softer hits, hearts and magic that come back, and more). That of A Link to the Past brings in the mods of Triforge's catalogue, each by its own author.
 - **Day and night** in each, a whole day in an hour of play, with a switch for each game in the HD effects.
 - The Diorama of A Link to the Past is drawn with promptnpray's [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster);
   those of The Legend of Zelda and of Zelda II are made here.

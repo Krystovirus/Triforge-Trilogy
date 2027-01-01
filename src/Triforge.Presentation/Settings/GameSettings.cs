@@ -93,7 +93,8 @@ internal static class GameSettings
     private static string[] s_tabsOfOnly;
 
     /// <summary>The settings the game played has (their keys), where it is not A Link to the Past; null: all of them.</summary>
-    public static IReadOnlySet<string> Only { get; set; }
+    public static IReadOnlySet<string> Only { get => s_only; set => (s_only, s_tabsOfOnly) = (value, null); }
+    private static IReadOnlySet<string> s_only;
 
     /// <summary>Those that make no sense in it, where it is another adventure on A Link to the Past's engine; null: none.</summary>
     public static IReadOnlySet<string> Without { get; set; }
@@ -660,7 +661,7 @@ internal static class GameSettings
             "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play. Each game has its own switch."),
         Toggle("MODS", "WorldClock", "Clock", () => G.Extras.Clock, v => G.Extras.Clock = v,
             "The hour, the season and the weather of the game's world, in a corner of the picture."),
-        Pick("MODS", "HitsTake", "A hit takes", new[] { "As in the game", "Half", "Nothing" }, new[] { 0, 1, 2 }, () => Math.Clamp(G.Extras.Damage, 0, 2), v => G.Extras.Damage = v,
+        Pick("MODS", "HitsTake", "A hit takes", new[] { "As in the game", "Half", "None at all" }, new[] { 0, 1, 2 }, () => Math.Clamp(G.Extras.Damage, 0, 2), v => G.Extras.Damage = v,
             "How much life an enemy's hit takes. A fall into a pit or into lava is still the end.", original: 0),
         Pick("MODS", "HeartsBack", "Hearts come back", new[] { "Off", "Slowly", "Steadily", "Fast" }, new[] { 0, 1, 2, 3 }, () => Math.Clamp(G.Extras.HeartsBack, 0, 3), v => G.Extras.HeartsBack = v,
             "Link's life comes back by itself as time goes by.", original: 0),

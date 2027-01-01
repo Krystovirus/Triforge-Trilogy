@@ -195,7 +195,7 @@ function phProfile(p) {
     <div class="m-body m-two"><div>${phSec('The game')}${phLines(
         phLine({ act: 'dataPick', icon: I.data, title: 'Game data', sub: rom ? gameOf(p) : 'Choose the game it plays', badge: rom ? flag(rom.language) : '<span class="chip gold">Choose</span>' }),
         p.canRemake ? phLine({ act: 'remake', icon: I.settings, title: 'How it plays', sub: p.remake ? 'Its first quest, on A Link to the Past\'s engine' : 'The game itself, both quests', badge: `<span class="chip">${p.remake ? 'Remake' : 'Original'}</span>` }) : '',
-        open('mods', { icon: I.mods, title: 'Mods', sub: p.mods.length ? T(`${on} on`) + (off ? ' · ' + T(`${off} off`) : '') : 'None: the original game', badge: bad ? '<span class="chip warn">One will not load</span>' : updates ? `<span class="chip gold">${plural(updates, 'update')}</span>` : '' }),
+        open('mods', { icon: I.mods, title: 'Mods', sub: ownMods(p) ? 'Weather, seasons, help in the game' : p.mods.length ? T(`${on} on`) + (off ? ' · ' + T(`${off} off`) : '') : 'None: the original game', badge: bad ? '<span class="chip warn">One will not load</span>' : updates ? `<span class="chip gold">${plural(updates, 'update')}</span>` : '' }),
         open('patches', { icon: I.patch, title: 'Patches', sub: patched.length ? patched.map(i => esc(i.name)).join(', ') : p.patches.length ? 'None is on' : 'A translation, another look for Link…' }),
         open('options', { icon: I.settings, title: 'Game options', sub: 'Touch screen, picture, sound, controls' }))}</div>
       <div>${phSec('Your adventure')}${phLines(
@@ -231,14 +231,15 @@ function phPicture(p) {
 
 // ---- a profile's mods: each with its switch; a touch on one says what it is and what can be done
 function phProfileMods(p) {
+  if (ownMods(p)) return phOptions(p, 'MODS');
+  const own = MOD_MENU.map(([group, list]) => phSec(group) + `<div class="m-lines">${list.map(x => `<div class="m-line mod" data-act="${modIn(p, x[0]) ? 'modMore' : 'openMod'}" data-m="${esc(modIn(p, x[0])?.folder || '')}" data-id="${x[0]}"><span class="tx" role="button" tabindex="0"><b>${x[1]}</b><small>${esc(x[2])} · ${esc(x[3])}</small>${menuState(p, x)}</span>${menuSwitch(p, x)}</div>`).join('')}</div>`).join('');
   const updates = p.mods.filter(m => m.update).length, bad = p.mods.filter(m => !m.off && m.loads === false);
-  const rows = p.mods.map(m => `<div class="m-line mod ${m.off ? 'off' : ''}" data-act="modMore" data-m="${esc(m.folder)}">${m.icon ? `<img class="ic px" src="${esc(m.icon)}" alt="">` : '<span class="ic noic"></span>'}
+  const rows = p.mods.filter(m => !inMenu(m)).map(m => `<div class="m-line mod ${m.off ? 'off' : ''}" data-act="modMore" data-m="${esc(m.folder)}">${m.icon ? `<img class="ic px" src="${esc(m.icon)}" alt="">` : '<span class="ic noic"></span>'}
       <span class="tx" role="button" tabindex="0"><b>${esc(m.name)}</b><small>${esc(m.version || '')}${m.author ? ` · ${esc(m.author)}` : ''}</small>${m.loads === false ? notFor(m) : m.offWith ? offWith(m) : m.update ? `<span class="chip gold">Update: ${esc(m.update)}</span>` : m.kept ? '<span class="chip">Kept at this version</span>' : ''}</span>
       <button class="tgl ${m.off ? '' : 'on'}" role="switch" aria-checked="${!m.off}" aria-label="${esc(m.name)}" data-act="mod.toggle" data-m="${esc(m.folder)}"></button></div>`).join('');
   const warn = badMods(bad);
-  return phPage('Mods', p.mods.length ? `${warn}${updates ? `<button class="btn gold wide" data-act="modsUpdateAll">Update ${updates === 1 ? esc(p.mods.find(m => m.update).name) : `all (${updates})`}</button>` : ''}<div class="m-lines">${rows}</div>
-      <button class="btn wide" data-act="findMods">${PI.plus} Add mods</button>`
-    : `<div class="m-none"><h2>No mod in this profile</h2><p class="muted">It plays the original game, as it was.</p><button class="btn gold" data-act="findMods">Add mods</button></div>`, { sub: phOf(p) });
+  return phPage('Mods', `${warn}${updates ? `<button class="btn gold wide" data-act="modsUpdateAll">Update ${updates === 1 ? esc(p.mods.find(m => m.update).name) : `all (${updates})`}</button>` : ''}${own}${rows ? phSec('Other mods') + `<div class="m-lines">${rows}</div>` : ''}
+      <button class="btn wide" data-act="findMods">${PI.plus} Add mods</button>`, { sub: phOf(p) });
 }
 
 // ---- its patches: each with its switch; a touch on one says what it changes and what can be done
@@ -298,7 +299,8 @@ const phReflow = text => text.replace(/\r/g, '').replace(/^(?![-=*]{4})(.{56,})\
 const phOptIcon = tab => { const i = (PH_OPT[tab] || ['settings'])[0]; return I[i] || i; };
 const phOpt = key => S.opt.tabs.find(t => t.tab === S.optTab).settings.find(s => s.key === key);
 const phChanged = t => t.settings.filter(s => s.original >= 0 && s.current !== s.original).length;
-function phOptions(p) {
+function phOptions(p, only) {
+  if (only) S.optTab = only;
   const id = p.id, page = (t, body, tools) => phPage(t, body, { sub: phOf(p), tools: `<span class="saved ${S.optSaved ? 'on' : ''}" id="optsaved">✓ Saved</span>${tools || ''}` });
   if (S.optFor !== id && !S.optBusy) setTimeout(() => loadOptions(id));
   if (S.optError && S.optFor === id) return page('Game options', `<p class="m-say">${txt(S.optError)}</p>`);

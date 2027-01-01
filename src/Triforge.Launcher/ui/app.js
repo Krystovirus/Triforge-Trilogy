@@ -1354,9 +1354,27 @@ function overview(p) {
     </div></div>`;
 }
 
+// The mod menu of a profile of A Link to the Past: what can be added to the game, by what it does; each is a mod of the catalogue, with its author's name.
+// A switch turned on brings it in (from this device, else from the catalogue). The NES games have theirs built in (ownMods).
+const MOD_MENU = [
+  ['Living world', [['LivingWorld', 'Weather, seasons, day and night', 'Living World', 'Lejiww']]],
+  ['Help in the game', [['Cheats', 'Never get hurt, endless magic, every item', 'Cheats', 'Crono'], ['Regeneration', 'Hearts and magic come back', 'Regeneration', 'IRRDC'], ['ItemMapChecklist', 'What can be found, on the map', 'Item Map and Checklist', 'Ficus117']]],
+  ['The dungeons', [['OpenDungeons', 'Rooms without a change of screen', 'Open Dungeons', 'Beardmo']]],
+  ['Items and menus', [['EnhancedInventory', 'The items in a ring', 'Enhanced inventory', 'Lejiww'], ['QuickItemSelect', 'Change items as you play', 'Quick Item Select', 'squallsoft'], ['KeepTheShovel', 'The shovel stays beside the flute', 'Keep the Shovel', 'Ficus117']]],
+  ['Challenges', [['HerosTrial', 'One life, no healing, against the clock', "Hero's Trial", 'Lejiww'], ['Randomizer', 'The items are in other places', 'Randomizer', 'Lejiww'], ['StatTracker', 'The figures of your adventure', 'Stat Tracker', 'Ficus117']]],
+  ['Sound and looks', [['MusicPacks', 'Your own music', 'Music packs', 'Lejiww'], ['LinkSpriteSwap', 'Another look for Link', 'Link sprite swap', 'Lejiww']]],
+];
+const inMenu = m => MOD_MENU.some(([, l]) => l.some(x => x[0].toLowerCase() === m.id.toLowerCase()));
+const modIn = (p, id) => p.mods.find(m => m.id.toLowerCase() === id.toLowerCase());
+const menuSwitch = (p, [id, what]) => { const on = modIn(p, id) && !modIn(p, id).off; return `<button class="tgl ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${what}" data-act="modSwitch" data-id="${id}"></button>`; };
+const menuState = (p, [id]) => { const m = modIn(p, id); return !m ? '' : m.loads === false && !m.off ? notFor(m) : m.update ? `<span class="chip gold">Update: ${esc(m.update)}</span>` : ''; };
+function modMenu(p) {
+  return MOD_MENU.map(([group, list]) => `<div class="ogroup">${group}</div>${list.map(x => `<div class="pf-mrow menu-row"><div style="min-width:0"><div class="nm">${x[1]}</div><div class="ds">${esc(x[2])} <span class="au">${T(`by ${x[3]}`)}</span></div></div>${menuState(p, x)}${menuSwitch(p, x)}
+      <button class="ib" data-act="openMod" data-id="${x[0]}" data-tip="Its page">${I.eye}</button></div>`).join('')}`).join('');
+}
 function modsTab(p) {
   const q = (S.pmodSearch || '').trim().toLowerCase();
-  const list = p.mods.filter(m => !q || (m.name + ' ' + (m.author || '') + ' ' + (m.description || '')).toLowerCase().includes(q));
+  const list = p.mods.filter(m => !inMenu(m)).filter(m => !q || (m.name + ' ' + (m.author || '') + ' ' + (m.description || '')).toLowerCase().includes(q));
   const updates = p.mods.filter(m => m.update).length;
   const bad = p.mods.filter(m => !m.off && m.loads === false);
   const rows = list.map(m => `<div class="pf-mrow ${m.off ? 'off' : ''}">${m.icon ? `<img class="ic px" src="${esc(m.icon)}" alt="">` : '<div class="ic noic"></div>'}
@@ -1367,13 +1385,10 @@ function modsTab(p) {
       <div class="acts2">${m.update ? `<button class="btn sm gold" data-act="mod.update" data-m="${esc(m.folder)}">Update</button>` : ''}
         <button class="ib" data-act="openMod" data-id="${esc(m.id)}" data-tip="Its page">${I.eye}</button>
         <button class="ib red" data-act="mod.remove" data-m="${esc(m.folder)}" data-tip="Remove from this profile">${I.trash}</button></div></div>`).join('');
-  const empty = p.mods.length ? '<p class="muted" style="padding:10px 4px">None by that name.</p>'
-    : `<div class="panel estate"><b>No mod in this profile.</b><p class="muted">It plays the original game, as it was. Find mods in Browse, or install one you already have from My mods.</p>
-        <div class="es-b"><button class="btn gold" data-go="browse">Browse mods</button><button class="btn" data-go="mods">My mods</button></div></div>`;
   const warn = badMods(bad);
   return `<div class="pf-mtools"><input type="text" id="pmodsearch" aria-label="Search this profile's mods" placeholder="Search this profile's mods…" value="${esc(S.pmodSearch || '')}"><span style="flex:1"></span>
       ${updates ? `<button class="btn" data-act="modsUpdateAll">Update all (${updates})</button>` : ''}<button class="btn" data-go="browse">Browse</button><button class="btn gold" data-go="mods">+ Add mods</button></div>
-    ${warn}<div class="pf-mlist">${rows || empty}</div>`;
+    ${warn}<div class="pf-mlist">${q ? '' : modMenu(p)}${rows ? `<div class="ogroup">Other mods</div>${rows}` : q ? '<p class="muted" style="padding:10px 4px">None by that name.</p>' : ''}</div>`;
 }
 
 // ---- a profile's patches: each with its switch, the first one above the others
@@ -1456,7 +1471,7 @@ function profile(p) {
       ${p.rom?.nes ? '' : '<button data-act="emuImport">Import from an emulator…</button><button data-act="emuExport">Export for an emulator…</button>'}
       <button data-act="folder">${folderWords()}</button><button data-act="steam">Play it from Steam…</button><hr><button class="red" data-act="delete">Delete this profile…</button></div>` : '';
   const body = tab === 'options' ? `<div class="popts">${optionsOf(p)}</div>` : tab === 'achievements' ? `<div class="popts">${achievementsOf(p)}</div>`
-    : tab === 'mods' ? `<div class="popts">${modsTab(p)}</div>` : tab === 'patches' ? `<div class="popts">${patchesTab(p)}</div>` : overview(p);
+    : tab === 'mods' ? `<div class="popts">${ownMods(p) ? optionsOf(p, 'MODS') : modsTab(p)}</div>` : tab === 'patches' ? `<div class="popts">${patchesTab(p)}</div>` : overview(p);
   return `<section class="screen prof">${backButton()}<div class="phero">${p.cover ? clipCanvas(p, 'herobg') : `<div class="bgband" style="${band(p)}"></div>`}<div class="shade"></div>
       <div class="pin"><h1><span>${esc(p.name)}</span><button class="ib" data-act="rename" data-tip="Rename">${I.pen}</button></h1>
         <div class="stats">${chips.map(s => `<span class="chip dark">${esc(s)}</span>`).join('')}</div></div></div>
@@ -2038,7 +2053,7 @@ async function loadGameLetters() {
 if (systemCalm.addEventListener) systemCalm.addEventListener('change', applyLauncher);
 
 // ---- the game's options of a profile (the game's own lines, through the program)
-const TAB_NAMES = { 'TOUCH': 'Touch screen', 'VIDEO': 'Video', 'HD EFFECTS': 'HD effects', 'AUDIO': 'Audio', 'CONTROLS': 'Controls', 'SYSTEM': 'System', 'GAME FILE': 'New games' };
+const TAB_NAMES = { 'MODS': 'Mods', 'TOUCH': 'Touch screen', 'VIDEO': 'Video', 'HD EFFECTS': 'HD effects', 'AUDIO': 'Audio', 'CONTROLS': 'Controls', 'SYSTEM': 'System', 'GAME FILE': 'New games' };
 const TAB_ORDER = ['TOUCH', 'VIDEO', 'HD EFFECTS', 'AUDIO', 'CONTROLS', 'SYSTEM', 'GAME FILE'];
 const isToggle = s => s.choices.length === 2 && s.choices[0] === 'Off' && s.choices[1] === 'On';
 const optionOf = key => S.opt.tabs.find(t => t.tab === S.optTab).settings.find(s => s.key === key);
@@ -2111,7 +2126,7 @@ async function loadOptions(id) {
   if (S.optFor === id && optionsShown()) { render(); toTabs(); }
 }
 
-const optionsShown = () => S.page === 'profile' && S.ptab === 'options';
+const optionsShown = () => S.page === 'profile' && (S.ptab === 'options' || S.ptab === 'mods' && ownMods(profileById(S.profile)));
 // The changes are written one after the other, each with its profile: those made meanwhile wait, and stay shown as chosen.
 let optQueue = [], optTimer = 0, optWriting = null;
 function withWaiting(opt, id) {
@@ -2156,12 +2171,15 @@ function choose(tab, key, choice) {
 const optCards = s => `<div class="ocards" role="group" aria-label="${esc(s.label)}">${s.choices.map((c, i) => (s.missing || []).includes(i) ? '' :
   `<button class="${s.current === i ? 'on' : ''}" aria-pressed="${s.current === i}" data-act="optCard" data-k="${esc(s.key)}" data-v="${i}"><b>${esc(c)}</b><small>${esc(s.cards[i] || '')}</small></button>`).join('')}</div>`;
 
-function optionsOf(p) {
+// An NES game's mods are its own, built in: a tab of its options (`only`: that one alone).
+const ownMods = p => !!p && !!p.rom?.nes && !p.remake;
+function optionsOf(p, only) {
   const id = p.id;
   if (S.optFor !== id && !S.optBusy) setTimeout(() => loadOptions(id));
   if (S.optError && S.optFor === id) return `<div class="panel" style="padding:20px">${txt(S.optError)}</div>`;
   if (!S.opt || S.optFor !== id) return `<div class="loading" role="status">Reading the game's options…</div>`;
-  const tabs = TAB_ORDER.map(t => S.opt.tabs.find(x => x.tab === t)).filter(Boolean);
+  const tabs = (only ? [only] : TAB_ORDER).map(t => S.opt.tabs.find(x => x.tab === t)).filter(Boolean);
+  if (!tabs.length) return '';
   if (!tabs.find(t => t.tab === S.optTab)) S.optTab = tabs[0].tab;
   const tab = tabs.find(t => t.tab === S.optTab);
   let sel = tab.settings.find(s => s.key === S.optSel) || tab.settings[0];
@@ -2177,7 +2195,7 @@ function optionsOf(p) {
       ${sel.original >= 0 ? `<p class="muted" style="font-size:12px">Original game: ${esc(sel.choices[sel.original])}</p>` : ''}
       ${S.optTab === 'GAME FILE' ? '<p class="muted" style="font-size:12px;margin-top:10px">For new game files.</p>' : ''}</div>`;
   const resettable = tab.settings.some(s => s.original >= 0 && s.current !== s.original);
-  return `<div class="otabs" role="tablist" aria-label="Game options">${tabs.map(t => `<button role="tab" aria-selected="${t.tab === S.optTab}" data-act="optTab" data-t="${esc(t.tab)}" class="${t.tab === S.optTab ? 'on' : ''}">${esc(TAB_NAMES[t.tab] || t.tab)}</button>`).join('')}</div>
+  return `${only ? '' : `<div class="otabs" role="tablist" aria-label="Game options">${tabs.map(t => `<button role="tab" aria-selected="${t.tab === S.optTab}" data-act="optTab" data-t="${esc(t.tab)}" class="${t.tab === S.optTab ? 'on' : ''}">${esc(TAB_NAMES[t.tab] || t.tab)}</button>`).join('')}</div>`}
     <div class="ogrid"><div class="panel olist">${rows}
       <div class="ofoot"><button class="btn" data-act="optReset" ${resettable ? '' : 'disabled'}>Back to the original game's</button></div></div>${side}</div>`;
 }
@@ -2349,6 +2367,13 @@ const ACTS = {
   // Installing a mod: the version (the one asked by its number, else the newest this game loads), what must be
   // downloaded first (itself and the mods it needs, from the catalogue: asked once, checked by the program), then
   // which profiles.
+  // a line of the mod menu: on, off, or brought in
+  async modSwitch(el) {
+    S.keepScroll = true;
+    const m = modIn(profileById(S.profile), el.dataset.id);
+    if (m) setState(await run('mod.toggle', { profile: S.profile, mod: m.folder }));
+    else await ACTS.install({ dataset: { id: el.dataset.id, into: S.profile } });
+  },
   async install(el) {
     const id = el.dataset.id, asked = el.dataset.v || null;
     let d = S.mod && S.mod.id === id && !S.mod.error ? S.mod : null;
@@ -2396,18 +2421,21 @@ const ACTS = {
       return `<label class="irow ${same ? 'has' : ''}"><input type="checkbox" data-ip="${esc(p.id)}" ${(has ? c <= 0 : p.id === forProfile) ? 'checked' : ''} ${same ? 'disabled' : ''}><span class="box"></span>
         <div style="flex:1"><div class="nm">${esc(p.name)}</div><div class="meta">${plural(onMods(p).length, 'mod')}</div></div>${note}</label>`;
     }).join('');
-    const wait = ask({ title: `Install ${name} ${version}`, text: keep ? `In which profiles? They will stay at ${version} until you install another version.` : 'In which profiles?', main: 1, buttons: ['Cancel', 'Install'],
+    const into = el.dataset.into;
+    const wait = into ? null : ask({ title: `Install ${name} ${version}`, text: keep ? `In which profiles? They will stay at ${version} until you install another version.` : 'In which profiles?', main: 1, buttons: ['Cancel', 'Install'],
       html: `<div class="ilist">${rows}<label class="irow"><input type="checkbox" data-ip="new" ${S.data.profiles.length ? '' : 'checked'}><span class="box"></span><div style="flex:1"><div class="nm">A new profile</div><div class="meta">“${esc(name)}”</div></div></label></div>` });
     const boxes = () => [...document.querySelectorAll('.dlg [data-ip]')];
     const picked = () => boxes().filter(b => b.checked && !b.disabled).map(b => b.dataset.ip);
-    let chosen = [];
+    let chosen = into ? [into] : [];
+    if (!into) {
     const okBtn = document.querySelector('.dlg [data-b="1"]');
     const upd = () => { const n = boxes().filter(b => b.checked && !b.disabled).length; okBtn.textContent = n ? `Install in ${plural(n, 'profile')}` : 'Choose a profile'; okBtn.disabled = !n; };
     document.querySelector('.dlg').addEventListener('change', () => { upd(); chosen = picked(); }); upd();
     chosen = picked();
     // (nothing ticked yet: the keyboard starts on the first profile, the Install button waits)
     setTimeout(() => { if (okBtn.disabled) boxes().find(b => !b.disabled)?.focus(); }, 60);
-    const answer = await wait;
+    }
+    const answer = into ? 1 : await wait;
     const after = async () => { await refresh(); if (S.page === 'mods') loadMods(); if (S.page === 'mod') loadMod(S.modId); if (S.page === 'browse') loadCatalog(); };
     if (answer !== 1 || !chosen.length) return after();   // (a version downloaded stays in the library: shown)
     toast(`Installing ${name}…`);
