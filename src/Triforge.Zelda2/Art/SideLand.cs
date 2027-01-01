@@ -26,9 +26,10 @@ internal sealed class SideLand
     // ---- which square is what
 
     private static readonly (int Code, Kind What)[] s_fields =
-        [(0x42, Kind.Gone), (0x52, Kind.Rock), (0x53, Kind.Rock), (0x55, Kind.Rock), (0x90, Kind.Grass), (0x84, Kind.Fringe), (0x8C, Kind.Leaves), (0x8D, Kind.Leaves), (0x4B, Kind.Trunk), (0x5B, Kind.Trunk), (0x5C, Kind.Trunk), (0x8F, Kind.Sand), (0x80, Kind.WaterTop), (0x89, Kind.Water), (0xC2, Kind.Gone), (0xC3, Kind.Gone), (0xC4, Kind.Gone)],
+        [(0x42, Kind.Gone), (0x52, Kind.Rock), (0x53, Kind.Rock), (0x55, Kind.Rock), (0x90, Kind.Grass), (0x84, Kind.Fringe), (0x8C, Kind.Leaves), (0x8D, Kind.Leaves), (0x4B, Kind.Trunk), (0x5B, Kind.Trunk), (0x5C, Kind.Trunk), (0x8F, Kind.Sand), (0x80, Kind.WaterTop), (0x89, Kind.Water), (0x87, Kind.Grass), (0x91, Kind.Grass), (0xC2, Kind.Gone), (0xC3, Kind.Gone), (0xC4, Kind.Gone)],
         s_towns = [(0x92, Kind.WaterTop), (0x53, Kind.Grass), (0x54, Kind.Grass), (0xC4, Kind.Gone), (0xC5, Kind.Gone), (0xC6, Kind.Gone)],
-        s_palaces = [(0x4B, Kind.Bricks), (0x85, Kind.Earth), (0x83, Kind.WaterTop), (0x84, Kind.Water), (0xC2, Kind.Gone), (0xC3, Kind.Gone), (0xC4, Kind.Gone)];
+        s_palaces = [(0x4B, Kind.Bricks), (0x85, Kind.Earth), (0x83, Kind.WaterTop), (0x84, Kind.Water), (0xC2, Kind.Gone), (0xC3, Kind.Gone), (0xC4, Kind.Gone)],
+        s_great = [(0x49, Kind.Bricks), (0x4C, Kind.Bricks), (0x88, Kind.Earth), (0xC2, Kind.Gone), (0xC3, Kind.Gone), (0xC4, Kind.Gone)];
 
     /// <summary>The squares of the program's bank a place is of; <paramref name="pictures"/>: the four pictures of each square (Screen.Place.Pictures).</summary>
     /// <param name="west">those of the west's fields: the east's are the same ones, some with another number</param>
@@ -39,7 +40,7 @@ internal sealed class SideLand
         Array.Clear(_kinds);
         Array.Clear(_codes);
         _from = -1;
-        foreach (var (code, what) in bank switch { 1 or 2 => s_fields, 3 => s_towns, 4 => s_palaces, _ => [] })
+        foreach (var (code, what) in bank switch { 1 or 2 => s_fields, 3 => s_towns, 4 => s_palaces, 5 => s_great, _ => [] })
         {
             if (bank != 2) { _kinds[code] = what; continue; }
             for (int other = code & 0xC0; other < (code & 0xC0) + 64; other++)

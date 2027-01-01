@@ -63,14 +63,14 @@ WorldOut WorldVS(WorldIn v)
     float wind = sin(Time * 1.7 + w.x * 0.05 + w.y * 0.03) * 0.6 + sin(Time * 3.1 + w.x * 0.21) * 0.25;
     p.x += v.Look.z * wind;
     p.z += v.Look.z * wind * 0.35;
-    float kind = floor(v.Look.x * 255 / 16 + 0.5), pool = kind == 8;
+    float kind = floor(v.Look.x * 255 / 16 + 0.5), pool = kind == 8, glass = kind == 9;
     float apart = min(min(Apart(p.xz, Among.xy), Apart(p.xz, Among.zw)), min(Apart(p.xz, Others.xy), Apart(p.xz, Others.zw)));
     p.y = lerp(p.y, min(p.y, 1 + p.y * 0.14), (1 - apart) * (kind == 4) * (1 - FromSide));
     o.Position = mul(float4(p, 1), View);
     o.World = float4(p, length(p - Eye));
     o.Normal = float4(v.Normal, v.Look.y);
     o.Point = float4(v.Point / PictureSize, v.Look.w, kind == 6);
-    o.Colour = float4(Linear(v.Colour.rgb), (kind == 7) + 2 * pool);
+    o.Colour = float4(Linear(v.Colour.rgb), (kind == 7) + 2 * pool + 4 * glass);
     o.Matter = float4(kind == 1, kind == 3, kind == 4, (kind >= 3) * (1 - pool));
     float4 s = mul(float4(p + v.Normal * 0.45, 1), SunView);
     o.Sun = float4(s.xy * float2(0.5, -0.5) + 0.5, s.z, kind == 1 || kind == 2);
@@ -123,7 +123,7 @@ float4 WorldPS(WorldOut v) : COLOR0
     float upright = FromSide * step(abs(n.y), 0.75);
     w = lerp(w, float2(w.x + v.World.z, -y), upright);      // (the grain of what stands upright)
     float4 drawn = tex2D(PictureS, v.Point.xy);
-    clip(drawn.a - 0.5 * FromSide * (1 - saturate(v.Matter.w)));
+    clip(drawn.a - 0.5 * FromSide * (1 - saturate(v.Matter.w)) + 0.004);
     // (its edge is soft: the colour without the nothing beside it)
     float3 picture = Linear(drawn.rgb / max(drawn.a, 0.01)) * lerp(1, v.Colour.rgb, FromSide);
     float4 wide = tex2D(GrainS, w / 97), close = tex2D(GrainS, w / 23), fine = tex2D(GrainS, w / 9);
@@ -179,7 +179,14 @@ float4 WorldPS(WorldOut v) : COLOR0
     float fallen = tex2D(GrainS, float2(w.x / 13, (y - w.y * 0.5) / 60 + Time * 1.3)).r;
     c = lerp(c, lerp(float3(0.05, 0.22, 0.62), float3(0.75, 0.92, 1.1), smoothstep(0.42, 0.72, fallen)) * (light * 0.5 + 0.2), saturate(v.Colour.w) * step(v.Colour.w, 1.5));
     // the front of deep water: darker as it goes down, with the light that plays in it; what burns shines by itself
-    [branch] if (v.Colour.w > 1.5)
+    [branch] if (v.Colour.w > 3)
+    {
+        float look = saturate(0.5 + toEye.y * 0.9 + (w.x * 0.9 - w.y) * 0.012), streak = smoothstep(0.55, 0.62, frac((w.x - w.y * 0.55) / 17)) * smoothstep(0.80, 0.72, frac((w.x - w.y * 0.55) / 17));
+        float3 day = v.Colour.rgb * light * 0.7 + SkyColour * (0.10 + 0.34 * look) + SunColour * streak * 0.10;
+        c = lerp(day, float3(1.75, 0.98, 0.36) * (0.75 + 0.35 * close.r), smoothstep(0.35, 0.9, Night) * 0.92);
+        c = lerp(v.Colour.rgb * (1.3 + 0.9 * look), c, Outdoors);       // (from inside: the day)
+    }
+    else [branch] if (v.Colour.w > 1.5)
     {
         float hot = smoothstep(1.2, 1.9, picture.r / max(picture.b, 0.02)), down = saturate((WaterAt - y) / 46);
         float rays = tex2Dlod(GrainS, float4(w.x / 90 + y / 240 + Time * 0.02, 0.3 + Time * 0.011, 0, 0)).r, web = tex2Dlod(GrainS, float4(w.x / 41 + Time * 0.03, -w.y / 33 - Time * 0.05, 0, 0)).r;

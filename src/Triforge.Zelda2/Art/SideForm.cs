@@ -7,9 +7,9 @@ namespace Triforge.Zelda2.Art;
 /// A place seen from its side in three dimensions (the Diorama): what is solid for the game comes forward, its stones, bricks and leaves standing out of it; what is
 /// only drawn (a pillar, a house, a tree's trunk) is round before the wall or the sky behind. Made by pieces of eight squares, each again when a square of it changes.
 /// </summary>
-internal sealed class SideForm
+internal sealed partial class SideForm
 {
-    public const int Across = 8, Square = 16, Rows = Screen.Place.Down, High = Rows * Square, Beyond = 256, Strip = 8;
+    public const int Across = 8, Square = 16, Rows = Screen.Place.Down, High = Rows * Square, Beyond = 256, Strip = 24;
     public const float Front = 5, InBack = -46, OutBack = -78;
     private const int Step = 4, Above = 3, Below = 3;
 
@@ -46,12 +46,29 @@ internal sealed class SideForm
 
     private enum What : byte { Open, Solid, Water }
 
-    private int Code(int c, int r) => _place.At(c * Square, Math.Clamp(r, 0, Rows - 1));
+    private int Code(int c, int r)
+    {
+        int x = c * Square;
+        // (a town's gate is cut by the picture's edge: past it, its other half; then, in a room, the same rooms again, and outside the open land)
+        if (Town && (x < _place.From || x >= _place.To) && IsGate(_place.At(x, 8)))
+        {
+            bool left = x < _place.From;
+            int past = (left ? _place.From / Square - 1 - c : c - _place.To / Square) + 1;
+            if (past > 3 && !Room) past = 4;
+            x = left ? _place.From + (past - 1) * Square : _place.To - past * Square;
+            int code = _place.At(x, Math.Clamp(r, 0, Rows - 1));
+            if (past > 3 && !Room && Is(code) == What.Open) return 0x40;
+            return code switch { 0xC0 => 0xC7, 0xC1 => 0xC8, 0xC2 => 0xC9, 0xC3 => 0xCA, 0xC7 => 0xC0, 0xC8 => 0xC1, 0xC9 => 0xC2, 0xCA => 0xC3, 0xE5 => 0xE7, 0xE7 => 0xE5, 0xE6 => 0xE8, 0xE8 => 0xE6, 0x81 => 0x80, 0x4F => 0x4E, 0x83 => 0x82, 0xCE => 0xCD, _ => code };
+        }
+        return _place.At(x, Math.Clamp(r, 0, Rows - 1));
+    }
     private SideLand.Kind Kind(int c, int r) => _land.Of(Code(c, r));
 
-    private What Is(int c, int r)
+    private What Is(int c, int r) => Is(Code(c, r));
+
+    private What Is(int code)
     {
-        int code = Code(c, r);
+        if (Built(code)) return What.Open;
         var kind = _land.Of(code);
         if (kind is SideLand.Kind.Water or SideLand.Kind.WaterTop) return What.Water;
         if (kind is SideLand.Kind.Gone or SideLand.Kind.Trunk or SideLand.Kind.Fringe) return What.Open;
@@ -81,8 +98,10 @@ internal sealed class SideForm
                 }
         for (int c = first; c < first + Across; c++)
             for (int r = 0; r < Rows; r++) if (Kind(c, r) == SideLand.Kind.Fringe) Bushes(c, r);
+        if (Town) for (int c = first; c < first + Across; c++) for (int r = 0; r < Rows; r++) Build(c, r);
+        else for (int c = first; c < first + Across; c++) for (int r = 0; r < Rows; r++) Put(c, r);
         Drawn(first);
-        if (Inside(_behind)) Wall(first);
+        if (Room) RoomWall(first); else if (Inside(_behind)) Wall(first);
         var made = _to.Made([], sheet.Width, sheet.Height, 0, 0, _water);
         (made.FromSide, made.Besides, made.Sheet) = (true, 0, sheet);
         (made.Left, made.Right) = (first * Square, (first + Across) * Square);
@@ -322,7 +341,7 @@ internal sealed class SideForm
             for (int x = 0; x < w; x++)
             {
                 int px = x0 + x - reach, py = Math.Clamp(y - reach, 0, High - 1);
-                bool there = Is(px >> 4, py >> 4) == What.Open && _drawn(px, py) || Is(px >> 4, py >> 4) == What.Solid;
+                bool there = Is(px >> 4, py >> 4) == What.Open && _drawn(px, py) && !Built(Code(px >> 4, py >> 4)) || Is(px >> 4, py >> 4) == What.Solid;
                 far[y * w + x] = there ? 99 : 0;
                 any |= there;
             }
@@ -339,7 +358,8 @@ internal sealed class SideForm
         for (int y = 0; y < High; y += step)
             for (int x = x0; x < x0 + Across * Square; x += step)
             {
-                if (Is(x >> 4, y >> 4) != What.Open) continue;
+                if (Town && (x < _place.From || x >= _place.To)) continue;      // (past its ends its picture is the last of it again: what is built there is enough)
+                if (Is(x >> 4, y >> 4) != What.Open || Built(Code(x >> 4, y >> 4))) continue;
                 if (!_drawn(x, y) && !_drawn(x + 1, y) && !_drawn(x, y + 1) && !_drawn(x + 1, y + 1)) continue;
                 if (Kind(x >> 4, y >> 4) == SideLand.Kind.Fringe) continue;
                 const bool low = false;

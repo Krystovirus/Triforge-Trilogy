@@ -84,7 +84,7 @@ public sealed partial class Zelda2Game
             var kept = new Screen.Place { Squares = _formSquares, From = place.From, To = place.To };
             place.Pictures.CopyTo(kept.Pictures, 0);
             var (sheet, from) = (_sheet!, place.From);
-            _form = new SideForm(kept, _land, IsSolid, code => screen.IsBlankSquare(kept, code), (x, y) => sheet.Points[y * sheet.Width + Math.Clamp(x - from + SideForm.Beyond, 0, sheet.Width - 1)] != 0, behind);
+            _form = new SideForm(kept, _land, IsSolid, code => screen.IsBlankSquare(kept, code), (x, y) => sheet.Points[y * sheet.Width + Math.Clamp(x - from + SideForm.Beyond, 0, sheet.Width - 1)] != 0, behind) { Things = SideForm.ThingsOf(_placeBank, place.Pictures, _west ??= PicturesOf(1)), Town = _placeBank == 3, Room = behind == SideArt.Behind.Wall && _placeBank == 3 && place.Squares[0] == 0xCB };
         }
         int first = (int)Math.Floor((place.From - 208) / 16f / SideForm.Across), last = (int)Math.Floor((place.To + 207) / 16f / SideForm.Across);
         var missing = Enumerable.Range(first, last - first + 1).Where(k => !_pieces.ContainsKey(k)).ToArray();
@@ -138,7 +138,14 @@ public sealed partial class Zelda2Game
             for (int i = 0; i < w; i++)
             {
                 int n = Math.Min(i / 4, 39);
-                sheet.Points[(SideForm.High + y) * w + i] = _land.ToneOf(n / 8, n % 8 * 8 + 4);
+                uint tone = _land.ToneOf(n / 8, n % 8 * 8 + 4);
+                // (the second of its three lines: as what is painted, or burnt of clay, has them; the third: as stone has them)
+                if (y >= 8)
+                {
+                    uint light = ((tone & 255) * 3 + (tone >> 8 & 255) * 5 + (tone >> 16 & 255) * 2) / 10;
+                    tone = Paint.Mix(tone, Paint.Rgb((int)Math.Min(255, light * 1.06f), (int)light, (int)(light * 0.90f)), y < 16 ? 0.34f : 0.72f);
+                }
+                sheet.Points[(SideForm.High + y) * w + i] = tone;
             }
         sheet.Version++;
     }

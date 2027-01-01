@@ -87,6 +87,8 @@ public enum Matter : byte
     Flow,
     /// <summary>The front of deep water (or of what burns): of the picture's colour.</summary>
     Pool,
+    /// <summary>A window's glass: the sky in it by day, a light behind it at night.</summary>
+    Glass,
 }
 
 /// <summary>A corner of a place's shape.</summary>

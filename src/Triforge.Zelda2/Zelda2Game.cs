@@ -282,6 +282,8 @@ public sealed partial class Zelda2Game : IClassicGame
         _look.Past = title ? Screen.Sides.Turned : OnMap || screen.HasCounters ? Screen.Sides.More : Screen.Sides.Nothing;
         _look.Frame = _frame;
         _look.Behind = Modern && title ? SideArt.Behind.Title : !Modern || !InPlace ? SideArt.Behind.Flat : BehindPlace(screen.BackColour);
+        // (a town's rooms have a roof over them, and so has what is under its earth: in three dimensions one sees it)
+        if (picture.KeepCards && Modern && _look.Behind != SideArt.Behind.Title && InPlace && _placeBank == 3 && PlaceNow().Squares[0] is 0xCB or 0x55) _look.Behind = SideArt.Behind.Wall;
         _look.Ground = null;
         _look.OnMap = map;
         _look.CountersAway = CountersAway && InPlace && Playing;
@@ -362,7 +364,7 @@ public sealed partial class Zelda2Game : IClassicGame
         return _land.Of(place.At(place.From, 0)) == SideLand.Kind.Leaves || _land.Of(place.At(place.To - 1, 0)) == SideLand.Kind.Leaves;
     }
 
-    private SideArt.Behind BehindPlace(int colour) => (colour & 15) is 1 or 2 or 12 && colour >= 0x10 ? SideArt.Behind.Sky : colour is 0x0F or 0x0E or 0x1D or 0x0D ? World >= 3 || World == 0 && Region == 0 && R[0x561] == 0 ? SideArt.Behind.Wall : World != 0 ? SideArt.Behind.Rock : OpenAbove() ? SideArt.Behind.Night : UnderLeaves() ? SideArt.Behind.Wood : SideArt.Behind.Rock : SideArt.Behind.Flat;
+    private SideArt.Behind BehindPlace(int colour) => (colour & 15) is 1 or 2 or 12 && colour >= 0x10 ? SideArt.Behind.Sky : colour is 0x0F or 0x0E or 0x1D or 0x0D ? World >= 3 || World == 0 && Region == 0 && R[0x561] == 0 ? SideArt.Behind.Wall : World != 0 ? _placeBank == 3 && PlaceNow().Squares[0] is not (0xCB or 0x55) ? SideArt.Behind.Night : SideArt.Behind.Rock : OpenAbove() ? SideArt.Behind.Night : UnderLeaves() ? SideArt.Behind.Wood : SideArt.Behind.Rock : SideArt.Behind.Flat;
 
     private void Describe(bool map, int left, int top)
     {
@@ -387,6 +389,7 @@ public sealed partial class Zelda2Game : IClassicGame
         if (Scene.Outdoors) return;
         int x = R[0xCC], y = R[0x29];
         bool cave = World == 0, candle = R[0x785] != 0;
+        if (Stage.Shown && _form is { Room: true }) { Scene.Ambient = 1; return; }
         Scene.Ambient = cave ? candle ? 0.6f : 0.34f : 0.64f;
         Scene.Lights.Add((x + 8, y + 14, cave && !candle ? 64 : 104, 1f));
         if (_look.Behind != SideArt.Behind.Night) return;
