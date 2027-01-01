@@ -12,7 +12,7 @@
 float4x4 View, SunView;
 float3 Eye, EyeUp, EyeRight;
 float2 Place, World0;              // where the place's corner is on the picture, and in the world: what is grown on it stays there
-float PlaceLight, Time, Outdoors, Cut;
+float PlaceLight, Time, Outdoors, Cut, Night;
 float2 PictureSize, Screen;
 float3 ToSun, SunColour, SkyColour, EarthColour, HazeColour;
 #define LAMPS 8
@@ -158,7 +158,8 @@ float4 WorldPS(WorldOut v) : COLOR0
     // what falls: white streaks going down
     float fallen = tex2D(GrainS, float2(w.x / 13, (y - w.y * 0.5) / 60 + Time * 1.3)).r;
     c = lerp(c, lerp(float3(0.05, 0.22, 0.62), float3(0.75, 0.92, 1.1), smoothstep(0.42, 0.72, fallen)) * (light * 0.5 + 0.2), v.Colour.w);
-    c = lerp(c, v.Colour.rgb * 0.2, v.Point.w);
+    // (what is dark inside: at night, a fire burns deep in it)
+    c = lerp(c, v.Colour.rgb * 0.2 + lerp(float3(0.75, 0.20, 0.035), float3(1.7, 0.72, 0.20), saturate(1 - y / 9)) * (smoothstep(0.45, 0.95, Night) * Outdoors * saturate(1.15 - y / 16)), v.Point.w);
     return float4(Haze(c * PlaceLight, v.World.w), v.World.w);
 }
 
@@ -342,7 +343,7 @@ float4 FinalPS(FlatOut v) : COLOR0
     k += tex2D(GlowS, v.Point).rgb * 0.50;
     k = pow(saturate(Film(k)), 1 / 2.05);
     float grey = dot(k, float3(0.3, 0.55, 0.15));
-    k = lerp(grey, k, 1.18);
+    k = lerp(grey, k, 1.18 - 0.42 * Night * Outdoors * saturate(1.3 - k.r / max(k.b, 0.02)));
     k = lerp(k, k * k * (3 - 2 * k), 0.42);
     float2 o = (v.Point - 0.5) * float2(Aspect, 1);
     k *= 1 - dot(o, o) * 0.30;

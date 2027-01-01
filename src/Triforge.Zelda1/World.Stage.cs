@@ -57,6 +57,9 @@ internal sealed unsafe partial class World
         {
             for (int i = 0; i < _landTiles.Length; i++) _landTiles[i] = _tileMaps[map].Refs(i);
             stage.Places.Add((LandShapeOf(room >> 4, room & 15, (byte[])_landTiles.Clone()).Result, x, y, 1));
+            for (int r = 0; r < Rows; r += 2)
+                for (int c = 0; c < Columns; c += 2)
+                    if (_landTiles[r * Columns + c] == RoomShape.Void) stage.Hearths.Add((x + c * 8 + 8, y + r * 8 + 16));
             taken.Add((x, y));
         }
         var wanted = new List<(Task<ClassicPlace> Place, int X, int Y)>();

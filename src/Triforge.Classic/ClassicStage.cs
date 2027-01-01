@@ -22,11 +22,14 @@ public sealed class ClassicStage
     public int Curtain;
     /// <summary>The ways out are under a roof: who is in one is hidden by it.</summary>
     public bool Roofed;
+    /// <summary>Openings with a fire behind them, seen at night: the middle of each one's foot.</summary>
+    public readonly List<(float X, float Z)> Hearths = new();
 
     public void Clear()
     {
         Shown = false;
         Places.Clear();
+        Hearths.Clear();
         (Red, Fade, Curtain, Roofed) = (0, 1, 0, false);
     }
 }

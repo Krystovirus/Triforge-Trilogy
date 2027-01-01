@@ -52,10 +52,16 @@ internal sealed unsafe partial class World
                 scene.Lights.Add((one.X + 8, one.Y + 8, 88, 1f));
     }
 
-    /// <summary>A place outside (0x00 to 0x7F), or the dungeon of that number (0x101 to 0x109).</summary>
+    /// <summary>A place outside (0x00 to 0x7F), the dungeon of that number (0x101 to 0x109), or a cellar of the dungeon he is in (from 0x200). For the tests.</summary>
     public void Visit(int place)
     {
-        if (place > 0x100) GotoLoadLevel(place & 15, false);
+        if (place >= 0x200)   // (the cellar of that number of the dungeon he is in)
+        {
+            LoadRoom(_infoBlock.CellarRoomIds[place & 15], 0);
+            (Game.Link.X, Game.Link.Y, Game.Link.Facing, _state.PlayCellar.TargetY) = (0x30, 0x44, Direction.Down, 0x60);
+            (_state.PlayCellar.Substate, _state.PlayCellar.FadeTimer, _state.PlayCellar.FadeStep, _curMode) = (PlayCellarState.Substates.FadeIn, 35, 3, GameMode.PlayCellar);
+        }
+        else if (place > 0x100) GotoLoadLevel(place & 15, false);
         else LoadOverworldRoom(place & 15, place >> 4);
     }
 

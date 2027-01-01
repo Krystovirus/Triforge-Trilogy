@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Triforge.Classic;
 using Triforge.Diagnostics;
+using Triforge.Engine.Settings;
 using Triforge.Presentation;
 using VertexBuffer = Microsoft.Xna.Framework.Graphics.VertexBuffer;
 
@@ -64,6 +65,8 @@ public sealed class Diorama : IDisposable
     private short[] _cardIndices = Array.Empty<short>();
     private int _cardCount, _pictures;
     private bool _failed;
+    private readonly DayClock _clock = new();
+    private uint _lastFrame;
 
     /// <summary>It can be drawn here, as far as is known.</summary>
     public bool Works => !_failed;
@@ -84,6 +87,8 @@ public sealed class Diorama : IDisposable
         {
             long began = Profiler.Begin();
             Load();
+            _clock.Run(Math.Min(frame - _lastFrame, 6) / 60f);
+            _lastFrame = frame;
             // (a phone draws it a little less finely unless the player says how)
             int h = Math.Clamp(lines <= 0 ? OperatingSystem.IsAndroid() ? Math.Min(dest.Height, 810) : dest.Height : lines, 180, 2160), w = Math.Max(64, dest.Width * h / dest.Height);
             Paint(stage, scene, cards, dest, w, h, frame / 60f, counters);
@@ -176,7 +181,10 @@ public sealed class Diorama : IDisposable
     {
         float aspect = w / (float)h;
         bool outdoors = scene.Outdoors || !scene.Shown && stage.Places.Count > 2;
-        var toSun = Vector3.Normalize(outdoors ? new Vector3(-0.62f, 1.05f, 0.46f) : new Vector3(-0.30f, 1.2f, 0.42f));
+        float dim = 0.34f + 0.86f * scene.Ambient;
+        var day = !outdoors ? new DayLight(Vector3.Normalize(new(-0.30f, 1.2f, 0.42f)), new Vector3(0.98f, 0.94f, 0.88f) * dim, new Vector3(0.44f, 0.47f, 0.58f) * dim, new Vector3(0.22f, 0.19f, 0.18f) * dim, DayClock.Still.Haze, 0)
+            : SettingsStore.General.Effects.DayAndNightFirst ? DayClock.At(_clock.Hour) : DayClock.Still;
+        var toSun = day.ToSun;
         Look(stage, aspect, counters);
         LookFromSun(stage, toSun, aspect);
         Sheet(cards, stage);
@@ -191,15 +199,15 @@ public sealed class Diorama : IDisposable
         p["Outdoors"].SetValue(outdoors ? 1f : 0);
         p["Screen"].SetValue(new Vector2(w / 2, h / 2));
         p["ToSun"].SetValue(toSun);
-        float dim = outdoors ? 1 : 0.34f + 0.86f * scene.Ambient;
-        p["SunColour"].SetValue(outdoors ? new Vector3(1.78f, 1.54f, 1.18f) : new Vector3(0.98f, 0.94f, 0.88f) * dim);
-        p["SkyColour"].SetValue(outdoors ? new Vector3(0.42f, 0.53f, 0.76f) : new Vector3(0.44f, 0.47f, 0.58f) * dim);
-        p["EarthColour"].SetValue(outdoors ? new Vector3(0.30f, 0.27f, 0.20f) : new Vector3(0.22f, 0.19f, 0.18f) * dim);
-        p["HazeColour"].SetValue(new Vector3(0.62f, 0.76f, 0.92f));
+        p["SunColour"].SetValue(day.Sun);
+        p["SkyColour"].SetValue(day.Sky);
+        p["EarthColour"].SetValue(day.Earth);
+        p["HazeColour"].SetValue(day.Haze);
+        p["Night"].SetValue(day.Night);
         p["SunView"].SetValue(_sunView);
         p["ShadowTexel"].SetValue(1f / kShadows);
         p["Grain"].SetValue(_grain);
-        Lamps(scene, cards, stage.RoomTop, outdoors, time);
+        Lamps(stage, scene, cards, outdoors, day.Night, time);
 
         _gd.RasterizerState = RasterizerState.CullNone;
         _gd.BlendState = BlendState.Opaque;
@@ -236,7 +244,7 @@ public sealed class Diorama : IDisposable
 
         // the scene
         _gd.SetRenderTarget(_scene);
-        var back = outdoors ? new Vector4(0.62f, 0.76f, 0.92f, 1600) : new Vector4(0, 0, 0, _focus);
+        var back = outdoors ? new Vector4(day.Haze, 1600) : new Vector4(0, 0, 0, _focus);
         _gd.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, back, 1, 0);
         p["View"].SetValue(_view);
         p["Cut"].SetValue(-500f);
@@ -394,8 +402,9 @@ public sealed class Diorama : IDisposable
 
     private readonly Vector4[] _lamps = new Vector4[kLamps], _lampColours = new Vector4[kLamps];
 
-    private void Lamps(ClassicScene scene, IReadOnlyList<ClassicCard> cards, int top, bool outdoors, float time)
+    private void Lamps(ClassicStage stage, ClassicScene scene, IReadOnlyList<ClassicCard> cards, bool outdoors, float night, float time)
     {
+        int top = stage.RoomTop;
         int n = 0;
         void Add(float x, float y, float z, float reach, Vector3 colour)
         {
@@ -405,7 +414,14 @@ public sealed class Diorama : IDisposable
         }
         foreach (var card in cards)
             if (card.Burns)
-                Add(card.X + card.Width / 2f, 10 + Math.Max(0, card.Rise), card.FootZ - top + 2, 92, new Vector3(2.5f, 1.35f, 0.50f) * ((outdoors ? 0.55f : 1.25f) * (1 + 0.09f * MathF.Sin(time * 17 + card.X) + 0.06f * MathF.Sin(time * 29 + card.FootZ))));
+                Add(card.X + card.Width / 2f, 10 + Math.Max(0, card.Rise), card.FootZ - top + 2, 92, new Vector3(2.5f, 1.35f, 0.50f) * ((outdoors ? 0.55f + 0.9f * night : 1.25f) * (1 + 0.09f * MathF.Sin(time * 17 + card.X) + 0.06f * MathF.Sin(time * 29 + card.FootZ))));
+        if (night > 0.02f)
+        {
+            // he has a lantern; and a fire burns in the caves
+            Add(stage.HeroX + 5, 15, stage.HeroZ + 7, 78, new Vector3(1.15f, 0.78f, 0.42f) * night);
+            foreach (var (x, z) in stage.Hearths)
+                Add(x, 7, z + 7, 52, new Vector3(2.3f, 1.15f, 0.40f) * (Math.Max(0, night * 2 - 1) * (1 + 0.08f * MathF.Sin(time * 9 + x))));
+        }
         if (!outdoors)
             foreach (var (x, y, reach, strength) in scene.Lights)
                 Add(x, 26, y - top + 6, reach * 1.5f, new Vector3(1.0f, 0.86f, 0.64f) * strength * 0.85f);

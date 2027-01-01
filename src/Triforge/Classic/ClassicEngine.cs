@@ -92,7 +92,7 @@ public sealed class ClassicEngine : Game
         _input = new InputRouter(OpenPauseMenu, SaveAndQuit, () => { }, () => { }, (_, _) => { }) { OtherStates = StateSlot };
         _rewind = new ClassicRewind(_game);
         _sidePanel = new ClassicSidePanel(_game);
-        if (_game.Stage != null) s_settings.Add("Diorama");
+        if (_game.Stage != null) s_settings.UnionWith(new[] { "Diorama", "DayAndNight" });
         GameSettings.Only = s_settings;
         Engine.Settings.PicturePresets.NewPictures = true;
         Engine.Settings.PicturePresets.HasDiorama = _game.Stage != null;
