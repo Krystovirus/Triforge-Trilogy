@@ -630,7 +630,7 @@ internal static class GameSettings
             "A Link to the Past in the UHD 3D style is a real world in three dimensions: cliffs, houses and trees with their shadows, seen from a tilted camera. Made from promptnpray's Zelda 3 HD-2D. Off: the relief on the flat picture. If the game slows down, choose a lower render resolution."),
         Toggle("HD EFFECTS", "RoundFigures", "Rounded characters", () => !G.Effects.FlatFigures, v => G.Effects.FlatFigures = !v,
             "In the Diorama of A Link to the Past, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."),
-        Toggle("HD EFFECTS", "DayAndNight", "Day and night", () => PicturePresets.HasDiorama ? G.Effects.DayAndNightFirst : G.Effects.DayAndNight, v => { if (PicturePresets.HasDiorama) G.Effects.DayAndNightFirst = v; else G.Effects.DayAndNight = v; },
+        Toggle("HD EFFECTS", "DayAndNight", "Day and night", () => PicturePresets.DayAndNight(G.Effects), v => PicturePresets.SetDayAndNight(G.Effects, v),
             "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play. Each game has its own switch."),
         Pick("HD EFFECTS", "UhdRelief", "3D relief", new[] { "Off", "Subtle", "Medium", "Deep" }, new[] { 0, 1, 2, 3 },
             () => Math.Clamp(G.Effects.UhdRelief, 0, 3), v => G.Effects.UhdRelief = v,

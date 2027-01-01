@@ -12,8 +12,9 @@
 float4x4 View, SunView;
 float3 Eye, EyeUp, EyeRight;
 float2 Place, World0;              // where the place's corner is on the picture, and in the world: what is grown on it stays there
-float PlaceLight, Time, Outdoors, Cut, Night, FromSide;   // (FromSide: a place seen from its side)
+float PlaceLight, Time, Outdoors, Cut, Night, FromSide, WaterAt;   // (FromSide: a place seen from its side)
 float2 PictureSize, Screen;
+float Focus, FocusRange, Fade, Red, Aspect;
 float3 ToSun, SunColour, SkyColour, EarthColour, HazeColour;
 #define LAMPS 8
 float4 Lamps[LAMPS];               // x, y, z, reach
@@ -60,13 +61,13 @@ WorldOut WorldVS(WorldIn v)
     float wind = sin(Time * 1.7 + w.x * 0.05 + w.y * 0.03) * 0.6 + sin(Time * 3.1 + w.x * 0.21) * 0.25;
     p.x += v.Look.z * wind;
     p.z += v.Look.z * wind * 0.35;
-    float kind = floor(v.Look.x * 255 / 16 + 0.5);
+    float kind = floor(v.Look.x * 255 / 16 + 0.5), pool = kind == 8;
     o.Position = mul(float4(p, 1), View);
     o.World = float4(p, length(p - Eye));
     o.Normal = float4(v.Normal, v.Look.y);
     o.Point = float4(v.Point / PictureSize, v.Look.w, kind == 6);
-    o.Colour = float4(Linear(v.Colour.rgb), kind == 7);
-    o.Matter = float4(kind == 1, kind == 3, kind == 4, kind >= 3);
+    o.Colour = float4(Linear(v.Colour.rgb), (kind == 7) + 2 * pool);
+    o.Matter = float4(kind == 1, kind == 3, kind == 4, (kind >= 3) * (1 - pool));
     float4 s = mul(float4(p + v.Normal * 0.45, 1), SunView);
     o.Sun = float4(s.xy * float2(0.5, -0.5) + 0.5, s.z, kind == 1 || kind == 2);
     return o;
@@ -117,7 +118,10 @@ float4 WorldPS(WorldOut v) : COLOR0
     float y = v.World.y;
     float upright = FromSide * step(abs(n.y), 0.75);
     w = lerp(w, float2(w.x + v.World.z, -y), upright);      // (the grain of what stands upright)
-    float3 picture = Linear(tex2D(PictureS, v.Point.xy).rgb);
+    float4 drawn = tex2D(PictureS, v.Point.xy);
+    clip(drawn.a - 0.5 * FromSide * (1 - saturate(v.Matter.w)));
+    // (its edge is soft: the colour without the nothing beside it)
+    float3 picture = Linear(drawn.rgb / max(drawn.a, 0.01)) * lerp(1, v.Colour.rgb, FromSide);
     float4 wide = tex2D(GrainS, w / 97), close = tex2D(GrainS, w / 23), fine = tex2D(GrainS, w / 9);
 
     // the ground: its picture, with blades or grains; what has a colour of its own, in place of it
@@ -140,7 +144,7 @@ float4 WorldPS(WorldOut v) : COLOR0
 
     // leaves: small cells, their tips in the light
     float4 leaf = tex2D(GrainS, float2(w.x + y * 0.55, w.y - y * 0.8) / 31);
-    float3 leaves = v.Colour.rgb * (0.50 + 0.95 * leaf.a * (0.55 + 0.45 * close.r));
+    float3 leaves = lerp(v.Colour.rgb, picture * 1.5, FromSide) * (0.50 + 0.95 * leaf.a * (0.55 + 0.45 * close.r));
     c = lerp(c, leaves, v.Matter.z);
     float own = v.Matter.w - v.Matter.y - v.Matter.z;
     c = lerp(c, v.Colour.rgb * (0.86 + 0.28 * fine.r), saturate(own));
@@ -168,7 +172,16 @@ float4 WorldPS(WorldOut v) : COLOR0
     c = c * light + SunColour * gloss * sun;
     // what falls: white streaks going down
     float fallen = tex2D(GrainS, float2(w.x / 13, (y - w.y * 0.5) / 60 + Time * 1.3)).r;
-    c = lerp(c, lerp(float3(0.05, 0.22, 0.62), float3(0.75, 0.92, 1.1), smoothstep(0.42, 0.72, fallen)) * (light * 0.5 + 0.2), v.Colour.w);
+    c = lerp(c, lerp(float3(0.05, 0.22, 0.62), float3(0.75, 0.92, 1.1), smoothstep(0.42, 0.72, fallen)) * (light * 0.5 + 0.2), saturate(v.Colour.w) * step(v.Colour.w, 1.5));
+    // the front of deep water: darker as it goes down, with the light that plays in it; what burns shines by itself
+    [branch] if (v.Colour.w > 1.5)
+    {
+        float hot = smoothstep(1.2, 1.9, picture.r / max(picture.b, 0.02)), down = saturate((WaterAt - y) / 46);
+        float rays = tex2Dlod(GrainS, float4(w.x / 90 + y / 240 + Time * 0.02, 0.3 + Time * 0.011, 0, 0)).r, web = tex2Dlod(GrainS, float4(w.x / 41 + Time * 0.03, y / 33 - Time * 0.05, 0, 0)).r;
+        float3 wet = picture * (light * 0.55 + 0.10) * (1.25 - 0.95 * down) * (0.65 + 0.8 * rays * rays + 0.35 * web) + SunColour * 0.34 * smoothstep(1.6, 0.2, WaterAt - y);
+        float flow = tex2Dlod(GrainS, float4(w.x / 47 + Time * 0.02, y / 29 + Time * 0.045, 0, 0)).r * 0.6 + web * 0.4;
+        c = lerp(wet, picture * (0.5 + 3.4 * flow * flow) * (1.25 - 0.6 * down), hot);
+    }
     // (what is dark inside: at night, a fire burns deep in it)
     c = lerp(c, v.Colour.rgb * 0.2 + lerp(float3(0.75, 0.20, 0.035), float3(1.7, 0.72, 0.20), saturate(1 - y / 9)) * (smoothstep(0.45, 0.95, Night) * Outdoors * saturate(1.15 - y / 16)), v.Point.w);
     return float4(Haze(c * PlaceLight, v.World.w), v.World.w);
@@ -218,9 +231,9 @@ CardOut CardVS(CardIn v)
     float4 deep = mul(float4(real, 1), View);
     at.z = lerp(deep.z / deep.w * at.w, at.z, lies);
     // (from the side it stands where it is, before all but what it is behind of)
-    float3 beside = v.Foot + float3(v.Corner.x, high + v.Corner.y, 0);
+    float3 beside = v.Foot + float3(v.Corner.x, high + v.Corner.y, 0);      // (behind, v.Foot.z is less than 0)
     real = lerp(real, beside + float3(0, 0, 1), FromSide);
-    float4 before = mul(float4(beside, 1), View), nearer = mul(float4(beside + float3(0, 0, 7), 1), View);
+    float4 before = mul(float4(beside, 1), View), nearer = mul(float4(beside + float3(0, 0, 7 * step(-1, v.Foot.z)), 1), View);
     before.z = nearer.z / nearer.w * before.w;
     o.Position = lerp(at, before, FromSide);
     o.Point = v.Point;
@@ -326,7 +339,6 @@ float4 WaterPS(WaterOut v) : COLOR0
 // ---- the finished picture
 
 float2 Texel, Way;
-float Focus, FocusRange, Fade, Red, Aspect;
 texture Soft;
 sampler SoftS = sampler_state { Texture = <Soft>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
 texture Glow;
@@ -336,6 +348,16 @@ struct FlatOut { float4 Position : SV_POSITION; float2 Point : TEXCOORD0; };
 FlatOut FlatVS(float4 at : POSITION0, float2 p : TEXCOORD0) { FlatOut o; o.Position = at; o.Point = p; return o; }
 
 float4 CopyPS(FlatOut v) : COLOR0 { return float4(tex2Dlod(ShadowS, float4(v.Point, 0, 0)).r, 0, 0, 1); }
+// What is far behind, by day and at night.
+texture FarAtNight;
+sampler FarAtNightS = sampler_state { Texture = <FarAtNight>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
+float Evening;
+float3 FarLight;
+float4 FarPS(FlatOut v) : COLOR0
+{
+    float3 c = lerp(tex2D(PictureS, v.Point).rgb * FarLight, tex2D(FarAtNightS, v.Point).rgb, smoothstep(0.1, 0.9, Evening));
+    return float4(Linear(c) * 1.25, Focus + FocusRange * 1.35);
+}
 float4 BlurPS(FlatOut v) : COLOR0
 {
     float4 c = tex2D(PictureS, v.Point) * 0.227;
@@ -390,6 +412,7 @@ PASS(CardsMirror, CardMirrorVS, CardMirrorPS)
 PASS(CardsDepth, CardDepthVS, CardDepthPS)
 PASS(Water, WaterVS, WaterPS)
 PASS(CopyShadows, FlatVS, CopyPS)
+PASS(Far, FlatVS, FarPS)
 PASS(Blur, FlatVS, BlurPS)
 PASS(Bright, FlatVS, BrightPS)
 PASS(Final, FlatVS, FinalPS)

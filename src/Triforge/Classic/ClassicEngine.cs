@@ -96,6 +96,7 @@ public sealed class ClassicEngine : Game
         GameSettings.Only = s_settings;
         Engine.Settings.PicturePresets.NewPictures = true;
         Engine.Settings.PicturePresets.HasDiorama = _game.Stage != null;
+        Engine.Settings.PicturePresets.NesGame = _game is Triforge.Zelda2.Zelda2Game ? 2 : 1;
         PauseScreen.OtherGame = AboutFile;
         AchievementArt.OtherGame = _game.Name;
         AchievementBook.DefaultSound = UnlockSound.None;   // (the game's own: Cheer)
@@ -410,7 +411,7 @@ public sealed class ClassicEngine : Game
         _signs.SetData(_signPoints);
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp);
         if (!_game.CountersAway && stage.Curtain == 0)   // (the counters' place, a little dark)
-            for (int i = 0, n = 24, tall = dest.Height * 72 / _picture.Height; i < n; i++)
+            for (int i = 0, n = 24, tall = dest.Height * (stage.RoomTop + 8) / _picture.Height; i < n; i++)
                 _spriteBatch.Draw(_pixel, new Rectangle(dest.X, dest.Y + tall * i / n, dest.Width, tall * (i + 1) / n - tall * i / n), new Color(0, 0, 0, (int)(118 * Math.Min(1, (n - i) / (n * 0.45f)))));
         if (stage.Curtain > 0) _spriteBatch.Draw(_signs, dest, Color.White);
         else

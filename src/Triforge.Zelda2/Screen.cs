@@ -189,6 +189,101 @@ public sealed partial class Screen
         for (int i = 0; i < 16; i++) if (_chr[at + i] != 0) return false;
         return true;
     }
+    // ---- for the place in three dimensions
+
+    /// <summary>Which pictures the place's squares are drawn with now.</summary>
+    internal int PlacePictures => (_split ? _under.Control : _top.Control) & 16 | (Halves ? HighPictures << 8 | LowPictures << 16 : LowPictures << 16);
+
+    /// <summary>A point of one of the place's squares, in the original's picture (0: nothing).</summary>
+    internal uint PlacePoint(Place place, int code, int x, int y)
+    {
+        int tile = ((_split ? _under.Control : _top.Control) & 16) << 8 | place.Pictures[code << 2 | x >> 2 & 2 | y >> 3 & 1] << 4 | y & 7, bit = 7 - (x & 7);
+        int p = _chr[Picture(tile)] >> bit & 1 | (_chr[Picture(tile | 8)] >> bit & 1) << 1;
+        return p == 0 ? 0 : ClassicColours.Swapped[_colours[code >> 6 << 2 | p]];
+    }
+
+    internal bool IsBlankSquare(Place place, int code) => IsBlank(place.Pictures[code << 2]) && IsBlank(place.Pictures[code << 2 | 1]) && IsBlank(place.Pictures[code << 2 | 2]) && IsBlank(place.Pictures[code << 2 | 3]);
+
+    /// <summary>What stands over the place: the counters, a window, and who is in it, each apart (ClassicPicture.Cards).</summary>
+    internal void DrawOver(ClassicPicture picture, Look look)
+    {
+        picture.Unclip();
+        picture.Into = ClassicLayer.Ground;
+        picture.Fill(0xFF000000);
+        var place = look.Place!;
+        Span<bool> none = stackalloc bool[picture.Width];
+        int line = SplitLine;
+        if (!look.CountersAway)
+        {
+            // (what is left of a bar is a sprite behind it)
+            if ((_show & 16) != 0) Figures(picture, _sprites, 1, 0, 0, 256, true, false, over: line);
+            for (int y = 0; y < line; y++) Line(picture, y, _top.Y + y, _top, none, true, look);
+        }
+        // a window: where the screen has another square than the place
+        int pictures = (_under.Control & 16) << 8;
+        if ((_show & 8) != 0)
+            for (int row = Place.Top >> 3; row < 30; row++)
+                for (int i = 16; i < 240;)
+                {
+                    int on = i + place.View, n = Math.Min(8 - (on & 7), 240 - i), y0 = row << 3;
+                    int square = _squares[Square(0x2000 | (_under.Control >> 1 & 1) << 11 | ((i + _under.X + (_under.Control & 1) * 256 & 511) & 256) << 2 | row << 5 | (i + _under.X & 255) >> 3)];
+                    int code = place.At(on, y0 - Place.Top >> 4);
+                    if (square != place.Pictures[code << 2 | on >> 2 & 2 | row & 1])
+                    {
+                        int table = 0x2000 | (_under.Control >> 1 & 1) << 11 | ((i + _under.X + (_under.Control & 1) * 256 & 511) & 256) << 2, column = (i + _under.X & 255) >> 3;
+                        int four = _squares[Square(table | 0x3C0 | row >> 2 << 3 | column >> 2)] >> ((row & 2) << 1 | column & 2) & 3;
+                        picture.Into = ClassicLayer.Sign;
+                        for (int y = 0; y < 8; y++)
+                            for (int k = 0; k < n; k++)
+                            {
+                                int bit = 7 - (on + k & 7), tile = pictures | square << 4 | y, p = _chr[Picture(tile)] >> bit & 1 | (_chr[Picture(tile | 8)] >> bit & 1) << 1;
+                                picture.Put((y0 + y) * picture.Width + picture.Side + i + k, p == 0 ? 0xFF080410 : ClassicColours.Swapped[_colours[four << 2 | p]], false);
+                            }
+                    }
+                    i += n;
+                }
+        if ((_show & 16) == 0) return;
+        // who goes behind what is drawn, then the others, then each flame
+        foreach (bool behind in new[] { true, false })
+        {
+            picture.Stands(240, deep: behind ? -19 : 0);
+            Figures(picture, _sprites, 1, 0, 0, 256, behind, false);
+            if (look.Left != null) Figures(picture, look.Left, 0, -picture.Side - look.Moved, -picture.Side, 0, behind, false);
+            if (look.Right != null) Figures(picture, look.Right, 0, picture.Side - look.Moved, 256, 256 + picture.Side, behind, false);
+            picture.Stood();
+        }
+        for (int n = 1; n < 64; n++)
+            if (Tall == 16 && _sprites[n * 4] < 240 && Burning(_sprites[n * 4 + 1]))
+            {
+                picture.Stands(240);
+                Figures(picture, _sprites, n, 0, 0, 256, false, true, n + 1);
+                picture.Stood();
+            }
+    }
+
+    private void Figures(ClassicPicture picture, byte[] sprites, int first, int along, int from, int to, bool behind, bool flames, int last = 64, int over = 0)
+    {
+        int tall = Tall;
+        for (int n = last - 1; n >= first; n--)
+        {
+            int top = sprites[n * 4] + 1, tile = sprites[n * 4 + 1], how = sprites[n * 4 + 2], x = sprites[n * 4 + 3] + along;
+            bool burns = tall == 16 && Burning(tile);
+            if (top > 240 || burns != flames || (how & 0x20) != 0 != behind || behind && top < SplitLine != over > 0) continue;
+            picture.Into = over > 0 ? ClassicLayer.Sign : burns ? ClassicLayer.Fire : ClassicLayer.Being;
+            for (int j = 0; j < tall && top + j < 240; j++)
+            {
+                int row = (how & 0x80) != 0 ? tall - 1 - j : j, at = tall == 16 ? (tile & 1) << 12 | (tile & 0xFE | row >> 3) << 4 | row & 7 : (_top.Control & 8) << 9 | tile << 4 | row;
+                int low = _chr[Picture(at)], high = _chr[Picture(at | 8)];
+                for (int i = 0; i < 8; i++)
+                {
+                    if (x + i < from || x + i >= to) continue;
+                    int bit = (how & 0x40) != 0 ? i : 7 - i, p = low >> bit & 1 | (high >> bit & 1) << 1;
+                    if (p != 0) picture.Put((top + j) * picture.Width + x + i + picture.Side, ClassicColours.Swapped[_colours[16 | (how & 3) << 2 | p]], true);
+                }
+            }
+        }
+    }
+
     internal int SpriteX(int n) => _sprites[n * 4 + 3];
     internal int SpriteY(int n) => _sprites[n * 4];
 

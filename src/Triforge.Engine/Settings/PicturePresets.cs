@@ -63,6 +63,13 @@ public static class PicturePresets
     /// <summary>The one of the two NES games that is played has its Diorama (the first).</summary>
     public static bool HasDiorama { get; set; }
 
+    /// <summary>Which of the NES games is played: 1, 2; 0: none, A Link to the Past.</summary>
+    public static int NesGame { get; set; }
+
+    /// <summary>The game played has day and night on: each has its own switch.</summary>
+    public static bool DayAndNight(EffectSettings e) => NesGame switch { 1 => e.DayAndNightFirst, 2 => e.DayAndNightSecond, _ => e.DayAndNight };
+    public static void SetDayAndNight(EffectSettings e, bool on) { if (NesGame == 1) e.DayAndNightFirst = on; else if (NesGame == 2) e.DayAndNightSecond = on; else e.DayAndNight = on; }
+
     /// <summary>The game played can be shown as a Diorama: A Link to the Past, and the NES game that has one.</summary>
     public static bool CanDiorama => !NewPictures || HasDiorama;
 

@@ -18,6 +18,9 @@ public sealed class DayClock
     /// <summary>No day goes by: the light of a fine afternoon.</summary>
     public static readonly DayLight Still = new(Vector3.Normalize(new(-0.62f, 1.05f, 0.46f)), new(1.78f, 1.54f, 1.18f), new(0.42f, 0.53f, 0.76f), new(0.30f, 0.27f, 0.20f), new(0.62f, 0.76f, 0.92f), 0);
 
+    /// <summary>Under the leaves of a wood: little of the sun comes through.</summary>
+    public static readonly DayLight Wood = new(Still.ToSun, new(1.02f, 1.10f, 0.66f), new(0.26f, 0.40f, 0.36f), new(0.13f, 0.17f, 0.12f), new(0.10f, 0.22f, 0.18f), 0);
+
     private static readonly (float Hour, Vector3 Sun, Vector3 Sky, Vector3 Earth, Vector3 Haze, float Night)[] s_keys =
     {
         (0, new(0.24f, 0.35f, 0.68f), new(0.075f, 0.11f, 0.27f), new(0.03f, 0.04f, 0.075f), new(0.05f, 0.08f, 0.19f), 1),

@@ -134,7 +134,7 @@ internal sealed class SideLand
     private static byte Tone(float v, bool soil = false) => (byte)((soil ? Soil : 0) | 1 + Math.Clamp((int)(v * (Tones - 1) + 0.5f), 0, Tones - 1));
 
     // Stones: the nearest of the middles strewn over the ground, one in each cell of w x h, and how near the second is.
-    private static (float Edge, float Dx, float Dy, int Which) Stone(float x, float y, float w, float h, int seed)
+    internal static (float Edge, float Dx, float Dy, int Which) Stone(float x, float y, float w, float h, int seed)
     {
         float cx = x / w, cy = y / h;
         int ix = (int)MathF.Floor(cx), iy = (int)MathF.Floor(cy);
@@ -315,6 +315,9 @@ internal sealed class SideLand
         byte p = _points[y * Across + Math.Clamp(x - _from + Beyond, 0, Across - 1)];
         return p == Empty ? 0 : _ramps[p >= Soil ? 4 : code >> 6][(p & 0x7F) - 1];
     }
+
+    /// <summary>A tone (0 to 63) of one of the place's four groups of colours now; group 4: the earth's.</summary>
+    public uint ToneOf(int group, int tone) => _ramps[group][tone];
 
     /// <summary>The water, or what burns in the palaces' depths: it moves.</summary>
     public uint WaterAt(int x, int y, int code, bool top, uint frame, out bool burns)

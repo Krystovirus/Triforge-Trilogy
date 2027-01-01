@@ -303,8 +303,21 @@ public sealed partial class Zelda2Game : IClassicGame
             (_look.Map, _look.MapX, _look.MapY) = (Map, x, y);
             if (Modern) _look.Ground = p => Map.Draw(p, x - p.Side, y);
         }
-        screen.Draw(picture, _look);
-        picture.Finish();
+        picture.Cards.Clear();
+        if (picture.KeepCards && Modern && !map && Describe(Stage, _look.Behind))
+        {
+            screen.DrawOver(picture, _look);
+            picture.Finish(signsOnly: true);
+        }
+        else
+        {
+            Stage.Clear();
+            bool cards = picture.KeepCards;
+            picture.KeepCards = false;
+            screen.Draw(picture, _look);
+            picture.Finish();
+            picture.KeepCards = cards;
+        }
         Describe(map, x, y);
     }
 

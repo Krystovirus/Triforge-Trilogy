@@ -163,6 +163,8 @@ public sealed class EffectSettings
     public bool DayAndNight { get; set; } = true;
     /// <summary>The same for The Legend of Zelda's Diorama: each game has its own.</summary>
     public bool DayAndNightFirst { get; set; } = true;
+    /// <summary>And for Zelda II's.</summary>
+    public bool DayAndNightSecond { get; set; } = true;
     /// <summary>1: a glow around what shines; 2: the picture's top and bottom out of focus, as a small model seen from near; 3: both.</summary>
     public int DioramaFocus { get; set; }
     /// <summary>The map of the NES games on the lower screen: clouds over what Link has not seen.</summary>

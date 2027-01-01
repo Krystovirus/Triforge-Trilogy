@@ -42,11 +42,11 @@ public sealed class ClassicPicture
     private ClassicCard? _standing, _loose;
 
     /// <summary>What is drawn until <see cref="Stood"/> is one creature, and stands on that line of the picture (null: where its picture ends); <paramref name="cut"/>: nothing of it shows from that line on.</summary>
-    public void Stands(float? foot, int cut = int.MaxValue, bool lies = false)
+    public void Stands(float? foot, int cut = int.MaxValue, bool lies = false, float deep = 0)
     {
         if (!KeepCards) return;
         _loose = null;
-        Cards.Add(_standing = new ClassicCard { Foot = foot, Cut = cut, Lies = lies });
+        Cards.Add(_standing = new ClassicCard { Foot = foot, Cut = cut, Lies = lies, Deep = deep });
     }
 
     /// <summary>A creature is being drawn, apart from the others.</summary>

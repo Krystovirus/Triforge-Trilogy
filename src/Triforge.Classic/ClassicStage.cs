@@ -28,6 +28,14 @@ public sealed class ClassicStage
     public readonly List<(float X, float Y, float Z, float Reach, float R, float G, float B)> Lamps = new();
     /// <summary>It is seen from its side (<see cref="SideShape"/>): a line of the picture is a height, and all go between the front and the wall behind.</summary>
     public bool FromSide;
+    /// <summary>Where the picture's first column is in the place (seen from its side, as it goes along).</summary>
+    public float ViewX;
+    /// <summary>What is far behind, a whole picture of the screen, by day and at night; none: nothing.</summary>
+    public ClassicSheet? Far, FarAtNight;
+    /// <summary>The light out of doors: the time of day's, always that of the night, or a wood's.</summary>
+    public ClassicAir Air;
+    /// <summary>The height of the water, which mirrors what stands over it.</summary>
+    public float WaterLevel = -2.6f;
 
     public void Clear()
     {
@@ -36,7 +44,19 @@ public sealed class ClassicStage
         Hearths.Clear();
         Lamps.Clear();
         (Red, Fade, Curtain, Roofed, FromSide) = (0, 1, 0, false, false);
+        (ViewX, Far, FarAtNight, Air, WaterLevel) = (0, null, null, ClassicAir.Day, -2.6f);
     }
+}
+
+/// <summary>The air of a place seen from its side.</summary>
+public enum ClassicAir : byte { Day, Night, Wood, Inside }
+
+/// <summary>A picture that changes: its points, and another number each time they are others.</summary>
+public sealed class ClassicSheet(int width, int height)
+{
+    public readonly int Width = width, Height = height;
+    public readonly uint[] Points = new uint[width * height];
+    public int Version;
 }
 
 /// <summary>Of what a surface is made: how the light falls on it.</summary>
@@ -58,6 +78,8 @@ public enum Matter : byte
     Dark,
     /// <summary>Water that falls.</summary>
     Flow,
+    /// <summary>The front of deep water (or of what burns): of the picture's colour.</summary>
+    Pool,
 }
 
 /// <summary>A corner of a place's shape.</summary>
@@ -88,6 +110,10 @@ public sealed class ClassicPlace
     /// <summary>It is seen from its side (<see cref="SideShape"/>), and goes on for that much on its left and right.</summary>
     public bool FromSide;
     public int Besides;
+    /// <summary>Its first column of points, and the one after its last, where it is a piece of a larger place seen from its side.</summary>
+    public int Left, Right;
+    /// <summary>Its picture, where several pieces have one, and it can change.</summary>
+    public ClassicSheet? Sheet;
 }
 
 /// <summary>Someone, or something that moves: a picture that stands in the world.</summary>
@@ -101,6 +127,8 @@ public sealed class ClassicCard
     public bool Burns;
     /// <summary>It lies on the ground.</summary>
     public bool Lies;
+    /// <summary>Seen from its side: how far behind the others it goes along (less than 0); what stands before it hides it.</summary>
+    public float Deep;
 
     // while it is drawn: the points put so far
     internal readonly List<(int At, uint Colour)> Points = new();
