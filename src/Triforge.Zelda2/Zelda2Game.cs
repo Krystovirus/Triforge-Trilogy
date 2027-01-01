@@ -284,6 +284,8 @@ public sealed partial class Zelda2Game : IClassicGame
         _look.Behind = Modern && title ? SideArt.Behind.Title : !Modern || !InPlace ? SideArt.Behind.Flat : BehindPlace(screen.BackColour);
         // (a town's rooms have a roof over them, and so has what is under its earth: in three dimensions one sees it)
         if (picture.KeepCards && Modern && _look.Behind != SideArt.Behind.Title && InPlace && _placeBank == 3 && PlaceNow().Squares[0] is 0xCB or 0x55) _look.Behind = SideArt.Behind.Wall;
+        // (a graveyard's sky is of one dark colour: it is night there)
+        else if (picture.KeepCards && Modern && _look.Behind == SideArt.Behind.Flat && InPlace) _look.Behind = OpenAbove() ? SideArt.Behind.Night : SideArt.Behind.Rock;
         _look.Ground = null;
         _look.OnMap = map;
         _look.CountersAway = CountersAway && InPlace && Playing;

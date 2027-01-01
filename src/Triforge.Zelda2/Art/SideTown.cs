@@ -386,7 +386,7 @@ internal sealed partial class SideForm
     private void Window(float x, float line, float tall, bool arch, bool lattice, uint h)
     {
         int c = (int)(x / 16), r = (int)(line / 16);
-        float z = Face(c, r), l = x + 3.4f, w = 9.2f, t = line + 3.4f, high = tall - 6;
+        float z = Face(c, r) + (MadeOf(WallCode(c, r)) == Of.Stone ? 0.9f : 0), l = x + 3.4f, w = 9.2f, t = line + 3.4f, high = tall - 6;
         _frameColour = s_wood[lattice ? 3 : 4];
         Filled(l, t, w, high, z + 0.9f, arch, true);
         Frame(l, t, w, high, z - 0.5f, arch, 1.5f, 2.9f, (bx, by, bz, bw, bh, bd) => _to.Block(bx, High - by - bh, bz, bw, bh, bd, _frameColour, Matter.Plain, 0.35f, null, 0.08f, 0.8f));
@@ -594,7 +594,7 @@ internal sealed partial class SideForm
 
     private void Gate(int c, int r, int code)
     {
-        float x0 = c * Square, x1 = x0 + Square, line = r * Square, z = Room ? -33 : House, back = z - (Room ? 12 : 15);
+        float x0 = c * Square, x1 = x0 + Square, line = r * Square, z = Room ? -33 : House, back = z - (Room ? 7 : 15);
         int group = 3;
         // where its stones begin and end, along the square
         Func<float, float> none = _ => line, all = _ => line + Square, top = none, bottom = all;
