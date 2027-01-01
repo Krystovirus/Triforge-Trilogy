@@ -6,7 +6,7 @@ namespace Triforge.Classic;
 /// </summary>
 public sealed class ClassicStage
 {
-    /// <summary>There is a world to show so now (not a title, a menu, a place seen from its side).</summary>
+    /// <summary>There is a world to show so now (not a title, a menu).</summary>
     public bool Shown;
     /// <summary>The land of the picture, each with where its corner is (the NES's columns, and lines under the counters) and how much of the light it has.</summary>
     public readonly List<(ClassicPlace Place, float X, float Z, float Light)> Places = new();
@@ -24,13 +24,18 @@ public sealed class ClassicStage
     public bool Roofed;
     /// <summary>Openings with a fire behind them, seen at night: the middle of each one's foot.</summary>
     public readonly List<(float X, float Z)> Hearths = new();
+    /// <summary>Its lamps: where, how far they light, and their colour.</summary>
+    public readonly List<(float X, float Y, float Z, float Reach, float R, float G, float B)> Lamps = new();
+    /// <summary>It is seen from its side (<see cref="SideShape"/>): a line of the picture is a height, and all go between the front and the wall behind.</summary>
+    public bool FromSide;
 
     public void Clear()
     {
         Shown = false;
         Places.Clear();
         Hearths.Clear();
-        (Red, Fade, Curtain, Roofed) = (0, 1, 0, false);
+        Lamps.Clear();
+        (Red, Fade, Curtain, Roofed, FromSide) = (0, 1, 0, false, false);
     }
 }
 
@@ -80,6 +85,9 @@ public sealed class ClassicPlace
     public int[] WaterIndices = [];
     /// <summary>Where it is in the world, for what goes on from a place to the next.</summary>
     public int WorldX, WorldY;
+    /// <summary>It is seen from its side (<see cref="SideShape"/>), and goes on for that much on its left and right.</summary>
+    public bool FromSide;
+    public int Besides;
 }
 
 /// <summary>Someone, or something that moves: a picture that stands in the world.</summary>

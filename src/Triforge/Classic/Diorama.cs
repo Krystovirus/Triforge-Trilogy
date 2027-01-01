@@ -156,12 +156,28 @@ public sealed class Diorama : IDisposable
         _focus = far;
     }
 
-    private float _focus;
+    private float _focus, _roomHeight;
+    private bool _side;
+
+    // A place seen from its side: from before it, a little from above, so that one sees on what one walks.
+    private void LookAtSide(ClassicStage stage, float aspect, bool counters)
+    {
+        float tilt = MathHelper.ToRadians(9), w = stage.RoomWidth, h = stage.RoomHeight, upper = counters ? 0.50f : 0.94f, tall = MathF.Tan(s_open / 2);
+        // (the room's own height between the counters and the picture's foot)
+        float away = h / ((upper + 0.97f) * tall) * MathF.Cos(tilt), at = h - (upper - 0) * away * tall;
+        float lean = (stage.HeroX - w / 2) / w * 46, over = (h / 2 - stage.HeroZ) / h * 16;
+        var middle = new Vector3(w / 2 + lean * 0.12f, at, 0);
+        _eye = middle + new Vector3(lean, MathF.Sin(tilt) * away + over, MathF.Cos(tilt) * away);
+        _ahead = Vector3.Normalize(middle - _eye);
+        _up = Vector3.Cross(Vector3.Normalize(Vector3.Cross(_ahead, Vector3.Up)), _ahead);
+        _view = Matrix.CreateLookAt(_eye, middle, Vector3.Up) * Matrix.CreatePerspectiveFieldOfView(s_open, aspect, Math.Max(20, away - 300), away + 500);
+        _focus = away;
+    }
 
     /// <summary>Where a point of the ground was on the picture drawn last, 0 to 1.</summary>
     public Vector2 OnPicture(float x, float z)
     {
-        var c = Vector4.Transform(new Vector4(x, 0, z, 1), _view);
+        var c = Vector4.Transform(_side ? new Vector4(x, _roomHeight - z, 0, 1) : new Vector4(x, 0, z, 1), _view);
         return new Vector2(c.X / c.W * 0.5f + 0.5f, 0.5f - c.Y / c.W * 0.5f);
     }
 
@@ -169,8 +185,8 @@ public sealed class Diorama : IDisposable
     private void LookFromSun(ClassicStage stage, Vector3 toSun, float aspect)
     {
         float half = Math.Clamp(150 + 88 * aspect, 220, 420);
-        var middle = new Vector3(stage.RoomWidth / 2, 0, stage.RoomHeight / 2 - 24);
-        var view = Matrix.CreateLookAt(middle + toSun * 500, middle, new Vector3(0, 0, -1));
+        var middle = _side ? new Vector3(stage.RoomWidth / 2, stage.RoomHeight / 2, 0) : new Vector3(stage.RoomWidth / 2, 0, stage.RoomHeight / 2 - 24);
+        var view = Matrix.CreateLookAt(middle + toSun * 500, middle, _side ? Vector3.Up : new Vector3(0, 0, -1));
         // (it moves by whole points of its map: the shadows' edges stay still)
         _sunView = view * Matrix.CreateOrthographic(half * 2, half * 1.5f, 10, 1100);
     }
@@ -184,8 +200,9 @@ public sealed class Diorama : IDisposable
         float dim = 0.34f + 0.86f * scene.Ambient;
         var day = !outdoors ? new DayLight(Vector3.Normalize(new(-0.30f, 1.2f, 0.42f)), new Vector3(0.98f, 0.94f, 0.88f) * dim, new Vector3(0.44f, 0.47f, 0.58f) * dim, new Vector3(0.22f, 0.19f, 0.18f) * dim, DayClock.Still.Haze, 0)
             : SettingsStore.General.Effects.DayAndNightFirst ? DayClock.At(_clock.Hour) : DayClock.Still;
-        var toSun = day.ToSun;
-        Look(stage, aspect, counters);
+        (_side, _roomHeight) = (stage.FromSide, stage.RoomHeight);
+        var toSun = _side ? Vector3.Normalize(new(-0.42f, 0.80f, 0.95f)) : day.ToSun;
+        if (_side) LookAtSide(stage, aspect, counters); else Look(stage, aspect, counters);
         LookFromSun(stage, toSun, aspect);
         Sheet(cards, stage);
         var output = _gd.GetRenderTargets();
@@ -204,6 +221,7 @@ public sealed class Diorama : IDisposable
         p["EarthColour"].SetValue(day.Earth);
         p["HazeColour"].SetValue(day.Haze);
         p["Night"].SetValue(day.Night);
+        p["FromSide"].SetValue(_side ? 1f : 0);
         p["SunView"].SetValue(_sunView);
         p["ShadowTexel"].SetValue(1f / kShadows);
         p["Grain"].SetValue(_grain);
@@ -355,9 +373,11 @@ public sealed class Diorama : IDisposable
     private static bool Seen(ClassicPlace place, float x, float z, Matrix view)
     {
         int left = 0, right = 0, under = 0, over = 0;
+        var (x0, x1, y0, y1, z0, z1) = place.FromSide ? (x - place.Besides, x + place.PictureWidth + place.Besides, -60f, place.PictureHeight + 100f, SideShape.Back, 20f)
+            : (x, x + place.PictureWidth, -12f, 46f, z, z + place.PictureHeight);
         for (int i = 0; i < 8; i++)
         {
-            var c = Vector4.Transform(new Vector4(x + (i & 1) * place.PictureWidth, (i & 2) != 0 ? 46 : -12, z + (i >> 2) * place.PictureHeight, 1), view);
+            var c = Vector4.Transform(new Vector4((i & 1) != 0 ? x1 : x0, (i & 2) != 0 ? y1 : y0, i >> 2 != 0 ? z1 : z0, 1), view);
             if (c.X < -c.W) left++;
             if (c.X > c.W) right++;
             if (c.Y < -c.W) under++;
@@ -412,9 +432,11 @@ public sealed class Diorama : IDisposable
             (_lamps[n], _lampColours[n]) = (new Vector4(x, y, z, reach), new Vector4(colour, 1));
             n++;
         }
+        foreach (var (x, y, z, reach, r, g, b) in stage.Lamps)
+            Add(x, y, z, reach, new Vector3(r, g, b));
         foreach (var card in cards)
             if (card.Burns)
-                Add(card.X + card.Width / 2f, 10 + Math.Max(0, card.Rise), card.FootZ - top + 2, 92, new Vector3(2.5f, 1.35f, 0.50f) * ((outdoors ? 0.55f + 0.9f * night : 1.25f) * (1 + 0.09f * MathF.Sin(time * 17 + card.X) + 0.06f * MathF.Sin(time * 29 + card.FootZ))));
+                Add(card.X + card.Width / 2f, (_side ? _roomHeight - card.FootZ + top : 0) + 10 + Math.Max(0, card.Rise), _side ? 4 : card.FootZ - top + 2, 92, new Vector3(2.5f, 1.35f, 0.50f) * ((outdoors ? 0.55f + 0.9f * night : 1.25f) * (1 + 0.09f * MathF.Sin(time * 17 + card.X) + 0.06f * MathF.Sin(time * 29 + card.FootZ))));
         if (night > 0.02f)
         {
             // he has a lantern; and a fire burns in the caves
@@ -424,7 +446,7 @@ public sealed class Diorama : IDisposable
         }
         if (!outdoors)
             foreach (var (x, y, reach, strength) in scene.Lights)
-                Add(x, 26, y - top + 6, reach * 1.5f, new Vector3(1.0f, 0.86f, 0.64f) * strength * 0.85f);
+                Add(x, _side ? _roomHeight - y + top + 6 : 26, _side ? 16 : y - top + 6, reach * 1.5f, new Vector3(1.0f, 0.86f, 0.64f) * strength * 0.85f);
         _fx.Parameters["LampCount"].SetValue((float)n);
         for (; n < kLamps; n++) (_lamps[n], _lampColours[n]) = (new Vector4(0, -1000, 0, 1), Vector4.Zero);
         _fx.Parameters["Lamps"].SetValue(_lamps);
@@ -449,9 +471,9 @@ public sealed class Diorama : IDisposable
             for (int j = 0; j < card.Height; j++) Array.Copy(card.Pixels, j * card.Width, _sheetPoints, (y + j) * kSheet + x, card.Width);
             float mid = card.X + card.Width / 2f, line = card.FootZ - top;
             bool roof = stage.Roofed && (mid < 24 || mid > stage.RoomWidth - 24 || line < 30 || line > stage.RoomHeight - 22);
-            var foot = new Vector3(card.X, roof ? 1 : 0, line);
+            var foot = _side ? new Vector3(card.X, stage.RoomHeight - line, 0) : new Vector3(card.X, roof ? 1 : 0, line);
             // (what hangs under his line is before him)
-            float under = Math.Max(0, -card.Rise), kind = card.Lies ? 2 : card.Burns ? 1 : 0;
+            float under = _side ? 0 : Math.Max(0, -card.Rise), kind = card.Lies ? 2 : card.Burns ? 1 : 0;
             for (int i = 0; i < 4; i++)
             {
                 int r = i & 1, d = i >> 1;

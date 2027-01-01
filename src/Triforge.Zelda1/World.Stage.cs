@@ -20,17 +20,19 @@ internal sealed unsafe partial class World
     {
         stage.Clear();
         bool cave = IsPlayingCave();
-        if (_drawnMaps.Count == 0 || !IsOverworld() && IsUWCellar(CurRoomId) || _curMode is GameMode.PlayCellar or GameMode.LeaveCellar && !IsOverworld())
+        if (_drawnMaps.Count == 0)
             return;
         (stage.HeroX, stage.HeroZ) = (Game.Link.X + 8, Game.Link.Y + 16 - TileMapBaseY);
         stage.Shown = true;
-        stage.Roofed = !IsOverworld() && !cave;
+        stage.FromSide = !IsOverworld() && IsUWCellar(CurRoomId);
+        stage.Roofed = !IsOverworld() && !cave && !stage.FromSide;
         stage.Curtain = _submenu != 0 ? TileMapBaseY + _submenuOffsetY : 0;
         if (_curMode == GameMode.Unfurl) stage.Fade = Math.Clamp((_state.Unfurl.Right - _state.Unfurl.Left) / (float)TileMapWidth, 0, 1);
         else if (_curMode == GameMode.EndLevel && _state.EndLevel.Substate >= EndLevelState.Substates.Furl) stage.Fade = Math.Clamp((_state.EndLevel.Right - _state.EndLevel.Left) / (float)TileMapWidth, 0, 1);
         else if (_curMode == GameMode.Death && _state.Death.Substate >= DeathState.Substates.Turn)
             (stage.Red, stage.Fade) = (1, _state.Death.Substate == DeathState.Substates.Turn ? 1 : _state.Death.Substate == DeathState.Substates.Fade ? _state.Death.Step / 4f : 0);
-        if (IsOverworld() && !cave) Outside(stage);
+        if (stage.FromSide) Cellar(stage);
+        else if (IsOverworld() && !cave) Outside(stage);
         else foreach (var (room, map, x, y) in _drawnMaps)
         {
             if (cave) { stage.Places.Add((CaveShape(room, map).Result, x, y, 1)); continue; }
@@ -140,6 +142,13 @@ internal sealed unsafe partial class World
         for (int i = 0; i < 4; i++) look.Add(open[i] = DoorIsOpen(room, i));
         var key = new ShapeKey(2 + _infoBlock.LevelNumber, room, look.ToHashCode());
         if (_shapes.TryGetValue(key, out var made)) return made.Result;
+        uint[] picture = PictureOf(room, map);
+        return Shape(key, () => () => RoomShape.Make(picture, tiles, open, (room & 15) * TileMapWidth, (room >> 4) * TileMapHeight)).Result;
+    }
+
+    // The room as it is drawn, without who is in it.
+    private uint[] PictureOf(int room, int map)
+    {
         _roomPicture ??= new ClassicPicture();
         var (was, signs) = (Graphics.Picture, Graphics.OnSigns);
         (Graphics.Picture, Graphics.OnSigns) = (_roomPicture, false);
@@ -152,12 +161,70 @@ internal sealed unsafe partial class World
             _roomPicture.Into = ClassicLayer.Ground;
             _roomPicture.Fill(Colours.Black);
             DrawMap(room, map, 0, 0);
-            DrawDoors(room, true, 0, 0);
+            if (!IsUWCellar(room)) DrawDoors(room, true, 0, 0);
             _roomPicture.Finish();
             Array.Copy(_roomPicture.Pixels, TileMapBaseY * TileMapWidth, picture, 0, picture.Length);
         }
         finally { (Graphics.Picture, Graphics.OnSigns) = (was, signs); }
-        return Shape(key, () => () => RoomShape.Make(picture, tiles, open, (room & 15) * TileMapWidth, (room >> 4) * TileMapHeight)).Result;
+        return picture;
+    }
+
+    // ---- a cellar, seen from its side
+
+    private void Cellar(ClassicStage stage)
+    {
+        var (room, map, x, _) = _drawnMaps[0];
+        var tiles = new byte[TileMap.Size];
+        for (int i = 0; i < tiles.Length; i++) tiles[i] = _tileMaps[map].Refs(i);
+        var look = new HashCode();
+        look.AddBytes(tiles);
+        foreach (int p in new[] { (int)_roomAttrs[room].GetOuterPalette(), (int)_roomAttrs[room].GetInnerPalette() }) look.AddBytes(Graphics.GetPalette((Palette)p));
+        look.Add(Graphics.IsColoured); look.Add(Graphics.Modern);
+        var key = new ShapeKey(100 + _infoBlock.LevelNumber, room, look.ToHashCode());
+        if (!_shapes.TryGetValue(key, out var made))
+        {
+            uint[] picture = PictureOf(room, map);
+            made = Shape(key, () => () => CellarOf(picture, tiles));
+        }
+        stage.Places.Add((made.Result, x, 0, 1));
+        // the light of the room over it comes down its ladders
+        for (int c = 0; c < Columns; c += 2)
+            if (tiles[2 * Columns + c] == RoomShape.Ladder) stage.Lamps.Add((c * 8 + 8, TileMapHeight - 14, 4, 104, 0.85f, 0.95f, 1.15f));
+    }
+
+    private static ClassicPlace CellarOf(uint[] picture, byte[] tiles)
+    {
+        // (the picture is black over its stones: they go on up to the room over it, its ladders too)
+        Array.Copy(picture, 16 * TileMapWidth, picture, 0, 16 * TileMapWidth);
+        uint ladder = 0;
+        int most = -1;
+        for (int y = 16; y < TileMapHeight; y++)
+            for (int x = 0; x < TileMapWidth; x++)
+                if (tiles[y / 8 * Columns + x / 8] == RoomShape.Ladder && picture[y * TileMapWidth + x] is var p && (int)((p & 255) * 3 + (p >> 8 & 255) * 6 + (p >> 16 & 255)) is var light && light > most) (ladder, most) = (p, light);
+        // (its stones' colour, two cells by two)
+        var colours = new uint[Columns / 2 * (Rows / 2)];
+        for (int i = 0; i < colours.Length; i++)
+            colours[i] = RoomShape.Quiet(Paint.Dim(RoomShape.Middle(picture, i % (Columns / 2) * 16, i / (Columns / 2) * 16, 16, 16), 1.12f));
+        uint ColourAt(int c, int r) => colours[Math.Clamp(r, 2, Rows - 1) / 2 * (Columns / 2) + Math.Clamp(c, 0, Columns - 1) / 2];
+        return new SideShape(picture, TileMapWidth, TileMapHeight, (c, r) =>
+        {
+            if (c < 0 || c >= Columns || r >= Rows) return SideCell.Solid;
+            byte tile = tiles[Math.Max(r, 2) * Columns + c];
+            return tile == RoomShape.Ladder ? SideCell.Ladder : r >= 2 && tile is RoomShape.Void or RoomShape.Hollow ? SideCell.Open : SideCell.Solid;
+        }, (72, 40, 16, 64), 26, 12, 7)
+        {
+            Brick = ColourAt,
+            Rock = Paint.Mix(Paint.Dim(ColourAt(8, 6), 0.8f), Paint.Rgb(104, 86, 78), 0.55f),
+        }.Make(0, 0, Ladder());
+
+        // (its own colour; of wood where that is the stones' too, or one would not see it)
+        uint Ladder()
+        {
+            uint own = Paint.Dim(ladder, 0.9f), stone = ColourAt(8, 6);
+            int apart = Math.Abs((int)(own & 255) - (int)(stone & 255)) + Math.Abs((int)(own >> 8 & 255) - (int)(stone >> 8 & 255)) + Math.Abs((int)(own >> 16 & 255) - (int)(stone >> 16 & 255));
+            int grey = Math.Max((int)(own & 255), Math.Max((int)(own >> 8 & 255), (int)(own >> 16 & 255))) - Math.Min((int)(own & 255), Math.Min((int)(own >> 8 & 255), (int)(own >> 16 & 255)));
+            return apart < 70 || grey < 24 ? Paint.Rgb(168, 104, 52) : own;
+        }
     }
 
     // (as DrawDoors tells it)

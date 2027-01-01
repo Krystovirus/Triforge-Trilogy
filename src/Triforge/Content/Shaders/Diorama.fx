@@ -12,7 +12,7 @@
 float4x4 View, SunView;
 float3 Eye, EyeUp, EyeRight;
 float2 Place, World0;              // where the place's corner is on the picture, and in the world: what is grown on it stays there
-float PlaceLight, Time, Outdoors, Cut, Night;
+float PlaceLight, Time, Outdoors, Cut, Night, FromSide;   // (FromSide: a place seen from its side)
 float2 PictureSize, Screen;
 float3 ToSun, SunColour, SkyColour, EarthColour, HazeColour;
 #define LAMPS 8
@@ -107,12 +107,16 @@ float Clouds(float2 w)
 
 float3 Haze(float3 c, float far) { return lerp(c, HazeColour, saturate((far - 720) / 900) * Outdoors); }
 
+float PictureLight(float2 p) { return dot(tex2Dlod(PictureS, float4(p, 0, 0)).rgb, float3(0.3, 0.55, 0.15)); }
+
 float4 WorldPS(WorldOut v) : COLOR0
 {
     clip(v.World.y - Cut);
     float3 n = normalize(v.Normal.xyz);
     float2 w = v.World.xz - Place + World0;
     float y = v.World.y;
+    float upright = FromSide * step(abs(n.y), 0.75);
+    w = lerp(w, float2(w.x + v.World.z, -y), upright);      // (the grain of what stands upright)
     float3 picture = Linear(tex2D(PictureS, v.Point.xy).rgb);
     float4 wide = tex2D(GrainS, w / 97), close = tex2D(GrainS, w / 23), fine = tex2D(GrainS, w / 9);
 
@@ -141,7 +145,14 @@ float4 WorldPS(WorldOut v) : COLOR0
     float own = v.Matter.w - v.Matter.y - v.Matter.z;
     c = lerp(c, v.Colour.rgb * (0.86 + 0.28 * fine.r), saturate(own));
 
-    float3 bump = float3(lean.x, 0, lean.y);
+    float3 bump = float3(lean.x, -lean.y * upright, lean.y * (1 - upright));
+    // what the picture draws lighter stands out of it: its stones have a form
+    [branch] if (FromSide > 0.5)
+    {
+        float2 one = 0.7 / PictureSize;
+        float2 rise = float2(PictureLight(v.Point.xy - float2(one.x, 0)) - PictureLight(v.Point.xy + float2(one.x, 0)), PictureLight(v.Point.xy + float2(0, one.y)) - PictureLight(v.Point.xy - float2(0, one.y)));
+        bump += (1 - saturate(v.Matter.w)) * 2.4 * lerp(float3(rise.x, 0, -rise.y), float3(rise.x * abs(n.z), rise.y, -rise.x * n.x), upright);
+    }
     bump = lerp(bump, float3((chips.g - 0.5) * (1 - side), (0.5 - chips.b) * 0.8 + (ledge - 0.6) * 0.5, (chips.g - 0.5) * side) * 1.1, steep);
     bump = lerp(bump, float3(leaf.g - 0.5, 0.12, leaf.b - 0.5) * 1.8, v.Matter.z);
     n = normalize(n + bump * (1 - saturate(own) * 0.8));
@@ -199,14 +210,19 @@ struct CardOut
 CardOut CardVS(CardIn v)
 {
     CardOut o;
-    float lies = v.Corner.w > 1.5, low = v.Foot.y;       // (low: in a doorway, under its roof)
+    float lies = v.Corner.w > 1.5, high = v.Foot.y * FromSide, low = v.Foot.y * (1 - FromSide);       // (low: in a doorway, under its roof)
     v.Foot.y = 0;
     float3 flat_ = v.Foot + float3(v.Corner.x, 0.9, -v.Corner.y), stands = v.Foot + float3(v.Corner.x, 0.1, 0) + EyeUp * v.Corner.y;
     float4 at = mul(float4(lerp(stands, flat_, lies), 1), View);
     float3 real = v.Foot + float3(v.Corner.x, max(v.Corner.y, 0) * (0.92 - 0.55 * low), 1 + v.Corner.z);
     float4 deep = mul(float4(real, 1), View);
     at.z = lerp(deep.z / deep.w * at.w, at.z, lies);
-    o.Position = at;
+    // (from the side it stands where it is, before all but what it is behind of)
+    float3 beside = v.Foot + float3(v.Corner.x, high + v.Corner.y, 0);
+    real = lerp(real, beside + float3(0, 0, 1), FromSide);
+    float4 before = mul(float4(beside, 1), View), nearer = mul(float4(beside + float3(0, 0, 7), 1), View);
+    before.z = nearer.z / nearer.w * before.w;
+    o.Position = lerp(at, before, FromSide);
     o.Point = v.Point;
     o.World = float4(real, length(real - Eye));
     float4 s = mul(float4(real + float3(0, 0.5, 1.5), 1), SunView);
@@ -218,7 +234,7 @@ CardOut CardMirrorVS(CardIn v)
 {
     CardOut o = CardVS(v);
     o.World.y = max(v.Corner.y, 0) * 1.3;
-    o.Position = mul(float4(v.Foot.x + v.Corner.x, o.World.y, v.Foot.z + v.Corner.z, 1), View);
+    o.Position = mul(float4(v.Foot.x + v.Corner.x, lerp(o.World.y, v.Foot.y + v.Corner.y, FromSide), v.Foot.z + v.Corner.z, 1), View);
     return o;
 }
 float SheetAt(float2 p) { return tex2Dlod(SheetS, float4(p / PictureSize, 0, 0)).a; }
@@ -253,7 +269,7 @@ DepthOut CardDepthVS(CardIn v)
 {
     DepthOut o;
     float lies = v.Corner.w > 0.5;      // (fire throws no shadow, nor does what lies)
-    o.Position = mul(float4(v.Foot.x + v.Corner.x, max(v.Corner.y, 0) * 0.92 - lies * 400, v.Foot.z + v.Corner.z, 1), SunView);
+    o.Position = mul(float4(v.Foot.x + v.Corner.x, lerp(max(v.Corner.y, 0) * 0.92, v.Foot.y + v.Corner.y, FromSide) - lies * 400, v.Foot.z + v.Corner.z, 1), SunView);
     o.Depth = o.Position.zw;
     o.Point = v.Point;
     o.Map = o.Position.xy / o.Position.w * float2(0.5, -0.5) + 0.5;

@@ -57,9 +57,10 @@ internal sealed unsafe partial class World
     {
         if (place >= 0x200)   // (the cellar of that number of the dungeon he is in)
         {
-            LoadRoom(_infoBlock.CellarRoomIds[place & 15], 0);
+            var cellars = Enumerable.Range(0, _roomAttrs.Length).Where(r => IsUWCellar(r)).ToArray();
+            LoadRoom(cellars[(place & 255) % cellars.Length], 0);
             (Game.Link.X, Game.Link.Y, Game.Link.Facing, _state.PlayCellar.TargetY) = (0x30, 0x44, Direction.Down, 0x60);
-            (_state.PlayCellar.Substate, _state.PlayCellar.FadeTimer, _state.PlayCellar.FadeStep, _curMode) = (PlayCellarState.Substates.FadeIn, 35, 3, GameMode.PlayCellar);
+            (_state.PlayCellar.Substate, _state.PlayCellar.FadeTimer, _state.PlayCellar.FadeStep, _curMode) = (PlayCellarState.Substates.FadeIn, 35, 3, GameMode.InitPlayCellar);
         }
         else if (place > 0x100) GotoLoadLevel(place & 15, false);
         else LoadOverworldRoom(place & 15, place >> 4);

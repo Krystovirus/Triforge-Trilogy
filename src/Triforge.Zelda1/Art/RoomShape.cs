@@ -9,7 +9,7 @@ internal static class RoomShape
     private const int Wide = World.TileMapWidth, High = World.TileMapHeight;
     private const int In = 32;                                   // how wide the walls are on the picture
     private const float Tall = 31, Low = 19, Lean = 13, LeanSouth = 21;
-    public const byte Block = 0xB0, StatueA = 0x94, StatueB = 0xB4, Stairs = 0x70, Water = 0xF4, Void = 0x24;
+    public const byte Block = 0xB0, StatueA = 0x94, StatueB = 0xB4, Stairs = 0x70, Water = 0xF4, Void = 0x24, Hollow = 0xF3, Ladder = 0x6F;
 
     /// <param name="picture">the room as it is drawn, without who is in it (256 x 176)</param>
     /// <param name="tiles">its tiles</param>
@@ -19,11 +19,7 @@ internal static class RoomShape
         var to = new Shaper();
         var water = new Shaper();
         // (the console's colours are paint: on stone in real light they are quieter)
-        picture = Array.ConvertAll(picture, c =>
-        {
-            int light = (int)((c & 255) * 0.30f + (c >> 8 & 255) * 0.55f + (c >> 16 & 255) * 0.15f);
-            return Mix(c, Rgb(Math.Min(255, light + 10), light, Math.Max(0, light - 4)), 0.34f);
-        });
+        picture = Array.ConvertAll(picture, Quiet);
         uint stone = Middle(picture, 8, 8, 24, 8);
         Floor(to, water, picture, tiles, stone);
         Walls(to, picture, open);
@@ -53,7 +49,13 @@ internal static class RoomShape
         return to.Made(picture, Wide, High, worldX, worldY, water);
     }
 
-    private static uint Middle(uint[] picture, int x, int y, int w, int h)
+    internal static uint Quiet(uint c)
+    {
+        int light = (int)((c & 255) * 0.30f + (c >> 8 & 255) * 0.55f + (c >> 16 & 255) * 0.15f);
+        return Mix(c, Rgb(Math.Min(255, light + 10), light, Math.Max(0, light - 4)), 0.34f);
+    }
+
+    internal static uint Middle(uint[] picture, int x, int y, int w, int h)
     {
         long r = 0, g = 0, b = 0; int n = 0;
         for (int j = y; j < y + h; j++)
