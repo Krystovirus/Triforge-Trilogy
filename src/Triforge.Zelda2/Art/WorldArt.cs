@@ -16,26 +16,63 @@ internal sealed class WorldArt
     public const int Across = 64, Down = 75, Square = 16;
     private const int Piece = 64;
 
-    private readonly Land[] _land = new Land[Across * Down], _ground = new Land[Across * Down];
+    private readonly Land[] _land, _ground = new Land[Across * Down];
     private readonly ConcurrentDictionary<int, uint[]> _pieces = new();
     private Task _ahead = Task.CompletedTask;
     private readonly byte[] _prg;
     private readonly int _seed;
 
     /// <summary>Another number when a square changed.</summary>
-    public int Version { get; private set; }
+    public int Version { get; private init; }
 
-    /// <param name="at">where the map begins in the cartridge's program: runs of squares, how many less one and which land</param>
     /// <summary>Which of the game's four it is: 0 the west, 1 its mountain, 2 the east, 3 the island of the maze.</summary>
     public int Id { get; init; }
 
-    public WorldArt(byte[] prg, int at, int seed)
+    /// <param name="at">where the map begins in the cartridge's program: runs of squares, how many less one and which land</param>
+    public WorldArt(byte[] prg, int at, int seed) : this(prg, Read(prg.AsSpan(at))!, seed) { }
+
+    private WorldArt(byte[] prg, Land[] land, int seed)
     {
-        (_prg, _seed) = (prg, seed);
-        for (int n = 0; n < _land.Length && at < prg.Length; at++)
-            for (int k = prg[at] >> 4; k >= 0 && n < _land.Length; k--)
-                _land[n++] = (Land)(prg[at] & 15);
+        (_prg, _seed, _land) = (prg, seed, land);
         FindGround();
+    }
+
+    /// <summary>The size the game keeps the map it is on with, in its own memory.</summary>
+    public const int Kept = 0x380;
+
+    private static Land[]? Read(ReadOnlySpan<byte> from)
+    {
+        var land = new Land[Across * Down];
+        int n = 0;
+        for (int at = 0; n < land.Length && at < from.Length; at++)
+            for (int k = from[at] >> 4; k >= 0 && n < land.Length; k--)
+                land[n++] = (Land)(from[at] & 15);
+        return n == land.Length ? land : null;
+    }
+
+    private byte[] _taken = [];
+
+    /// <summary>The map as the game has it now: a stone broken, a palace turned to stone, a town found. This one while nothing is another; else a new one, with what is painted of it far from there.</summary>
+    public WorldArt Now(ReadOnlySpan<byte> kept)
+    {
+        if (kept.SequenceEqual(_taken)) return this;
+        _taken = kept.ToArray();
+        if (Read(kept) is not { } land) return this;
+        var other = new List<int>();
+        for (int i = 0; i < land.Length; i++) if (land[i] != _land[i]) other.Add(i);
+        // (many: it is not this map, another is being brought in)
+        if (other.Count is 0 or > 64) return this;
+        var made = new WorldArt(_prg, land, _seed) { Id = Id, Version = Version + 1, _taken = _taken };
+        for (int i = 0; i < land.Length; i++) if (land[i] == _land[i] && made._ground[i] != _ground[i]) other.Add(i);
+        foreach (var (key, piece) in _pieces)
+        {
+            int px = (key & 1023) - 512, py = (key >> 10) - 64;
+            bool near = false;
+            foreach (int i in other)
+                near |= Math.Abs((i % Across + 0.5f) * Square - (px + 0.5f) * Piece) < Piece / 2 + Square * 3 && Math.Abs((i / Across + 0.5f) * Square - (py + 0.5f) * Piece) < Piece / 2 + Square * 3;
+            if (!near) made._pieces[key] = piece;
+        }
+        return made;
     }
 
     // Past the map's edges, what is there goes on.
@@ -43,17 +80,6 @@ internal sealed class WorldArt
     private Land GroundAt(int cx, int cy) => _ground[Math.Clamp(cy, 0, Down - 1) * Across + Math.Clamp(cx, 0, Across - 1)];
 
     public Land LandOf(int cx, int cy) => At(cx, cy);
-
-    /// <summary>A square has become another (a stone broken, a palace turned to stone).</summary>
-    public void Change(int cx, int cy, Land to)
-    {
-        if ((uint)cx >= Across || (uint)cy >= Down || _land[cy * Across + cx] == to)
-            return;
-        _land[cy * Across + cx] = to;
-        FindGround();
-        _pieces.Clear();
-        Version++;
-    }
 
     // What the ground is under a mountain, a wood, a roof: that of the nearest open land.
     private void FindGround()
@@ -108,14 +134,13 @@ internal sealed class WorldArt
 
     private uint[] PieceAt(int px, int py)
     {
-        int key = KeyOf(px, py), version = Version;
+        int key = KeyOf(px, py);
         if (_pieces.TryGetValue(key, out var made)) return made;
         made = new uint[Piece * Piece];
         for (int y = 0; y < Piece; y++)
             for (int x = 0; x < Piece; x++)
                 made[y * Piece + x] = Point(px * Piece + x, py * Piece + y);
-        // (the land changed meanwhile: not this picture any more)
-        return version == Version ? _pieces[key] = made : made;
+        return _pieces[key] = made;
     }
 
     /// <summary>A small picture of all of it, a point for each four of the world's.</summary>

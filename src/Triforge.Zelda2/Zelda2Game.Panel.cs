@@ -11,7 +11,7 @@ public sealed partial class Zelda2Game
 
     private ClassicImage?[]? _thingPictures;
     private ClassicImage? _keyPicture, _dollPicture;
-    private readonly Dictionary<WorldArt, (int Version, ClassicImage Picture)> _smallMaps = new();
+    private readonly Dictionary<int, (int Version, ClassicImage Picture)> _smallMaps = new();
     private (int X, int Y) _lastOnMap = (23, 52);
     private int _mapVersion;
     private ClassicImage? _shownMap;
@@ -26,8 +26,8 @@ public sealed partial class Zelda2Game
             _dollPicture ??= SpritePicture(0xA8, s_doll);
             if (OnMap) _lastOnMap = (R[0x74], R[0x73] - 30);
             var map = Map;
-            if (!_smallMaps.TryGetValue(map, out var small) || small.Version != map.Version)
-                _smallMaps[map] = small = (map.Version, map.Small(4));
+            if (!_smallMaps.TryGetValue(map.Id, out var small) || small.Version != map.Version)
+                _smallMaps[map.Id] = small = (map.Version, map.Small(4));
             if (_shownMap != small.Picture) (_shownMap, _mapVersion) = (small.Picture, _mapVersion + 1);
             var items = new ClassicItem[Spells];
             for (int i = 0; i < Spells; i++)

@@ -231,21 +231,38 @@ public sealed partial class Zelda2Game : IClassicGame
     private readonly Dictionary<int, WorldArt> _maps = new();
     private readonly Screen.Look _look = new();
 
+    // Where each of the four maps is in the cartridge: the lands of the west in one bank, those of the east in the other; the mountain of the south and the island of the maze second in each.
+    private int MapAt(int id)
+    {
+        int bank = (id >> 1) + 1, table = bank << 14 | 0x508 + (id & 1) * 2;
+        return bank << 14 | (_prg[table] | _prg[table + 1] << 8) & 0x3FFF;
+    }
+
+    private byte[] _keptMap = [];
+    private int _mapId = -1;
+
     /// <summary>The map of the land Link is in.</summary>
     private WorldArt Map
     {
         get
         {
-            // the lands of the west in one bank, those of the east in the other; the mountain of the south and the island of the maze second in each
-            int bank = _code.Kept.Length > 0 && Region == 2 || Region == 1 && R[0x70A] == 2 ? 2 : 1, second = Region == 1 ? 2 : 0, key = bank * 4 + second;
-            if (!_maps.TryGetValue(key, out var map))
+            int id = Region == 2 || Region == 1 && R[0x70A] == 2 ? 2 : 0;
+            if (Region == 1) id++;
+            if (!OnMap) return MapOf(id);
+            // on it, the game has it in its own memory, with what has become of it: that says which it is, and what is on each square
+            var kept = _code.Kept.AsSpan(0x7C00 - 0x6000, WorldArt.Kept);
+            if (_mapId < 0 || !kept.SequenceEqual(_keptMap))
             {
-                int table = bank << 14 | 0x508 + second, at = (_prg[table] | _prg[table + 1] << 8) & 0x3FFF;
-                _maps[key] = map = new WorldArt(_prg, bank << 14 | at, key) { Id = (bank - 1) * 2 + second / 2 };
+                _keptMap = kept.ToArray();
+                int Apart(int of) { int at = MapAt(of), n = 0; for (int i = 0; i < 0x300; i++) if (_prg[at + i] != _keptMap[i]) n++; return n; }
+                _mapId = id;
+                for (int of = 0; of < 4; of++) if (Apart(of) < Apart(_mapId)) _mapId = of;
             }
-            return map;
+            return _maps[_mapId] = MapOf(_mapId).Now(kept);
         }
     }
+
+    private WorldArt MapOf(int id) => _maps.TryGetValue(id, out var map) ? map : _maps[id] = new WorldArt(_prg, MapAt(id), ((id >> 1) + 1) * 4 + (id & 1) * 2) { Id = id };
 
     // Where the view is on the map: Link's square says about where, how far the picture has gone says it to the point.
     private (int X, int Y) MapView()
@@ -283,7 +300,6 @@ public sealed partial class Zelda2Game : IClassicGame
         (picture.WorldX, picture.WorldY) = (x, y);
         if (map)
         {
-            Compare(x, y);
             (_look.Map, _look.MapX, _look.MapY) = (Map, x, y);
             if (Modern) _look.Ground = p => Map.Draw(p, x - p.Side, y);
         }
@@ -313,27 +329,6 @@ public sealed partial class Zelda2Game : IClassicGame
     }
 
     private SideArt.Behind BehindPlace(int colour) => (colour & 15) is 1 or 2 or 12 && colour >= 0x10 ? SideArt.Behind.Sky : colour is 0x0F or 0x0E or 0x1D or 0x0D ? World >= 3 || World == 0 && Region == 0 && R[0x561] == 0 ? SideArt.Behind.Wall : World != 0 ? SideArt.Behind.Rock : OpenAbove() ? SideArt.Behind.Night : UnderLeaves() ? SideArt.Behind.Wood : SideArt.Behind.Rock : SideArt.Behind.Flat;
-
-    // The squares the game shows, against those of the cartridge: what a hammer broke, a palace turned to stone, a town found. Which square's picture is
-    // which land is learned from the map itself.
-    private readonly Dictionary<int, int[]> _seen = new();
-
-    private void Compare(int left, int top)
-    {
-        if ((left | top) % 16 != 0 || _frame % 8 != 0) return;
-        var map = Map;
-        for (int sy = 1; sy < 14; sy++)
-            for (int sx = 1; sx < 15; sx++)
-            {
-                int wx = left + sx * 16, wy = top + sy * 16, cx = wx >> 4, cy = wy >> 4;
-                if (cx < 0 || cy < 0 || cx >= WorldArt.Across || cy >= WorldArt.Down) continue;
-                int square = _code.Screen.SquareAt(sx * 16, sy * 16) | _code.Screen.SquareAt(sx * 16 + 8, sy * 16 + 8) << 8, land = (int)map.LandOf(cx, cy);
-                if (!_seen.TryGetValue(square, out var counts)) _seen[square] = counts = new int[16];
-                if (counts[land] < 1000) counts[land]++;
-                int most = Array.IndexOf(counts, counts.Max());
-                if (most != land && counts[most] > 24 && counts[most] > 6 * counts[land]) map.Change(cx, cy, (Land)most);
-            }
-    }
 
     private void Describe(bool map, int left, int top)
     {
