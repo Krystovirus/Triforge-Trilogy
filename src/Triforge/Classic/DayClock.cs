@@ -39,6 +39,7 @@ public sealed class DayClock
     // --TF_TIME=hour (tests): that hour always
     private static readonly float? s_fixed = float.TryParse(LaunchArgs.Get("TF_TIME"), NumberStyles.Float, CultureInfo.InvariantCulture, out float h) ? h : null;
 
+    private static string Days => Path.Combine(GameFolders.Saves, "days.txt");
     private static string File_ => Path.Combine(GameFolders.Saves, "daytime.txt");
 
     private float _hour = 10, _since;
@@ -46,19 +47,23 @@ public sealed class DayClock
 
     public float Hour => s_fixed ?? _hour;
 
+    /// <summary>How many days went by.</summary>
+    public int Day { get; private set; }
+
     /// <summary>So many seconds were played.</summary>
     public void Run(float seconds)
     {
         if (!_read)
         {
             _read = true;
-            try { if (File.Exists(File_) && float.TryParse(File.ReadAllText(File_), NumberStyles.Float, CultureInfo.InvariantCulture, out float kept) && kept is >= 0 and < 24) _hour = kept; }
+            try { if (File.Exists(File_) && float.TryParse(File.ReadAllText(File_), NumberStyles.Float, CultureInfo.InvariantCulture, out float kept) && kept is >= 0 and < 24) _hour = kept; if (File.Exists(Days) && int.TryParse(File.ReadAllText(Days), out int days) && days >= 0) Day = days; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GameLog.LogOnce("daytime", $"the time of day was not read: {e.Message}"); }
         }
-        _hour = (_hour + seconds / kSecondsPerHour) % 24;
+        _hour += seconds / kSecondsPerHour;
+        if (_hour >= 24) (_hour, Day) = (_hour % 24, Day + 1);
         if (s_fixed != null || (_since += seconds) < 20) return;
         _since = 0;
-        try { Directory.CreateDirectory(GameFolders.Saves); File.WriteAllText(File_, _hour.ToString("0.000", CultureInfo.InvariantCulture)); }
+        try { Directory.CreateDirectory(GameFolders.Saves); File.WriteAllText(File_, _hour.ToString("0.000", CultureInfo.InvariantCulture)); File.WriteAllText(Days, Day.ToString(CultureInfo.InvariantCulture)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GameLog.LogOnce("daytime", $"the time of day was not kept: {e.Message}"); }
     }
 

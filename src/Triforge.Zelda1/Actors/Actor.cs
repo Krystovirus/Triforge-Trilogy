@@ -701,7 +701,7 @@ internal abstract class Actor
         Game.Sound.PlayEffect(SoundEffect.MonsterHit);
         Game.World.GetProfile().Statistics.DealDamage(context);
 
-        if (HP < context.Damage)
+        if (HP < context.Damage || Game.Help.StrongSword && context.Damage > 0 && this is not GanonActor)
         {
             KillObjectNormally(context);
             return;

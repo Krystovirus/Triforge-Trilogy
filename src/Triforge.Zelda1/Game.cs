@@ -1,4 +1,5 @@
 using Triforge.Zelda1.Actors;
+using Triforge.Classic;
 using Triforge.Zelda1.IO;
 
 namespace Triforge.Zelda1;
@@ -21,6 +22,9 @@ internal sealed class Game
         public static bool NoClip = false;
     }
 
+    /// <summary>What the player has made easier (not of the game's states: it stays as he has it).</summary>
+    public static readonly ClassicHelp Help = new();
+
     public Link Link = null!;
     public readonly Sound Sound = new();
     public readonly GameEnhancements Enhancements = new();
@@ -37,7 +41,13 @@ internal sealed class Game
     public void Update()
     {
         ++FrameCounter;
+        (Enhancements.TextSpeed, Enhancements.RedCandleLightsDarkRooms) = (Help.FastTexts ? 5 : 1, Help.LitRooms);
         World.Update();
+        if (World.IsPlayed && World.Profile is { Hearts: > 0 } now)
+        {
+            if (Help.HeartsBack != 0 && World.Goes && FrameCounter % ClassicHelp.Pace(Help.HeartsBack) == 0 && now.Hearts < (now.Items[ItemSlot.HeartContainers] << 8) - 1) World.FillHearts(0x80);
+            if (Help.EndlessRupees) (now.Items[ItemSlot.Rupees], now.Items[ItemSlot.RupeesToSubtract]) = (255, 0);
+        }
         Input.Update();
     }
 

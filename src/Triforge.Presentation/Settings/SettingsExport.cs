@@ -18,7 +18,7 @@ public static class SettingsExport
     private static readonly JsonSerializerOptions s_json = new() { WriteIndented = true };
 
     private static IEnumerable<int> Tabs() =>
-        Enumerable.Range(0, GameSettings.Tabs.Length).Where(t => GameSettings.Tabs[t] != "MODS");
+        Enumerable.Range(0, GameSettings.Tabs.Length).Where(t => GameSettings.Tabs[t] != "MODS" || GameSettings.Only != null);
 
     private static bool Shown(Setting s) => s.Run == null && s.Value == null && s.Choices is { Length: > 0 } && s.Key != "Reset";
 

@@ -725,6 +725,8 @@ internal sealed class Link : Actor, IThrower
         var ringValue = Game.World.Profile.GetItem(ItemSlot.Ring);
 
         damage >>= ringValue;
+        if (Game.Help.Damage == 2) return;
+        damage >>= Game.Help.Damage;
 
         Game.World.ResetKilledObjectCount();
         Game.World.GetProfile().Statistics.TakeDamage(collider, damage);
@@ -817,7 +819,7 @@ internal sealed class Link : Actor, IThrower
 
         var bomb = new BombActor(Game, x, y);
         Game.World.SetObject(freeSlot, bomb);
-        Game.World.DecrementItem(ItemSlot.Bombs);
+        if (!Game.Help.EndlessBombs) Game.World.DecrementItem(ItemSlot.Bombs);
         Game.Sound.PlayEffect(SoundEffect.PutBomb);
         return 7;
     }

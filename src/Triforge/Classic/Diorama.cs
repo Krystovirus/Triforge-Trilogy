@@ -68,8 +68,8 @@ public sealed class Diorama : IDisposable
     private short[] _cardIndices = Array.Empty<short>();
     private int _cardCount, _pictures;
     private bool _failed;
-    private readonly DayClock _clock = new();
-    private uint _lastFrame;
+    private LivingWorld _world;
+    private bool _weather;
 
     /// <summary>It can be drawn here, as far as is known.</summary>
     public bool Works => !_failed;
@@ -83,15 +83,15 @@ public sealed class Diorama : IDisposable
     /// <summary>Draws the world at <paramref name="dest"/> of the window; false: it cannot, nothing was drawn.</summary>
     /// <param name="lines">how many lines it is drawn with (0: as many as it shows with)</param>
     /// <param name="counters">the counters are over its upper part</param>
-    public bool Draw(ClassicStage stage, ClassicScene scene, IReadOnlyList<ClassicCard> cards, Rectangle dest, uint frame, int lines, bool counters)
+    /// <param name="world">the hour, the season and the weather there</param>
+    public bool Draw(ClassicStage stage, ClassicScene scene, IReadOnlyList<ClassicCard> cards, Rectangle dest, uint frame, int lines, bool counters, LivingWorld world)
     {
         if (_failed || !stage.Shown || dest.Width < 64 || dest.Height < 64) return false;
         try
         {
             long began = Profiler.Begin();
             Load();
-            _clock.Run(Math.Min(frame - _lastFrame, 6) / 60f);
-            _lastFrame = frame;
+            _world = world;
             // (a phone draws it a little less finely unless the player says how)
             int h = Math.Clamp(lines <= 0 ? OperatingSystem.IsAndroid() ? Math.Min(dest.Height, 810) : dest.Height : lines, 180, 2160), w = Math.Max(64, dest.Width * h / dest.Height);
             Paint(stage, scene, cards, dest, w, h, frame / 60f, counters);
@@ -207,7 +207,10 @@ public sealed class Diorama : IDisposable
         float dim = stage.Far == null && stage.Places.Count > 0 && stage.Places[0].Place.Sheet != null ? 0.10f + 0.90f * scene.Ambient : 0.34f + 0.86f * scene.Ambient;
         var day = !outdoors ? new DayLight(Vector3.Normalize(new(-0.30f, 1.2f, 0.42f)), new Vector3(0.98f, 0.94f, 0.88f) * dim, new Vector3(0.44f, 0.47f, 0.58f) * dim, new Vector3(0.22f, 0.19f, 0.18f) * dim, DayClock.Still.Haze, 0)
             : stage.FromSide && stage.Air == ClassicAir.Night ? DayClock.At(22.4f) : stage.FromSide && stage.Air == ClassicAir.Wood ? DayClock.Wood
-            : PicturePresets.DayAndNight(SettingsStore.General.Effects) ? DayClock.At(_clock.Hour) : DayClock.Still;
+            : PicturePresets.DayAndNight(SettingsStore.General.Effects) ? DayClock.At(_world.Hour) : DayClock.Still;
+        // (none of the weather under the earth)
+        _weather = outdoors && _world.Shows;
+        if (_weather) day = _world.Under(day);
         (_side, _roomHeight, _viewX, _viewZ, _water) = (stage.FromSide, stage.RoomHeight, stage.ViewX, stage.ViewZ, stage.WaterLevel);
         var toSun = !_side ? day.ToSun : outdoors ? Vector3.Normalize(new(day.ToSun.X * 0.9f, Math.Max(0.62f, day.ToSun.Y), 0.92f)) : Vector3.Normalize(new(-0.42f, 0.80f, 0.95f));
         if (_side) LookAtSide(stage, aspect, counters); else Look(stage, aspect, counters);
@@ -229,6 +232,10 @@ public sealed class Diorama : IDisposable
         p["EarthColour"].SetValue(day.Earth);
         p["HazeColour"].SetValue(day.Haze);
         p["Night"].SetValue(day.Night);
+        p["Season"].SetValue(_weather ? new Vector4(_world.Spring, _world.Autumn, _world.Lying, _world.Wet) : Vector4.Zero);
+        p["Fall"].SetValue(_weather ? new Vector4(stage.FromSide && stage.Air == ClassicAir.Wood ? _world.Rain * 0.45f : _world.Rain, _world.Snow, _world.Fog, _world.Clouds) : Vector4.Zero);
+        p["FallAt"].SetValue(_world.FallAt);
+        p["FogFrom"].SetValue(_focus - stage.RoomHeight * 0.35f);
         p["FromSide"].SetValue(_side ? 1f : 0);
         p["WaterAt"].SetValue(_water);
         p["FocusRange"].SetValue(stage.RoomHeight * 0.42f);
@@ -261,14 +268,16 @@ public sealed class Diorama : IDisposable
         // what the water mirrors
         bool water = false;
         foreach (var (place, x, z, _) in stage.Places) water |= place.Water.Length != 0 && Seen(place, x, z, _view);
-        if (water)
+        bool puddles = _weather && !_side && _world.Wet > 0.03f;
+        if (water || puddles)
         {
+            float level = water ? _water : 0.05f;
             Target(ref _mirror, w / 2, h / 2, depth: true);
             _gd.SetRenderTarget(_mirror);
             _gd.Clear(Color.Transparent);
-            var turned = Matrix.CreateReflection(new Plane(0, 1, 0, -_water)) * _view;
+            var turned = Matrix.CreateReflection(new Plane(0, 1, 0, -level)) * _view;
             p["View"].SetValue(turned);
-            p["Cut"].SetValue(_water + 0.4f);
+            p["Cut"].SetValue(level + 0.4f);
             Places(stage, "WorldMirror", turned);
             Cards("CardsMirror");
             p["Mirror"].SetValue(_mirror);
@@ -288,9 +297,12 @@ public sealed class Diorama : IDisposable
             _gd.DepthStencilState = DepthStencilState.Default;
         }
         p["View"].SetValue(_view);
+        p["AcrossView"].SetValue(new Vector4(_view.M11, _view.M21, _view.M31, _view.M41));
+        p["UpView"].SetValue(new Vector4(_view.M12, _view.M22, _view.M32, _view.M42));
+        p["DeepView"].SetValue(new Vector4(_view.M14, _view.M24, _view.M34, _view.M44));
         p["Cut"].SetValue(-500f);
         p["Shadows"].SetValue(_shadows);
-        Places(stage, "World", _view);
+        Places(stage, _weather ? "WorldWeather" : "World", _view);
         Cards("Cards");
         if (water)
         {
@@ -324,7 +336,7 @@ public sealed class Diorama : IDisposable
             _last?.Dispose();
             _last = new RenderTarget2D(_gd, w, h, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
         }
-        Pass("Final", _scene, _last);
+        Pass(_weather && _world.Rain + _world.Snow > 0.004f ? "FinalWeather" : "Final", _scene, _last);
         if (output.Length == 0) _gd.SetRenderTarget(null); else _gd.SetRenderTargets(output);
         _gd.Viewport = port;
         _gd.Clear(Color.Black);

@@ -20,6 +20,10 @@ float3 ToSun, SunColour, SkyColour, EarthColour, HazeColour;
 float4 Lamps[LAMPS];               // x, y, z, reach
 float4 LampColours[LAMPS];
 float ShadowTexel, LampCount;
+float4 Season;                     // spring, autumn, how much snow lies, how wet it is
+float4 Fall;                       // rain, falling snow, fog, how far the clouds cover the sky
+float4 AcrossView, UpView, DeepView; // where a point is on the picture (the View's own columns: a matrix does not stand between a pixel shader's other values on OpenGL)
+float FallAt, FogFrom;             // how far what falls has come (0 to 64), where the fog begins
 float4 Among, Others;              // who is among trees, two and two (not an array: in a vertex shader of OpenGL what is after one is lost); they bend aside there
 
 texture Picture;
@@ -112,9 +116,17 @@ float Clouds(float2 w)
 
 float3 Haze(float3 c, float far) { return lerp(c, HazeColour, saturate((far - 720) / 900) * Outdoors); }
 
+// The fog: banks that drift over the land, thicker far away.
+float3 Fog(float3 c, float2 w, float far, float much)
+{
+    float bank = tex2Dlod(GrainS, float4((w + Time * float2(7, 3)) / 430, 0, 0)).r * 0.6 + tex2Dlod(GrainS, float4((w * 1.7 - Time * float2(4, -5)) / 430, 0, 0)).r * 0.4;
+    return lerp(c, HazeColour * 0.92, saturate(0.20 + 0.75 * (bank - 0.25) + (far - FogFrom) / 620) * Fall.z * much);
+}
+float Green(float3 c) { return saturate((c.g - max(c.r * 0.92, c.b)) * 9 / (c.g + 0.05)); }
+
 float PictureLight(float2 p) { return dot(tex2Dlod(PictureS, float4(p, 0, 0)).rgb, float3(0.3, 0.55, 0.15)); }
 
-float4 WorldPS(WorldOut v) : COLOR0
+float4 WorldLit(WorldOut v, bool weather)
 {
     clip(v.World.y - Cut);
     float3 n = normalize(v.Normal.xyz);
@@ -150,6 +162,19 @@ float4 WorldPS(WorldOut v) : COLOR0
     // leaves: small cells, their tips in the light
     float4 leaf = tex2D(GrainS, float2(w.x + y * 0.55, w.y - y * 0.8) / 31);
     float3 leaves = lerp(v.Colour.rgb, picture * 1.5, FromSide) * (0.50 + 0.95 * leaf.a * (0.55 + 0.45 * close.r));
+    if (weather)
+    {
+        // the season: blossom, or gold and red leaves, each tree its own; the grass turns too
+        float patchy = tex2Dlod(GrainS, float4(w / 210, 0, 0)).r, green = Green(lerp(v.Colour.rgb, picture, FromSide)), cell = 0.50 + 0.95 * leaf.a * (0.55 + 0.45 * close.r);
+        float3 turned = lerp(lerp(float3(0.56, 0.085, 0.022), float3(0.74, 0.27, 0.03), smoothstep(0.30, 0.50, patchy)), float3(0.74, 0.50, 0.07), smoothstep(0.50, 0.68, patchy + (leaf.r - 0.5) * 0.3));
+        leaves = lerp(leaves, turned * cell, Season.y * green * 0.92);
+        leaves = lerp(leaves, float3(0.92, 0.40, 0.56) * (0.45 + 0.75 * leaf.a * (0.6 + 0.4 * close.r)), Season.x * green * 0.90 * smoothstep(0.46, 0.60, patchy + (leaf.r - 0.5) * 0.25) * smoothstep(0.05, 0.40, leaf.a + close.r * 0.2));
+        float turf = Green(picture) * (1 - saturate(v.Matter.w));
+        c = lerp(c, dot(c, float3(0.35, 0.55, 0.1)) * lerp(float3(1.45, 1.02, 0.34), float3(1.50, 0.80, 0.30), close.r), Season.y * turf * (0.45 + 0.35 * wide.r));
+        c = lerp(c, c * float3(0.88, 1.12, 0.72), Season.x * turf * 0.6);
+        // (small flowers in the grass)
+        c = lerp(c, lerp(float3(0.95, 0.85, 0.30), float3(0.95, 0.90, 0.95), step(0.5, close.r)), Season.x * turf * step(0.93, fine.a) * step(0.56, wide.r) * step(0.7, n.y));
+    }
     c = lerp(c, leaves, v.Matter.z);
     float own = v.Matter.w - v.Matter.y - v.Matter.z;
     c = lerp(c, v.Colour.rgb * (0.86 + 0.28 * fine.r), saturate(own));
@@ -164,6 +189,22 @@ float4 WorldPS(WorldOut v) : COLOR0
     }
     bump = lerp(bump, float3((chips.g - 0.5) * (1 - side), (0.5 - chips.b) * 0.8 + (ledge - 0.6) * 0.5, (chips.g - 0.5) * side) * 1.1, steep);
     bump = lerp(bump, float3(leaf.g - 0.5, 0.12, leaf.b - 0.5) * 1.8, v.Matter.z);
+    float pool = 0, lies = 0;
+    if (weather)
+    {
+        // snow lies on what looks up to the sky; what burns melts it
+        float open = (1 - v.Point.w) * step(v.Colour.w, 0.5) * smoothstep(0.35, 0.75, v.Normal.w) * (1 - smoothstep(2.6, 4.0, picture.r / max(picture.g, 0.02)) * (1 - saturate(v.Matter.w)));
+        lies = open * Season.z * smoothstep(0.22, 0.62, n.y + (close.r - 0.5) * 0.35 + v.Matter.z * (leaf.a - 0.45) * 0.5);
+        lies = smoothstep(0.30, 0.62, lies * (1.02 - 0.16 * v.Sun.w * (1 - v.Matter.x)) - 0.26 * (1 - Season.z * 0.55) * (close.r + fine.r * 0.5)
+            - 0.34 * smoothstep(0.58, 0.72, wide.r * 0.6 + close.r * 0.4) * v.Sun.w * smoothstep(0.35, 0.65, fine.r));      // (here and there the ground comes through)
+        c = lerp(c, float3(0.62, 0.71, 0.84) * (0.74 + 0.20 * fine.r + 0.26 * wide.r), lies);
+        bump = lerp(bump, float3(close.g - 0.5, 0, close.b - 0.5) * 0.7, lies * 0.85);
+        // what is wet is darker; the water stands in the hollows of the ground
+        float flatly = smoothstep(0.90, 0.985, n.y) * (1 - saturate(v.Matter.w)) * (1 - FromSide) * open * (1 - lies);
+        pool = flatly * smoothstep(0.645, 0.71, tex2Dlod(GrainS, float4(w / 196, 0, 0)).r + (close.r - 0.5) * 0.06 - (1 - Season.w) * 0.14) * saturate(Season.w * 1.6);
+        c *= 1 - 0.36 * Season.w * open * (1 - lies);
+        bump *= 1 - 0.95 * pool;
+    }
     n = normalize(n + bump * (1 - saturate(own) * 0.8));
 
     float sun = Lit(v.Sun.xyz) * Clouds(w);
@@ -175,6 +216,22 @@ float4 WorldPS(WorldOut v) : COLOR0
     float3 toEye = normalize(Eye - v.World.xyz), middle = normalize(toEye + ToSun);
     float gloss = pow(saturate(dot(n, middle)), 26) * (v.Point.z * 0.8 + 0.05 + v.Matter.z * 0.05);
     c = c * light + SunColour * gloss * sun;
+    if (weather)
+    {
+        c += (SkyColour + SunColour * 0.4 * sun) * Season.w * (1 - lies) * (1 - v.Point.w) * pow(saturate(dot(n, middle)), 14) * 0.16;
+        // a puddle mirrors what stands by it, and the sky; the drops make rings on it
+        [branch] if (pool > 0.01)
+        {
+            float2 at = w / 13, cellOf = floor(at), off = frac(at) - 0.5;
+            float one = frac(sin(dot(cellOf, float2(12.99, 78.23))) * 4375.85), t = frac(Time * 1.1 + one), d = length(off + (float2(one, frac(one * 7.3)) - 0.5) * 0.4) * 2.6;
+            float ring = smoothstep(0.16, 0, abs(d - t)) * (1 - t) * Fall.x;
+            float4 here = float4(v.World.xyz, 1);
+            float3 seen = float3(dot(here, AcrossView), dot(here, UpView), dot(here, DeepView));
+            float4 mirror = tex2Dlod(MirrorS, float4(seen.xy / seen.z * float2(0.5, -0.5) + 0.5 + off * ring * 0.016 + (close.gb - 0.5) * 0.006, 0, 0));
+            float3 above = lerp(lerp(HazeColour, SkyColour, 0.45) * 0.62, mirror.rgb * 1.15, mirror.a);
+            c = lerp(c, c * 0.30 + above * 0.60 + SkyColour * ring * 0.45, pool * 0.90);
+        }
+    }
     // what falls: white streaks going down
     float fallen = tex2D(GrainS, float2(w.x / 13, (y - w.y * 0.5) / 60 + Time * 1.3)).r;
     c = lerp(c, lerp(float3(0.05, 0.22, 0.62), float3(0.75, 0.92, 1.1), smoothstep(0.42, 0.72, fallen)) * (light * 0.5 + 0.2), saturate(v.Colour.w) * step(v.Colour.w, 1.5));
@@ -196,8 +253,12 @@ float4 WorldPS(WorldOut v) : COLOR0
     }
     // (what is dark inside: at night, a fire burns deep in it)
     c = lerp(c, v.Colour.rgb * 0.2 + lerp(float3(0.75, 0.20, 0.035), float3(1.7, 0.72, 0.20), saturate(1 - y / 9)) * (smoothstep(0.45, 0.95, Night) * Outdoors * saturate(1.15 - y / 16)), v.Point.w);
-    return float4(Haze(c * PlaceLight, v.World.w), v.World.w);
+    c = Haze(c * PlaceLight, v.World.w);
+    if (weather) c = Fog(c, w, v.World.w, 1);
+    return float4(c, v.World.w);
 }
+float4 WorldPS(WorldOut v) : COLOR0 { return WorldLit(v, false); }
+float4 WorldWeatherPS(WorldOut v) : COLOR0 { return WorldLit(v, true); }
 
 // What the water mirrors: the same with a plain light.
 float4 MirrorPS(WorldOut v) : COLOR0
@@ -282,7 +343,7 @@ float4 CardPS(CardOut v) : COLOR0
     float3 own = Linear(c.rgb);
     float sun = Lit(v.Sun.xyz) * Clouds(v.World.xz - Place + World0);
     float3 light = SunColour * (0.30 + 0.78 * saturate(dot(n, ToSun))) * sun + lerp(EarthColour, SkyColour, n.y * 0.5 + 0.5) * 1.15 + LampLight(v.World.xyz, n, 0.35);
-    float3 lit = own * light;
+    float3 lit = Fog(own * light, v.World.xz - Place + World0, v.World.w, 0.45);
     return float4(lerp(lit, own * 2.6, v.Sun.w), v.World.w);
 }
 float4 CardMirrorPS(CardOut v) : COLOR0
@@ -346,7 +407,8 @@ float4 WaterPS(WaterOut v) : COLOR0
     float foam = (1 - smoothstep(0.10, 0.34, abs(edge - 0.35 - b.r * 0.5))) * 0.55 + (1 - smoothstep(0, 0.30, edge)) * 0.5;
     colour = lerp(colour, (SunColour * (0.35 + 0.4 * sun) + SkyColour) * 0.78, saturate(foam));
     float cover = saturate(0.45 + deep * 1.4 + foam);
-    return float4(Haze(colour * PlaceLight + LampLight(v.World.xyz, n, 0.3) * 0.12, length(v.World.xyz - Eye)) * cover, cover);
+    colour = lerp(colour, lerp(HazeColour, SkyColour, 0.5) * 0.9, step(0.60, tex2Dlod(GrainS, float4((w * 2.3 + floor(Time * 9) * 37) / 97, 0, 0)).a) * Fall.x * 0.30);      // (the drops on it)
+    return float4(Fog(Haze(colour * PlaceLight + LampLight(v.World.xyz, n, 0.3) * 0.12, length(v.World.xyz - Eye)), w, length(v.World.xyz - Eye), 1) * cover, cover);
 }
 
 // ---- the finished picture
@@ -369,7 +431,10 @@ float3 FarLight;
 float4 FarPS(FlatOut v) : COLOR0
 {
     float3 c = lerp(tex2D(PictureS, v.Point).rgb * FarLight, tex2D(FarAtNightS, v.Point).rgb, smoothstep(0.1, 0.9, Evening));
-    return float4(Linear(c) * 1.25, Focus + FocusRange * 1.35);
+    c = Linear(c) * 1.25;
+    float bank = tex2Dlod(GrainS, float4(v.Point * float2(0.9, 0.5) + Time * float2(0.006, 0.001), 0, 0)).r;
+    c = lerp(c, HazeColour * (0.62 + 0.55 * bank) * lerp(1, dot(c, 0.4) + 0.5, 0.4), Fall.w * 0.86);
+    return float4(c, Focus + FocusRange * 1.35);
 }
 float4 BlurPS(FlatOut v) : COLOR0
 {
@@ -386,12 +451,37 @@ float4 BrightPS(FlatOut v) : COLOR0
 }
 // Light as a film takes it: a soft shoulder, the shades kept.
 float3 Film(float3 c) { c *= 1.18; return c * (1 + c * 0.16) / (c + 0.72) * 1.02; }
-float4 FinalPS(FlatOut v) : COLOR0
+// What falls between the eye and the land: three curtains of it, those behind something not seen.
+float One(float2 c) { return frac(sin(dot(c, float2(12.99, 78.23))) * 4375.85); }
+float3 Falling(float3 k, float2 p, float far)
+{
+    float rain = 0, snow = 0;
+    [unroll] for (int i = 0; i < 3; i++)
+    {
+        float size = 1 + i * 0.65, there = step(Focus * (0.30 + 0.24 * i), far);
+        float2 r = float2((p.x + p.y * 0.10) * 30 * size, p.y * lerp(7.5, 4.6, FromSide) * size);
+        float row = floor(r.x);
+        r.y += One(float2(row, i)) * 7 - FallAt * (3 + i);
+        float line_ = floor(r.y), had = One(float2(row + i * 31, line_ - floor(line_ / 64) * 64));
+        float2 f = float2(frac(r.x) - 0.5 - (frac(had * 13.7) - 0.5) * 0.7, frac(r.y));
+        rain += there * step(had, 0.30 + 0.45 * Fall.x) * smoothstep(0.085, 0.01, abs(f.x)) * smoothstep(0.02, 0.5, f.y) * smoothstep(0.98, 0.84, f.y) * (0.34 - 0.07 * i);
+        float2 s = p * 9.5 * size;
+        s += float2(sin(Time * 0.55 + i * 2.1 + p.y * 3.1) * 0.45, -FallAt * 0.25 * (2 + i));
+        float2 cell = floor(s), q = frac(s);
+        float seed = One(float2(cell.x + i * 31, cell.y - floor(cell.y / 16) * 16));
+        float2 mid = 0.25 + 0.5 * float2(seed, frac(seed * 9.7));
+        snow += there * step(frac(seed * 5.3), 0.35 + 0.55 * Fall.y) * smoothstep(0.17 - 0.03 * i, 0.02, length(q - mid)) * (0.95 - 0.18 * i);
+    }
+    float3 light = SkyColour * 0.9 + SunColour * 0.30 + 0.05;
+    return lerp(lerp(k, light * 1.15, saturate(rain * Fall.x)), light * 1.35, saturate(snow * Fall.y));
+}
+float4 Finished(FlatOut v, bool weather)
 {
     float4 c = tex2Dlod(PictureS, float4(v.Point, 0, 0));
     float away = saturate((abs(c.a - Focus) - FocusRange) / (FocusRange * 1.7));
     float3 k = lerp(c.rgb, tex2D(SoftS, v.Point).rgb, away * away * 0.95);
     k += tex2D(GlowS, v.Point).rgb * 0.50;
+    if (weather) k = Falling(k, (v.Point - float2(0.5, 0)) * float2(Aspect, 1), c.a);
     k = pow(saturate(Film(k)), 1 / 2.05);
     float grey = dot(k, float3(0.3, 0.55, 0.15));
     k = lerp(grey, k, 1.18 - 0.42 * Night * Outdoors * saturate(1.3 - k.r / max(k.b, 0.02)));
@@ -401,6 +491,8 @@ float4 FinalPS(FlatOut v) : COLOR0
     k = lerp(k, grey * float3(1.1, 0.22, 0.14), Red);
     return float4(k * Fade, 1);
 }
+float4 FinalPS(FlatOut v) : COLOR0 { return Finished(v, false); }
+float4 FinalWeatherPS(FlatOut v) : COLOR0 { return Finished(v, true); }
 
 // The finished picture's stairs: where a light meets a dark, the picture goes a little along their edge.
 float Light(float2 p) { return dot(tex2Dlod(PictureS, float4(p, 0, 0)).rgb, float3(0.3, 0.6, 0.1)); }
@@ -418,6 +510,7 @@ float4 SmoothPS(FlatOut v) : COLOR0
 
 #define PASS(name, vs, ps) technique name { pass P0 { VertexShader = compile VS_SHADERMODEL vs(); PixelShader = compile PS_SHADERMODEL ps(); } }
 PASS(World, WorldVS, WorldPS)
+PASS(WorldWeather, WorldVS, WorldWeatherPS)
 PASS(WorldMirror, WorldVS, MirrorPS)
 PASS(WorldDepth, DepthVS, DepthPS)
 PASS(Cards, CardVS, CardPS)
@@ -429,4 +522,5 @@ PASS(Far, FlatVS, FarPS)
 PASS(Blur, FlatVS, BlurPS)
 PASS(Bright, FlatVS, BrightPS)
 PASS(Final, FlatVS, FinalPS)
+PASS(FinalWeather, FlatVS, FinalWeatherPS)
 PASS(Smooth, FlatVS, SmoothPS)

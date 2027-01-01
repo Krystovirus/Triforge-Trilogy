@@ -16,10 +16,40 @@ public sealed class EngineSettings
     public ControlSettings Controls { get; set; } = new();
     public TouchSettings Touch { get; set; } = new();
     public SystemSettings System { get; set; } = new();
+    /// <summary>The two NES games' own mod menu.</summary>
+    public ExtraSettings Extras { get; set; } = new();
     public GameFileOptions NewGameDefaults { get; set; } = new();
     /// <summary>The player's own picture, left for a ready one (<see cref="PicturePresets"/>); null: none to go back to.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PictureLook OwnPicture { get; set; }
+}
+
+/// <summary>What the player of an NES game chose in its mod menu: help, and a living world. All of it off: the game of 1986, or of 1987.</summary>
+public sealed class ExtraSettings
+{
+    /// <summary>What a hit takes: 0 as in the game, 1 half of it, 2 nothing.</summary>
+    public int Damage { get; set; }
+    /// <summary>The hearts, the magic come back by themselves: 0 no, 1 slowly to 3 fast.</summary>
+    public int HeartsBack { get; set; }
+    public int MagicBack { get; set; }
+    public bool EndlessMagic { get; set; }
+    public bool EndlessBombs { get; set; }
+    public bool EndlessRupees { get; set; }
+    public bool EndlessKeys { get; set; }
+    public bool EndlessLives { get; set; }
+    /// <summary>An enemy falls at the first hit.</summary>
+    public bool StrongSword { get; set; }
+    /// <summary>The experience an enemy gives: times 1, 2 or 4.</summary>
+    public int Experience { get; set; } = 1;
+    public bool FastTexts { get; set; }
+    /// <summary>The red candle lights the dark rooms as one comes in.</summary>
+    public bool LitRooms { get; set; }
+    /// <summary>0 none, 1 as it comes, then always: 2 rain, 3 storm, 4 snow, 5 fog.</summary>
+    public int Weather { get; set; }
+    /// <summary>0 none, 1 one after the other, then always: 2 spring, 3 summer, 4 autumn, 5 winter.</summary>
+    public int Season { get; set; }
+    public bool WeatherSound { get; set; } = true;
+    public bool Clock { get; set; }
 }
 
 public enum CounterPlace { Off, Title, Screen }

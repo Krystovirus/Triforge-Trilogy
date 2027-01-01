@@ -1529,7 +1529,7 @@ internal sealed unsafe partial class World
         if (HasItem(ItemSlot.MagicKey)) return true;
         if (GetItem(ItemSlot.Keys) == 0) return false;
 
-        DecrementItem(ItemSlot.Keys);
+        if (!Game.Help.EndlessKeys) DecrementItem(ItemSlot.Keys);
         return true;
     }
 
@@ -4743,6 +4743,9 @@ internal sealed unsafe partial class World
 
     /// <summary>A game file is played: not the choice of the file, nor the question after a death.</summary>
     public bool IsPlayed => _curMode is not (GameMode.Demo or GameMode.GameMenu or GameMode.Register or GameMode.Elimination or GameMode.ContinueQuestion);
+
+    /// <summary>The time goes by in the game: no menu, no pause, no way from a place to the next.</summary>
+    public bool Goes => _curMode is GameMode.Play or GameMode.PlayCave or GameMode.PlayCellar && _pause == PauseState.Unpaused && _submenu == SubmenuState.IdleClosed;
 
     /// <summary>Back to the choice of the game file, from anywhere.</summary>
     public void LeaveToFiles()

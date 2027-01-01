@@ -11,6 +11,10 @@ public sealed partial class Zelda2Code
     /// <summary>What the cartridge keeps, $6000 to $7FFF: the three game files, and the place being played.</summary>
     public readonly byte[] Kept = new byte[0x2000];
 
+    /// <summary>What the player has made easier.</summary>
+    public Classic.ClassicHelp Help { get; } = new();
+    private byte Softened(byte hit) => Help.Damage switch { 0 => hit, 1 => (byte)((hit + 1) >> 1), _ => 0 };
+
     private readonly byte[] _prg;
     private byte A, X, Y, S, T;
     private bool C, V, _c;

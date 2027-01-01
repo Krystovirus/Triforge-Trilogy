@@ -4172,7 +4172,7 @@ public sealed partial class Zelda2Code
         A = R[0x793];
         _n = _z = A;
         if (A == 0) { At_7D9FD(); return; }
-        R[0x793]--;
+        if (!Help.EndlessKeys) R[0x793]--;
     LD9E7:
         A = R[(byte)(0x3C + X)];
         X = A;
@@ -4870,11 +4870,11 @@ public sealed partial class Zelda2Code
         _n = _z = A;
         if (A >= 0x80) { At_7DE20(); return; }
         Y = A;
-        A = Read(0xDDC0 + Y);
+        A = (byte)((Read(0xDDDC + Y) << 8 | Read(0xDDC0 + Y)) * Help.Experience);
         C = false;
         Add(R[0x756]);
         R[0x756] = A;
-        A = Read(0xDDDC + Y);
+        A = (byte)((Read(0xDDDC + Y) << 8 | Read(0xDDC0 + Y)) * Help.Experience >> 8);
         Add(R[0x755]);
         R[0x755] = A;
         Y = R[(byte)(0xA1 + X)];
@@ -5807,6 +5807,7 @@ public sealed partial class Zelda2Code
         if (Y == 0) goto LE32F;
         A = (byte)(A >> 1);
     LE32F:
+        A = Softened(A);
         R[0x0C] = A;
         A = R[0x774];
         C = true;
@@ -6545,7 +6546,7 @@ public sealed partial class Zelda2Code
         R[0xED] = A;
         A = R[(byte)(0xC2 + X)];
         C = true;
-        Sub(Read(0xE66C + Y));
+        Sub(Help.StrongSword ? A : Read(0xE66C + Y));
         _z = A;
         R[(byte)(0xC2 + X)] = A;
         if (_z == 0) goto LE74C;

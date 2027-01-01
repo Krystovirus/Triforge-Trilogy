@@ -59,6 +59,7 @@ public sealed partial class Zelda2Game : IClassicGame
         NextSpell(buttons);
         BeforeFrame();
         Step();
+        HelpAlong();
         AfterFrame();
         _frame++;
         if (_code.KeptChanged && _frame % 60 == 0)
@@ -79,6 +80,19 @@ public sealed partial class Zelda2Game : IClassicGame
             _lost = _frame;
             GiveState(_good, back: false);
         }
+    }
+
+    // What the player has made easier, beside what the code itself asks of it.
+    private void HelpAlong()
+    {
+        if (!Playing || R[0x774] == 0 && InPlace) return;
+        int life = R[0x784] * 32 - 1, magic = R[0x783] * 32 - 1;
+        bool goes = Mode == 0x0B && R[0x485] != _asked >> 16 || OnMap;
+        void Back(int at, int most, int how) { if (how != 0 && goes && _frame % ClassicHelp.Pace(how) == 0) R[at] = (byte)Math.Max(R[at], Math.Min(most, R[at] + 16)); }
+        Back(0x774, life, Help.HeartsBack);
+        Back(0x773, magic, Help.MagicBack);
+        if (Help.EndlessMagic && R[0x773] < magic && goes) R[0x773] = (byte)magic;
+        if (Help.EndlessLives && R[0x700] is > 0 and < 3) R[0x700] = 3;
     }
 
     // ---- What is past the screen's sides: the enemies there (asked of the game's own routine, before it moves them itself)
@@ -223,6 +237,8 @@ public sealed partial class Zelda2Game : IClassicGame
     public event Action<int>? Erased { add { } remove { } }
 
     // ---- The picture
+
+    public ClassicHelp Help => _code.Help;
 
     public ClassicScene Scene { get; } = new();
     public bool Modern { get; set; } = true;

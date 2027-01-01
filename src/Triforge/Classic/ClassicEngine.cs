@@ -13,6 +13,7 @@ using Triforge.Presentation;
 using Triforge.Presentation.Input;
 using Triforge.Presentation.Settings;
 using Triforge.Presentation.Ui;
+using Triforge.RomData;
 using Triforge.ZeldaGame;
 
 namespace Triforge.Host.Classic;
@@ -34,7 +35,27 @@ public sealed class ClassicEngine : Game
         "EnhWaterGlints", "EnhCaustics", "EnhLights", "LightStrength", "EnhAmbience", "EnhGlow", "EnhCloudShadows", "EnhShadows",
         "Volume", "AudioFrequency", "Buttons", "GameSpeed", "TurboKey", "TurboSpeed",
         "PadLayout", "SwapButtons", "StickAsDpad", "Deadzone", "ControllerInBackground", "Vibration",
+        "Seasons", "Weather", "WeatherSound", "WorldClock", "HitsTake", "HeartsBack", "StrongSword", "EndlessKeys", "Diorama", "DayAndNight",
     };
+
+    /// <summary>The options menu is that game's: its settings alone, and its mod menu.</summary>
+    internal static void UseSettings(ZeldaGameId game)
+    {
+        bool second = game == ZeldaGameId.Zelda2;
+        s_settings.UnionWith(second ? ["MagicBack", "Experience", "EndlessMagic", "EndlessLives"] : ["EndlessBombs", "EndlessRupees", "FastTexts", "LitRooms"]);
+        GameSettings.Only = s_settings;
+        Engine.Settings.PicturePresets.NewPictures = Engine.Settings.PicturePresets.HasDiorama = true;
+        Engine.Settings.PicturePresets.NesGame = second ? 2 : 1;
+    }
+
+    // What the player has made easier goes to the game; what is achieved so does not count as without it.
+    private void GiveHelp()
+    {
+        var (to, of) = (_game.Help, Engine.Settings.SettingsStore.General.Extras);
+        (to.Damage, to.HeartsBack, to.MagicBack, to.Experience) = (of.Damage, of.HeartsBack, of.MagicBack, Math.Clamp(of.Experience, 1, 4));
+        (to.EndlessMagic, to.EndlessBombs, to.EndlessRupees, to.EndlessKeys, to.EndlessLives) = (of.EndlessMagic, of.EndlessBombs, of.EndlessRupees, of.EndlessKeys, of.EndlessLives);
+        (to.StrongSword, to.FastTexts, to.LitRooms) = (of.StrongSword, of.FastTexts, of.LitRooms);
+    }
 
     // --TF_PLACE=frame:place;...  (tests; places in hexadecimal)
     private static readonly (uint At, int Place)[] s_visits = (LaunchArgs.Get("TF_PLACE") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)
@@ -54,6 +75,9 @@ public sealed class ClassicEngine : Game
     private readonly ClassicSidePanel _sidePanel;
     private readonly ClassicPicture _picture = new();
     private readonly ClassicRewind _rewind;
+    private readonly LivingWorld _world = new();
+    private readonly WeatherSound _weatherSound;
+    private uint _worldFrame;
 
     private SpriteBatch _spriteBatch;
     private Texture2D _pixel, _texture;
@@ -88,15 +112,14 @@ public sealed class ClassicEngine : Game
         int rate = cfg.AudioFreq is >= 11025 and <= 48000 ? cfg.AudioFreq : 44100;
         _game = ClassicStart.Make(GameFolders.AssetsFile, GameFolders.Saves, rate);
         _display = new Display(_graphics, Window) { Title = _game.Name };
-        _audio = new AudioOutput { Source = _game.Sound };
+        _weatherSound = new WeatherSound(rate);
+        _world.Thunders += _weatherSound.Thunder;
+        _audio = new AudioOutput { Source = (to, frames, channels) => { _game.Sound(to, frames, channels); _weatherSound.Mix(to, frames, channels); } };
         _input = new InputRouter(OpenPauseMenu, SaveAndQuit, () => { }, () => { }, (_, _) => { }) { OtherStates = StateSlot };
         _rewind = new ClassicRewind(_game);
         _sidePanel = new ClassicSidePanel(_game);
-        if (_game.Stage != null) s_settings.UnionWith(new[] { "Diorama", "DayAndNight" });
-        GameSettings.Only = s_settings;
-        Engine.Settings.PicturePresets.NewPictures = true;
-        Engine.Settings.PicturePresets.HasDiorama = _game.Stage != null;
-        Engine.Settings.PicturePresets.NesGame = _game is Triforge.Zelda2.Zelda2Game ? 2 : 1;
+        UseSettings(_game is Triforge.Zelda2.Zelda2Game ? ZeldaGameId.Zelda2 : ZeldaGameId.Zelda1);
+        GiveHelp();
         PauseScreen.OtherGame = AboutFile;
         AchievementArt.OtherGame = _game.Name;
         AchievementBook.DefaultSound = UnlockSound.None;   // (the game's own: Cheer)
@@ -217,6 +240,7 @@ public sealed class ClassicEngine : Game
     private void ApplyLiveSettings()
     {
         Presentation.Ui.UiStyle.Apply();
+        GiveHelp();
         ApplyShape();
         _display.ApplyLiveChanges(GraphicsDevice);
     }
@@ -316,6 +340,8 @@ public sealed class ClassicEngine : Game
         int speed = _input.Turbo ? Math.Max(2, (int)cfg.TurboSpeed) : cfg.GameSpeed >= 2 ? 2 : 1;
         if (speed > 1)
             AchievementBook.MarkUnclean(_input.Turbo ? "turbo" : "game speed");
+        if (_game.Help.Eases)
+            AchievementBook.MarkUnclean("help");
         _clock.Behind(!IsActive);
         _display.FollowScreen(GraphicsDevice, byClock: _testRun.Active || _clock.GaveUp);
         _clock.FollowScreen(_display.FollowedRate, now);
@@ -351,10 +377,40 @@ public sealed class ClassicEngine : Game
         if (ran != 0)
         {
             _drawn = false;
+            LiveOn();
             _sidePanel.AfterFrames();
         }
         if (!_clock.PictureDue(now, cfg.FpsLimit, false))
             SuppressDraw();
+    }
+
+    // The hour, the season and the weather go on with the game, where they are to be seen.
+    private void LiveOn()
+    {
+        var wanted = Engine.Settings.SettingsStore.General.Extras;
+        bool there = _diorama.Works && Engine.Settings.PicturePresets.ShowsDiorama(Engine.Settings.SettingsStore.General) && _game.Playing;
+        if (there) _world.Run(Math.Min(_frame - _worldFrame, 12) / 60f, wanted);
+        _worldFrame = _frame;
+        bool inside = !_game.Scene.Outdoors;
+        bool heard = there && wanted.WeatherSound && _game.Stage is { Shown: true };
+        // (in a house one hears it through the walls; under the earth there is none of it)
+        float much = !heard ? 0 : !inside ? 1 : _game.Stage is { FromSide: true, Far: null } or { FromSide: false } ? 0 : 0.5f;
+        _weatherSound.Ask(_world.Rain * much, _world.Wind * much, inside);
+    }
+
+    // The clock of the living world, in the picture's lower corner.
+    private void DrawClock(Rectangle picture, int w, int h)
+    {
+        var wanted = Engine.Settings.SettingsStore.General.Extras;
+        if (!wanted.Clock || UiScreens.IsOpen || !_game.Playing || _game.Stage is not { Shown: true }) return;
+        UiScreens.Paint(_spriteBatch, GraphicsDevice, picture, w, h, p =>
+        {
+            string said = _world.Said(wanted);
+            float tall = p.LineHeight(UiTextSize.Small), wide = p.Measure(said, UiTextSize.Small).X, pad = 7 * p.S;
+            var box = new Rectangle((int)(picture.X + 14 * p.S), (int)(picture.Bottom - tall - 2 * pad - 12 * p.S), (int)(wide + 3 * pad), (int)(tall + 1.4f * pad));
+            p.Fill(box, Color.Black * 0.45f);
+            p.Text(said, box.X + 1.5f * pad, box.Y + 0.7f * pad, UiTheme.Text, UiTextSize.Small);
+        });
     }
 
     protected override void Draw(GameTime gameTime)
@@ -371,6 +427,7 @@ public sealed class ClassicEngine : Game
             if (!DrawDiorama(picture, w, h))
                 _shaders.Draw(shown, picture, _frame, w, h, _noHud);
             _sidePanel.Show(GraphicsDevice, _spriteBatch);
+            DrawClock(picture, w, h);
             _overlays.Draw(picture, w, h, _testRun.Active ? 1 : _clock.Speed, _input.Paused);
             _overlays.DrawTouchPad();
         }
@@ -399,7 +456,7 @@ public sealed class ClassicEngine : Game
     {
         if (!_picture.KeepCards || _game.Stage is not { Shown: true } stage)
             return false;
-        if (!_diorama.Draw(stage, _game.Scene, _picture.Cards, dest, _frame, Engine.Settings.SettingsStore.General.Display.RenderLines, !_game.CountersAway && !stage.Bare))
+        if (!_diorama.Draw(stage, _game.Scene, _picture.Cards, dest, _frame, Engine.Settings.SettingsStore.General.Display.RenderLines, !_game.CountersAway && !stage.Bare, _world))
             return false;
         if (_signs == null || _signs.Width != _picture.Width || _signs.Height != _picture.Height)
         {

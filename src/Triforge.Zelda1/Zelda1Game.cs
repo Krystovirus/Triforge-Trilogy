@@ -110,6 +110,8 @@ public sealed class Zelda1Game : IClassicGame
         set { if (SaveFolder.Quiet != value) { SaveFolder.Quiet = _game.Sound.Quiet = value; if (!value) _game.Sound.TakenUp(); } }
     }
 
+    public ClassicHelp Help => Game.Help;
+
     public ClassicScene Scene { get; } = new();
     public ClassicStage Stage { get; } = new();
 

@@ -24,6 +24,9 @@ public static class ClassicStart
         return NesRom.Is(begin.AsSpan(0, f.Read(begin)));
     }
 
+    /// <summary>Which of the NES games that file is; null: none of them.</summary>
+    internal static ZeldaGameId? GameOf(string file) => Is(file) ? new NesRom(File.ReadAllBytes(file)).Version?.Game : null;
+
     /// <summary>
     /// The profile's saves are that file's game's from now on: a folder of its own there, as a hack has. What an earlier build left in
     /// another place is copied into it, once, and stays where it was.

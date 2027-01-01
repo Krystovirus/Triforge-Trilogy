@@ -88,7 +88,7 @@ internal static class GameSettings
     public const string GameFileTab = "GAME FILE";
 
     /// <summary>Menu tabs; MODS only shows when there are mods in the Mods folder. In another device's game: only what is this device's own.</summary>
-    public static string[] Tabs => Engine.Play.LocalPlayers.Follows ? kTabsAsGuest : Only != null ? s_tabsOfOnly ??= kTabs.Where(t => All.Any(s => s.Tab == t && Only.Contains(s.Key))).ToArray()
+    public static string[] Tabs => Engine.Play.LocalPlayers.Follows ? kTabsAsGuest : Only != null ? s_tabsOfOnly ??= kTabsWithMods.Where(t => All.Any(s => s.Tab == t && Only.Contains(s.Key))).ToArray()
         : s_modLines.Count != 0 ? kTabsWithMods : kTabs;
     private static string[] s_tabsOfOnly;
 
@@ -124,7 +124,7 @@ internal static class GameSettings
     public static List<Setting> InTab(int tab, bool hidden = false)
     {
         string name = Tabs[tab];
-        if (name == "MODS")
+        if (name == "MODS" && Only == null)
             return new List<Setting>(s_modLines);
         var l = All.Concat(s_modOptions).Where(s => s.Tab == name && (Only == null || Only.Contains(s.Key)) && Without?.Contains(s.Key) != true && (OriginalGame || !s.OriginalGameOnly) && (hidden || DebugMenu || !s.InDebugMenu)).ToList();
         if (name != "TOUCH")   // (the original game had none of it)
@@ -167,6 +167,10 @@ internal static class GameSettings
         ("SYSTEM", "Comfort", new[] { "DimFlashes" }),
         ("SYSTEM", "This device", new[] { "SpeedTest", "Benchmark" }),
         ("SYSTEM", "Debug", new[] { "DebugMode", "OpenReplay" }),
+        ("MODS", "Living world", new[] { "Seasons", "Weather", "WeatherSound", "DayAndNight", "WorldClock" }),
+        ("MODS", "Help in the game", new[] { "HitsTake", "HeartsBack", "MagicBack", "StrongSword", "Experience" }),
+        ("MODS", "Never runs out", new[] { "EndlessMagic", "EndlessLives", "EndlessBombs", "EndlessRupees", "EndlessKeys" }),
+        ("MODS", "Comfort", new[] { "FastTexts", "LitRooms" }),
     };
 
     /// <summary>
@@ -235,7 +239,7 @@ internal static class GameSettings
     }
 
     /// <summary>The settings of a tab not as in the original game (those the reset line puts back).</summary>
-    public static List<Setting> ChangedIn(int tab) => Tabs[tab] == "MODS" ? new List<Setting>() : InTab(tab).FindAll(s => s.Key != "Reset" && s.Changed);
+    public static List<Setting> ChangedIn(int tab) => Tabs[tab] == "MODS" && Only == null ? new List<Setting>() : InTab(tab).FindAll(s => s.Key != "Reset" && s.Changed);
 
     // The reset line: asked first, with what it puts back (nothing to put back: it does nothing).
     private static void AskReset(int tab)
@@ -645,6 +649,34 @@ internal static class GameSettings
             "In the Diorama of A Link to the Past, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."),
         Toggle("HD EFFECTS", "DayAndNight", "Day and night", () => PicturePresets.DayAndNight(G.Effects), v => PicturePresets.SetDayAndNight(G.Effects, v),
             "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play. Each game has its own switch."),
+        // the two NES games' mod menu
+        Pick("MODS", "Seasons", "Seasons", new[] { "Off", "One after the other", "Spring", "Summer", "Autumn", "Winter" }, new[] { 0, 1, 2, 3, 4, 5 }, () => Math.Clamp(G.Extras.Season, 0, 5), v => G.Extras.Season = v,
+            "The woods and the grass change with the season: blossom in spring, red and gold leaves in autumn, snow over everything in winter. One after the other: a new season each day of the game, which is an hour of play. Needs the UHD 3D style.", original: 0),
+        Pick("MODS", "Weather", "Weather", new[] { "Off", "As it comes", "Rain", "Storm", "Snow", "Fog" }, new[] { 0, 1, 2, 3, 4, 5 }, () => Math.Clamp(G.Extras.Weather, 0, 5), v => G.Extras.Weather = v,
+            "Outside it rains, with puddles on the ground, it snows, or fog lies over the land. As it comes: fine hours and wet ones, as the season has them. Needs the UHD 3D style.", original: 0),
+        Toggle("MODS", "WeatherSound", "Sound of the weather", () => G.Extras.WeatherSound, v => G.Extras.WeatherSound = v,
+            "The rain, the wind and the thunder are heard under the game's music.", original: -1),
+        Toggle("MODS", "DayAndNight", "Day and night", () => PicturePresets.DayAndNight(G.Effects), v => PicturePresets.SetDayAndNight(G.Effects, v),
+            "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play. Each game has its own switch."),
+        Toggle("MODS", "WorldClock", "Clock", () => G.Extras.Clock, v => G.Extras.Clock = v,
+            "The hour, the season and the weather of the game's world, in a corner of the picture."),
+        Pick("MODS", "HitsTake", "A hit takes", new[] { "As in the game", "Half", "Nothing" }, new[] { 0, 1, 2 }, () => Math.Clamp(G.Extras.Damage, 0, 2), v => G.Extras.Damage = v,
+            "How much life an enemy's hit takes. A fall into a pit or into lava is still the end.", original: 0),
+        Pick("MODS", "HeartsBack", "Hearts come back", new[] { "Off", "Slowly", "Steadily", "Fast" }, new[] { 0, 1, 2, 3 }, () => Math.Clamp(G.Extras.HeartsBack, 0, 3), v => G.Extras.HeartsBack = v,
+            "Link's life comes back by itself as time goes by.", original: 0),
+        Pick("MODS", "MagicBack", "Magic comes back", new[] { "Off", "Slowly", "Steadily", "Fast" }, new[] { 0, 1, 2, 3 }, () => Math.Clamp(G.Extras.MagicBack, 0, 3), v => G.Extras.MagicBack = v,
+            "Link's magic comes back by itself as time goes by.", original: 0),
+        Toggle("MODS", "StrongSword", "One hit is enough", () => G.Extras.StrongSword, v => G.Extras.StrongSword = v,
+            "An enemy that can be hurt falls at the first hit. Ganon still has to be fought."),
+        Pick("MODS", "Experience", "Experience", new[] { "x1", "x2", "x4" }, new[] { 1, 2, 4 }, () => G.Extras.Experience, v => G.Extras.Experience = v,
+            "Enemies give more experience: the levels come sooner.", original: 0),
+        Toggle("MODS", "EndlessMagic", "Magic", () => G.Extras.EndlessMagic, v => G.Extras.EndlessMagic = v, "A spell takes no magic."),
+        Toggle("MODS", "EndlessLives", "Lives", () => G.Extras.EndlessLives, v => G.Extras.EndlessLives = v, "The game goes on from where Link fell, and never from its beginning."),
+        Toggle("MODS", "EndlessBombs", "Bombs", () => G.Extras.EndlessBombs, v => G.Extras.EndlessBombs = v, "Once Link has bombs, he always has as many."),
+        Toggle("MODS", "EndlessRupees", "Rupees", () => G.Extras.EndlessRupees, v => G.Extras.EndlessRupees = v, "The purse is always full. What is in it stays when this is turned off."),
+        Toggle("MODS", "EndlessKeys", "Keys", () => G.Extras.EndlessKeys, v => G.Extras.EndlessKeys = v, "A key that opens a door is not used up. Link still has to find his first one."),
+        Toggle("MODS", "FastTexts", "Fast texts", () => G.Extras.FastTexts, v => G.Extras.FastTexts = v, "What people say is written five times as fast."),
+        Toggle("MODS", "LitRooms", "The red candle lights the rooms", () => G.Extras.LitRooms, v => G.Extras.LitRooms = v, "With the red candle, a dark room is lit as Link comes in."),
         Pick("HD EFFECTS", "UhdRelief", "3D relief", new[] { "Off", "Subtle", "Medium", "Deep" }, new[] { 0, 1, 2, 3 },
             () => Math.Clamp(G.Effects.UhdRelief, 0, 3), v => G.Effects.UhdRelief = v,
             "Enhancement. Stones, trees, walls and characters stand out, lit from the side or by the torches near them, with shade in the hollows and a shadow under what is above the ground. Best with the xBRZ filter. It asks a lot of the graphics card.", original: 0),

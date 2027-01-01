@@ -37,6 +37,9 @@ public interface IClassicGame
     /// <summary>The sound of the frames played, mixed for that many channels.</summary>
     void Sound(short[] to, int frames, int channels);
 
+    /// <summary>What the player has made easier in it.</summary>
+    ClassicHelp Help { get; }
+
     /// <summary>A game file is played (not the title, nor the choice of the file).</summary>
     bool Playing { get; }
 
