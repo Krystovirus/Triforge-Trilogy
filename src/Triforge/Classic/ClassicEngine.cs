@@ -419,7 +419,7 @@ public sealed class ClassicEngine : Game
             // the counters as they are; a text in the place stands where it is said
             int side = _picture.Side;
             Rectangle At(int y0, int y1) => new(0, y0, _picture.Width, y1 - y0);
-            int top = stage.RoomTop - 1;
+            int top = _game.Scene.FromAbove ? stage.RoomTop - 1 : stage.RoomTop + 2;   // (the shade under the counters is theirs)
             _spriteBatch.Draw(_signs, new Rectangle(dest.X, dest.Y, dest.Width, dest.Height * top / _picture.Height), At(0, top), Color.White);
             for (int y = top; y < _picture.Height; y++)
             {

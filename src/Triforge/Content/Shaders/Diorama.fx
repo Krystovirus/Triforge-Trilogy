@@ -233,7 +233,7 @@ CardOut CardVS(CardIn v)
     // (from the side it stands where it is, before all but what it is behind of)
     float3 beside = v.Foot + float3(v.Corner.x, high + v.Corner.y, 0);      // (behind, v.Foot.z is less than 0)
     real = lerp(real, beside + float3(0, 0, 1), FromSide);
-    float4 before = mul(float4(beside, 1), View), nearer = mul(float4(beside + float3(0, 0, 7 * step(-1, v.Foot.z)), 1), View);
+    float4 before = mul(float4(beside, 1), View), nearer = mul(float4(beside.xy, lerp(7, beside.z, step(v.Foot.z, -18)), 1), View);
     before.z = nearer.z / nearer.w * before.w;
     o.Position = lerp(at, before, FromSide);
     o.Point = v.Point;

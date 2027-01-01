@@ -386,5 +386,7 @@ public sealed partial class Zelda2Game : IClassicGame
     {
         // a place of the map (its number among the map's 63), entered at the next step on it
         if (OnMap && place < 63) { R[0x748] = (byte)place; R[0x736] = 6; }
+        // (from 0x100: a room of the town, the palace, the land he is in)
+        else if (place >= 0x100 && InPlace) { R[0x561] = (byte)(place & 63); R[0x736] = 0x14; }
     }
 }

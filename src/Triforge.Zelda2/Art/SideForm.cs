@@ -10,7 +10,7 @@ namespace Triforge.Zelda2.Art;
 internal sealed class SideForm
 {
     public const int Across = 8, Square = 16, Rows = Screen.Place.Down, High = Rows * Square, Beyond = 256, Strip = 8;
-    public const float Front = 5, InBack = -36, OutBack = -78;
+    public const float Front = 5, InBack = -46, OutBack = -78;
     private const int Step = 4, Above = 3, Below = 3;
 
     private readonly Screen.Place _place;
@@ -27,6 +27,10 @@ internal sealed class SideForm
         (_from, _wide) = (place.From, place.To - place.From + 2 * Beyond);
         _back = Inside(behind) ? InBack : OutBack;
         Level = WaterLevel();
+        // (before bushes they go by the edge; where it is bare, along its middle)
+        bool bushes = false;
+        for (int r = 0; r < Rows && !bushes; r++) for (int x = place.From; x < place.To; x += Square) if (land.Of(place.At(x, r)) == SideLand.Kind.Fringe) { bushes = true; break; }
+        Along = bushes ? -5 : -13;
     }
 
     /// <summary>One more, to make another piece at the same time.</summary>
@@ -34,6 +38,9 @@ internal sealed class SideForm
 
     /// <summary>The height of its water; null: it has none.</summary>
     public float? Level { get; }
+
+    /// <summary>How deep in it its people go along.</summary>
+    public float Along { get; }
 
     public static bool Inside(SideArt.Behind behind) => behind is SideArt.Behind.Wall or SideArt.Behind.Rock or SideArt.Behind.Flat;
 
@@ -247,7 +254,7 @@ internal sealed class SideForm
         {
             uint h = Chance(c * 11 + i, r, 431);
             float x = c * Square + (i % 3 + 0.5f) * 5.3f + ((h & 255) / 255f - 0.5f) * 5, size = 4.6f + (h >> 8 & 15) / 5f;
-            Leafy(x, (r + 1) * Square - size * 0.62f, i < 3 ? -13 - (h >> 12 & 7) : -23 - (h >> 12 & 7), size, Code(c, r) >> 6, 0.72f + (h >> 20 & 15) / 60f, (int)h);
+            Leafy(x, (r + 1) * Square - size * 0.62f, i < 3 ? -16 - (h >> 12 & 7) : -26 - (h >> 12 & 7), size, Code(c, r) >> 6, 0.72f + (h >> 20 & 15) / 60f, (int)h);
         }
     }
 
@@ -339,7 +346,7 @@ internal sealed class SideForm
                 int V(int vx, int vy)
                 {
                     if (made.TryGetValue((vx, vy, low), out int had)) return had;
-                    float thick = low ? 7 : 8, z = (low ? -10 : Inside(_behind) ? -16 : -20) + At(vx, vy) * thick + (low ? (Noise(vx / 5f, vy / 4f, 383) - 0.5f) * 5 : 0);
+                    float thick = low ? 7 : 8, z = (low ? -10 : Inside(_behind) ? -30 : -28) + At(vx, vy) * thick + (low ? (Noise(vx / 5f, vy / 4f, 383) - 0.5f) * 5 : 0);
                     float nx = (At(vx - 2, vy) - At(vx + 2, vy)) * thick, ny = (At(vx, vy + 2) - At(vx, vy - 2)) * thick;
                     return made[(vx, vy, low)] = P(vx, vy, z, nx, ny, 4, vx, vy, Matter.Picture, 0.85f);
                 }

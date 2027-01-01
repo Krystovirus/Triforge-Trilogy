@@ -75,7 +75,8 @@ public sealed partial class Zelda2Game
         foreach (var piece in _pieces.Values)
             if (piece.Right > place.View - 260 && piece.Left < place.View + 516) stage.Places.Add((piece, 0, 0, 1));
         stage.Air = SideForm.Inside(behind) ? ClassicAir.Inside : behind == SideArt.Behind.Night ? ClassicAir.Night : behind == SideArt.Behind.Wood ? ClassicAir.Wood : ClassicAir.Day;
-        if (_form!.Level is { } level) stage.WaterLevel = level;
+        stage.Along = _form!.Along;
+        if (_form.Level is { } level) stage.WaterLevel = level;
         if (stage.Air != ClassicAir.Inside)
         {
             stage.Far = PaintFar(ref _far, behind, place.View);

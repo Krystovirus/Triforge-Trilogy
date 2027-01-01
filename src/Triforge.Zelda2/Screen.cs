@@ -246,7 +246,7 @@ public sealed partial class Screen
         // who goes behind what is drawn, then the others, then each flame
         foreach (bool behind in new[] { true, false })
         {
-            picture.Stands(240, deep: behind ? -19 : 0);
+            picture.Stands(240, deep: behind ? -22 : 0);
             Figures(picture, _sprites, 1, 0, 0, 256, behind, false);
             if (look.Left != null) Figures(picture, look.Left, 0, -picture.Side - look.Moved, -picture.Side, 0, behind, false);
             if (look.Right != null) Figures(picture, look.Right, 0, picture.Side - look.Moved, 256, 256 + picture.Side, behind, false);

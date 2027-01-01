@@ -30,6 +30,8 @@ public sealed class ClassicStage
     public bool FromSide;
     /// <summary>Where the picture's first column is in the place (seen from its side, as it goes along).</summary>
     public float ViewX;
+    /// <summary>How far back from the front its people go along (less than 0), seen from its side.</summary>
+    public float Along;
     /// <summary>What is far behind, a whole picture of the screen, by day and at night; none: nothing.</summary>
     public ClassicSheet? Far, FarAtNight;
     /// <summary>The light out of doors: the time of day's, always that of the night, or a wood's.</summary>
@@ -44,7 +46,7 @@ public sealed class ClassicStage
         Hearths.Clear();
         Lamps.Clear();
         (Red, Fade, Curtain, Roofed, FromSide) = (0, 1, 0, false, false);
-        (ViewX, Far, FarAtNight, Air, WaterLevel) = (0, null, null, ClassicAir.Day, -2.6f);
+        (Along, ViewX, Far, FarAtNight, Air, WaterLevel) = (0, 0, null, null, ClassicAir.Day, -2.6f);
     }
 }
 

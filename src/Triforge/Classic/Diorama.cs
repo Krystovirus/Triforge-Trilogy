@@ -475,14 +475,14 @@ public sealed class Diorama : IDisposable
         if (night > 0.02f)
         {
             // he has a lantern; and a fire burns in the caves
-            if (_side) Add(stage.HeroX + _viewX + 5, _roomHeight - stage.HeroZ + 14, 17, 92, new Vector3(1.15f, 0.78f, 0.42f) * night);
+            if (_side) Add(stage.HeroX + _viewX + 5, _roomHeight - stage.HeroZ + 14, stage.Along + 17, 92, new Vector3(1.15f, 0.78f, 0.42f) * night);
             else Add(stage.HeroX + 5, 15, stage.HeroZ + 7, 78, new Vector3(1.15f, 0.78f, 0.42f) * night);
             foreach (var (x, z) in stage.Hearths)
                 Add(x, 7, z + 7, 52, new Vector3(2.3f, 1.15f, 0.40f) * (Math.Max(0, night * 2 - 1) * (1 + 0.08f * MathF.Sin(time * 9 + x))));
         }
         if (!outdoors)
             foreach (var (x, y, reach, strength) in scene.Lights)
-                Add(x + _viewX, _side ? _roomHeight - y + top + 6 : 26, _side ? 16 : y - top + 6, reach * 1.5f, new Vector3(1.0f, 0.86f, 0.64f) * strength * 0.85f);
+                Add(x + _viewX, _side ? _roomHeight - y + top + 6 : 26, _side ? stage.Along + 16 : y - top + 6, reach * 1.5f, new Vector3(1.0f, 0.86f, 0.64f) * strength * 0.85f);
         _fx.Parameters["LampCount"].SetValue((float)n);
         for (; n < kLamps; n++) (_lamps[n], _lampColours[n]) = (new Vector4(0, -1000, 0, 1), Vector4.Zero);
         _fx.Parameters["Lamps"].SetValue(_lamps);
@@ -507,7 +507,7 @@ public sealed class Diorama : IDisposable
             for (int j = 0; j < card.Height; j++) Array.Copy(card.Pixels, j * card.Width, _sheetPoints, (y + j) * kSheet + x, card.Width);
             float mid = card.X + card.Width / 2f, line = card.FootZ - top;
             bool roof = stage.Roofed && (mid < 24 || mid > stage.RoomWidth - 24 || line < 30 || line > stage.RoomHeight - 22);
-            var foot = _side ? new Vector3(card.X + _viewX, stage.RoomHeight - line, card.Deep) : new Vector3(card.X, roof ? 1 : 0, line);
+            var foot = _side ? new Vector3(card.X + _viewX, stage.RoomHeight - line, stage.Along + card.Deep) : new Vector3(card.X, roof ? 1 : 0, line);
             // (what hangs under his line is before him)
             float under = _side ? 0 : Math.Max(0, -card.Rise), kind = card.Lies ? 2 : card.Burns ? 1 : 0;
             for (int i = 0; i < 4; i++)
