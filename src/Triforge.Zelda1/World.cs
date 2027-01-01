@@ -1101,6 +1101,8 @@ internal sealed unsafe partial class World
         var innerPalette = _roomAttrs[roomId].GetInnerPalette();
         var map = _tileMaps[mapIndex];
 
+        if (Graphics.Picture.KeepCards)
+            _drawnMaps.Add((roomId, mapIndex, offsetX, offsetY));
         if (DrawLand(roomId, map, offsetX, offsetY))
             return;
 
@@ -2691,6 +2693,7 @@ internal sealed unsafe partial class World
 
         DrawObjects(out var objOverPlayer);
 
+        Graphics.Picture.Stands(Game.Link.Y + 16);
         if (IsLiftingItem())
         {
             DrawLinkLiftingItem(_state.Play.LiftItemId);
@@ -2699,6 +2702,7 @@ internal sealed unsafe partial class World
         {
             Game.Link.Draw();
         }
+        Graphics.Picture.Stood();
 
         objOverPlayer?.DecoratedDraw();
 
@@ -4805,7 +4809,10 @@ internal sealed unsafe partial class World
 
         if (playerPriority == SpritePriority.BelowBg)
         {
+            int ground = GroundLine(Game.Link.X + 8, Game.Link.Y + 8);
+            Graphics.Picture.Stands(ground, ground);
             Game.Link.Draw();
+            Graphics.Picture.Stood();
         }
 
         DrawRoom();

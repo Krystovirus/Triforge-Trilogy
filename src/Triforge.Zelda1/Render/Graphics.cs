@@ -256,7 +256,7 @@ internal static class Graphics
 
         var tiles = _tileSheets[(int)slot]
             ?? throw new ArgumentOutOfRangeException(nameof(slot), slot, "Unknown or unloaded tile.");
-        Picture.Into = OnSigns || slot == TileSheet.Font ? ClassicLayer.Sign : slot == TileSheet.Background ? ClassicLayer.Ground : Burning ? ClassicLayer.Fire : ClassicLayer.Being;
+        Picture.Into = OnSigns || slot == TileSheet.Font ? ClassicLayer.Sign : slot == TileSheet.Background && !Picture.OneStands ? ClassicLayer.Ground : Burning ? ClassicLayer.Fire : ClassicLayer.Being;
         tiles.Draw(srcX, srcY, width, height, destX, destY, GetPaletteColors(palette), flags);
     }
 

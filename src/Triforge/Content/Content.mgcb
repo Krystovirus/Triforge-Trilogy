@@ -38,6 +38,12 @@
 /processorParam:DebugMode=Auto
 /build:Shaders/Cards3D.fx
 
+#begin Shaders/Diorama.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/Diorama.fx
+
 #begin Shaders/Finish3D.fx
 /importer:EffectImporter
 /processor:EffectProcessor

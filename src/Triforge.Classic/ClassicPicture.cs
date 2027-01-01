@@ -34,6 +34,80 @@ public sealed class ClassicPicture
     /// <summary>The creatures are given a relief and an outline, the counters a shade: the new pictures' look.</summary>
     public bool Modern { get; set; }
 
+    // ---- the creatures one by one, for a world in three dimensions
+
+    /// <summary>The creatures are kept apart too (<see cref="Cards"/>).</summary>
+    public bool KeepCards { get; set; }
+    public readonly List<ClassicCard> Cards = new();
+    private ClassicCard? _standing, _loose;
+
+    /// <summary>What is drawn until <see cref="Stood"/> is one creature, and stands on that line of the picture (null: where its picture ends); <paramref name="cut"/>: nothing of it shows from that line on.</summary>
+    public void Stands(float? foot, int cut = int.MaxValue, bool lies = false)
+    {
+        if (!KeepCards) return;
+        _loose = null;
+        Cards.Add(_standing = new ClassicCard { Foot = foot, Cut = cut, Lies = lies });
+    }
+
+    /// <summary>A creature is being drawn, apart from the others.</summary>
+    public bool OneStands => KeepCards && _standing != null && _loose == null;
+
+    public void Stood() => _standing = _loose = null;
+
+    private void EndLoose()
+    {
+        if (_loose != null) _standing = _loose = null;
+    }
+
+    private void MakeCards()
+    {
+        foreach (var card in Cards)
+        {
+            int left = Width, right = -1, top = Height, bottom = -1;
+            foreach (var (at, _) in card.Points)
+            {
+                int x = at % Width, y = at / Width;
+                (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(bottom, y));
+            }
+            if (right < 0) continue;
+            left--; top--;
+            int w = right - left + 2, h = bottom - top + 2;
+            var of = new uint[w * h];
+            foreach (var (at, c) in card.Points)
+                if (at / Width < card.Cut) of[(at / Width - top) * w + at % Width - left] = c;
+            if (Modern && !card.Burns)
+            {
+                var part = new bool[of.Length];
+                for (int i = 0; i < part.Length; i++) part[i] = of[i] != 0;
+                var made = Rounded(of, part, w, h);
+                for (int i = 0; i < made.Length; i++) if (made[i] != 0) of[i] = made[i];
+            }
+            (card.Pixels, card.Width, card.Height) = (of, w, h);
+            card.X = left - Side;
+            card.FootZ = card.Foot ?? bottom + 1;
+            card.Rise = card.FootZ - (bottom + 2);
+        }
+        Cards.RemoveAll(c => c.Width == 0);
+    }
+
+    /// <summary>The counters and the texts alone, over nothing (0: nothing there), as they show over the world; above <paramref name="curtain"/> the picture as it is, its dark a little thin.</summary>
+    public void OverWorld(uint[] to, int curtain)
+    {
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                int at = y * Width + x;
+                uint c = y < curtain ? Layers[at] == ClassicLayer.None || Pixels[at] == 0xFF000000 ? 0xEE000000 : Pixels[at] : _signs[at] is not (0 or 0xFF000000) ? _signs[at] : 0;
+                if (c == 0 && y >= curtain)
+                {
+                    // a dark edge: read over any ground
+                    bool Sign(int dx, int dy) => (uint)(x + dx) < (uint)Width && (uint)(y + dy) < (uint)Height && _signs[at + dy * Width + dx] is not (0 or 0xFF000000);
+                    if (Sign(-1, 0) || Sign(1, 0) || Sign(0, -1) || Sign(0, 1) || Sign(-1, -1)) c = 0xB8000000;
+                }
+                to[at] = c;
+            }
+    }
+
     private int _left, _top, _right = NesWidth, _bottom = NesHeight;   // (in the picture's own columns)
 
     public void Shape(int side)
@@ -82,6 +156,7 @@ public sealed class ClassicPicture
     public void Draw(byte[] points, int stride, int fromX, int fromY, int width, int height, int x, int y,
         ReadOnlySpan<uint> palette, bool flipX, bool flipY, bool solid)
     {
+        EndLoose();
         x += Side;
         int first = Math.Max(0, _left - x), last = Math.Min(width, _right - x);
         Span<uint> colours = stackalloc uint[4];
@@ -107,6 +182,7 @@ public sealed class ClassicPicture
     /// <summary>A picture ready made (0xAABBGGRR, 0: nothing there), as it is.</summary>
     public void Lay(uint[] picture, int width, int height, int x, int y, bool grey = false)
     {
+        EndLoose();
         x += Side;
         int first = Math.Max(0, _left - x), last = Math.Min(width, _right - x);
         for (int j = Math.Max(0, _top - y); j < height && y + j < _bottom; j++)
@@ -125,6 +201,12 @@ public sealed class ClassicPicture
         switch (Into)
         {
             case ClassicLayer.Being or ClassicLayer.Fire:
+                if (KeepCards)
+                {
+                    if (_standing == null) Cards.Add(_standing = _loose = new ClassicCard());
+                    _standing.Points.Add((at, c));
+                    _standing.Burns |= Into == ClassicLayer.Fire;
+                }
                 Beings[at] = c;
                 Layers[at] = Into;
                 break;
@@ -141,8 +223,12 @@ public sealed class ClassicPicture
     }
 
     /// <summary>All of it is drawn: the creatures go on the ground, the counters on both.</summary>
-    public void Finish()
+    /// <param name="signsOnly">the world itself is shown otherwise: only what stands over it is made ready</param>
+    public void Finish(bool signsOnly = false)
     {
+        Stood();
+        if (KeepCards) MakeCards();
+        if (signsOnly) return;
         if (Modern)
         {
             Grain();
@@ -263,29 +349,10 @@ public sealed class ClassicPicture
         var part = new bool[rw * rh];
         for (int y = 0; y < rh; y++)
             Array.Copy(_shape, (top + y) * w + left, part, y * rw, rw);
-        var light = Paint.Relief(part, rw, rh, 5);
-        var made = new uint[rw * rh];
+        var of = new uint[rw * rh];
         for (int y = 0; y < rh; y++)
-            for (int x = 0; x < rw; x++)
-            {
-                int a = y * rw + x, at = (top + y) * w + left + x;
-                bool In(int dx, int dy) => (uint)(x + dx) < (uint)rw && (uint)(y + dy) < (uint)rh && part[a + dy * rw + dx];
-                if (!part[a])
-                {
-                    if (Beings[at] == 0 && (In(-1, 0) || In(1, 0) || In(0, -1) || In(0, 1)))
-                    {
-                        int from = In(0, -1) ? at - w : In(0, 1) ? at + w : In(-1, 0) ? at - 1 : at + 1;
-                        made[a] = RampOf(Beings[from])[0];
-                    }
-                    continue;
-                }
-                uint c = Beings[at];
-                // a fold where a colour meets another: darker under it, lighter over it
-                float fold = In(0, -1) && Beings[at - w] != c ? -0.7f : 0;
-                if (In(0, 1) && Beings[at + w] != c) fold += 0.35f;
-                if (In(1, 0) && Beings[at + 1] != c) fold -= 0.3f;
-                made[a] = RampOf(c)[Math.Clamp((int)MathF.Round(3.2f + light[a] * 2.2f + fold), 1, 6)];
-            }
+            Array.Copy(Beings, (top + y) * w + left, of, y * rw, rw);
+        var made = Rounded(of, part, rw, rh);
         for (int y = 0; y < rh; y++)
             for (int x = 0; x < rw; x++)
                 if (made[y * rw + x] is not 0 and var c)
@@ -294,6 +361,35 @@ public sealed class ClassicPicture
                     Beings[at] = c;
                     Layers[at] = ClassicLayer.Being;
                 }
+    }
+
+    // The same for a picture of its own: what changes of it (0: nothing there).
+    private static uint[] Rounded(uint[] of, bool[] part, int rw, int rh)
+    {
+        var light = Paint.Relief(part, rw, rh, 5);
+        var made = new uint[rw * rh];
+        for (int y = 0; y < rh; y++)
+            for (int x = 0; x < rw; x++)
+            {
+                int a = y * rw + x;
+                bool In(int dx, int dy) => (uint)(x + dx) < (uint)rw && (uint)(y + dy) < (uint)rh && part[a + dy * rw + dx];
+                if (!part[a])
+                {
+                    if (of[a] == 0 && (In(-1, 0) || In(1, 0) || In(0, -1) || In(0, 1)))
+                    {
+                        int from = In(0, -1) ? a - rw : In(0, 1) ? a + rw : In(-1, 0) ? a - 1 : a + 1;
+                        made[a] = RampOf(of[from])[0];
+                    }
+                    continue;
+                }
+                uint c = of[a];
+                // a fold where a colour meets another: darker under it, lighter over it
+                float fold = In(0, -1) && of[a - rw] != c ? -0.7f : 0;
+                if (In(0, 1) && of[a + rw] != c) fold += 0.35f;
+                if (In(1, 0) && of[a + 1] != c) fold -= 0.3f;
+                made[a] = RampOf(c)[Math.Clamp((int)MathF.Round(3.2f + light[a] * 2.2f + fold), 1, 6)];
+            }
+        return made;
     }
 
     /// <summary>What is drawn in these columns (the NES's), dimmed: <paramref name="keep"/> of 256 parts of its light stay.</summary>

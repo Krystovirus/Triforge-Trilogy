@@ -231,6 +231,8 @@ internal sealed unsafe partial class World
     {
         if (!Graphics.Modern || !IsOverworld())
             return false;
+        if (Graphics.Picture.KeepCards)   // (its shape is shown, not its picture: World.Stage)
+            return true;
         var key = LandKey(room, tiles);
         if (_landAhead is { IsCompletedSuccessfully: true } made)
         {

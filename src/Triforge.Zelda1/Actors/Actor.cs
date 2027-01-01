@@ -372,6 +372,15 @@ internal abstract class Actor
 
     public void DecoratedDraw()
     {
+        // (what he holds is at his feet's place; what lies lies)
+        var link = Game.Link;
+        Graphics.Picture.Stands(this is PlayerSwordActor ? link.Y + 16 : this is LadderActor or DockActor ? Y + 16 : null, lies: this is LadderActor or DockActor);
+        DrawDecorated();
+        Graphics.Picture.Stood();
+    }
+
+    private void DrawDecorated()
+    {
         if (Decoration == 0)
         {
             Draw();

@@ -1,0 +1,379 @@
+// The Diorama of The Legend of Zelda (Classic/Diorama.cs): a place as a small model of clay, seen from a tilted camera. Light and shadow of the sun, stone with its
+// layers, leaves and grass, water that mirrors what stands by it, pictures that stand up and are round in the light; then the glow and the lens.
+#if OPENGL
+#define SV_POSITION POSITION
+#define VS_SHADERMODEL vs_3_0
+#define PS_SHADERMODEL ps_3_0
+#else
+#define VS_SHADERMODEL vs_5_0
+#define PS_SHADERMODEL ps_5_0
+#endif
+
+float4x4 View, SunView;
+float3 Eye, EyeUp, EyeRight;
+float2 Place, World0;              // where the place's corner is on the picture, and in the world: what is grown on it stays there
+float PlaceLight, Time, Outdoors, Cut;
+float2 PictureSize, Screen;
+float3 ToSun, SunColour, SkyColour, EarthColour, HazeColour;
+#define LAMPS 8
+float4 Lamps[LAMPS];               // x, y, z, reach
+float4 LampColours[LAMPS];
+float ShadowTexel, LampCount;
+
+texture Picture;
+sampler PictureS = sampler_state { Texture = <Picture>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
+texture Sheet;                     // the creatures' pictures
+sampler SheetS = sampler_state { Texture = <Sheet>; MinFilter = Point; MagFilter = Point; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
+texture Grain;                     // R soft hills, G and B which way they lean, A small cells
+sampler GrainS = sampler_state { Texture = <Grain>; MinFilter = Linear; MagFilter = Linear; MipFilter = Linear; AddressU = Wrap; AddressV = Wrap; };
+texture Shadows;
+sampler ShadowS = sampler_state { Texture = <Shadows>; MinFilter = Point; MagFilter = Point; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
+texture Mirror;
+sampler MirrorS = sampler_state { Texture = <Mirror>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
+
+float3 Linear(float3 c) { return c * c * (0.32 + 0.68 * c); }
+
+struct WorldIn
+{
+    float3 At : POSITION0;
+    float3 Normal : NORMAL0;
+    float2 Point : TEXCOORD0;
+    float4 Colour : COLOR0;
+    float4 Look : COLOR1;          // matter, sky, sway, shine
+};
+struct WorldOut
+{
+    float4 Position : SV_POSITION;
+    float4 World : TEXCOORD0;      // w: how far from the eye
+    float4 Normal : TEXCOORD1;     // w: the sky it sees
+    float4 Point : TEXCOORD2;      // z: shine, w: dark
+    float4 Colour : TEXCOORD3;     // w: falling water
+    float4 Matter : TEXCOORD4;     // grass, rock, leaves, its own colour
+    float4 Sun : TEXCOORD5;        // on the sun's map; w: it is land, which is rock where it is steep
+};
+
+WorldOut WorldVS(WorldIn v)
+{
+    WorldOut o;
+    float3 p = v.At + float3(Place.x, 0, Place.y);
+    float2 w = v.At.xz + World0;
+    float wind = sin(Time * 1.7 + w.x * 0.05 + w.y * 0.03) * 0.6 + sin(Time * 3.1 + w.x * 0.21) * 0.25;
+    p.x += v.Look.z * wind;
+    p.z += v.Look.z * wind * 0.35;
+    float kind = floor(v.Look.x * 255 / 16 + 0.5);
+    o.Position = mul(float4(p, 1), View);
+    o.World = float4(p, length(p - Eye));
+    o.Normal = float4(v.Normal, v.Look.y);
+    o.Point = float4(v.Point / PictureSize, v.Look.w, kind == 6);
+    o.Colour = float4(Linear(v.Colour.rgb), kind == 7);
+    o.Matter = float4(kind == 1, kind == 3, kind == 4, kind >= 3);
+    float4 s = mul(float4(p + v.Normal * 0.45, 1), SunView);
+    o.Sun = float4(s.xy * float2(0.5, -0.5) + 0.5, s.z, kind == 1 || kind == 2);
+    return o;
+}
+
+// ---- the light
+
+float Lit(float3 at)
+{
+    float2 p = at.xy / ShadowTexel - 0.5, i = floor(p), f = p - i;
+    float here = at.z - 0.0022;
+    float3 wx = float3(1 - f.x, 1, f.x), wy = float3(1 - f.y, 1, f.y);
+    float sum = 0;
+    [unroll] for (int y = 0; y < 3; y++)
+        [unroll] for (int x = 0; x < 3; x++)
+            sum += wx[x] * wy[y] * step(here, tex2Dlod(ShadowS, float4((i + float2(x, y) - 0.5) * ShadowTexel, 0, 0)).r);
+    return sum / 4;
+}
+
+float3 LampLight(float3 at, float3 n, float through)
+{
+    float3 sum = 0;
+    [branch] if (LampCount > 0.5)
+    [unroll] for (int i = 0; i < LAMPS; i++)
+    {
+        float3 to = Lamps[i].xyz - at;
+        float d = length(to), fall = saturate(1 - d / Lamps[i].w);
+        sum += LampColours[i].rgb * (fall * fall * saturate(dot(n, to) / d * (1 - through) + through));
+    }
+    return sum;
+}
+
+float Clouds(float2 w)
+{
+    float n = tex2Dlod(GrainS, float4((w + Time * float2(9, 4)) / 900, 0, 0)).r * 0.65 + tex2Dlod(GrainS, float4((w * 1.9 + Time * float2(12, 9)) / 900, 0, 0)).r * 0.35;
+    return 1 - 0.42 * Outdoors * smoothstep(0.52, 0.68, n);
+}
+
+float3 Haze(float3 c, float far) { return lerp(c, HazeColour, saturate((far - 720) / 900) * Outdoors); }
+
+float4 WorldPS(WorldOut v) : COLOR0
+{
+    clip(v.World.y - Cut);
+    float3 n = normalize(v.Normal.xyz);
+    float2 w = v.World.xz - Place + World0;
+    float y = v.World.y;
+    float3 picture = Linear(tex2D(PictureS, v.Point.xy).rgb);
+    float4 wide = tex2D(GrainS, w / 97), close = tex2D(GrainS, w / 23), fine = tex2D(GrainS, w / 9);
+
+    // the ground: its picture, with blades or grains; what has a colour of its own, in place of it
+    float3 ground = picture * (0.80 + 0.40 * fine.r) * (0.90 + 0.2 * close.r);
+    float blades = tex2D(GrainS, float2(w.x / 11 + close.r * 0.05, w.y / 26)).r, tips = tex2D(GrainS, float2(w.x / 5.3, w.y / 9.7)).r;
+    float3 grass = picture * (0.60 + 0.42 * blades + 0.52 * tips * tips + 0.16 * wide.r);
+    grass = lerp(grass, grass * float3(1.18, 1.12, 0.72), saturate(wide.r * 2 - 0.9));
+    float3 c = lerp(ground, grass, v.Matter.x);
+    float2 lean = (fine.gb - 0.5) * (0.5 + v.Matter.x * 0.6);
+
+    // a cliff: its layers, the cracks across them, seen from whichever side it shows
+    float side = abs(n.x) / (abs(n.x) + abs(n.z) + 0.001);
+    float along = lerp(w.x, w.y, step(0.5, side));
+    float4 stone = tex2D(GrainS, float2(along / 67, y / 52)), chips = tex2D(GrainS, float2(along / 31, y / 19 + 0.3));
+    float layer = frac((y + stone.r * 10 + wide.r * 5) / 7.4);
+    float ledge = smoothstep(0, 0.22, layer) * (1 - 0.30 * smoothstep(0.5, 0.9, layer)) * (1 - 0.8 * smoothstep(0.88, 1, layer));
+    float3 rock = v.Colour.rgb * (0.50 + 0.58 * ledge) * (0.66 + 0.68 * chips.r) * (0.80 + 0.34 * fine.r);
+    float steep = max(v.Matter.y, v.Sun.w * smoothstep(0.86, 0.70, n.y + (close.r - 0.5) * 0.12));
+    c = lerp(c, rock * lerp(1, 1.25, smoothstep(0.60, 0.84, n.y)), steep);
+
+    // leaves: small cells, their tips in the light
+    float4 leaf = tex2D(GrainS, float2(w.x + y * 0.55, w.y - y * 0.8) / 31);
+    float3 leaves = v.Colour.rgb * (0.50 + 0.95 * leaf.a * (0.55 + 0.45 * close.r));
+    c = lerp(c, leaves, v.Matter.z);
+    float own = v.Matter.w - v.Matter.y - v.Matter.z;
+    c = lerp(c, v.Colour.rgb * (0.86 + 0.28 * fine.r), saturate(own));
+
+    float3 bump = float3(lean.x, 0, lean.y);
+    bump = lerp(bump, float3((chips.g - 0.5) * (1 - side), (0.5 - chips.b) * 0.8 + (ledge - 0.6) * 0.5, (chips.g - 0.5) * side) * 1.1, steep);
+    bump = lerp(bump, float3(leaf.g - 0.5, 0.12, leaf.b - 0.5) * 1.8, v.Matter.z);
+    n = normalize(n + bump * (1 - saturate(own) * 0.8));
+
+    float sun = Lit(v.Sun.xyz) * Clouds(w);
+    float through = v.Matter.z * 0.30 + v.Matter.x * 0.10;
+    float front = saturate(dot(n, ToSun) * (1 - through) + through);
+    float sky = v.Normal.w;
+    float3 light = SunColour * front * sun + lerp(EarthColour, SkyColour, n.y * 0.5 + 0.5) * sky * (0.55 + 0.45 * sky);
+    light += LampLight(v.World.xyz, n, 0.25) * (0.4 + 0.6 * sky);
+    float3 toEye = normalize(Eye - v.World.xyz), middle = normalize(toEye + ToSun);
+    float gloss = pow(saturate(dot(n, middle)), 26) * (v.Point.z * 0.8 + 0.05 + v.Matter.z * 0.05);
+    c = c * light + SunColour * gloss * sun;
+    // what falls: white streaks going down
+    float fallen = tex2D(GrainS, float2(w.x / 13, (y - w.y * 0.5) / 60 + Time * 1.3)).r;
+    c = lerp(c, lerp(float3(0.05, 0.22, 0.62), float3(0.75, 0.92, 1.1), smoothstep(0.42, 0.72, fallen)) * (light * 0.5 + 0.2), v.Colour.w);
+    c = lerp(c, v.Colour.rgb * 0.2, v.Point.w);
+    return float4(Haze(c * PlaceLight, v.World.w), v.World.w);
+}
+
+// What the water mirrors: the same with a plain light.
+float4 MirrorPS(WorldOut v) : COLOR0
+{
+    clip(v.World.y - Cut);
+    float3 n = normalize(v.Normal.xyz);
+    float own = saturate(v.Matter.w);
+    float3 c = lerp(Linear(tex2D(PictureS, v.Point.xy).rgb), v.Colour.rgb, own);
+    c *= 0.7 + 0.6 * tex2D(GrainS, (v.World.xz + v.World.y) / 21).r;
+    return float4(c * (SunColour * saturate(dot(n, ToSun)) + SkyColour * v.Normal.w) * (1 - v.Point.w), 1);
+}
+
+struct DepthOut { float4 Position : SV_POSITION; float2 Depth : TEXCOORD0; float2 Point : TEXCOORD1; float2 Map : TEXCOORD2; };
+DepthOut DepthVS(WorldIn v)
+{
+    DepthOut o;
+    o.Position = mul(float4(v.At + float3(Place.x, 0, Place.y), 1), SunView);
+    o.Depth = o.Position.zw;
+    o.Point = 0;
+    o.Map = 0;
+    return o;
+}
+float4 DepthPS(DepthOut v) : COLOR0 { return float4(v.Depth.x, 0, 0, 1); }
+
+// ---- who stands in it: a picture upright at its foot, always turned to the eye; as deep in the world as its foot is
+
+struct CardIn { float3 Foot : POSITION0; float2 Point : TEXCOORD0; float4 Corner : TEXCOORD1; };   // Corner: how far right and up, how deep its foot is under its line, 1: fire, 2: it lies
+struct CardOut
+{
+    float4 Position : SV_POSITION;
+    float2 Point : TEXCOORD0;
+    float4 World : TEXCOORD1;
+    float4 Sun : TEXCOORD2;        // w: fire
+};
+CardOut CardVS(CardIn v)
+{
+    CardOut o;
+    float lies = v.Corner.w > 1.5, low = v.Foot.y;       // (low: in a doorway, under its roof)
+    v.Foot.y = 0;
+    float3 flat_ = v.Foot + float3(v.Corner.x, 0.9, -v.Corner.y), stands = v.Foot + float3(v.Corner.x, 0.1, 0) + EyeUp * v.Corner.y;
+    float4 at = mul(float4(lerp(stands, flat_, lies), 1), View);
+    float3 real = v.Foot + float3(v.Corner.x, max(v.Corner.y, 0) * (0.92 - 0.55 * low), 1 + v.Corner.z);
+    float4 deep = mul(float4(real, 1), View);
+    at.z = lerp(deep.z / deep.w * at.w, at.z, lies);
+    o.Position = at;
+    o.Point = v.Point;
+    o.World = float4(real, length(real - Eye));
+    float4 s = mul(float4(real + float3(0, 0.5, 1.5), 1), SunView);
+    o.Sun = float4(s.xy * float2(0.5, -0.5) + 0.5, s.z, v.Corner.w > 0.5 && v.Corner.w < 1.5);
+    return o;
+}
+// (in the water he stands on his head, as tall as the eye sees him)
+CardOut CardMirrorVS(CardIn v)
+{
+    CardOut o = CardVS(v);
+    o.World.y = max(v.Corner.y, 0) * 1.3;
+    o.Position = mul(float4(v.Foot.x + v.Corner.x, o.World.y, v.Foot.z + v.Corner.z, 1), View);
+    return o;
+}
+float SheetAt(float2 p) { return tex2Dlod(SheetS, float4(p / PictureSize, 0, 0)).a; }
+float SheetLight(float2 p) { return dot(tex2Dlod(SheetS, float4(p / PictureSize, 0, 0)).rgb, float3(0.3, 0.55, 0.15)); }
+float4 CardPS(CardOut v) : COLOR0
+{
+    float4 c = tex2Dlod(SheetS, float4(v.Point / PictureSize, 0, 0));
+    clip(c.a - 0.5);
+    // flat as its picture is, it turns away toward its outline: that is felt for round this point
+    float2 away = 0;
+    [unroll] for (int i = 0; i < 8; i++)
+    {
+        float2 way;
+        sincos(i * 0.7853982, way.y, way.x);
+        away += way * (2 - SheetAt(v.Point + way * 2) - SheetAt(v.Point + way * 4.5));
+    }
+    float2 folds = float2(SheetLight(v.Point + float2(0.8, 0)) - SheetLight(v.Point - float2(0.8, 0)), SheetLight(v.Point + float2(0, 0.8)) - SheetLight(v.Point - float2(0, 0.8)));
+    float3 n = normalize(float3(away.x * 0.30 - folds.x * 0.4, 0.5 - away.y * 0.24 + folds.y * 0.4, 0.85));
+    float3 own = Linear(c.rgb);
+    float sun = Lit(v.Sun.xyz) * Clouds(v.World.xz - Place + World0);
+    float3 light = SunColour * (0.30 + 0.78 * saturate(dot(n, ToSun))) * sun + lerp(EarthColour, SkyColour, n.y * 0.5 + 0.5) * 1.15 + LampLight(v.World.xyz, n, 0.35);
+    float3 lit = own * light;
+    return float4(lerp(lit, own * 2.6, v.Sun.w), v.World.w);
+}
+float4 CardMirrorPS(CardOut v) : COLOR0
+{
+    float4 c = tex2Dlod(SheetS, float4(v.Point / PictureSize, 0, 0));
+    clip(c.a - 0.5);
+    return float4(Linear(c.rgb) * (SunColour * 0.6 + SkyColour), 1);
+}
+DepthOut CardDepthVS(CardIn v)
+{
+    DepthOut o;
+    float lies = v.Corner.w > 0.5;      // (fire throws no shadow, nor does what lies)
+    o.Position = mul(float4(v.Foot.x + v.Corner.x, max(v.Corner.y, 0) * 0.92 - lies * 400, v.Foot.z + v.Corner.z, 1), SunView);
+    o.Depth = o.Position.zw;
+    o.Point = v.Point;
+    o.Map = o.Position.xy / o.Position.w * float2(0.5, -0.5) + 0.5;
+    return o;
+}
+// (over the shadows of what never moves, made once: what is nearer to the sun stays)
+float4 CardDepthPS(DepthOut v) : COLOR0
+{
+    clip(SheetAt(v.Point) - 0.5);
+    return float4(min(v.Depth.x, tex2Dlod(ShadowS, float4(v.Map, 0, 0)).r), 0, 0, 1);
+}
+
+// ---- the water
+
+struct WaterOut { float4 Position : SV_POSITION; float4 World : TEXCOORD0; float4 Screen : TEXCOORD1; float3 Sun : TEXCOORD2; };
+WaterOut WaterVS(WorldIn v)
+{
+    WaterOut o;
+    float3 p = v.At + float3(Place.x, 0, Place.y);
+    o.Position = mul(float4(p, 1), View);
+    o.World = float4(p, v.Look.y);
+    o.Screen = o.Position;
+    float4 s = mul(float4(p, 1), SunView);
+    o.Sun = float3(s.xy * float2(0.5, -0.5) + 0.5, s.z);
+    return o;
+}
+float4 WaterPS(WaterOut v) : COLOR0
+{
+    float deep = saturate((v.World.w - 0.5) * 2.6);
+    clip(v.World.w - 0.49);
+    float2 w = v.World.xz - Place + World0;
+    float4 a = tex2Dlod(GrainS, float4((w + Time * float2(3.5, 2)) / 118, 0, 2.6)), b = tex2Dlod(GrainS, float4((w * float2(1, 1.3) - Time * float2(2.6, -3.1)) / 79, 0, 2.3));
+    float2 wave = (a.gb + b.gb - 1) * 1.5;
+    float3 n = normalize(float3(wave.x * 0.9, 1, wave.y * 0.9)), toEye = normalize(Eye - v.World.xyz);
+    float2 at = v.Screen.xy / v.Screen.w * float2(0.5, -0.5) + 0.5;
+    float4 mirror = tex2Dlod(MirrorS, float4(at + wave * float2(0.010, 0.018) + 0.5 / Screen, 0, 0));
+    float slant = pow(1 - saturate(dot(n, toEye)), 3);
+    float sun = Lit(v.Sun) * Clouds(w);
+    float3 colour = lerp(float3(0.10, 0.46, 0.66), float3(0.022, 0.16, 0.50), deep) * (SunColour * (0.25 + 0.42 * sun) + SkyColour * 0.55);
+    colour *= 0.82 + 0.5 * a.r * b.r * 2;
+    float3 above = lerp(SkyColour * float3(0.55, 0.8, 1.05), mirror.rgb, mirror.a);
+    colour = lerp(colour, above, (0.10 + 0.62 * slant) + mirror.a * 0.24);
+    // the light that plays on it, and its foam along the land
+    float one = tex2Dlod(GrainS, float4((w * float2(1, 1.5) + Time * float2(2.1, 1.1)) / 330, 0, 1.5)).r, two = tex2Dlod(GrainS, float4((w * float2(1, 1.5) * 1.17 + 40 - Time * float2(1.6, -1.3)) / 330, 0, 1.5)).r;
+    float web = 1 - smoothstep(0.015, 0.075, abs(one - two)), patch = smoothstep(0.42, 0.72, tex2Dlod(GrainS, float4((w - Time * float2(3, -1.4)) / 620, 0, 3)).r);
+    colour += SunColour * web * (0.05 + 0.20 * patch) * (0.35 + 0.65 * sun) * smoothstep(0.1, 0.6, deep);
+    float edge = deep * 7 - 0.5 - sin(Time * 1.3 + a.r * 9) * 0.25;
+    float foam = (1 - smoothstep(0.10, 0.34, abs(edge - 0.35 - b.r * 0.5))) * 0.55 + (1 - smoothstep(0, 0.30, edge)) * 0.5;
+    colour = lerp(colour, (SunColour * (0.35 + 0.4 * sun) + SkyColour) * 0.78, saturate(foam));
+    float cover = saturate(0.45 + deep * 1.4 + foam);
+    return float4(Haze(colour * PlaceLight + LampLight(v.World.xyz, n, 0.3) * 0.12, length(v.World.xyz - Eye)) * cover, cover);
+}
+
+// ---- the finished picture
+
+float2 Texel, Way;
+float Focus, FocusRange, Fade, Red, Aspect;
+texture Soft;
+sampler SoftS = sampler_state { Texture = <Soft>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
+texture Glow;
+sampler GlowS = sampler_state { Texture = <Glow>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
+
+struct FlatOut { float4 Position : SV_POSITION; float2 Point : TEXCOORD0; };
+FlatOut FlatVS(float4 at : POSITION0, float2 p : TEXCOORD0) { FlatOut o; o.Position = at; o.Point = p; return o; }
+
+float4 CopyPS(FlatOut v) : COLOR0 { return float4(tex2Dlod(ShadowS, float4(v.Point, 0, 0)).r, 0, 0, 1); }
+float4 BlurPS(FlatOut v) : COLOR0
+{
+    float4 c = tex2D(PictureS, v.Point) * 0.227;
+    c += (tex2D(PictureS, v.Point + Way * Texel * 1.385) + tex2D(PictureS, v.Point - Way * Texel * 1.385)) * 0.3162;
+    c += (tex2D(PictureS, v.Point + Way * Texel * 3.231) + tex2D(PictureS, v.Point - Way * Texel * 3.231)) * 0.0703;
+    return c;
+}
+float4 BrightPS(FlatOut v) : COLOR0
+{
+    float3 c = tex2D(PictureS, v.Point).rgb;
+    float most = max(c.r, max(c.g, c.b));
+    return float4(c * saturate((most - 0.85) * 1.4) / (1 + most * 0.25), 1);
+}
+// Light as a film takes it: a soft shoulder, the shades kept.
+float3 Film(float3 c) { c *= 1.18; return c * (1 + c * 0.16) / (c + 0.72) * 1.02; }
+float4 FinalPS(FlatOut v) : COLOR0
+{
+    float4 c = tex2Dlod(PictureS, float4(v.Point, 0, 0));
+    float away = saturate((abs(c.a - Focus) - FocusRange) / (FocusRange * 1.7));
+    float3 k = lerp(c.rgb, tex2D(SoftS, v.Point).rgb, away * away * 0.95);
+    k += tex2D(GlowS, v.Point).rgb * 0.50;
+    k = pow(saturate(Film(k)), 1 / 2.05);
+    float grey = dot(k, float3(0.3, 0.55, 0.15));
+    k = lerp(grey, k, 1.18);
+    k = lerp(k, k * k * (3 - 2 * k), 0.42);
+    float2 o = (v.Point - 0.5) * float2(Aspect, 1);
+    k *= 1 - dot(o, o) * 0.30;
+    k = lerp(k, grey * float3(1.1, 0.22, 0.14), Red);
+    return float4(k * Fade, 1);
+}
+
+// The finished picture's stairs: where a light meets a dark, the picture goes a little along their edge.
+float Light(float2 p) { return dot(tex2Dlod(PictureS, float4(p, 0, 0)).rgb, float3(0.3, 0.6, 0.1)); }
+float4 SmoothPS(FlatOut v) : COLOR0
+{
+    float3 c = tex2Dlod(PictureS, float4(v.Point, 0, 0)).rgb;
+    float a = Light(v.Point + Texel * float2(-0.75, -0.75)), b = Light(v.Point + Texel * float2(0.75, -0.75)), d = Light(v.Point + Texel * float2(-0.75, 0.75)), e = Light(v.Point + Texel * float2(0.75, 0.75));
+    float2 up = float2(b + e - a - d, d + e - a - b);
+    float much = length(up);
+    float2 along = float2(-up.y, up.x) / max(much, 0.001) * Texel;
+    float3 soft = (tex2Dlod(PictureS, float4(v.Point + along * 0.6, 0, 0)).rgb + tex2Dlod(PictureS, float4(v.Point - along * 0.6, 0, 0)).rgb) * 0.3
+                + (tex2Dlod(PictureS, float4(v.Point + along * 1.7, 0, 0)).rgb + tex2Dlod(PictureS, float4(v.Point - along * 1.7, 0, 0)).rgb) * 0.2;
+    return float4(lerp(c, soft, smoothstep(0.08, 0.22, much)), 1);
+}
+
+#define PASS(name, vs, ps) technique name { pass P0 { VertexShader = compile VS_SHADERMODEL vs(); PixelShader = compile PS_SHADERMODEL ps(); } }
+PASS(World, WorldVS, WorldPS)
+PASS(WorldMirror, WorldVS, MirrorPS)
+PASS(WorldDepth, DepthVS, DepthPS)
+PASS(Cards, CardVS, CardPS)
+PASS(CardsMirror, CardMirrorVS, CardMirrorPS)
+PASS(CardsDepth, CardDepthVS, CardDepthPS)
+PASS(Water, WaterVS, WaterPS)
+PASS(CopyShadows, FlatVS, CopyPS)
+PASS(Blur, FlatVS, BlurPS)
+PASS(Bright, FlatVS, BrightPS)
+PASS(Final, FlatVS, FinalPS)
+PASS(Smooth, FlatVS, SmoothPS)

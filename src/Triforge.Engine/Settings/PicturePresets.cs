@@ -58,12 +58,15 @@ public static class PicturePresets
     /// </summary>
     public static bool NewPictures { get; set; }
 
+    /// <summary>The one of the two NES games that is played has its Diorama (the first).</summary>
+    public static bool HasDiorama { get; set; }
+
     /// <summary>The style the settings are.</summary>
     public static GraphicsStyle StyleOf(EngineSettings s)
     {
         var e = s.Effects;
         return Of(s) == PicturePreset.Fast || NewPictures && e.OriginalPictures ? GraphicsStyle.Classic
-            : !NewPictures && e is { UhdRelief: > 0, World3D: true, Diorama: true } ? GraphicsStyle.Diorama
+            : (!NewPictures || HasDiorama) && e is { UhdRelief: > 0, World3D: true, Diorama: true } ? GraphicsStyle.Diorama
             : e.UhdRelief > 0 || e.DioramaFocus > 0 ? GraphicsStyle.Uhd3D
             : e.Water || e.Lights || e.CloudShadows || e.Atmosphere || e.SoftShadows || e.DarkMiasma ? GraphicsStyle.ModernHd : GraphicsStyle.Modern;
     }

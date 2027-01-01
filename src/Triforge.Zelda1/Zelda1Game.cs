@@ -57,10 +57,14 @@ public sealed class Zelda1Game : IClassicGame
         picture.Modern = Graphics.Modern;
         (picture.WorldX, picture.WorldY) = _game.World.Origin;
         picture.Fill(Colours.Black);
+        picture.Cards.Clear();
+        _game.World.BeginPicture();
         if (_title != null) (picture.WorldX, picture.WorldY) = (0, 0);
         if (_title != null) _title.Draw(picture);
         else _game.Draw();
-        picture.Finish();
+        if (picture.KeepCards && _title == null) _game.World.Describe(Stage);
+        else Stage.Clear();
+        picture.Finish(signsOnly: Stage.Shown && Stage.Curtain == 0);
         if (_title != null) Scene.Clear();
         else _game.World.Describe(Scene);
         Graphics.Picture = _own;
@@ -107,6 +111,7 @@ public sealed class Zelda1Game : IClassicGame
     }
 
     public ClassicScene Scene { get; } = new();
+    public ClassicStage Stage { get; } = new();
 
     public bool Modern { get => Graphics.Modern; set => Graphics.Modern = value; }
     public bool CountersAway { get => Graphics.CountersAway; set => Graphics.CountersAway = value; }

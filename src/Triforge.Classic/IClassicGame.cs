@@ -25,6 +25,9 @@ public interface IClassicGame
     /// <summary>What the light and the water need to know of the picture drawn last.</summary>
     ClassicScene Scene { get; }
 
+    /// <summary>The same as a world in three dimensions (<see cref="ClassicStage.Shown"/>: it has one now); null: the game has none at all.</summary>
+    ClassicStage? Stage => null;
+
     /// <summary>The new pictures (cliffs, grass, relief), or the original's own.</summary>
     bool Modern { get; set; }
 

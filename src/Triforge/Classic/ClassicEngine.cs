@@ -60,6 +60,9 @@ public sealed class ClassicEngine : Game
     private HudLayer _noHud;
     private ShaderPipeline _shaders;
     private HdLayers _hd;
+    private Diorama _diorama;
+    private Texture2D _signs;
+    private uint[] _signPoints;
     private uint _drawnFrame;
     private Overlays _overlays;
     private uint _frame;
@@ -91,6 +94,7 @@ public sealed class ClassicEngine : Game
         _sidePanel = new ClassicSidePanel(_game);
         GameSettings.Only = s_settings;
         Engine.Settings.PicturePresets.NewPictures = true;
+        Engine.Settings.PicturePresets.HasDiorama = _game.Stage != null;
         PauseScreen.OtherGame = AboutFile;
         AchievementArt.OtherGame = _game.Name;
         AchievementBook.DefaultSound = UnlockSound.None;   // (the game's own: Cheer)
@@ -177,6 +181,7 @@ public sealed class ClassicEngine : Game
         _noHud = new HudLayer(GraphicsDevice);
         _hd = new HdLayers(GraphicsDevice, Content);
         _shaders = new ShaderPipeline(GraphicsDevice, Content, _spriteBatch, _hd);
+        _diorama = new Diorama(GraphicsDevice, Content);
         _overlays = new Overlays(GraphicsDevice, _spriteBatch, _pixel);
         _audio.Start(Config.Instance);
         UiTheme.Load(GraphicsDevice, Content);
@@ -359,7 +364,9 @@ public sealed class ClassicEngine : Game
             int w = _display.SnesWidth, h = _display.SnesHeight;
             _sidePanel.Prepare(GraphicsDevice, _spriteBatch);
             var picture = _display.PictureRect(GraphicsDevice.Viewport, out _);
-            _shaders.Draw(Picture(), picture, _frame, w, h, _noHud);
+            var shown = Picture();
+            if (!DrawDiorama(picture, w, h))
+                _shaders.Draw(shown, picture, _frame, w, h, _noHud);
             _sidePanel.Show(GraphicsDevice, _spriteBatch);
             _overlays.Draw(picture, w, h, _testRun.Active ? 1 : _clock.Speed, _input.Paused);
             _overlays.DrawTouchPad();
@@ -384,6 +391,50 @@ public sealed class ClassicEngine : Game
         base.Draw(gameTime);
     }
 
+    // The place as a small model, in the Diorama style; the counters, the texts and the menu over it.
+    private bool DrawDiorama(Rectangle dest, int w, int h)
+    {
+        if (!_picture.KeepCards || _game.Stage is not { Shown: true } stage)
+            return false;
+        if (!_diorama.Draw(stage, _game.Scene, _picture.Cards, dest, _frame, Engine.Settings.SettingsStore.General.Display.RenderLines, !_game.CountersAway))
+            return false;
+        if (_signs == null || _signs.Width != _picture.Width || _signs.Height != _picture.Height)
+        {
+            _signs?.Dispose();
+            _signs = new Texture2D(GraphicsDevice, _picture.Width, _picture.Height, false, SurfaceFormat.Color);
+            _signPoints = new uint[_picture.Width * _picture.Height];
+        }
+        _picture.OverWorld(_signPoints, stage.Curtain);
+        _signs.SetData(_signPoints);
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp);
+        if (!_game.CountersAway && stage.Curtain == 0)   // (the counters' place, a little dark)
+            for (int i = 0, n = 24, tall = dest.Height * 72 / _picture.Height; i < n; i++)
+                _spriteBatch.Draw(_pixel, new Rectangle(dest.X, dest.Y + tall * i / n, dest.Width, tall * (i + 1) / n - tall * i / n), new Color(0, 0, 0, (int)(118 * Math.Min(1, (n - i) / (n * 0.45f)))));
+        if (stage.Curtain > 0) _spriteBatch.Draw(_signs, dest, Color.White);
+        else
+        {
+            // the counters as they are; a text in the place stands where it is said
+            int side = _picture.Side;
+            Rectangle At(int y0, int y1) => new(0, y0, _picture.Width, y1 - y0);
+            int top = stage.RoomTop - 1;
+            _spriteBatch.Draw(_signs, new Rectangle(dest.X, dest.Y, dest.Width, dest.Height * top / _picture.Height), At(0, top), Color.White);
+            for (int y = top; y < _picture.Height; y++)
+            {
+                if (!HasSign(y)) continue;
+                int end = y + 1;
+                while (end < _picture.Height && (HasSign(end) || end + 1 < _picture.Height && HasSign(end + 1))) end++;
+                var (from, till) = (_diorama.OnPicture(0, end - stage.RoomTop), _diorama.OnPicture(stage.RoomWidth, end - stage.RoomTop));
+                float scale = (till.X - from.X) * dest.Width / stage.RoomWidth;
+                _spriteBatch.Draw(_signs, new Vector2(dest.X + from.X * dest.Width - side * scale, dest.Y + from.Y * dest.Height - (9 + end - y) * scale), At(y, end), Color.White, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+                y = end;
+            }
+        }
+        _spriteBatch.End();
+        return true;
+
+        bool HasSign(int y) => _signPoints.AsSpan(y * _picture.Width, _picture.Width).ContainsAnyExcept(0u);
+    }
+
     private Texture2D Picture()
     {
         if (_texture == null || _texture.Width != _picture.Width || _texture.Height != _picture.Height)
@@ -395,7 +446,14 @@ public sealed class ClassicEngine : Game
         if (!_drawn)
         {
             _game.Modern = !Engine.Settings.SettingsStore.General.Effects.OriginalPictures;
+            _picture.KeepCards = _game.Stage != null && _diorama.Works && !Engine.Settings.SettingsStore.General.Effects.OriginalPictures && Engine.Settings.PicturePresets.StyleOf(Engine.Settings.SettingsStore.General) == Engine.Settings.GraphicsStyle.Diorama;
             _game.Draw(_picture);
+            if (_picture.KeepCards && _game.Stage is { Shown: true })   // (the Diorama draws it: no layer of the flat picture is needed)
+            {
+                _drawnFrame = _frame;
+                _drawn = true;
+                return _texture;
+            }
             _hd.Choose();
             ClassicHd.Give(_game.Scene, _picture, _frame);
             _hd.Made(_frame, _frame != _drawnFrame);
@@ -463,5 +521,7 @@ public sealed class ClassicEngine : Game
         _audio.Dispose();
         _pixel?.Dispose();
         _texture?.Dispose();
+        _signs?.Dispose();
+        _diorama?.Dispose();
     }
 }

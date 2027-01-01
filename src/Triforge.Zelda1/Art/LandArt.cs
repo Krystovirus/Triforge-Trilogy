@@ -8,7 +8,7 @@ namespace Triforge.Zelda1.Art;
 /// looks is worked out here: cliffs with their layers and their lip, grass and earth that change from a place to the next, bushes and stones with
 /// their light and their shadow. A place is painted once and kept.
 /// </summary>
-internal sealed class LandArt
+internal sealed partial class LandArt
 {
     public const int Wide = World.TileMapWidth, High = World.TileMapHeight;
     private const int Edge = 32, W = Wide + 2 * Edge, H = High + 2 * Edge;
