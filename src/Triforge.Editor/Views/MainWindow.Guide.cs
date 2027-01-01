@@ -20,7 +20,7 @@ public sealed partial class MainWindow
     [
         new("Start", "Your first map", "Start on a disposable project field. The practice prompts follow the editor as you work. They never press buttons for you.",
             "From Stamp choose Map → New map → Outside, or open an outside map in the map list. Use F5 for ground.",
-            "Try Inspect in Stamp, draw a short path in Paint, place a house in Build, then preview a patch of Wilderness in Generate. Each chapter offers practice on your own map.",
+            "Try Select in Stamp, sample a terrain patch, place a sprite, paint a path, build a house, then preview a generated landscape. Each chapter offers practice on your own map.",
             "If the tabs are disabled, turn on Tools → Paint and Generate workflows. Use Help → Guided tour for a tour of the Stamp screen."),
         new("Start", "Arrange your workspace", "Keep this guide open beside the editor. Ctrl+F1 brings it back to your current task. F1 opens the list of keys.",
             "Drag the tool panel heading across the middle of the editor or use Dock right / Dock left. Drag the divider beside the map to resize the panel. Double-click the divider to reset its width.",
@@ -32,20 +32,45 @@ public sealed partial class MainWindow
             "In Stamp or Paint hold Space and drag to pan. Click the map to return keyboard focus after editing a setting.",
             "Use View → Interface size to change the size of the editor itself. This is separate from map zoom."),
         new("Stamp", "Inspect before editing", "Find out what a spot contains before choosing a tool. A single inspection click leaves the map intact.",
-            "Choose Stamp and press S. Click a tile to see its actions and information. Drag to select a region instead.",
+            "Choose Stamp and press S (Select). Click a tile to inspect it without painting or placing. Drag to select a region instead. S cancels the active placement brush.",
             "Press F7 for Events and select a door, character or chest. The inspector changes with the selection. Double-click to open the event editor.",
             "Press M for map details or F4 to hide the inspector. F5 goes back to ground."),
         new("Stamp", "Tiles, layers and sampling", "Stamp works directly on the selected layer. Each completed edit goes into the undo history.",
             "F5 selects the ground. F6 selects the upper layer where available, useful for roofs and arches. F7 selects events.",
-            "Choose a tile in the palette, press B and drag. Shift-click extends a straight line. Right-drag a block on the map to sample it.",
+            "Choose a tile in the palette, press B and drag. Shift-click extends a straight line. Right-click opens the action menu; right-drag a block on the map to sample it. Alt-click samples one tile.",
             "To grow connected terrain from an existing patch, choose Terrain brush and right-drag a 3 × 3 or 5 × 3 sample. Drag over the map to extend it."),
+        new("Stamp", "Stamp workshop and scratch canvas", "The original game assets occupy the full-width bottom dock. Maps remain at the side; the drawing tools and brush settings are above the map.",
+            "Search or use Jump to assets to find categories. Scroll sideways for more families and vertically inside a tile family. Drag the dock grip to give the assets or map more space.",
+            "Turn on Scratch canvas for a resizable right-hand board on outdoor maps. The full-width asset library stays open; F4 switches to Inspector. Draw with the selected tiles, right-drag to erase, or Select and copy a shape. From map imports the current selected region; copy on another map, open this map, and Paste into scratch. Undo and Redo here never change the actual map.",
+            "Use brush turns the scratch selection or board into your active stamp. Keep object saves a named brush under My objects. Random tiles chooses a native tile from your sampled pool for pencil, rectangle, ellipse or fill; turn it off for ordinary stamps.",
+            "For event-driven changes on native outdoor ground, select a region or assemble a brush, then Make event object. In Place events add Change map area with object and choose its destination. The saved player game retains the resulting region; another object can replace it later. Objects must fit inside a matching native map."),
+        new("Stamp", "Grow a sampled terrain patch", "Use the original Stamp terrain brush to repeat a connected tile family without generating new art.",
+            "Choose Stamp and F5. Find a patch with a center and eight matching border/corner tiles. Choose Terrain brush, then right-drag the 3 x 3 sample. A 5 x 3 sample can include inward corners.",
+            "Drag on open ground to grow the patch. It joins neighboring tiles from the sample; Ctrl+Z undoes the whole stroke.",
+            "For dirt, lakes, cliffs and hills without sampling, switch to Paint instead. Use Tile style > Vanilla only to restrict new art to native tiles."),
+        new("Stamp", "Place and select sprites", "Use the sprite toolbar to see what you are placing. Objects do not multiply while you are trying to select them.",
+            "Switch to Place events (F7), then click Enemies, People, Traps or Browse to open the thumbnail palette. Search for a name and choose a card. Native and custom variants appear together; unavailable sprites have an explanation.",
+            "Click an empty map tile once. The Events layer opens automatically, and the tool returns to Select. Turn Repeat on only when placing several copies intentionally.",
+            "Right-click a clear tile and choose Place here / spawn to open the same palette at that location. A selected thumbnail goes directly there.",
+            "S or Esc cancels placement. Click an existing object to select it; drag to move it, double-click to edit it, Ctrl+Z to undo."),
+        new("Stamp", "Right-click actions and map selection", "The click and the drag have different purposes.",
+            "Right-click to open commands for the clicked place. Open an event, place a sprite, copy, paste, inspect a door or play from here.",
+            "Right-drag in a Stamp drawing tool samples a tile block. Alt-click takes one tile. In Paint and Build right-drag still removes part of the active draft.",
+            "Select (S) never duplicates or stamps an object. Drag from an empty tile to select a region or drag an existing selection to move it."),
         new("Paint", "Paint a path", "Open Paint with T on a field. The toolbar shows the selected brush and whether each stroke is direct or part of a draft.",
             "Choose Terrain → Path. Pick Freehand (B), Rectangle (R) or Ellipse (O). Use [ and ] to adjust stroke width when available.",
             "With Apply each stroke on, release to change the map and undo with Ctrl+Z. Turn it off before drawing to combine strokes in a preview.",
             "In a draft, right-drag to subtract, or undo one stroke. Enter applies. Esc leaves the tool and asks about unapplied work. In a text box, Esc first returns focus to the map."),
+        new("Paint", "Choose native or expanded terrain", "Most smart brushes work in both tile styles. Choose the visual language before drawing.",
+            "In Stamp use the Tile style selector. Vanilla only reuses compatible game tiles and palettes; Expanded permits new blends and regional artwork.",
+            "Open Paint. Terrain includes Dirt path, Lake, Cliff, Hills & ramps, shore and other landforms. Hover a brush for its function. Choose Freehand, Rectangle or Ellipse.",
+            "Paint uses selected shape, width and density. Leave room for banks and cliffs. An occupied event or solid tile may prevent a stroke; read the feedback rather than repeatedly clicking.",
+            "In direct mode each released stroke applies. In draft mode review the result, subtract with right-drag, then Apply. Done leaves the brush. Ctrl+Z undoes a committed stroke."),
         new("Paint", "Hills, cliffs and ramps", "In Paint, choose Terrain and Hills & ramps. Start with Rectangle on a broad patch of open ground.",
             "Choose a level from 1 to 7. A single stroke makes a sheer cliff. Draw a smaller, higher shape inside it for each terrace. Leave two or three tiles between edges for a grassy shelf.",
             "For a quick mountain, choose Terraced hill and select the highest level. A 28 by 28 square can fit seven tiers. Smaller shapes make fewer.",
+            "Raise one level and Lower one level preserve the differences between selected heights. Continue cliff off map opens selected raised boundary tiles; Close cliff at map edge closes them again. Match neighboring heights yourself.",
+            "In the Terrain generator increase Mountain ridges for irregular ridges and open edges, or set it to zero for conventional closed hills. Height is the maximum tier, not a guarantee of a peak.",
             "With Open ramp, drag from the base all the way onto the summit. Show ledges and crossings marks solid rock in red and ramps in gold. Flatten to ground restores the soil.",
             "In World Overview, paint Height or Mountain ridge. Enable Sheer sides for a continuous wall. Leave it off for stepped terrain."),
         new("Paint", "Biomes and vegetation", "Search the brush library for a material, or choose Nature to browse plants and regional ground.",
@@ -62,12 +87,18 @@ public sealed partial class MainWindow
             "Inspect the roof, finish and height. Right-click to remove a placement from the draft. Apply when ready and try the doorway in Test play."),
         new("Build", "Pieces and crossings", "Use individual parts for custom architecture or place a crossing as a single feature.",
             "Open Pieces. Drag to draw a wall or roof, then add details. Right-drag to remove pieces from the draft.",
+            "In Pieces choose a region: Castle, Village, Eastern Ruins, Death Mountain, Lost Woods, Desert, Lake & Wetlands or Dark World. Paint streets, repeat wall sections and place whole native-art objects. Right-drag a panel to lift the complete object.",
+            "Castle includes North, South, East and West wall faces, wide wall sections, and directional corners. Smart castle wall paints full-width native-scale architecture, turns and joins automatically; Rectangle creates a thick perimeter and a right-drag opens a gate. Use Build > Prefabs for the native castle frontage and Build > Parts to draw a fortress and courtyard by hand. Regional pieces use art from your game; balconies and cliff facades are decorative, not new elevation or travel systems. Use Hills & ramps, linked buildings and Events for real elevation and travel.",
             "Under Buildings choose Bridge for a water crossing or Tunnel for a passage through high ground. Leave clear walkable land at each end.",
             "Apply and walk the route from both sides. Inspect the approaches as well as the crossing itself."),
         new("Generate", "Preview a landscape", "Pick a generator by how much of the project you want to change.",
             "Wilderness works inside a drawn shape. Choose Rectangle and drag on an outside field. Review the result and change the settings before applying.",
             "Terrain previews a whole field. Choose a preset and seed, then adjust terrain and detail. Lock the parts you want to keep before rerolling.",
             "Use Polish field for existing marked shores, paths or cliffs. It stays unavailable until there is compatible terrain on the field."),
+        new("Generate", "Preview native terrain and change the seed", "Generate builds a larger landscape rather than a brush stroke.",
+            "Choose Generate > Terrain for a whole editable field, or Wilderness for a selected area. In Vanilla only, the native generator uses compatible game tiles.",
+            "Choose a preset and seed. Change the mountain ridge height, water, paths, vegetation or structures in the available controls. Lock the features to keep when rerolling.",
+            "Inspect the boundaries, slopes and walkability. Apply commits the result; Cancel discards only this preview. Return to Stamp Select to inspect or adjust existing objects."),
         new("Generate", "Villages and encounters", "Add a settlement or place enemies in a selected area.",
             "Open Village on an editable field. Allow room for houses and doorsteps. Check the preview and the option for interiors before applying.",
             "Use Encounters to place enemies. Set the count above zero to populate the area. Review routes and keep spawn points clear.",
@@ -75,7 +106,16 @@ public sealed partial class MainWindow
         new("Generate", "Worlds, dungeons and caves", "World creates connected outdoor maps. Dungeon and Cave make linked rooms.",
             "Choose World. Check which world is selected and whether the operation adds or replaces maps. Start small, change a setting and review the map boundaries and crossings in the preview.",
             "Record the seed and settings you like. Apply only after checking the target. A world change can affect several maps at once.",
+            "Terrain and World generate natural landscapes. Use Build to place regional landmarks and tunnels where you want them. Existing construction remains editable in Build.",
             "For interiors, choose Dungeon or Cave. Review the entrance and route through the rooms. Check locks, enemies and treasure before creating them."),
+        new("World", "Work with neighboring maps", "Keep your active map outlined while seeing the surrounding areas in context.",
+            "Choose Neighbors: Full in the map toolbar (N toggles the view). Edges shows only connecting strips; Off returns to a single map. Fit frames the visible neighborhood. Zoom or pan across the artwork.",
+            "In Select, click a neighboring map to open it where you clicked. In Stamp, Pencil can paint native lower tiles on neighbors; each completed stroke is undoable. Right-click a neighboring map for map actions and linked interiors.",
+            "Right-click an entrance or a linked generated building and choose Enter. An explicit event transfer marks its arrival tile. Alt+Left returns to the previous map and scroll position. Visiting is an editor navigation action, not a playtest."),
+        new("World", "Directly edit World Overview", "Stamp and change the original map tiles across a connected world without opening every individual map.",
+            "In World Overview select a map or choose All visible maps for cross-border edits. Choose tile / stamp opens the original asset browser, Map brush imports your current map tool, and Sample (I) can grab a region from the map itself.",
+            "Stamp (B) applies the current sample; Erase (E) restores destination ground, with [ and ] to change its width. Select (V) returns to navigation. A drag is one undoable edit even when it crosses map borders.",
+            "Right-click a destination for its map actions or linked interiors. Undo and Redo affect the real project maps. Paint world opens the existing procedural world sketch tools, and Save writes the project."),
         new("World", "Read World Overview", "See how your maps fit together and find gaps in travel routes.",
             "Choose a world. Fit World frames the whole layout. Zoom in and select a map to see its neighbors and connection warnings.",
             "Toggle names, boundaries, entrances and collision to check a crossing. Adjacent edges alone do not guarantee a walkable route.",
@@ -202,14 +242,25 @@ public sealed partial class MainWindow
                 page.Children.Add(new DockPanel { Children = { Docked(number,Dock.Left),Text(step) } });
             }
             var actions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
-            if (lesson.Section is "Stamp" or "Paint" or "Build" or "Generate" && lesson == Lessons.First(x=>x.Section==lesson.Section))
+            string practiceKey = lesson.Title switch
             {
-                var practice = new Button { Name = "PracticeLesson", Content = "Practice " + lesson.Section, Classes = { "gold" } };
+                "Grow a sampled terrain patch" => "Terrain sample",
+                "Place and select sprites" => "Placement",
+                "Right-click actions and map selection" => "Context",
+                "Tiles, layers and sampling" => "Stamp tiles",
+                "Choose native or expanded terrain" => "Terrain paint",
+                "Hills, cliffs and ramps" => "Hills",
+                "Preview native terrain and change the seed" => "Generate",
+                _ => lesson.Section is "Stamp" or "Paint" or "Build" or "Generate" && lesson == Lessons.First(x=>x.Section==lesson.Section) ? lesson.Section : null
+            };
+            if (practiceKey != null)
+            {
+                var practice = new Button { Name = "PracticeLesson", Content = "Practice " + practiceKey, Classes = { "gold" } };
                 practice.Click += (_,_) =>
                 {
                     window.Close();
                     ShowEditor();
-                    StartPractice(lesson.Section);
+                    StartPractice(practiceKey);
                 };
                 actions.Children.Add(practice);
                 page.Children.Add(Text("Practice uses your current map. Only your own edits change it.",13));
@@ -245,6 +296,12 @@ public sealed partial class MainWindow
             keys.Click += (_,_) => ShowKeys();
             actions.Children.Add(keys);
             page.Children.Add(actions);
+            var adjacent=GuideLessons.Where(p=>p.Section==lesson.Section).ToArray();
+            int lessonIndex=Array.IndexOf(adjacent,lesson);
+            var nav=new WrapPanel { ItemSpacing=8,LineSpacing=5 };
+            if(lessonIndex>0){var back=new Button{Content="Previous lesson"};back.Click+=(_,_)=>Read(adjacent[lessonIndex-1]);nav.Children.Add(back);}
+            if(lessonIndex>=0&&lessonIndex+1<adjacent.Length){var forward=new Button{Content="Next: "+adjacent[lessonIndex+1].Title};forward.Click+=(_,_)=>Read(adjacent[lessonIndex+1]);nav.Children.Add(forward);}
+            page.Children.Add(nav);
         }
         void Browse(string selected)
         {

@@ -83,14 +83,19 @@ internal static partial class SelfTest
         var doorPieces = palette.GetVisualDescendants().OfType<Button>().Where(b => b.Name?.StartsWith("EntrancePiece_") == true).ToList();
         Check(doorPieces.Count > 0 && doorPieces.Any(b => b.Tag is MainWindow.PlaceBrush { Piece.Here: false }),
             "entrance art from other styles is in the main Doors section");
-        Check(palette.TranslatePoint(default, w) is { Y: < 350 }, "doors are visible without scrolling");
+        bool InStampDock(Control c)
+        {
+            var d=Named<Border>("StampBottomDock");var p=c.TranslatePoint(default,d);
+            return p is { } q && q.X+c.Bounds.Width>0 && q.X<d.Bounds.Width && q.Y+c.Bounds.Height>0 && q.Y<d.Bounds.Height;
+        }
+        Check(InStampDock(palette), "doors are visible in the bottom dock after the shortcut");
         Snap(w, Path.Combine(folder, "room-doors.png"));
         w.TestSearch("entrance"); Settle();
         Check(Named<Border>("DoorsAndEntrances") != null && Tool("WallDoor_Normal").IsEnabled, "entrance search finds both stamps and doors");
         Click("JumpToObjects");
-        Check(w.SearchBox.Text == "" && Named<Border>("DungeonKit").TranslatePoint(default, w) is { Y: < 350 }, "Objects clears search and scrolls to the kit");
+        Check(w.SearchBox.Text == "" && InStampDock(Named<Border>("DungeonKit")), "Objects clears search and scrolls to the kit");
         Click("JumpToPieces");
-        Check(Named<StackPanel>("RoomLayers").TranslatePoint(default, w) is { Y: < 350 } && Tool("JumpToDoors").IsEffectivelyVisible,
+        Check(InStampDock(Named<StackPanel>("RoomLayers")) && Tool("JumpToDoors").IsEffectivelyVisible,
             "Pieces reaches the layer controls with the shortcuts still visible");
         Click("JumpToDoors");
         var stamp = doorPieces.Select(p => (MainWindow.PlaceBrush)p.Tag).First(p => !p.Piece.Here);

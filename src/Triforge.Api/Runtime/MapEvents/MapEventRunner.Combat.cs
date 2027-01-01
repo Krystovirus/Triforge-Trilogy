@@ -10,6 +10,7 @@ internal sealed partial class MapEventRunner
     private sealed class EnemyControl
     {
         public IBehavior Previous, Original, Movement, Shooting, Applied;
+        public EnemyWalkPresentation Walk;
     }
     private sealed record EnemyAnimation(Api.Sprite Actor, ILook Previous, IActorAnimation Playing);
     private readonly Dictionary<Api.Sprite, EnemyControl> _enemyControls = new();
@@ -22,12 +23,33 @@ internal sealed partial class MapEventRunner
         return _enemyControls[actor] = new EnemyControl { Previous = actor.Behavior, Original = original, Movement = original, Applied = actor.Behavior };
     }
 
+    // The walks of the enemies that events drive are read from the game once a kind (up to a tenth of a second): as their map comes in, not in
+    // the middle of a fight.
+    private void PrepareWalks()
+    {
+        bool driven = EnemyCombatSettings.InUse || _live.Any(l => l.Page?.Combat != null)
+            || _book.Events.Any(e => e.Pages.Any(p => p.Commands.Any(c => c.Op is "enemybehavior" or "enemyai" or "enemyplan")));
+        if (!driven) return;
+        foreach (var type in _live.Where(l => l.Page is { GameBehavior: true, Sprite: >= 0 } && l.Sprite is { Kind: ActorKind.Enemy or ActorKind.Boss }).Select(l => (SpriteId)l.Page.Sprite)
+            .Concat(Game.Actors.Sprites.Where(a => a.IsAlive && a.ModType == null && EnemyCombatSettings.Of(a) != null).Select(a => a.GameType)).Distinct().ToArray())
+            _ = Game.Sprites[type].Pictures.Walking(Facing.Down);
+    }
+
     private static void ApplyControl(Api.Sprite actor, EnemyControl state)
     {
+        bool authored=state.Movement!=state.Original;
+        state.Walk=authored?new EnemyWalkPresentation(actor):null;
         state.Applied = state.Shooting != null ? Behaviors.All(state.Movement, state.Shooting)
-            : state.Movement == state.Original ? state.Previous : state.Movement;
+            : !authored ? state.Previous : state.Movement;
         actor.Behavior = state.Applied;
     }
+
+    internal EnemyWalkPresentation NativeWalkOf(Api.Sprite actor) => actor!=null && _enemyControls.TryGetValue(actor,out var state) && state.Walk!=null
+        && (actor.Behavior==state.Applied || PlanOwns(actor) && _enemyPlans.TryGetValue(actor,out var plan) && !plan.Simulation.Plan.ControlsActor) ? state.Walk : null;
+
+    internal EnemyWalkPresentation WalkOf(Api.Sprite actor) =>
+        actor!=null && PlanOwns(actor) && _enemyPlans.TryGetValue(actor,out var plan) && plan.ManeuverWalking
+            ? plan.ManeuverWalk : NativeWalkOf(actor);
 
     private void RestoreEnemy(Api.Sprite actor)
     {

@@ -57,7 +57,8 @@ public sealed class DecorBook
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Building Design=null,
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] byte[] TreeDepth=null,
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ClassicDark=false,
-        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Module Piece=null);
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Module Piece=null,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool OpenHillEdge=false);
     public sealed record Module(int Type,int Ground,int Panel=0);
     public sealed record Building(int Kind,int Floors,int Roof,int Door,int Depth,string Ground,
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int Finish=0,

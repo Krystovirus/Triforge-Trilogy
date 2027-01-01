@@ -45,7 +45,10 @@ public static partial class Partners
     public static int Here { get; private set; }
 
     /// <summary>So many Links: those who come stand where the one the game follows is, with three hearts at least.</summary>
-    public static void Play(int count)
+    public static void Play(int count) => Play(count, asks: true);
+
+    // asks: may those who come play, or watch? (Not when they only come from another place.)
+    private static void Play(int count, bool asks)
     {
         count = Math.Clamp(count, 1, Most);
         while (s_count > count)
@@ -60,6 +63,7 @@ public static partial class Partners
         }
         byte hearts = link_health_current;
         link_health_current = Math.Max(hearts, Math.Min((byte)kBackWith, link_health_capacity));
+        int first = s_count;
         for (; s_count < count; s_count++)
         {
             Copy(s_own[s_count] = new byte[kSize], toGame: false);
@@ -67,6 +71,18 @@ public static partial class Partners
         }
         link_health_current = hearts;
         Counted();
+        for (int i = first; asks && i < s_count; i++)
+            ComesIn(i);
+    }
+
+    private static void ComesIn(int player)
+    {
+        int home = Turn(player), given = ExtStats.On ? ExtStats.Health : link_health_current, hearts = GameHost.Player.GetsUp(player, true, given);
+        if (hearts > 0 && hearts != given)
+            SetHearts(hearts);
+        Turn(home);
+        if (hearts <= 0)
+            Watch(player);
     }
 
     /// <summary>That Link goes away (not the first one); those after him are one place lower.</summary>
@@ -74,11 +90,15 @@ public static partial class Partners
     {
         if (player < 1 || player >= s_count)
             return;
+        TakesPlaceOf(player);
         bool followed = Here == player;
         if (followed)
-            Turn(0);
+            Turn(Stands(0) ? 0 : NextStanding(player, 1));
         for (int i = player; i < s_count - 1; i++)
-            (s_own[i], s_buttons[i], s_down[i], s_stats[i]) = (s_own[i + 1], s_buttons[i + 1], s_down[i + 1], s_stats[i + 1]);
+            (s_own[i], s_buttons[i], s_down[i], s_stats[i], s_spectators[i]) = (s_own[i + 1], s_buttons[i + 1], s_down[i + 1], s_stats[i + 1], s_spectators[i + 1]);
+        for (int i = 0; i < s_count; i++)
+            if (s_spectators[i].Follows is var f && f >= player)
+                s_spectators[i].Follows = f == player ? 0 : f - 1;
         for (int k = 0; k < kWeapons; k++)
             s_owner[k] = (byte)(s_owner[k] == player ? 0 : s_owner[k] > player ? s_owner[k] - 1 : s_owner[k]);
         if (Here > player)
@@ -115,7 +135,7 @@ public static partial class Partners
             int count = s_count;
             Array.Clear(s_own);
             Alone();
-            Play(count);
+            Play(count, asks: false);
         }
         var seen = On ? _seen : null;   // (what all of them see is the state's: the next frame keeps awake what is in it)
         Counted();
@@ -138,12 +158,17 @@ public static partial class Partners
     public static bool HurtEachOther;
 
     /// <summary>A hash of the Links that are not in the game's memory, on from <paramref name="h"/>.</summary>
-    public static ulong Hash(ulong h)
+    internal static void Print(ref MomentPrint h)
     {
-        for (int i = 0; On && i < s_count; i++)
+        if (!On)
+            return;
+        for (int i = 0; i < s_count; i++)
             if (i != Here && s_own[i] != null)
-                h = ZeldaRtl.Fnv(s_own[i], h ^ (ulong)s_down[i]);
-        return On ? h ^ (uint)(s_count << 4 | Here) : h;
+            {
+                h.Add((uint)s_down[i]);
+                h.Add(s_own[i]);
+            }
+        h.Add((uint)(s_count << 4 | Here));
     }
 
     /// <summary>What that player holds, in the game's bits (JoypadButtons), for the next frame.</summary>
@@ -158,14 +183,16 @@ public static partial class Partners
     public static ushort ButtonsOfHere(ushort first)
     {
         s_buttons[0] = first;
+        FollowOneWhoStands();
         int module = main_module_index;
         if (module <= 0x05 || module == 0x14)
             return first;
         if (module < 0x12 && !(module == 0x0e && submodule_index == 2))
-            return s_buttons[Here];
+            return IsSpectator(Here) ? (ushort)0 : s_buttons[Here];
         int all = 0;
         for (int i = 0; i < s_count; i++)
-            all |= s_buttons[i];
+            if (!IsSpectator(i) || module == 0x12)
+                all |= s_buttons[i];
         return (ushort)all;
     }
 
@@ -286,6 +313,11 @@ public static partial class Partners
             if (i == home)
                 continue;
             Turn(i);
+            if (IsSpectator(i))
+            {
+                Watches();
+                continue;
+            }
             if (!DungBigRoom.BeginTurn())
                 continue;
             EaseGlide();
@@ -390,7 +422,7 @@ public static partial class Partners
     private const int kDownFor = 300, kBackWith = 0x18;   // five seconds, three hearts
     private static readonly int[] s_down = new int[Most];
 
-    /// <summary>That Link has no heart left: he lies there, and comes back beside the others.</summary>
+    /// <summary>That Link has no heart left: he lies there, and comes back beside the others; or he is out (<see cref="IsSpectator"/>).</summary>
     public static bool IsDown(int player) => s_down[player] > 0;
 
     /// <summary>The Link of this turn has no heart left. False: he was the last one standing, and it is the game's own end.</summary>
@@ -415,6 +447,7 @@ public static partial class Partners
         for (int i = 0; i < s_count; i++)
         {
             Turn(i);
+            s_down[i] = 0;
             link_health_current = hearts;
         }
         Turn(home);
@@ -435,24 +468,22 @@ public static partial class Partners
     {
         if (!IsDown(Here))
             return false;
+        if (IsSpectator(Here))
+        {
+            Watches();
+            return true;
+        }
         if (--s_down[Here] > 0)
         {
             Lie();
             return true;
         }
-        int me = Here, by = -1, least = int.MaxValue;
-        for (int i = 0; i < s_count; i++)
-            if (i != me && !IsDown(i) && Math.Abs(X(i) - link_x_coord) + Math.Abs(Y(i) - link_y_coord) is var far && far < least)
-                (by, least) = (i, far);
-        if (by >= 0)
-            ComeTo(by);
-        player_unk1 = some_animation_timer_steps = 0;
-        link_disable_sprite_damage = 0;
-        countdown_for_blink = 0x90;
-        link_health_current = Math.Min((byte)kBackWith, link_health_capacity);
-        if (ExtStats.On)
-            ExtStats.GetsUpWith(kBackWith);
-        TakeCamera();
+        int hearts = GameHost.Player.GetsUp(Here, false, kBackWith);
+        if (hearts <= 0)
+            Watch(Here);
+        if (IsSpectator(Here))
+            return true;
+        StandsAgain(hearts);
         return false;
     }
 
@@ -598,10 +629,21 @@ public static partial class Partners
             Copy(first, toGame: true);
             for (int k = 0; k < kKept.Length; k++)
                 kept[k].CopyTo(g_ram, kKept[k].From);
+            int hearts = IsDown(i) && !IsSpectator(i) ? GameHost.Player.GetsUp(i, false, kBackWith) : kBackWith;
+            if (hearts <= 0)
+                Watch(i);
+            if (IsSpectator(i))
+            {
+                s_spectators[i].Looks = false;
+                Hide();
+                continue;
+            }
+            s_down[i] = 0;
             if (link_health_current == 0)
-                link_health_current = Math.Min((byte)kBackWith, link_health_capacity);
+                SetHearts(hearts);
         }
-        Array.Clear(s_down);
+        if (Health(home) != 0)
+            s_down[home] = 0;
         Array.Fill(s_part, -1);
         Array.Clear(s_switches);
         Array.Clear(s_came);
@@ -631,6 +673,11 @@ public static partial class Partners
     {
         bool room = player_is_indoors != 0;
         int x = link_x_coord - (room ? 0x78 : 0x7c), y = link_y_coord - (room ? 0x6c : 0x60);
+        if (room && LooksAround(Here))
+        {
+            var (l, r, t, b) = Room();
+            return (Math.Clamp(x, l, r), Math.Clamp(y, t, b));
+        }
         if (room)
         {
             int qx = quadrant_fullsize_x >> 1, qy = quadrant_fullsize_y >> 1;
@@ -1020,7 +1067,7 @@ public static partial class Partners
         Array.Copy(g_ram, 0x800, kept, 0, kept.Length);
         for (int i = 0; i < s_count; i++)
         {
-            if (i == home)
+            if (i == home || IsSpectator(i))
                 continue;
             Turn(i);
             for (int e = 0; e < 128; e++)
@@ -1032,6 +1079,7 @@ public static partial class Partners
         }
         Turn(home);
         Array.Copy(kept, 0, g_ram, 0x800, kept.Length);
+        DrawSpectators();
     }
 
     private const int kAt = 112;   // (where he stands on the console's screen, for his drawing)

@@ -76,8 +76,31 @@ public sealed class LinkPlayer
     /// <summary>Their magic (a full meter: 128, or <c>Game.Link.Limits.MaxMagic</c>).</summary>
     public int Magic => IsPlaying ? Partners.Magic(_index) : 0;
 
-    /// <summary>They lost their last heart: they lie there five seconds, then come back beside another one. The game is over when all of them do.</summary>
+    /// <summary>
+    /// They lost their last heart: they lie there five seconds, then come back beside another one (<see cref="EventHub.PlayerEvents.GettingUp"/>),
+    /// or they are out and watch (<see cref="IsSpectator"/>). The game is over when nobody stands any more.
+    /// </summary>
     public bool IsDown => IsPlaying && Partners.IsDown(_index);
+
+    /// <summary>
+    /// They are out until the end of the game, and watch the others: no Link of theirs in the world, nothing they can touch. Their view goes with
+    /// one of those who stand (<see cref="Watched"/>; L and R: another one) or where they look with the cross, and they can show a place to all (Y).
+    /// <see cref="X"/> and <see cref="Y"/> are then the place they see. <see cref="IsDown"/> is true as well.
+    /// </summary>
+    public bool IsSpectator => IsPlaying && Partners.IsSpectator(_index);
+
+    /// <summary>The one a spectator's view goes with; null when they do not watch anybody: they play, or they look around by themselves.</summary>
+    public LinkPlayer Watched => IsSpectator && !Partners.LooksAround(_index) ? GamePlayers.Instance.LinkOf(Partners.Watched(_index)) : null;
+
+    /// <summary>
+    /// They are out from now on, whatever hearts they have left: a spectator until the end of the game, or until <see cref="GetUp"/>. Nothing happens
+    /// when nobody else stands.
+    /// </summary>
+    public void Watch() => Partners.Watch(_index);
+
+    /// <summary>They stand again at once, spectator or not, beside the nearest of the others. Nothing happens to one who stands already.</summary>
+    /// <param name="health">with so much health, in eighths of a heart</param>
+    public void GetUp(int health = 24) => Partners.GetUp(_index, Math.Max(health, 1));
 
     /// <summary>How far they are from a place of the world, in pixels, from the middle of their body.</summary>
     public double DistanceTo(int x, int y) => Math.Sqrt(Math.Pow(X + 8 - x, 2) + Math.Pow(Y + 16 - y, 2));

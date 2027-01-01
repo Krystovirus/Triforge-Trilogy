@@ -131,11 +131,11 @@ public static class WorldMapArt
         public int Version;   // what it is made with (Version)
     }
 
-    // What world w's picture is made with: the mods' tiles, whether the open world's mended ground is in it, and what has
-    // changed for good in its areas (the pyramid's hole, a bombed cave...).
+    // What world w's picture is made with: the mods' tiles, and what has changed for good in its areas (the pyramid's hole,
+    // a bombed cave...).
     private static int Version(int w)
     {
-        uint made = (uint)OverworldMap.Instance.TilesVersion * 2 + (OpenWorld.Chosen ? 1u : 0);
+        uint made = (uint)OverworldMap.Instance.TilesVersion;
         for (int s = 0; s < 64; s++)
             made = made * 31 + (uint)OwChanges.Of(s | w << 6);
         return (int)(made & int.MaxValue);   // (-1: none made yet)
@@ -196,7 +196,7 @@ public static class WorldMapArt
             while (b.NextScreen < 64)
             {
                 RenderScreen(w, b.Raw, b.NextScreen++, b.Tiles);
-                if (b.NextScreen == 64 && OpenWorld.Chosen)
+                if (b.NextScreen == 64)
                     LayTrees(w, b.Raw, b.Tiles);
                 if (!finish && b.NextScreen % 4 == 0)
                     return;
@@ -389,7 +389,8 @@ public static class WorldMapArt
         }
         int screen = s | w << 6, area = s_parent[s] | w << 6;
         var map = OverworldMap.Instance.GameScreenMap((AreaId)screen);
-        // the open world's mended ground, then the mods' tiles, over the game's (kept by area: this screen's place in its area)
+        // the ground mended where areas meet (with Open world off too: the map shows them side by side), then the mods' tiles, over
+        // the game's (kept by area: this screen's place in its area)
         int ax = ((s & 7) - (s_parent[s] & 7)) * 32, ay = ((s >> 3) - (s_parent[s] >> 3)) * 32;
         OwBorders.MendMap(area, OverworldMap.Instance.KnownAreaMap((AreaId)area), ax, ay, map);
         for (int ty = 0; ty < 32; ty++)
@@ -401,7 +402,7 @@ public static class WorldMapArt
             if (x >= ax && x < ax + 32 && y >= ay && y < ay + 32)
                 map[y - ay, x - ax] = t;
         // (behind the pyramid the ground of the areas around it, as they show it: its own is the black behind the sky)
-        uint backdrop = area == OwBorders.kPyramid && OpenWorld.Chosen
+        uint backdrop = area == OwBorders.kPyramid && !OwLayout.IsOtherMap
             ? GraphicsRegistry.Rgba(GraphicsRegistry.Instance.Colors((AreaId)(area - 1))[0]) : 0;
         // (Parallel Worlds: the isles of the sky, all around them the sky's layer as the game shows it there)
         var sky = ParallelWorlds.On && ParallelWorlds.Overlay(area) == 0x95 ? OverworldMap.Instance.GameScreenMap((AreaId)0x95) : null;
@@ -411,7 +412,7 @@ public static class WorldMapArt
             for (int tx = 0; tx < 32; tx++)
             {
                 tiles[((s >> 3) * 32 + ty) * 256 + (s & 7) * 32 + tx] = map[ty, tx];
-                var tile = (OpenWorld.Chosen ? WorldMapFade.Pixels(w, (s & 7) * 32 + tx, (s >> 3) * 32 + ty, map[ty, tx], isLaid: false) : null)
+                var tile = WorldMapFade.Pixels(w, (s & 7) * 32 + tx, (s >> 3) * 32 + ty, map[ty, tx], isLaid: false)
                     ?? GraphicsRegistry.Instance.TilePixels((AreaId)area, map[ty, tx], backdrop != 0 || sky != null);
                 var behind = sky == null ? null : GraphicsRegistry.Instance.TilePixels((AreaId)area, sky[ty, tx]);
                 int d = (oy + ty * 16) * WorldSize + ox + tx * 16;

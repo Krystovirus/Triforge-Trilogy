@@ -207,6 +207,7 @@ public static partial class Audio
     public static void ZeldaPlayMsuAudioTrack(byte music_ctrl)
     {
         AudioMix.OnMusicControl(music_ctrl);   // port: the open world's songs come up from silence
+        ForgetTrackAfter();                    // port (modding): a track that waited for the end of this one
         if (ModMusicHoldsTrack(music_ctrl) || ReplacedTrack(music_ctrl) || PackTrack(music_ctrl))
             return;   // port: a mod's music is playing, the mod replaced this track, or a mod's music pack has it
         MsuPlayer mp = g_msu_player;
@@ -592,6 +593,7 @@ public static partial class Audio
     public static void ZeldaRenderAudio(short[] audio_buffer, int samples, int channels)
     {
         ZeldaApuLock();
+        StartTrackAfter();                                  // port (modding)
         ZeldaPopApuState();
         AudioBus.BeforeRender(ZeldaRtl.Env.player);         // port (modding): the sound buses' send levels
         int level = AudioMix.MusicLevel;                    // port: a song that comes up from silence (the chip's own: Dsp.MusicLevel)
@@ -646,6 +648,7 @@ public static partial class Audio
     public static void ZeldaRestoreMusicAfterLoad_Locked(bool is_reset)
     {
         AudioMix.OnStateLoaded();   // port
+        ForgetTrackAfter();         // port
         // Restore spc variables from the ram dump.
         ZeldaRtl.Env.player.SpcPlayer_CopyVariablesFromRam();
         // This is not stored in the snapshot

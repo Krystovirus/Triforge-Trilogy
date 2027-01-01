@@ -17,70 +17,160 @@ public sealed partial class MainWindow
     {
         internal readonly bool BuildWorkspace;
         internal readonly Dictionary<int,Button> Catalog=[];
+        internal readonly ComboBox BuildRegionPicker=Options(["Village",..RegionNames.Where(n=>n!="Village"),"All regions"]);
         private readonly List<Bitmap> _samples=[];
         private Bitmap _buildingGhost;
+        internal readonly TextBox BuildSearch=new(){Watermark="Search prefabs & parts…",Name="BuildSearch"};
+        internal Button PrefabTab,EditBuildTab,ResizePrefabButton;
+        private static bool LandmarkPrefab(int id)=>RegionPart(id)?.Name is
+            "Smart Eastern Palace frontage" or "Smart Tower of Hera frontage" or "Witch's hut" or "Lakeside cottage" or "Broken village house" or "Eastern shrine";
+        private static string LibraryRegion(int id)=>id switch
+        {
+            0 or 1 or 4 or 8=>"Village",2=>"Castle",3=>"Eastern Ruins",<0=>"All regions",_=>PieceGroup(id)
+        };
+        private static bool EditCard(int id)=>id is 5 or 6 or 7 or 9 or 10 or 11 or 12;
         private Control BuildCatalog()
         {
             var cards=new WrapPanel{ItemSpacing=4,LineSpacing=4};
-            var pieces=new WrapPanel{ItemSpacing=4,LineSpacing=4,IsVisible=false};
-            void Card(int type,string title)
+            var actions=new WrapPanel{ItemSpacing=4,LineSpacing=4};
+            var hint=Muted("Drag a footprint. Native corners, roofs and doors repeat at tile scale.");
+            var results=Muted("");
+            var title=Head("Native construction");
+            int page=0;
+            void Card(int type,string label)
             {
-                var card=Catalog[type]=new Button{Content=title,Width=84,Height=65,Padding=new Thickness(2),
+                var card=Catalog[type]=new Button{Content=label,Tag=label,Width=118,MinHeight=84,Padding=new Thickness(3),
                     HorizontalContentAlignment=HorizontalAlignment.Center};
                 card.Click+=(_,_)=>{
-                    if(HasDraft && (type<0 || !Building))
-                    {_count.Text="Apply or clear the current draft before changing tools.";return;}
+                    if((type<0 || !Building) && !ReadyToChangeTool())return;
                     Material.SelectedItem=type<0?"Bridges & tunnels":"Structures";
-                    if(type<0)CrossTool.SelectedIndex=-1-type;else HouseTool.SelectedIndex=type;
+                    if(type<0)CrossTool.SelectedIndex=-1-type;
+                    else
+                    {
+                        HouseTool.SelectedIndex=type;
+                        if(type is 0 or 1 or 2 or 3 or 8)
+                        {
+                            FinishChoice.SelectedIndex=0;
+                            if(type is 0 or 1)RoofChoice.SelectedIndex=type==1?2:1;
+                            Shape.SelectedIndex=1;
+                        }
+                    }
                     RefreshGhost();_w._map.Focus();
                 };
-                (type>=13?pieces:cards).Children.Add(card);
+                cards.Children.Add(card);
             }
-            Card(0,"House");Card(1,"Shop");Card(8,"Hut");Card(2,"Castle");Card(3,"Temple");Card(4,"Block");
+            Card(0,"Kakariko house");Card(1,"Kakariko shop");Card(8,"Woodland hut");Card(2,"Hyrule Castle");Card(3,"Sanctuary");Card(4,"Village block");
             Card(-1,"Bridge");Card(-2,"Tunnel");
-            for(int i=0;i<PieceNames.Length;i++)Card(i+13,PieceNames[i]);
-            var parts=new WrapPanel{ItemSpacing=4,LineSpacing=4};
-            foreach(var (index,label) in new[]{(12,"Roof"),(7,"Finish"),(5,"Height"),(10,"Open interior")})
+            var names=PieceNames;
+            foreach(int kind in Enumerable.Range(13,names.Length).OrderBy(k=>LandmarkPrefab(k)?-6:IsWallNetwork(k)?-5:IsSmartPiece(k)?-4:0))
+                Card(kind,names[kind-13]);
+            foreach(var (index,label) in new[]{(12,"Change roof"),(7,"Change finish"),(5,"Change height"),(10,"Open interior"),(9,"Add interiors"),(11,"Add villagers"),(6,"Remove building")})
             {
-                var part=Catalog[index]=new Button{Content=label};
+                var part=Catalog[index]=new Button{Content=label,Tag=label,MinHeight=40,Width=118};
                 part.Click+=(_,_)=>{
-                    if(HasDraft && !Building){_count.Text="Apply or clear the current draft first.";return;}
-                    Material.SelectedItem="Structures";HouseTool.SelectedIndex=index;RefreshGhost();_w._map.Focus();
+                    if(!Building && !ReadyToChangeTool())return;
+                    Material.SelectedItem="Structures";ResizeFootprint.IsChecked=false;HouseTool.SelectedIndex=index;RefreshGhost();_w._map.Focus();
                 };
-                parts.Children.Add(part);
+                actions.Children.Add(part);
             }
+            ResizePrefabButton=new Button{Content="Resize footprint",MinHeight=40,Width=118};
+            ResizePrefabButton.Click+=(_,_)=>{
+                if(!Building && !ReadyToChangeTool())return;
+                Material.SelectedItem="Structures";HouseTool.SelectedIndex=5;
+                ResizeFootprint.IsChecked=true;Shape.SelectedIndex=1;RefreshGhost();_w._map.Focus();
+            };
+            actions.Children.Insert(0,ResizePrefabButton);
             foreach(var picker in new[]{Material,HouseTool,Storeys,RoofChoice,EntryChoice,FinishChoice,CrossTool})
                 picker.SelectionChanged+=(_,_)=>RefreshGhost();
-            var mode=new Button{Content="Buildings"};
-            var kit=PiecesTab=new Button{Content="Pieces"};
-            var editing=Head("Edit building");
-            var hint=Muted("Click to place or drag a footprint.");
-            void Page(bool modular)
+            _size.ValueChanged+=(_,_)=>{if(Building && IsWallNetwork(HouseTool.SelectedIndex))RefreshGhost();};
+            PrefabTab=new Button{Content="Prefabs",HorizontalAlignment=HorizontalAlignment.Stretch};
+            PiecesTab=new Button{Content="Parts",HorizontalAlignment=HorizontalAlignment.Stretch};
+            EditBuildTab=new Button{Content="Edit",HorizontalAlignment=HorizontalAlignment.Stretch};
+            var tabbar=new Grid{ColumnDefinitions=new ColumnDefinitions("*,*,*"),ColumnSpacing=4};
+            tabbar.Children.Add(PrefabTab);tabbar.Children.Add(PiecesTab);tabbar.Children.Add(EditBuildTab);
+            Grid.SetColumn(PiecesTab,1);Grid.SetColumn(EditBuildTab,2);
+            var sculpt=new Button{Content="Sculpt hills & ramps",HorizontalAlignment=HorizontalAlignment.Stretch};
+            sculpt.Click+=(_,_)=>{
+                if(!ReadyToChangeTool())return;
+                Material.SelectedItem="Hills & ramps";RefreshGhost();_w._map.Focus();
+            };
+            ToolTip.SetTip(sculpt,"Create actual elevation, cliffs and traversable ramps with the existing terrain tool.");
+            BuildRegionPicker.SelectedItem="All regions";
+            ToolTip.SetTip(BuildRegionPicker,"Filter the library by native art family.");
+            void Filter()
             {
-                pieces.IsVisible=modular;
-                cards.IsVisible=editing.IsVisible=parts.IsVisible=!modular;
-                hint.Text=modular?"Draw walls and roofs, then add details. Right-drag to erase.":"Click to place or drag a footprint.";
-                mode.Classes.Set("gold",!modular);kit.Classes.Set("gold",modular);
+                string region=BuildRegionPicker.SelectedItem as string??"All regions";
+                string query=BuildSearch.Text?.Trim()??"";
+                int visible=0;
+                foreach(var (type,card) in Catalog)
+                {
+                    bool category=page==2?EditCard(type):page==0?
+                        type is 0 or 1 or 2 or 3 or 4 or 8 || LandmarkPrefab(type):
+                        type<0 || type>=13;
+                    bool matches=page==2 || region=="All regions" || LibraryRegion(type)==region || LibraryRegion(type)=="All regions";
+                    bool name=query.Length==0 || (card.Tag as string??"").Contains(query,StringComparison.OrdinalIgnoreCase) ||
+                        LibraryRegion(type).Contains(query,StringComparison.OrdinalIgnoreCase);
+                    card.IsVisible=category&&matches&&name;
+                    if(card.IsVisible)visible++;
+                }
+                ResizePrefabButton.IsVisible=page==2 && (query.Length==0 || "Resize footprint".Contains(query,StringComparison.OrdinalIgnoreCase));
+                if(ResizePrefabButton.IsVisible)visible++;
+                cards.IsVisible=page!=2;actions.IsVisible=page==2;
+                sculpt.IsVisible=page==1 && (region is "Death Mountain" or "All regions") && query.Length==0;
+                BuildRegionPicker.IsVisible=page!=2;
+                results.Text=visible==0?"No matching tools":$"{visible} {(page==0?"prefabs":page==1?"parts":"actions")}";
             }
-            Page(false);
-            kit.Click+=(_,_)=>{if(!Building && HasDraft){_count.Text="Apply or clear your draft first.";return;}
-                Material.SelectedItem="Structures";HouseTool.SelectedIndex=13;Page(true);RefreshGhost();};
-            mode.Click+=(_,_)=>{if(Building && HouseTool.SelectedIndex>=13)HouseTool.SelectedIndex=0;Page(false);};
-            HouseTool.SelectionChanged+=(_,_)=>Page(HouseTool.SelectedIndex>=13);
-            return new StackPanel{Spacing=6,Children={Head("Build"),new StackPanel{Orientation=Orientation.Horizontal,Spacing=5,Children={mode,kit}},cards,pieces,hint,editing,parts}};
+            void Page(int next,bool reset=false)
+            {
+                page=next;
+                if(reset){BuildSearch.Text="";BuildRegionPicker.SelectedItem=next==1?"Village":"All regions";}
+                title.Text=next==0?"Native prefabs":next==1?"Construction parts":"Edit existing";
+                hint.Text=next==0?"Click to place; drag to size. Native doors and decorations stay intact.":next==1?
+                    "Paint or stretch native parts. Right-drag to remove.":"Choose an action, then touch an existing building.";
+                PrefabTab.Classes.Set("gold",next==0);PiecesTab.Classes.Set("gold",next==1);EditBuildTab.Classes.Set("gold",next==2);
+                Filter();
+            }
+            BuildRegionPicker.SelectionChanged+=(_,_)=>Filter();
+            BuildSearch.TextChanged+=(_,_)=>Filter();
+            PrefabTab.Click+=(_,_)=>{
+                if(!Building && !ReadyToChangeTool())return;
+                Material.SelectedItem="Structures";Page(0,true);
+                if(HouseTool.SelectedIndex>=13 && !LandmarkPrefab(HouseTool.SelectedIndex) || EditCard(HouseTool.SelectedIndex))
+                    HouseTool.SelectedIndex=0;
+            };
+            PiecesTab.Click+=(_,_)=>{
+                if(!Building && !ReadyToChangeTool())return;
+                Material.SelectedItem="Structures";Page(1,true);
+                if(HouseTool.SelectedIndex<13)HouseTool.SelectedIndex=13;
+                RefreshGhost();
+            };
+            EditBuildTab.Click+=(_,_)=>{
+                if(!Building && !ReadyToChangeTool())return;
+                Material.SelectedItem="Structures";Page(2,true);HouseTool.SelectedIndex=5;ResizeFootprint.IsChecked=false;
+            };
+            HouseTool.SelectionChanged+=(_,_)=>{
+                int type=HouseTool.SelectedIndex;
+                int next=EditCard(type)?2:type>=13 && !(page==0 && LandmarkPrefab(type))?1:0;
+                if(next!=page)Page(next,true);
+                if(page==1 && type>=13 && BuildRegionPicker.SelectedItem is string r && r!="All regions" && r!=PieceGroup(type))
+                    BuildRegionPicker.SelectedItem=PieceGroup(type);
+            };
+            Page(0);
+            return new StackPanel{Spacing=6,Children={title,tabbar,BuildSearch,BuildRegionPicker,results,sculpt,cards,actions,hint}};
         }
         private House Example(int tool,bool sample)
         {
             int kind=tool==8?0:tool;
-            int width=kind==2?12:kind==3?8:6,depth=kind==2?7:kind==3?6:4;
+            int width=kind==2?12:kind==3?8:6;
             int floors=sample?1:Storeys.SelectedIndex+1;
-            int finish=tool==8?2:sample || FinishChoice.SelectedIndex==9?0:FinishChoice.SelectedIndex;
-            int roof=finish is 1 or 2?3:sample?1:Math.Max(1,RoofChoice.SelectedIndex);
+            int finish=tool==8?0:sample || FinishChoice.SelectedIndex==9?0:FinishChoice.SelectedIndex;
+            int roof=tool==8||finish is 1 or 2?3:sample?tool==1?2:1:Math.Max(1,RoofChoice.SelectedIndex);
+            int depth=NativePrefabDepth(kind,roof);
             return new House(0,depth+2*(floors-1),width,depth,kind,floors,roof,sample || kind>=2?0:EntryChoice.SelectedIndex,"preview",finish);
         }
         private Bitmap HouseBitmap(House house)
         {
-            var tiles=DrawBuilding(house);DressStructure(tiles,house,house.Finish);
+            var tiles=DrawPrefab(house);DressStructure(tiles,house,house.Finish);
             return SpriteBitmap(tiles,house.Width*16);
         }
         private static Bitmap SpriteBitmap(uint[] tiles,int width)
@@ -98,17 +188,19 @@ public sealed partial class MainWindow
         {
             foreach(var (type,card) in Catalog)
             {
-                if(type is 5 or 7 or 10 or 12)continue;
-                var title=card.Content as string;
+                if(EditCard(type))continue;
+                var title=card.Tag as string??card.Content as string;
                 Control symbol;
                 if(type>=13 || type is 0 or 1 or 2 or 3 or 8)
                 {
                     var pic=type>=13?PieceBitmap(type,true):HouseBitmap(Example(type,true));_samples.Add(pic);
-                    symbol=new Image{Source=pic,Height=38,Width=74,Stretch=Stretch.Uniform};
+                    symbol=new Image{Source=pic,Height=50,Width=110,Stretch=Stretch.Uniform};
                     RenderOptions.SetBitmapInterpolationMode(symbol,BitmapInterpolationMode.None);
                 }
                 else symbol=Ui.Icon(type==-1?Ui.LayerUpper:type==-2?Ui.LayerLower:Ui.Grid,24,Ui.Gold);
-                card.Content=new StackPanel{Children={symbol,new TextBlock{Text=title,HorizontalAlignment=HorizontalAlignment.Center,FontSize=12}}};
+                card.Content=new StackPanel{Children={symbol,new TextBlock{Text=title,HorizontalAlignment=HorizontalAlignment.Center,TextAlignment=TextAlignment.Center,TextWrapping=TextWrapping.Wrap,FontSize=12}}};
+                if(type is 0 or 1 or 2 or 3 or 8)ToolTip.SetTip(card,title+" · Native prefab. Drag to size; options above.");
+                if(type>=26)ToolTip.SetTip(card,title+" • "+PieceGroup(type)+" • "+(IsSmartPiece(type)?"Smart construction / drag to size":IsWallNetwork(type)?"Joins all four directions":IsRegionalArea(type)?"Paint area":RegionPart(type)?.Mode=="strip"?"Repeat section":"Complete footprint"));
             }
             RefreshGhost();
         }
@@ -124,6 +216,7 @@ public sealed partial class MainWindow
             {
                 _w._map.Ghost=_buildingGhost=PieceBitmap(tool,false);
                 var (w,h,x,y)=Footprint(tool);
+                if(IsWallNetwork(tool)){w=(int)_size.Value;h=w+2;x=w/2;y=h/2;}
                 _w._map.GhostRect=new Rect(-16*x,-16*y,16*w,16*h);
             }
             else if(_masonry!=null && tool is 0 or 1 or 2 or 3 or 8)

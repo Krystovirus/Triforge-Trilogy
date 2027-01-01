@@ -215,7 +215,8 @@ public sealed partial class LinkGraphics
     /// graphics of them in its memory (the tile at offset t * 32 at x = t % 16 * 8, y = t / 16 * 8; the sword in the
     /// first 1.5 rows, the shield next, then the items). The game loads the graphics of the sword and shield Link has:
     /// give a sheet for each (see <c>Game.Items[Equipment.Sword].Level</c>) when they change. <see cref="ItemColorSheet(int, bool)"/> makes one
-    /// from what the game has now.
+    /// from what the game has now. A tile left as <see cref="ItemColorSheet(int, bool)"/> gave it stays the game's own: the item out of a chest,
+    /// Zelda or an item in hand keep the picture and the colors the game gives them.
     /// </summary>
     public void ApplyItemColors(ModImage sheet)
     {
@@ -230,9 +231,28 @@ public sealed partial class LinkGraphics
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 8; x++)
                     px[y * 8 + x] = sheet.Pixels.Pixels[(sy + y) * sheet.Width + sx + x];
-            tiles[t] = px;
+            // (the game changes many of these pictures as it goes: one that the mod did not repaint would stay the one of that moment, in one palette)
+            tiles[t] = IsGiven(px, sx, sy) ? null : px;
         }
         LinkTrueColor.RamTiles = tiles;
+    }
+
+    // The last sheet given for each palette, to tell what a mod has repainted of it.
+    private readonly ModImage[] _givenItems = new ModImage[8];
+
+    private bool IsGiven(ushort[] tile, int sx, int sy)
+    {
+        foreach (var given in _givenItems)
+        {
+            if (given == null)
+                continue;
+            bool same = true;
+            for (int i = 0; i < 64 && same; i++)
+                same = tile[i] == given.Pixels.Pixels[(sy + i / 8) * given.Width + sx + i % 8];
+            if (same)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>The game's colors again for the sword, shield and items (after <see cref="ApplyItemColors"/>).</summary>
@@ -268,7 +288,7 @@ public sealed partial class LinkGraphics
                         0xff000000u | (uint)((c >> 10) & 31) << 19 | (uint)((c >> 5) & 31) << 11 | (uint)(c & 31) << 3;
                 }
         }
-        return new ModImage(ItemSheetWidth, ItemSheetHeight, px);
+        return _givenItems[palette & 7] = new ModImage(ItemSheetWidth, ItemSheetHeight, px);
     }
 
     /// <summary>A look as a true color sheet (with the colors of one of its mails), to repaint and give to <see cref="ApplyColors"/>.</summary>

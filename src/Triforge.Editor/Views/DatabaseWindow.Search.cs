@@ -114,7 +114,7 @@ public sealed partial class DatabaseWindow
         _cat = cat;
         foreach (var (k, b) in _railItems)
         {
-            b.Background = k == cat ? Ui.Gold : Brushes.Transparent;
+            b.Background = k == cat ? Ui.Chosen : Brushes.Transparent;
             if (b.Child is StackPanel sp && sp.Children.LastOrDefault() is TextBlock t) { t.Foreground = k == cat ? Ui.GoldInk : Ui.Cream; t.FontWeight = k == cat ? FontWeight.ExtraBold : FontWeight.Normal; }
         }
     }

@@ -24,8 +24,8 @@ internal sealed class OptionsTour
     private const int kLevels = 6;           // a color that far from what it was has changed
     private const double kSeen = 0.008;      // the least part of the picture a choice changes
     // (choices that may show the same as the one before: an HD effect keeps the pixels sharp already; the largest HUD does not
-    // fit a narrow picture, as its help says)
-    private static readonly string[] kAlike = { "Filter Sharp", "HudSize 150%", "HudSize 175%" };
+    // fit a narrow picture, as its help says; the HUD away is away, whatever brings it back)
+    private static readonly string[] kAlike = { "Filter Sharp", "HudSize 150%", "HudSize 175%", "HudShown After the item menu" };
 
     private readonly string _folder;
     private readonly List<string> _said = new();

@@ -71,6 +71,49 @@ internal static class EventWorld
         return true;
     }
 
+    /// <summary>Validate the entire patch first, then keep a snapshot of all its cells in the save.
+    /// The returned action draws a bounded number per frame, respecting the VRAM upload bank.</summary>
+    public static Func<bool> ChangeStamp(string map, int x, int y, EventTileStamp stamp)
+    {
+        if (map == null || map != MapEventRunner.MapNow() || stamp?.Valid(Game.World.Overworld.Map16Count) != true || InRoom(map)) return null;
+        if (!int.TryParse(map[(map.IndexOf(':') + 1)..], System.Globalization.NumberStyles.HexNumber, null, out int id)) return null;
+        int width, height, look;
+        if (map.StartsWith("map:") && WorldBook.StampField(id) is { } field)
+        {
+            width = field.Width; height = field.Height; look = Game.World.Overworld.GameAreaLook((AreaId)field.Look);
+            // Native ground only; an upper or a custom/borrowed-look overlay would obscure the replaced ground.
+            var ground = field.GetTiles();
+            var upper = WorldBook.UpperCells(field.Upper, width, height).Select(c => (c.X, c.Y)).ToHashSet();
+            if (width > 64 || height > 64 || x < 0 || y < 0 || x + stamp.Width > width || y + stamp.Height > height) return null;
+            for (int j = 0; j < stamp.Height; j++) for (int i = 0; i < stamp.Width; i++)
+                if (stamp.Tiles[j][i] >= 0 && (ground[(y + j) * width + x + i] >= BookMap.OwnBase || upper.Contains((x + i, y + j)))) return null;
+        }
+        else if (map.StartsWith("area:") && id is >= 0 and < 128)
+        {
+            width = height = Game.World.Areas[(AreaId)id].IsLarge ? 64 : 32;
+            look = Game.World.Overworld.GameAreaLook((AreaId)id);
+        }
+        else return null;
+        if (look != stamp.Look || x < 0 || y < 0 || x + stamp.Width > width || y + stamp.Height > height) return null;
+        var cells = new List<int[]>();
+        for (int j = 0; j < stamp.Height; j++) for (int i = 0; i < stamp.Width; i++)
+            if (stamp.Tiles[j][i] >= 0) cells.Add(new[] { x + i, y + j, stamp.Tiles[j][i] });
+        var changed = cells.Select(c => (c[0], c[1])).ToHashSet();
+        var kept = Data.Get<List<int[]>>(TilesKey(map), null) ?? new();
+        kept.RemoveAll(k => k.Length > 2 && changed.Contains((k[0], k[1])));
+        kept.AddRange(cells); Data.Set(TilesKey(map), kept);
+        // Subsequent commands wait until the whole object is on screen. If Link leaves during
+        // playback, all cells are already saved and will replay on entry.
+        int next = 0;
+        return () =>
+        {
+            if (map != MapEventRunner.MapNow()) return true;
+            for (int i = 0; i < 8 && next < cells.Count && Game.Memory.main_module_index == 9 && Game.Memory.submodule_index == 0 && Game.Memory.vram_upload_offset < 0xa0; i++, next++)
+                PutBack(map, cells[next]);
+            return next == cells.Count;
+        };
+    }
+
     /// <summary>The tiles the events changed in a map, put again as Link comes into it (a few each frame, as the game sends tiles).</summary>
     public static IEnumerable<int[]> Changed(string map) => Data.Get<List<int[]>>(TilesKey(map), null) ?? Enumerable.Empty<int[]>();
 

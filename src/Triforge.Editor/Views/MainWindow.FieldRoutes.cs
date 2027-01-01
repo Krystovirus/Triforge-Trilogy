@@ -75,8 +75,8 @@ public sealed partial class MainWindow
         {
             if(Studio)GrowLandscape(plan,replay);
             if(!Routing && !Cascades)return;
-            int tunnels=plan.Spans.Count(s=>s.Tunnel),bridges=plan.Spans.Count-tunnels;
-            RouteSummary=$"Bridges {bridges}   ·   Tunnels {tunnels}   ·   Falls {_fallCount}";
+            int bridges=plan.Spans.Count(s=>!s.Tunnel);
+            RouteSummary=$"Bridges {bridges}   ·   Falls {_fallCount}";
             if(Routing)
             {
                 var net=new WalkMap(this);
@@ -151,7 +151,7 @@ public sealed partial class MainWindow
                     var m=w.RouteMark(p);
                     // Count full 16px footing. Narrow 8px slivers on the
                     // perimeter of a bank are deliberately not destinations.
-                    if(Wet(m) || m?.Surface>0 || m?.Design!=null && m.Tile!=m.Under || m?.Terrain is "wild:tree" or "wild:plant" &&
+                    if(Wet(m) || m?.Surface>0 || m?.Piece!=null && m.Tile!=m.Piece.Ground || m?.Design!=null && m.Tile!=m.Under || m?.Terrain is "wild:tree" or "wild:plant" &&
                        (m.Tile!=m.Under || m.Plant is 4 or Flint or Bramble))continue;
                     if(m?.Terrain==null && !w.OpenSoil(m?.Tile??map[y,x]))continue;
                     int upper=w.Canopy.GetValueOrDefault(p,top[y,x]);
@@ -175,14 +175,16 @@ public sealed partial class MainWindow
             internal int Regions()=>Floor.Select(Root).Distinct().Count();
             // A solid footprint is safe if all of its former neighbours can
             // still meet nearby. Keep the accepted footprint out of later tests.
-            internal bool CanBlock(PixelPoint p,int width,int height)
+            internal bool CanBlock(PixelPoint p,int width,int height)=>CanBlockCells(
+                Enumerable.Range(0,height).SelectMany(y=>Enumerable.Range(0,width).Select(x=>new PixelPoint(p.X+x,p.Y+y))));
+            internal bool CanBlockCells(IEnumerable<PixelPoint> footprint)
             {
+                var cells=footprint.ToArray();
+                if(cells.Length==0)return true;
+                var p=new PixelPoint(cells.Min(n=>n.X),cells.Min(n=>n.Y));
+                int width=cells.Max(n=>n.X)-p.X+1,height=cells.Max(n=>n.Y)-p.Y+1;
                 var blocked=_blocked;blocked.Clear();
-                for(int y=0;y<height;y++)for(int x=0;x<width;x++)
-                {
-                    PixelPoint n=new(p.X+x,p.Y+y);
-                    if(Floor.Remove(n))blocked.Add(n);
-                }
+                foreach(var n in cells)if(Floor.Remove(n))blocked.Add(n);
                 var rim=_rim;rim.Clear();
                 foreach(var n in blocked)foreach(var d in Steps)
                 {
@@ -255,6 +257,7 @@ public sealed partial class MainWindow
                         Enumerable.Range(-1,3).All(v=>Flat(At(u,v)) && Height(At(u,v))==level);
                     void Offer(int start,int end,bool tunnel,bool high)
                     {
+                        if(tunnel)return; // Tunnel mouths are authored in Build, never auto-cut.
                         if(start<1 || end>=extent-1 || end-start<4 || end-start>32)return;
                         var s=new SpanPlan(At(start),At(end),tunnel,high);
                         if(!net.Floor.Contains(At(start-1)) || !net.Floor.Contains(At(end+1)))return;
@@ -309,7 +312,7 @@ public sealed partial class MainWindow
                             while(e<extent-1 && e-i<=32 && !Flat(At(e)))e++;
                             if(PlateauAt(e,Height(p)))Offer(i,e,false,true);
                         }
-                        if(wet?Wet(RouteMark(At(i-1))):Height(At(i-1))>0)continue;
+                        if(high || Wet(RouteMark(At(i-1))))continue; // Only water spans; no automatic tunnels.
                         int right=i;
                         while(right<extent && right-i<=31 && (wet?Wet(RouteMark(At(right))):Height(At(right))>0))right++;
                         int left=i-1;
@@ -337,7 +340,7 @@ public sealed partial class MainWindow
             foreach(var (s,_,_) in ordered)
                 if(net.Root(s.A)!=net.Root(s.B) && Fits(s))Pick(s);
             int branches=Studio?Dial("Connections"):2;
-            foreach(bool tunnel in new[]{true,false})
+            foreach(bool tunnel in new[]{false})
             {
                 if(plan.Spans.Any(s=>s.Tunnel==tunnel))continue;
                 foreach(var (s,_,road) in ordered)

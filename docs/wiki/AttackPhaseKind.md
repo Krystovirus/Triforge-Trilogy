@@ -14,3 +14,4 @@ What a phase of an attack is.
 | `Projectiles` | 0 | It shoots. |
 | `Melee` | 1 | It strikes near itself. |
 | `Rest` | 2 | It waits. |
+| `Maneuver` | 3 | Temporary movement while the normal AI is retained. |

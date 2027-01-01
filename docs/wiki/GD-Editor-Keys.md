@@ -23,9 +23,10 @@ saves from anywhere.
 | O | Ellipse |
 | G | Fill |
 | E | Eraser |
-| S, V or A | Select: a rectangle of tiles (in a room: its pieces) to copy, cut, move |
+| S, V or A | Select: a click shows what is on a tile, a drag takes a rectangle of tiles (in a room: its pieces) to copy, cut, move |
 | Shift + click (pencil) | A straight line from the pencil's last tile |
-| Right click, or right drag | Take the tile, or the block of tiles, under the mouse as the brush |
+| Right drag | Take the block of tiles under the mouse as the brush |
+| Right click | The menu: what can be done on this tile |
 | Alt + click, or middle click | Take what is under the mouse as the brush: a tile, a room's piece, a sprite, a secret |
 
 ## Paint, Build and Generate
@@ -36,10 +37,11 @@ See [Paint, Build, Generate](GD-Editor-Paint-and-Generate).
 |---|---|
 | T | Paint |
 | B / R / O | Freehand, rectangle, ellipse |
+| [ and ] | A thinner or a wider brush |
 | Drag, right drag | Draw; take away from the draft |
 | Enter | Put the draft on the map |
 | Escape | Leave (it asks first when something is drawn and not on the map yet) |
-| Tab | With the brushes in the bar below: show or hide their settings |
+| Tab | Only the map and its tools, the panels hidden; again to bring them back |
 
 ## Events (F7)
 
@@ -49,12 +51,12 @@ See [Paint, Build, Generate](GD-Editor-Paint-and-Generate).
 | Drag an event | Move it |
 | Drag on empty ground | A rectangle that chooses the events inside |
 | Double click | Open the event; on a pot, what it hides; on an empty tile, a new event |
-| Right click | The menu: Open, New event…, Quick event, Cut, Copy, Paste, Duplicate, Delete, Select all, Set Link's start here, Test play, Go to…, Map properties… |
+| Right click | The menu: Open, New event…, Place here / spawn, Quick event, Cut, Copy, Paste, Duplicate, Delete, Select all, Set Link's start here, Test play, Go to…, Map properties… |
 | Enter | Open the event chosen |
 | Ctrl + click, or Ctrl+Enter | Go where it leads (an entrance, a door, a hole, a whirlpool) |
 | Arrows | Move what is chosen by one tile (Shift: four) |
 | Delete or Backspace | Take away what is chosen |
-| Escape | Choose nothing; let go of the thing being placed |
+| S or Escape | Let go of the thing being placed (Escape: choose nothing, too) |
 
 ## Clipboard and undo
 
@@ -62,7 +64,7 @@ See [Paint, Build, Generate](GD-Editor-Paint-and-Generate).
 |---|---|
 | Ctrl+Z | Undo |
 | Ctrl+Y, or Ctrl+Shift+Z | Redo |
-| Ctrl+C / Ctrl+X / Ctrl+V | Copy, cut, paste (pasted where the mouse is, on another map too) |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copy, cut, paste (pasted where the mouse is, on another map or in another window of the editor too) |
 | Ctrl+D | Duplicate |
 | Ctrl+A | Select all |
 
@@ -80,8 +82,21 @@ See [Paint, Build, Generate](GD-Editor-Paint-and-Generate).
 | K | The links: where each door leads |
 | C | An area: the tile types (what Link meets); a room: its walls and floors |
 | L | A room: the floor each sprite is on (▲ upper, ▼ lower) |
-| N | An area: the areas beside, faded along its edges |
-| Tab | A dungeon's floor plan (a room open); Tab or Escape comes back |
+| N | The maps around this one, whole, at their places; again to hide them |
+| Tab | On a map of tiles: only the map and its tools, the panels hidden; again to bring them back. In a dungeon's room: the **Dungeon Overview**; Tab or Escape comes back |
+
+## World Overview
+
+| Keys | Effect |
+|---|---|
+| V | Select: choose a map, move the view |
+| B | Stamp: put the tiles chosen on the world |
+| E | Erase: put the maps' ground back |
+| [ and ] | A smaller or a bigger eraser |
+| I | Sample: a drag takes a block of tiles of any map |
+| Right click | The menu: edit this map, sample, stamp or erase here, go inside |
+| Ctrl+Z / Ctrl+Y | Undo, redo the whole last stroke |
+| Escape | Back to the map |
 
 ## Maps
 
@@ -113,6 +128,7 @@ See [Paint, Build, Generate](GD-Editor-Paint-and-Generate).
 | Ctrl+M | The game's texts |
 | Ctrl+F | Find on the maps |
 | F1 | The keys (F1 or Escape closes the list) |
+| Ctrl+F1 | The editor's guide |
 
 ## The list of commands of an event
 

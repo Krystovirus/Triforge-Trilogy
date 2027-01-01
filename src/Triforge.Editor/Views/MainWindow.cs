@@ -61,7 +61,7 @@ public sealed partial class MainWindow : Window
     private readonly TextBlock _where = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5, Foreground = Brushes.White };
     private readonly TextBlock _spriteCount = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5, IsVisible = false };
     private readonly TextBlock _cell = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5, Foreground = Brushes.White, IsVisible = false };
-    private readonly TextBlock _state = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5, Foreground = new SolidColorBrush(Color.Parse("#d9c9d0")) };
+    private readonly TextBlock _state = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5, Foreground = Ui.Soft };
     private readonly TextBlock _dataName = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Muted };
     private readonly PictureCache _drawn = new();
     private readonly Dictionary<PaintTool, ToggleButton> _toolButtons = new();
@@ -173,18 +173,20 @@ public sealed partial class MainWindow : Window
 
         var body = new DockPanel();
         _paintHost = new Panel { Children = { LeftColumn() } };
+        body.Children.Add(Docked(CreateScratchRightDock(),Dock.Right));
         body.Children.Add(CreateToolDock());
         body.Children.Add(Docked(BuildInspector(), Dock.Right));
-        body.Children.Add(mapArea);
+        body.Children.Add(new FrameBox(mapArea, "main", 9));
 
         var root = _workspaceRoot = new DockPanel { Background = Ui.Bg };
         _paintBar = new Panel { Children = { ToolStrip() } };
         root.Children.Add(Docked(WorkspaceCommands(), Dock.Top));
+        root.Children.Add(Docked(_contextBar,Dock.Top));
         root.Children.Add(Docked(StatusBar(), Dock.Bottom));
         root.Children.Add(Docked(_shelf,Dock.Bottom));
         root.Children.Add(body);
         var title = MenuBar();
-        _paintChrome = [_tourTargets["menu"], root.Children[1], ..mapArea.Children.Skip(1)];
+        _paintChrome = [_tourTargets["menu"], root.Children[2], ..mapArea.Children.Skip(1)];
         Content = new Panel { Children = { EditorPages(title, WorkflowBar(), root), BrowserLayer(), TourLayer() } };
         _tourTargets["map"] = mapArea;
         _tourTargets["go"] = _where;
@@ -196,11 +198,14 @@ public sealed partial class MainWindow : Window
         KeyDown += OnKey;
         KeyUp += OnKeyUp;
         Closing += OnClosing;
-        Closed += (_, _) => ReleaseBlends();
-        _ = Task.Run(ForgetOldBlends);
+        Closed += (_, _) => { ReleaseBlends(); ReleaseTilesets(); };
+        _ = Task.Run(() => { ForgetOldBlends(); ForgetOldTilesets(); });
         Closed += (_, _) => StopTest();   // (a test still running closes with the editor)
         Closed += (_, _) => { ReleaseLock(); _autosave?.Stop(); try { if (_testGame is { HasExited: false }) _testGame.Kill(); } catch { } };
         UpdateButtons();
+        void Relook() { if (_open != null) BuildPalette(); RefreshTree(); }
+        EditorLook.Changed += Relook;
+        Closed += (_, _) => EditorLook.Changed -= Relook;
     }
 
     private static Control OverMap(Control c, HorizontalAlignment h, VerticalAlignment v)
@@ -256,6 +261,7 @@ public sealed partial class MainWindow : Window
         }
         string broken = CheckSideFiles();
         _file = new GameDataFile(_data.DataPath);
+        InitializeClipboardIdentity();
         _maps = new OverworldMaps(_file);
         _ow = new OverworldPlaces(_file);
         _rm = new RoomEvents(_file);
@@ -363,6 +369,8 @@ public sealed partial class MainWindow : Window
     /// <summary>Opens a map: drawn by the game the first time, then kept (with its changes).</summary>
     public async Task Open(MapNode n)
     {
+        if (_clipboardApplying) { _state.Text = "Wait for the clipboard edit to finish before changing maps."; return; }
+        if(_open!=n)_map.ArrivalCell=null;
         FinishInlineDialogue();
         int request = ++_request;
         if (_open != n) { LeaveAfter(); if (_mirrorView) { _mirrorView = false; _mirrorBonks = null; _map.Overlay = null; } _typeCell = null; if (n.Kind != MapKind.Area) _typesView = false; }
@@ -392,7 +400,7 @@ public sealed partial class MainWindow : Window
             {
                 if (n.Kind == MapKind.Area)
                 {
-                    if (!_work.TryGetValue(n.Id, out var tiles)) _work[n.Id] = tiles = _maps.Tiles(n.Id, MapCatalog.IsLarge(n.Id));
+                    if (!_work.TryGetValue(n.Id, out var tiles)) _work[n.Id] = tiles = LoadTiles(n.Id);
                     mp = await GameEngine.Area(n.Id, (int[,])tiles.Clone());
                 }
                 else if (n.Kind == MapKind.Field)
@@ -499,10 +507,12 @@ public sealed partial class MainWindow : Window
 
     private void SetBrush(int[,] b)
     {
+        if (!AllowedBrush(b)) { _state.Text = "This brush uses expanded tiles. Switch to Expanded to paint it; existing art is retained."; return; }
         _brush = b;
         SyncEdgeToggle();
         _map.HoverSize = (_tool == PaintTool.Surface && SurfaceSampleReady || _tool == PaintTool.Terrain && TerrainBrushRules.IsSample(b)) ? new PixelSize(3,3) : _tool is PaintTool.Pencil or PaintTool.Terrain ? new PixelSize(b.GetLength(1), b.GetLength(0)) : new PixelSize(1, 1);
         UpdateGhost();
+        StampRandomCursor(); RefreshStampScratch();
     }
 
     // ---------------------------------------------------------------- painting on the map
@@ -510,6 +520,12 @@ public sealed partial class MainWindow : Window
     // the brush put with its top left on c (the pencil)
     private void Stamp(PixelPoint c)
     {
+        if(StampRandomTile(c.X,c.Y) is int random)
+        {
+            var at=Painted;
+            if((uint)c.X<at.GetLength(1)&&(uint)c.Y<at.GetLength(0)&&KeepDepth(c.X,c.Y,random,c.Y+1,null))Apply(new[]{(c.X,c.Y,random)});
+            return;
+        }
         string stamp=TerrainTools && _brush.Length>1?Guid.NewGuid().ToString("N"):null;
         var t = Painted;
         var changes = new List<(int X, int Y, int Tile)>();
@@ -565,6 +581,7 @@ public sealed partial class MainWindow : Window
     {
         int bh = _brush.GetLength(0), bw = _brush.GetLength(1);
         int v = _brush[((y - _strokeStart.Y) % bh + bh) % bh, ((x - _strokeStart.X) % bw + bw) % bw];
+        if(StampRandomTile(x,y) is int random) v=random;
         return v < 0 ? _strokeBefore[y, x] : v;
     }
 
@@ -713,7 +730,20 @@ public sealed partial class MainWindow : Window
         ShowTitle();
         UpdateButtons();
         _state.Text = $"Saved into \"{_data.Name}\".";
+        TellTilesetsWithoutPicture();
         return true;
+    }
+
+    // Said at the save, once for each: its tiles will not show in the game.
+    private readonly HashSet<int> _tilesetsTold = new();
+    private void TellTilesetsWithoutPicture()
+    {
+        var lost = TilesetsWithoutPicture();
+        if (lost.Count == 0) return;
+        string names = string.Join(", ", lost.Select(t => $"\"{t.Name}\""));
+        _state.Text += $" The picture of the tileset {names} is missing: Database, Tilesets, Re-import.";
+        if (lost.All(t => !_tilesetsTold.Add(t.Id)) || SelfTesting) return;
+        _ = Dialogs.Ask(this, "A tileset without its picture", $"Everything is saved, but the picture of {names} is not there any more: in the game, the maps show their ground in place of its tiles.\n\nOpen the database on Tilesets, choose it, then Re-import: its tiles' types and your maps stay as they are.", "OK");
     }
 
     /// <summary>
@@ -918,6 +948,7 @@ public sealed partial class MainWindow : Window
     public void SetTool(PaintTool t)
     {
         if (_open != null && !CanUseTool(t)) return;
+        if (t == PaintTool.Select) { _placing = null; _brushPiece = null; _templateBrush = null; ActiveGroup = null; }
         if (t != PaintTool.Pencil || _brushPiece != null || _placing != null || _templateBrush != null || _doorBrush) ActiveGroup = null;
         if (t is PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill or PaintTool.Eraser or PaintTool.Terrain or PaintTool.Surface) _placing = null;
         if (t != PaintTool.Select && _band != null) { _band = null; _map.Band = null; }
@@ -944,7 +975,9 @@ public sealed partial class MainWindow : Window
         if (_open != null) RefreshView();
         UpdateBrushHint();
         UpdateGhost();
+        StampRandomCursor();
         UpdateCursor();
+        UpdateQuickPlacementBar();
     }
 
     public void SetZoom(int z) => SetScale(Math.Clamp(z, 1, 8));
@@ -983,7 +1016,7 @@ public sealed partial class MainWindow : Window
         int n = SpriteCount();
         _spriteCount.IsVisible = _open != null && n > 0;
         _spriteCount.Text = n > 16 ? $"Sprites {n} / 16: the game runs 16 at once" : $"Sprites {n} / 16";
-        _spriteCount.Foreground = n > 16 ? new SolidColorBrush(Color.Parse("#ff9a6a")) : new SolidColorBrush(Color.Parse("#d9c9d0"));
+        _spriteCount.Foreground = n > 16 ? new SolidColorBrush(Color.Parse("#ff9a6a")) : Ui.Soft;
         ToolTip.SetTip(_spriteCount, "The game's sprites on this map (with the events playing a sprite's own behavior): the game runs 16 at once, the ones past it do not appear.");
     }
 
@@ -1059,11 +1092,14 @@ public sealed partial class MainWindow : Window
             }
             else if(e.Key==Key.Escape && _overview?.CancelMove()==true)e.Handled=true;
             else if(e.Key==Key.Escape)ShowEditor();
+            else if(_overview!=null && !Typing(e.Source) && e.KeyModifiers==KeyModifiers.None && _overview.DirectKey(e.Key))e.Handled=true;
             else if(_overview!=null && !Typing(e.Source) && e.KeyModifiers.AsCtrl()==KeyModifiers.Control && e.Key is Key.Z or Key.Y)
             {_overview.Pending=_overview.History(e.Key==Key.Z);e.Handled=true;}
             else if(e.Key==Key.S && e.KeyModifiers.AsCtrl()==KeyModifiers.Control){_=SaveAsk();e.Handled=true;}
             return;
         }
+        if(e.Key==Key.Tab && e.KeyModifiers==KeyModifiers.None && !TourShown && Shapes?.Studio!=true && !Typing(e.Source) && !_painting)
+        { SetMapFocus(!_mapFocus);e.Handled=true;return; }
         if ((GeneratorsOpen || PaintingOnMap) && !TourShown && Shapes?.Studio != true && !Typing(e.Source))
         {
             if (WorkspaceKey(e)) { e.Handled = true; return; }
@@ -1155,7 +1191,7 @@ public sealed partial class MainWindow : Window
             else if (e.Key == Key.C && _open?.Kind == MapKind.Area) { SetTypesView(!_typesView); e.Handled = true; }
             else if (e.Key == Key.L && InRoomObjects) { SetLevelsView(!_viewLevels); e.Handled = true; }
             else if (e.Key == Key.K) { SetLinksView(!_linksView); e.Handled = true; }
-            else if (e.Key == Key.N && _open?.Kind == MapKind.Area) { SetBesideView(!_showBeside); e.Handled = true; }
+            else if (e.Key == Key.N && OpenPaints) { SetBesideView(!_showBeside); e.Handled = true; }
             else if (e.Key == Key.H) { ShowMarks(!_showMarksInTiles); e.Handled = true; }
             else if (e.Key is Key.D1 or Key.NumPad1) { SetLayer(EditLayer.Lower); e.Handled = true; }
             else if (e.Key is Key.D2 or Key.NumPad2) { SetLayer(EditLayer.Upper); e.Handled = true; }
@@ -1183,9 +1219,9 @@ public sealed partial class MainWindow : Window
         else if (e.Key == Key.O) { OpenBrowser(); e.Handled = true; }
         else if (e.Key == Key.Enter && _selEvents.Count == 1 && LeadsTo(_selEvents[0]) != null) { Travel(_selEvents[0]); e.Handled = true; }
         else if (e.Key == Key.M) { _ = EditTexts(); e.Handled = true; }
-        else if (e.Key == Key.C) { CopySelection(); e.Handled = true; }
-        else if (e.Key == Key.X) { CutSelection(); e.Handled = true; }
-        else if (e.Key == Key.V) { _ = Paste(_hoverCell ?? PasteHome()); e.Handled = true; }
+        else if (e.Key == Key.C) { CopyToClipboard(); e.Handled = true; }
+        else if (e.Key == Key.X) { CutToClipboard(); e.Handled = true; }
+        else if (e.Key == Key.V) { PasteFromClipboard(_hoverCell ?? PasteHome()); e.Handled = true; }
         else if (e.Key == Key.D) { _ = DuplicateSelection(); e.Handled = true; }
         else if (e.Key == Key.A) { SelectAll(); e.Handled = true; }
         else if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right) { GoNeighbour(e.Key switch { Key.Up => 0, Key.Down => 1, Key.Left => 2, _ => 3 }); e.Handled = true; }
@@ -1270,7 +1306,7 @@ public sealed partial class MainWindow : Window
         w.EditCommon = async () => { await EditCommonEvents(w); BindBook(); };
         w.UseProject(() => _project.Name ?? "", _project.IsEmpty || _worldBroken ? null : v => _project.Name = string.IsNullOrWhiteSpace(v) ? _project.Name : v.Trim(), EmptyProject);
         w.UseRooms(_rm, _tables, DungeonRoomIds);
-        w.UseTilesets(() => _project.Tilesets ?? new(), TilesetFile, NewTileset, SetTilesetType, RenameTileset, RemoveTileset, !_project.IsEmpty && !_worldBroken);
+        w.UseTilesets(() => _project.Tilesets ?? new(), TilesetFile, NewTileset, TakeTilesetAgain, SetTilesetType, RenameTileset, RemoveTileset, !_project.IsEmpty && !_worldBroken);
         w.UseResources(id => _project.Maps.Where(m => m.Tileset == id).Select(m => m.Name).ToList(), t => _project.Maps.Where(m => m.Music == t).Select(m => m.Name).ToList());
         w.ReceiptPictures = ReceiptPicture;
         w.OriginalData = OriginalDataPath() ?? _data.DataPath;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
 
 namespace Triforge.Api;
@@ -56,6 +57,7 @@ public sealed partial class GameCutscenes
         if (was != null)
             Go(was, () => { was.Cut(); return true; });
         MakeSafe(false);
+        LinkVictory.Lower(ofAState: true);
         SceneStage.End(atOnce);
     }
 
@@ -90,6 +92,13 @@ public sealed partial class GameCutscenes
         }
     }
 
+    /// <summary>Everybody takes part in what it plays now: the other players press nothing.</summary>
+    internal bool IsForAll => s_current?.IsForAll ?? false;
+    /// <summary>The enemies stand still in it.</summary>
+    internal bool HoldsEnemies => s_current?.HoldsEnemies ?? false;
+    /// <summary>The other players' buttons do nothing in it (but to read a text).</summary>
+    internal bool HoldsOthers => IsForAll && !s_current.PassButtons && main_module_index != 0x12;
+
     // Before a frame: Link's buttons are the cutscene's (the player's own only to read a text).
     internal int Inputs(int inputs)
     {
@@ -123,12 +132,13 @@ public sealed partial class GameCutscenes
     internal void AfterFrame()
     {
         SceneStage.Frame();
+        LinkVictory.Lower();   // (said again each frame by the step that has the sword up)
         if (s_current == null)
             return;
         int m = main_module_index;
-        if (m != 0x07 && m != 0x09 && m != 0x0b && m != 0x0e)
+        if (m != 0x07 && m != 0x09 && m != 0x0b && m != 0x0e && !(s_current.WillCelebrate && LinkVictory.OfTheGame >= 0))
             return;
-        MakeSafe(s_current.KeepsLinkSafe);
+        MakeSafe(s_current.KeepsLinkSafe || IsForAll);
         if (_skipping > 0 && Skipping() || s_current is not { } scene)
             return;
         if (Go(scene, scene.Advance) || s_current != scene)   // (what it does may have stopped it, and begun another)

@@ -48,6 +48,14 @@
     <Content Include="Content\Shaders\Hqx.fx" Link="Content\Shaders\Hqx\Hqx.fx" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- RetroAchievements' library (rcheevos, MIT), made for each system by tools/retro/natives.py: the one of the system built for, beside the game. -->
+  <PropertyGroup>
+    <_TfRetroSystem>$(RuntimeIdentifier)</_TfRetroSystem>
+    <_TfRetroSystem Condition="'$(_TfRetroSystem)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</_TfRetroSystem>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="Retro\native\$(_TfRetroSystem)\*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The dev panel (Windows, WPF), opened by the game for a mod maker: built with the game and put beside it in
        DevPanel\. The game does not reference it. Not in a build for another system (a release for macOS or Linux).
        No property given with it: the solution builds it too, and would then build it twice at once, over the same files. -->

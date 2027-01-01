@@ -23,8 +23,17 @@ internal sealed class EnemySkinLook : ILook
     public void Draw(Actor actor, int priority)
     {
         if (actor is not Sprite s || !_walking.TryGetValue(s.Facing, out var frames) || frames.Count == 0) return;
-        var frame = frames[(s.VelocityX == 0 && s.VelocityY == 0 ? 0 : Game.Memory.frame_counter / 8) % frames.Count];
-        Game.Graphics.DrawWorld(PictureFor(s, frame), 0, actor.X - frame.OriginX, actor.Y - frame.OriginY - actor.Z, priority, frame.Mirrored);
+        DrawStep(s, priority, s.Facing, s.VelocityX == 0 && s.VelocityY == 0 ? 0 : Game.Memory.frame_counter);
+    }
+
+    internal SpriteFrame StepFrame(Facing facing, int ticks) => _walking.TryGetValue(facing,out var frames) && frames.Count>0
+        ? frames[(ticks/8)%frames.Count] : null;
+
+    internal bool DrawStep(Sprite actor,int priority,Facing facing,int ticks)
+    {
+        if (StepFrame(facing,ticks) is not {} frame) return false;
+        Game.Graphics.DrawWorld(PictureFor(actor, frame), 0, actor.X-frame.OriginX, actor.Y-frame.OriginY-actor.Z, priority, frame.Mirrored);
+        return true;
     }
 
     internal ModImage PictureFor(Sprite s, SpriteFrame frame)

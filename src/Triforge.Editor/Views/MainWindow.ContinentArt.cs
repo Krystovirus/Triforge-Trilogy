@@ -69,7 +69,7 @@ public sealed partial class MainWindow
                     else if(plan.Rise[y,x]>0)
                     {
                         _known[p]=m;
-                        levels[p]=new(plan.Rise[y,x],plan.Ramps.Contains(p),Noise(x,y,809)<plan.Geography.Vines*100?1:-1);
+                        levels[p]=new(plan.Rise[y,x],plan.Ramps.Contains(p),Noise(x,y,809)<plan.Geography.Vines*100?1:-1,OpenEdge:plan.Geography.OpenEdges>0&&OnMapEdge(p));
                     }
                     Output[p]=m;
                 }
@@ -178,7 +178,7 @@ public sealed partial class MainWindow
         private bool WorldPlantSite(PixelPoint p)
         {
             var m=Output[p];
-            return m.Terrain=="wild:soil" || m.Terrain=="auto:hill" && Plateau(m) &&
+            return (m.Terrain=="wild:soil" || m.Terrain=="auto:hill" && Plateau(m)) &&
                 m.Detail<0 && m.Crown<0 && m.Cascade==null && m.Crossing==null && m.Stamp==null;
         }
 

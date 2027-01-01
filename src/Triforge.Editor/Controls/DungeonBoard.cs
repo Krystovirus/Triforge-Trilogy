@@ -85,10 +85,10 @@ internal sealed class DungeonBoard:Control
             else if(Stairs.TryGetValue(p,out string way))
             {
                 dc.DrawRectangle(Gilt,null,Cell(c,.365),4,4);
-                Label(c,way,Ui.GoldInk,.305);
-                if(Preview[p].Guards.Count>0)dc.DrawEllipse(Enemy,new Pen(Ui.GoldInk,1),new Point(c.X+s*.25,c.Y+s*.28),s*.085,s*.085);
+                Label(c,way,Ui.Ink,.305);
+                if(Preview[p].Guards.Count>0)dc.DrawEllipse(Enemy,new Pen(Ui.Ink,1),new Point(c.X+s*.25,c.Y+s*.28),s*.085,s*.085);
             }
-            else if(here)Label(c,"IN",Ui.GoldInk,.35);
+            else if(here)Label(c,"IN",Ui.Ink,.35);
             else if(Preview.TryGetValue(p,out var ch))
             {
                 bool enemy=ch.Guards.Count>0,chest=ch.Prize.HasValue;
@@ -96,8 +96,8 @@ internal sealed class DungeonBoard:Control
                 {
                     var center=new Point(c.X,c.Y-(enemy?s*.10:0));
                     dc.DrawRectangle(Gilt,null,new Rect(center.X-s*.2,center.Y-s*.14,s*.4,s*.28),1.4,1.4);
-                    dc.DrawLine(new Pen(Ui.GoldInk,1.2),new(center.X-s*.2,center.Y),new(center.X+s*.2,center.Y));
-                    dc.DrawRectangle(Ui.GoldInk,null,Cell(center,.045));
+                    dc.DrawLine(new Pen(Ui.Ink,1.2),new(center.X-s*.2,center.Y),new(center.X+s*.2,center.Y));
+                    dc.DrawRectangle(Ui.Ink,null,Cell(center,.045));
                 }
                 if(enemy)
                 {
@@ -126,7 +126,7 @@ internal sealed class DungeonBoard:Control
                 var ink=Metal(key==Triforge.Api.ReceiptId.BigKey);
                 double u=Math.Max(1.15,s*.031);
                 double x=c.X-s*.22,y=c.Y-s*.28;
-                dc.DrawRectangle(Ui.GoldInk,null,new Rect(x-u*3,y-u*3,14*u,6*u),2,2);
+                dc.DrawRectangle(Ui.Ink,null,new Rect(x-u*3,y-u*3,14*u,6*u),2,2);
                 dc.DrawEllipse(null,new Pen(ink,u*1.4),new Point(x,y),1.65*u,1.65*u);
                 dc.DrawLine(new Pen(ink,u*1.45),new Point(x+u*1.8,y),new Point(x+u*9,y));
                 foreach(int tooth in new[]{6,8})dc.DrawLine(new Pen(ink,u*1.3),new Point(x+u*tooth,y),new Point(x+u*tooth,y+2*u));
@@ -138,10 +138,10 @@ internal sealed class DungeonBoard:Control
                 var ink=Metal(d.DoorType==Triforge.Api.RoomDoorType.BigKey);
                 double x=c.X+(d.Side==Triforge.Api.Facing.Right?s/2:0),y=c.Y+(d.Side==Triforge.Api.Facing.Down?s/2:0);
                 double u=Math.Max(.85,s*.024);
-                dc.DrawRectangle(Ui.GoldInk,null,new Rect(x-5*u,y-6*u,10*u,11*u),2,2);
+                dc.DrawRectangle(Ui.Ink,null,new Rect(x-5*u,y-6*u,10*u,11*u),2,2);
                 dc.DrawRectangle(null,new Pen(ink,u*1.4),new Rect(x-u*2,y-u*4.4,4*u,5*u),2,2);
                 dc.DrawRectangle(ink,null,new Rect(x-3.4*u,y-1.3*u,6.8*u,5*u),1,1);
-                dc.DrawEllipse(Ui.GoldInk,null,new Point(x,y+u),u,u*1.5);
+                dc.DrawEllipse(Ui.Ink,null,new Point(x,y+u),u,u*1.5);
             }
         }
         if(Selected>=0)dc.DrawRectangle(null,white,Cell(Centre(Selected),.465),5,5);

@@ -49,17 +49,23 @@ internal static partial class SelfTest
             PixelPoint? seen = null;
             void Seen(PixelPoint? c) => seen = c;
             w.MapGrid.HoverChanged += Seen;
-            var t = w.MapGrid.TranslatePoint(w.MapGrid.PointOf(new PixelPoint(16, 14)), w) ?? default;
+            // (a tile in the middle of what is seen of the map, whatever the panels around it leave)
+            var around = w.MapGrid.FindAncestorOfType<ScrollViewer>();
+            var middle = around.TranslatePoint(new Point(around.Viewport.Width / 2, around.Viewport.Height / 2), w.MapGrid) ?? default;
+            double tile = w.MapGrid.PointOf(new PixelPoint(1, 0)).X - w.MapGrid.PointOf(default).X;
+            var aim = new PixelPoint((int)(middle.X / tile), (int)(middle.Y / tile));
+            var t = w.MapGrid.TranslatePoint(w.MapGrid.PointOf(aim), w) ?? default;
             // HoverChanged fires only when the tile changes. Enter from an adjacent tile
             // even when resizing leaves the pointer over the previous target.
             w.MouseMove(new Point(t.X - 32, t.Y)); Settle(2); w.MouseMove(t); Settle(4);
             w.MapGrid.HoverChanged -= Seen;
-            Check($"{percent} %: the mouse on the right tile", seen == new PixelPoint(16, 14), $"{seen}");
+            Check($"{percent} %: the mouse on the right tile", seen == aim, $"{seen}, aimed {aim}");
             // the hand (the middle button) moves the map as far as the mouse
             var from = w.MapGrid.TranslatePoint(default, w) ?? default;
             w.MouseDown(t, MouseButton.Middle); w.MouseMove(new Point(t.X - 40, t.Y - 30)); w.MouseUp(new Point(t.X - 40, t.Y - 30), MouseButton.Middle); Settle(4);
             var to = w.MapGrid.TranslatePoint(default, w) ?? default;
-            Check($"{percent} %: the hand moves the map as far as the mouse", (Math.Abs(from.X - to.X - 40) < 2 || from.X == to.X) && Math.Abs(from.Y - to.Y - 30) < 2, $"{from.X - to.X:0.#},{from.Y - to.Y:0.#}");
+            bool AtItsEnd() => w.MapGrid.FindAncestorOfType<ScrollViewer>() is { } v && v.Offset.X >= v.Extent.Width - v.Viewport.Width - 1;   // (a map that all but fits)
+            Check($"{percent} %: the hand moves the map as far as the mouse", (Math.Abs(from.X - to.X - 40) < 2 || to.X >= from.X - 40 && AtItsEnd()) && Math.Abs(from.Y - to.Y - 30) < 2, $"{from.X - to.X:0.#},{from.Y - to.Y:0.#}");
             w.TestShowTab(2); Settle(4);
             w.StartTour(); Settle(8);
             var bub = w.TestTourBubble();
@@ -68,7 +74,8 @@ internal static partial class SelfTest
             w.EndTour(); Settle();
             w.ShowKeys(); Settle(12);
             var keys = w.KeysWindow;
-            Check($"{percent} %: a window opened then, as big", Math.Abs(keys.Width - Math.Min(600 * s, 9999)) < 1 && Math.Abs(UiSize.BodyOf(keys).Child.Bounds.Width - 600) < 1, $"{keys.Width:0} x {keys.Height:0}");
+            double wide = EditorLook.Classic ? 600 : 618;   // (its frame round it)
+            Check($"{percent} %: a window opened then, as big", Math.Abs(keys.Width - wide * s) < 2 && Math.Abs(UiSize.BodyOf(keys).Child.Bounds.Width - wide) < 2, $"{keys.Width:0} x {keys.Height:0}");
             if (percent == 150) Snap(keys, P("150_keys"));
             keys.Close(); Settle(4);
             w.TestKey(Avalonia.Input.Key.S); Settle(5);

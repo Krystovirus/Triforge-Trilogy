@@ -41,6 +41,8 @@ public sealed class Achievement
     /// <summary>Where the game file stands (0 to <see cref="Goal"/>).</summary>
     public int Progress { get; internal set; }
     public bool IsUnlocked => UnlockedAt != null;
+    /// <summary>A mod began this game file's story past it: done without the player, so not to be won in it.</summary>
+    internal bool Given { get; set; }
     /// <summary>When it was unlocked (local time), null while it is not.</summary>
     public DateTime? UnlockedAt { get; internal set; }
     /// <summary>Unlocked with no state loaded, no turbo and no debug mode since the game file was opened.</summary>
@@ -58,7 +60,7 @@ public sealed class Achievement
     {
         Progress = 0;
         UnlockedAt = null;
-        Clean = false;
+        Clean = Given = false;
     }
 
     public override string ToString() => $"{Id} ({(IsUnlocked ? "unlocked" : Goal > 0 ? $"{Progress}/{Goal}" : "locked")})";

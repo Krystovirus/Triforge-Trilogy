@@ -173,7 +173,7 @@ public sealed partial class SpritePictures
             // the original changed since: placed again, its pictures taken again
             (_area, _phase, _room) = (-1, 0, -1);
             _frames.Clear();
-            _shown = null; _timeline = null;
+            _shown = null; _timeline = null; _walkingSamples.Clear(); _walkingCache.Clear();
         }
         _placed = true;
         _placedVersion = s_origVersion;
@@ -256,6 +256,8 @@ public sealed partial class SpritePictures
     /// </summary>
     private List<(int Graphics, int Direction, SpriteFrame Frame, int Dx, int Dy)> _shown;
     private List<int> _timeline;
+    private readonly Dictionary<Facing,List<SpriteFrame>> _walkingSamples = new();
+    private readonly Dictionary<Facing,List<SpriteFrame>> _walkingCache = new();
 
     /// <summary>
     /// Its animation as the game plays it (internal, the editor's previews): for each of the first frames <see cref="Shown"/>
@@ -270,16 +272,32 @@ public sealed partial class SpritePictures
     public List<SpriteFrame> Walking(Facing facing)
     {
         var all = Shown();
-        bool Way((int, int, SpriteFrame, int Dx, int Dy) p) => p.Dx == 0 && p.Dy == 0 ? false
-            : Math.Abs(p.Dx) >= Math.Abs(p.Dy) ? (p.Dx < 0 ? facing == Facing.Left : facing == Facing.Right) : (p.Dy < 0 ? facing == Facing.Up : facing == Facing.Down);
-        var moving = all.Where(p => Way(p)).ToList();
-        if (moving.Count > 0)
+        if (_walkingCache.TryGetValue(facing, out var cached)) return cached.ToList();
+        List<SpriteFrame> frames = null;
+        if (_walkingSamples.TryGetValue(facing, out var exact) && exact.Count > 1)
+            frames = exact;
+        // A horizontal sprite may only ever travel one way in the native capture.
+        // Preserve its genuine animation by mirroring the opposite walking sequence.
+        Facing opposite = facing == Facing.Left ? Facing.Right : Facing.Left;
+        if (frames == null && facing is Facing.Left or Facing.Right &&
+            _walkingSamples.TryGetValue(opposite,out var other) && other.Count > 1)
+            frames = other.Select(f => f.MirrorWalk()).ToList();
+        // Some NPCs use a direction pose even though they do not move during capture.
+        int nativeDirection = facing switch { Facing.Right => 0, Facing.Left => 1, Facing.Down => 2, _ => 3 };
+        var directionFrames = all.Where(p=>p.Direction==nativeDirection).Select(p=>p.Frame).ToList();
+        if (frames == null && directionFrames.Count > 1) frames = directionFrames;
+        if (frames == null && exact?.Count > 0) frames = exact;
+        if (frames == null && directionFrames.Count > 0) frames = directionFrames;
+        // A one-direction/one-pose creature cannot be given a fabricated front or back.
+        // Keep any available real locomotion animation rather than a frozen first frame.
+        frames ??= _walkingSamples.Values.OrderByDescending(f=>f.Count).FirstOrDefault();
+        if (frames == null || frames.Count == 0)
         {
-            int d = moving.GroupBy(p => p.Direction).OrderByDescending(g => g.Count()).First().Key;
-            return all.Where(p => p.Direction == d).Select(p => p.Frame).Distinct().ToList();
+            var first = all.Count > 0 ? all[0].Frame : Frame(0);
+            frames = first == null ? new() : new() { first };
         }
-        var first = all.Count > 0 ? all[0].Frame : Frame(0);
-        return first != null ? new List<SpriteFrame> { first } : new List<SpriteFrame>();
+        _walkingCache[facing] = frames;
+        return frames.ToList();
     }
 
     internal List<(int Graphics, int Direction, SpriteFrame Frame, int Dx, int Dy)> Shown(int frames = 2400)
@@ -331,7 +349,19 @@ public sealed partial class SpritePictures
                 ZeldaGame.Sprite.Sprite_ExecuteSingle(k);   // as the game's sprite loop: its timers, then its behavior
                 int mx = (sprite_x_lo[k] | sprite_x_hi[k] << 8) - bx, my = (sprite_y_lo[k] | sprite_y_hi[k] << 8) - by;
                 // each picture it shows, once (as drawn this frame); the first side's frames: which one, in time
-                var shot = seen.Count < 64 || f < 300 ? Capture(sprite_graphics[k], sprite_D[k]) : null;
+                int vx = mx != 0 || my != 0 ? mx : (sbyte)sprite_x_vel[k];
+                int vy = mx != 0 || my != 0 ? my : (sbyte)sprite_y_vel[k];
+                Facing? way = vx == 0 && vy == 0 ? null : Math.Abs(vx)>=Math.Abs(vy)
+                    ? (vx<0?Facing.Left:Facing.Right) : (vy<0?Facing.Up:Facing.Down);
+                // Record distinct visual poses PER movement direction, including actual
+                // mirroring. The database's old global dedup intentionally stays unchanged.
+                List<SpriteFrame> walk = null;
+                if (way is {} direction && !_walkingSamples.TryGetValue(direction,out walk))
+                    _walkingSamples[direction] = walk = new();
+                var shot = seen.Count < 64 || f < 300 || walk is {Count:<8} ? Capture(sprite_graphics[k], sprite_D[k]) : null;
+                if (walk is {Count:<8} && shot != null && !walk.Any(o=>o.Mirrored==shot.Mirrored &&
+                    o.Width==shot.Width && o.Height==shot.Height && o.Image.GetPixels().AsSpan().SequenceEqual(shot.Image.GetPixels())))
+                    walk.Add(shot);
                 int at = shot == null ? -1 : seen.FindIndex(o => o.Frame.Width == shot.Width && o.Frame.Height == shot.Height && o.Frame.Image.GetPixels().AsSpan().SequenceEqual(shot.Image.GetPixels()));
                 if (shot != null && at < 0 && seen.Count < 64)
                 {
@@ -657,6 +687,12 @@ public sealed class SpriteFrame
         OriginX = originX;
         OriginY = originY;
     }
+
+    internal SpriteFrame MirrorWalk() => new(Image, Width-OriginX-16, OriginY)
+    {
+        Pieces=Pieces, Colours=Colours, BlockSheets=BlockSheets, BlockHigh=BlockHigh, SpriteVram=SpriteVram,
+        Graphics=Graphics, Direction=Direction, Mirrored=!Mirrored
+    };
 
     /// <summary>The picture.</summary>
     public ModImage Image { get; }

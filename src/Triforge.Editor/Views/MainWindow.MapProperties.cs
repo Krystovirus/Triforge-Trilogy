@@ -174,7 +174,7 @@ public sealed partial class MainWindow
                 if (large && k > 0) break;
                 int id = large ? a : cells[k] | world;
                 MapPicture mp;
-                try { mp = _drawn.TryGetValue((MapKind.Area, id), out var d) ? d : await GameEngine.Area(id); }
+                try { mp = _drawn.TryGetValue((MapKind.Area, id), out var d) ? d : await GameEngine.Area(id, LoadTiles(id)); }
                 catch { continue; }
                 if (large) for (int q = 0; q < 4; q++) imgs[q].Source = Bitmaps.Crop(mp.Picture, q % 2 * 512, q / 2 * 512, 512, 512);
                 else imgs[k].Source = Bitmaps.From(mp.Picture);

@@ -19,7 +19,7 @@ internal static partial class SelfTest
         int count = 0;
         void Check(bool ok, string name) { if (!ok) throw new InvalidOperationException("Attack plans: " + name); log($"PASS Attack plans {++count:00}: {name}"); }
         void Click(Control host, string name) => host.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < EnemyAttackPlan.PresetNames.Length; i++)
         {
             var preset = EnemyAttackPlan.Preset(i);
             Check(preset.Problem() == null && EnemyAttackPlan.Read(preset.ToJson(), out var back, out _) && back.ToJson() == preset.ToJson(), "preset roundtrip: " + preset.Name);
@@ -34,7 +34,7 @@ internal static partial class SelfTest
         var invalid = EnemyAttackPlan.Preset(0); invalid.Phases[0].Count = 65;
         Check(invalid.Problem() != null, "oversized formations rejected");
         invalid = EnemyAttackPlan.Preset(2); invalid.ControlsActor = false;
-        Check(invalid.Problem() != null, "lunges require authored movement control");
+        Check(invalid.Problem() == null, "lunges can supplement native movement");
         Check(EventCombat.Problem(new("enemyplan", EnemyAttackPlan.Preset(0).ToJson(), -2, 1)) != null, "waiting on an infinite plan is rejected");
 
         EnemyAttackPlan One(EnemyAttackPhase p) => new() { Loops = 1, Phases = new() { p } };
@@ -83,6 +83,17 @@ internal static partial class SelfTest
         for (int i = 0; i < sequence.Phases.Sum(p => p.Frames) + 1; i++) { sim.Advance(0, 0, 100, 0); phases.Add(sim.PhaseIndex); }
         Check(sim.SequenceDone && phases.Count == sequence.Phases.Count, "melee combo advances through every phase in order");
 
+        phase = new() { Formation = AttackFormation.Orbit, Count = 4, OrbitRadius = 32, OrbitSpeed = 7, Windup = 0, Duration = 30, Life = 60, Shielded = true, Art = AttackArt.Ice };
+        sim = new(One(phase)); sim.Advance(0,0,100,0); sim.Advance(15,20,100,0);
+        Check(sim.Bullets.Count == 4 && sim.Shielded && sim.Bullets.All(b => Math.Abs(Math.Sqrt(Math.Pow(b.X-15,2)+Math.Pow(b.Y-20,2))-32)<.001), "orbit follows moving owner and shield is active");
+        Check(AttackPixelArt.Sprites(sim).Count() == 8 && AttackPixelArt.Pixels(AttackPixelArt.Sprites(sim).First()).Any(c=>c!=0), "orbit and shield use original pixel sprites");
+        phase = new() { Kind = AttackPhaseKind.Maneuver, Maneuver = AttackManeuver.Flank, Speed = 24, SpeedVariation = 12, Windup = 0, Duration = 8 };
+        var maneuver = One(phase); maneuver.ControlsActor = false;
+        sim = new(maneuver); sim.Advance(0,0,100,0);
+        Check(sim.MoveX > 0 && sim.MoveY > 0 && EnemyAttackPlan.Read(maneuver.ToJson(), out var restored, out _) && restored.Phases[0].SpeedVariation == 12, "native AI can add a variable-speed flank phase and save it");
+        phase = new() { Formation = AttackFormation.Stream, Flight = AttackFlight.Homing, Windup = 0, Duration = 1, Life = 60, Aim = AttackAim.Fixed };
+        sim = new(One(phase)); sim.Advance(0,0,100,0); sim.Advance(0,0,0,100);
+        Check(sim.Bullets[0].Angle > 0 && sim.Bullets[0].Angle <= 6, "homing projectile turns gradually toward target");
         var command = EventCommands.Make("enemyplan")[0];
         w.TestCommandWindow = win =>
         {
@@ -333,6 +344,20 @@ internal static partial class SelfTest
                 "blue archer keeps its native walking animation and movement while firing an authored fan");
             Run(Stop());
             Check(actor.ActiveLook == null && actor.Behavior == null, "stopping the mobile arrow plan leaves native guard behavior and art intact");
+            var overlay = new EnemyAttackPlan { Name = "Guard defense", ControlsActor = false, Range = 0, Loops = 1,
+                Phases = new() { new() { Kind = AttackPhaseKind.Maneuver, Maneuver = AttackManeuver.Flank, Windup = 2, Duration = 20, Recovery = 4, Speed = 24, SpeedVariation = 8, Shielded = true },
+                new() { Formation = AttackFormation.Orbit, Art = AttackArt.Ice, Count = 4, Windup = 4, Duration = 30, Recovery = 4, Life = 35, OrbitRadius = 30, Damage = 0 },
+                new() { Kind = AttackPhaseKind.Melee, Melee = MeleePattern.Claw, Art = AttackArt.Claw, Windup = 4, Duration = 12, Recovery = 4, Damage = 0 } } };
+            bool originalShield = actor.Invincible;
+            Run(Play(overlay)); Frame(8);
+            Check(actor.Invincible && actor.ActiveLook == null, "shielded tactic protects the native actor without changing its look");
+            Check(runner.WalkOf(actor) is {Ticks:>0,Frame:not null}, "layered native flank uses a directional stepping presentation");
+            Capture("shield-flank-in-game"); Frame(29);
+            Check(actor.Invincible == originalShield && runner.TestAttackPlan(actor) is { Bullets: 4 }, "shield restores and four orbiting projectiles survive the tactic transition");
+            Capture("orbit-in-game"); Frame(34); Capture("claw-in-game");
+            Run(Stop()); Check(actor.Invincible == originalShield && actor.Behavior == null && actor.ActiveLook == null,
+                "stopping layered tactics restores native AI, shield state and art");
+
         }
         finally { Game.Actors.AreHeld = false; runner.Use(new EventBook()); ZeldaRtl.RestoreState(snapshot); }
         return results;

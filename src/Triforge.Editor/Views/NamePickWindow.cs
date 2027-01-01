@@ -14,8 +14,8 @@ public sealed class NamePickWindow : Window
 {
     private const int Group = 20;
     private readonly List<string> _names;
-    private readonly ListBox _groups = new() { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
-    private readonly ListBox _items = new() { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+    private readonly ListBox _groups = new() { FontSize = 13.5, Background = Ui.Deep };
+    private readonly ListBox _items = new() { FontSize = 13.5, Background = Ui.Deep };
     private readonly TextBox _name = new() { FontSize = 13.5 };
     private readonly TextBlock _which = new() { Classes = { "muted" }, VerticalAlignment = VerticalAlignment.Center };
     private int _max, _chosen;
@@ -27,7 +27,7 @@ public sealed class NamePickWindow : Window
     private readonly TextBlock _gameWords = new() { Classes = { "muted" }, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(22, 6, 22, 0), IsVisible = false };
     private int GameGroup => _max / Group;
     private bool InGame(int n) => _game.Count > 0 && n >= _gameFirst;
-    private readonly ListBox _uses = new() { FontSize = 12.5, Background = new SolidColorBrush(Color.Parse("#150d12")), Height = 130 };
+    private readonly ListBox _uses = new() { FontSize = 12.5, Background = Ui.Deep, Height = 130 };
     private readonly TextBlock _usesHead = new() { Classes = { "muted" }, FontSize = 12.5, Margin = new Thickness(22, 10, 22, 4) };
 
     /// <summary>The number chosen (1-based), or 0 (Cancel).</summary>

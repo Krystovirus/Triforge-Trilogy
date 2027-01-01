@@ -21,16 +21,16 @@ public static class GroundTools
         (player_is_indoors == 0 || (x ^ link_x_coord) >> 9 == 0 && (y ^ link_y_coord) >> 9 == 0);
 
     /// <summary>The 16 x 16 tile's number outdoors; -1: none there.</summary>
-    private static int Map16(int x, int y) => player_is_indoors != 0 || !IsHere(x, y) || !OwExtTilemap.IsOverworld(main_module_index) ? -1
+    internal static int Map16(int x, int y) => player_is_indoors != 0 || !IsHere(x, y) || !OwExtTilemap.IsOverworld(main_module_index) ? -1
         : !OwBigArea.BufExt ? OwExtTilemap.Map16At(x, y) : OwBigArea.TryReadWorld(x, y, out ushort big) ? big : -1;
 
     private static int RoomPlace(int x, int y, int level) => (y & 0x1f8) * 8 + (x >> 3 & 0x3f) + (level != 0 ? 0x1000 : 0);
 
-    private static ushort AreaPlace(int x, int y) =>
+    internal static ushort AreaPlace(int x, int y) =>
         (ushort)(((y - overworld_offset_base_y) & overworld_offset_mask_y) * 8 + (((x >> 3) - overworld_offset_base_x) & overworld_offset_mask_x));
 
     // The game's code run with a tool in Link's hand and him elsewhere; what it reads and writes of him is put back.
-    private static void With(byte hand, byte stance, int level, int lx, int ly, System.Action run)
+    internal static void With(byte hand, byte stance, int level, int lx, int ly, System.Action run)
     {
         var (h, s, l, x, y) = (link_item_in_hand, link_position_mode, link_is_on_lower_level, link_x_coord, link_y_coord);
         var (tile, dug, s0, s1) = (index_of_interacting_tile, word_7E04B2, scratch_0, scratch_1);
@@ -56,6 +56,24 @@ public static class GroundTools
         int at = RoomPlace(x, y, level);
         byte tile = Get_dung_bg2_attr_table(at);
         return (tile & 0xf0) == 0x70 && (ObjectSlots.State(ObjectSlots.At(at, tile)) & 0xf0f0) == 0x4040;
+    }
+
+    /// <summary>A peg driven in already is there.</summary>
+    public static bool PegDownAt(int x, int y, int level)
+    {
+        if (player_is_indoors == 0)
+            return Map16(x, y) == 0xdcb;
+        if (main_module_index != 7 || !IsHere(x, y))
+            return false;
+        for (int k = 0; k < ObjectSlots.End; k++)
+        {
+            ushort pos = Get_dung_object_tilemap_pos(k);
+            int at = (pos & 0x1fff) >> 1, px = (pos & 0x7e) << 2, py = (pos & 0x1f80) >> 4;
+            if (ObjectSlots.State(k) == 0x4040 && pos != 0 && (pos >> 13 & 1) == (level != 0 ? 1 : 0) && (x & 0x1f8) - px is 0 or 8 && (y & 0x1f8) - py is 0 or 8
+                && (Get_dung_bg2_attr_table(at + (level != 0 ? 0x1000 : 0)) & 0xf0) != 0x70)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>The peg there is driven in, as with the hammer.</summary>
@@ -129,6 +147,9 @@ public static class GroundTools
     /// <summary>The ground there can be dug.</summary>
     public static bool CanDig(int x, int y) => Map16(x, y) is 0x34 or 0x71 or 0x35 or 0x10d or 0x10f or 0xe1 or 0xe2 or 0xda or 0xf8 or 0x10e;
 
+    /// <summary>The ground there was dug before.</summary>
+    public static bool IsDug(int x, int y) => Map16(x, y) == 0xdc9;
+
     /// <summary>The ground there is dug, as with the shovel: what is buried there comes out.</summary>
     public static bool Dig(int x, int y)
     {
@@ -147,6 +168,8 @@ public static class GroundTools
                 Player.AncillaAdd_DugUpFlute(54, 0);
             }
             Player.AncillaAdd_ShovelDirt(23, 0);
+            if (is_archer_or_shovel_game != 0 || ParallelWorlds.Of123)   // (as Link's own shovel: the digging game's prizes)
+                Player.DiggingGameGuy_AttemptPrizeSpawn();
             Misc.Ancilla_Sfx2_Near(18);
         });
         GameHost.Events.OnGroundDug(x, y);
@@ -196,15 +219,23 @@ public static class GroundTools
 
     // ---- the bomb
 
+    /// <summary>The crack of this area opens only to a Super Bomb (the Pyramid's).</summary>
+    public static bool NeedsSuperBomb => player_is_indoors == 0 && overworld_screen_index == (ParallelWorlds.On ? 0x61 : 0x5b) && GameHost.InModWorld == null;
+
     /// <summary>The cracked wall whose top left is there (SecretRegistry.BombableWalls) is open, as after a bomb.</summary>
-    public static bool OpenWall(int x, int y)
+    /// <param name="super">With the Super Bomb's strength: the Pyramid's crack too.</param>
+    public static bool OpenWall(int x, int y, bool super = false)
     {
         if (!IsReady)
             return false;
         if (player_is_indoors == 0)
         {
             int before = Map16(x, y);
+            byte follower = follower_indicator;
+            if (super)
+                follower_indicator = 13;   // (what the game asks for: the Super Bomb with Link)
             Overworld.Overworld_BombTile(x, y);
+            follower_indicator = follower;
             return Map16(x, y) != before;
         }
         int cell = RoomPlace(x, y, 0);

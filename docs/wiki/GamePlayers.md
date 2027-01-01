@@ -27,6 +27,7 @@ A Link is seen where both play the same place; the picture is the one the game d
 | `int Count { get; }` | How many players are in the session. |
 | `LinkPlayer Current { get; }` | The one `Game.Link` is now: the one an event is about, and the one the game follows the rest of the time. |
 | `IReadOnlyList<PlayerElsewhere> Elsewhere { get; }` | The other players of this file who are somewhere else in the world, each playing on in a place of their own: another area, another dungeon, the other world. Those in the same place as [GamePlayers.Current](GamePlayers) are in [GamePlayers.Links](GamePlayers), never here. For what is shown (a map, a card), never for what the game does: each device knows a little sooner or later where the others are. `int mapX = 40, mapY = 24; // where your own map is on the screen foreach (var far in Game.Players.Elsewhere) Game.Graphics.DrawScreen(far.Head, 0, mapX + far.MapX / 16 - 8, mapY + far.MapY / 16 - 8);` |
+| `bool HaveViews { get; }` | Each player of this device has a view of their own now: a split screen. What a mod draws with `Game.Ui.Hud.Add` shows once, over the whole window; with [HudDrawings.AddFixed](HudDrawings), in each view. |
 | `bool IsRemote { get; }` | The server is another game's: joined to it. |
 | `bool IsServer { get; }` | This game is the server (as Minecraft's): playing alone, or hosting. Joined to another's game, the server is there ([GamePlayers.IsRemote](GamePlayers)). The mods' server parts run where it is ([Mod.LoadServer](Mod)). |
 | `GameEvent<Player> Joined { get; }` | A player came into the session. |
@@ -35,6 +36,7 @@ A Link is seen where both play the same place; the picture is the one the game d
 | `Player Me { get; }` | This PC's player (null outside a session). |
 | `NetSession Session { get; }` | The session the players are in (the network's own). |
 | `bool ShowsLinks { get; set; }` | This PC's Link is sent to the others (his place, the picture the game drew of him) and theirs drawn here where they play the same place, in their colors, their names over them. |
+| `bool StayTogether { get; set; }` | On several devices each player goes where they like, in a game of their own until they meet again, and what a mod counts there is counted on that device alone. True: a rule of the game played keeps them together, whoever takes a door takes everybody along, as around one screen; so the whole team's figures are the same everywhere. Set it as the file starts, by what is the same on every device; it is false again once the game is back to the title. |
 
 **Methods**
 

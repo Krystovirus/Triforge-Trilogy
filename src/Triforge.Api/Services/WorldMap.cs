@@ -59,10 +59,10 @@ internal sealed class WorldMapScreen : ModScreen
         {
             // every player (world pixels: 512 a cell), a spot of their color
             var links = GamePlayers.Instance.Links;
-            var at = links.Select(l => ((float)(ox + (l.X + 8) * cell / 512), (float)(oy + (l.Y + 12) * cell / 512))).ToArray();
+            var at = links.Select((l, i) => Partners.MarkAt(i, ox + (l.X + 8) * cell / 512, oy + (l.Y + 12) * cell / 512)).ToArray();
             Partners.MoveApart(at, 7);
             for (int i = at.Length - 1; i >= 0; i--)
-                c.DrawImage(PartnerPictures.Spot(links[i].Color), 0, (int)at[i].Item1 - 3, (int)at[i].Item2 - 3);
+                c.DrawImage(PartnerPictures.Spot(links[i].Color), 0, (int)at[i].X - 3, (int)at[i].Y - 3);
         }
         else if ((_time / 16 & 1) == 0)
         {

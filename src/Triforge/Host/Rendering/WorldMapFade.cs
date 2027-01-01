@@ -6,9 +6,10 @@ using static Triforge.ZeldaGame.Assets;
 namespace Triforge.Host.Rendering;
 
 /// <summary>
-/// The HD world maps' ground where two areas have the same pictures in other colors, with Open world on: Death Mountain's rock
+/// The HD world maps' ground where two areas have the same pictures in other colors, with Open world on or off: Death Mountain's rock
 /// and the Skull Woods' trees turn into the colors around them over 128 pixels on both sides of the border, half at it. The
-/// Skull Woods as the game shows them then (<see cref="OpenWorld"/>); Death Mountain only here: in the game its borders are closed.
+/// Skull Woods as the game shows them with it on (<see cref="OpenWorld"/>); Death Mountain only here: in the game its borders are closed.
+/// Only on the game's own map: another one (Parallel Worlds, areas of other sizes) has other land in these places.
 /// </summary>
 internal static class WorldMapFade
 {
@@ -27,10 +28,13 @@ internal static class WorldMapFade
     };
 
     /// <summary>The 16 x 16 colors (0xAABBGGRR) of a map16 tile at a place of the whole world (in tiles) with those across the
-    /// border mixed in, or null where it has only its own. <paramref name="isLaid"/>: a tree laid there (OwBlends), which has
+    /// border mixed in, or null where it has only its own (everywhere on another map than the game's).
+    /// <paramref name="isLaid"/>: a tree laid there (OwBlends), which has
     /// the Skull Woods' colors in them.</summary>
     public static uint[] Pixels(int world, int x, int y, int tile, bool isLaid)
     {
+        if (OwLayout.IsOtherMap)
+            return null;
         int cell = y / 32 * 8 + x / 32;
         var land = LandOf(world, cell);
         int across = Across(world, land, x * 16 + 8, y * 16 + 8, out int far);

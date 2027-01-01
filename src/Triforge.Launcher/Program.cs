@@ -170,7 +170,9 @@ internal static class Program
         using var looking = new System.Threading.Timer(_ => bridge.LookForFiles(), null, 1000, 1000);
         // the page, from inside the program, straight into the web view (no file, no address of its own); its pictures
         // and font come through the bridge
-        window.LoadRawString(Assets.Page());
+        // (Photino 4.0.22 on Windows looks for the end of these UTF-8 letters two bytes at a time: without a zero of two bytes it reads on past them, and
+        // the launcher closed as it opened, more than one time in two with a page under 1 MB, 31/12/2026)
+        window.LoadRawString(Assets.Page() + "\0\0\0\0");
         window.WaitForClose();
         return 0;
     }

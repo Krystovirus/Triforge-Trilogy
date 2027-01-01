@@ -90,6 +90,8 @@ public static class EventCommands
         new("doors", "Open or close the doors", "The world", "The room's shutter doors open (or close) as when its enemies are beaten: their animation, their sound", new[] { new CommandParam("Doors", ParamKind.Number, 0, 1) }),
         new("tile", "Change a tile", "The world", "A tile of this map made like another one of it (its look and what Link meets there), now and each time Link comes in again", new[]
             { new CommandParam("X", ParamKind.Number, 0, 255), new CommandParam("Y", ParamKind.Number, 0, 255), new CommandParam("Like the tile at x", ParamKind.Number, 0, 255), new CommandParam("Like the tile at y", ParamKind.Number, 0, 255) }),
+        new("stamp", "Change map area with object", "The world", "Replace a group of native outdoor ground tiles with a named object snapshot, permanently in the game's save. Transparent cells stay as they are.", new[]
+            { new CommandParam("Left X", ParamKind.Number, 0, 63), new CommandParam("Top Y", ParamKind.Number, 0, 63) }),
         new("chest", "Chest opened or closed", "The world", "A room's chest marked opened (empty) or closed (full again) in the game file", new[] { new CommandParam("Chest", ParamKind.Number, 0, 5), new CommandParam("Opened", ParamKind.Number, 0, 1, 1) }),
         new("boss", "Boss beaten or not", "The world", "A room's boss marked beaten (it does not come back) or not, in the game file", new[] { new CommandParam("Beaten", ParamKind.Number, 0, 1, 1) }),
         new("story", "Change the story's step", "The world", "The story's step in the game file: the start, the uncle's sword, Zelda rescued, Agahnim beaten", new[] { new CommandParam("Step", ParamKind.Number, 0, 3, 1) }),
@@ -325,6 +327,7 @@ public static class EventCommands
             }
             case "waitroutes": return "Wait for all movement";
             case "doors": return c.Arg(0) == 0 ? "Open the room's doors" : "Close the room's doors";
+            case "stamp": return EventTileStamp.Decode(c.T) is { } stamp ? $"Stamp {stamp.Name} ({stamp.Width} x {stamp.Height}) at ({c.Arg(0)}, {c.Arg(1)})" : "Stamp object (not chosen)";
             case "tile": return $"Tile ({c.Arg(0)}, {c.Arg(1)}) made like ({c.Arg(2)}, {c.Arg(3)})";
             case "chest": return $"Chest {c.Arg(0) + 1} of {Where(c)}: {(c.Arg(1) != 0 ? "opened" : "closed")}";
             case "boss": return $"The boss of {Where(c)}: {(c.Arg(0) != 0 ? "beaten" : "not beaten")}";

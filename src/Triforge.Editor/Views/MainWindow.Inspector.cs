@@ -15,7 +15,8 @@ public sealed partial class MainWindow
 {
     private readonly Border _inspectDock = new() { Name = "MapInspector", Width = 350, IsVisible = false, Background = Ui.Island };
     private readonly DockPanel _inspectFrame = new();
-    private readonly DockPanel _inspectorBody = new() { Background = Ui.Island };
+    private readonly DockPanel _inspectorBody = new() { Background = Brushes.Transparent };
+    private FrameBox _inspectorHolder;
     private readonly ToggleButton _selectionTab = new() { Content = "Selection", Classes = { "pill" } };
     private readonly ToggleButton _detailsTab = new() { Content = "Map details", Classes = { "pill" } };
     private readonly Button _floatInspector = new() { Content = "Pop out", Classes = { "flat" } };
@@ -39,10 +40,10 @@ public sealed partial class MainWindow
         var tabs = new WrapPanel { ItemSpacing = 5, Children = { _selectionTab, _detailsTab } };
         var header = new StackPanel { Margin = new Thickness(10, 6, 10, 8), Spacing = 5, Children = { head, name, tabs } };
         _inspectorBody.Children.Add(Docked(header, Dock.Top));
-        _inspectorBody.Children.Add(new Border { Background = Ui.Island, Child = _inspectScroll });
+        _inspectorBody.Children.Add(new Border { Child = _inspectScroll });
         ResizeHandle(_inspectorGrip, _inspectDock, () => !ToolsOnRight, ResizeInspector, 0);
         _inspectFrame.Children.Add(_inspectorGrip);
-        _inspectFrame.Children.Add(_inspectorBody);
+        _inspectFrame.Children.Add(_inspectorHolder = new FrameBox(_inspectorBody) { Fill = Ui.Island });
         _inspectDock.Child = _inspectFrame;
         SizeChanged += (_, _) => LayoutInspector();
         return _inspectDock;
@@ -64,6 +65,8 @@ public sealed partial class MainWindow
 
     private void ToggleInspector()
     {
+        if(_mapFocus){SetMapFocus(false);if(StampScratchDockVisible)CloseScratchRightDock();if(!InspectorVisible)OpenInspector(_tab);return;}
+        if(StampScratchDockVisible){CloseScratchRightDock();OpenInspector(_tab);return;}
         if (InspectorVisible) HideInspector(true);
         else if (_tab == SideTab.Map) OpenInspector(SideTab.Map);
         else InspectMode();

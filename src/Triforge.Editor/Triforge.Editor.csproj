@@ -27,6 +27,9 @@
   <ItemGroup>
     <!-- the launcher's fonts (Fraunces, Nunito: SIL Open Font License, their licences beside them) and logo -->
     <AvaloniaResource Include="Assets\**" />
+    <!-- the launcher's new look (tools/launcher_look.py): its frames, cards, drifting clouds, triangles and pixel letters -->
+    <AvaloniaResource Include="..\Triforge.Launcher\ui\img\*-main.png;..\Triforge.Launcher\ui\img\*-side.png;..\Triforge.Launcher\ui\img\*-card.png;..\Triforge.Launcher\ui\img\*-drift.png;..\Triforge.Launcher\ui\img\px-tri-s.png" Link="Assets\Look\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\Triforge.Launcher\ui\fonts\TriforgePixel.ttf" Link="Assets\Fonts\TriforgePixel.ttf" />
   </ItemGroup>
 
   <ItemGroup>

@@ -55,6 +55,15 @@ internal static partial class SelfTest
             Check(!d.Output.ContainsKey(new(15,15)),"Start protected");
             log("Doors "+Signature());
         }
+        if(Environment.GetCommandLineArgs().Contains("--regional-generate"))
+        {
+            Open();Ready();
+            Check(d.Output.Values.All(m=>m.Piece==null),"Village generator leaves regional pieces to Build");
+            Check(d.Output.Values.Any(m=>m.Design!=null) && d.HomeLots.Count>0,"Regional style retains generated linked houses");
+            Connected(new());Picture("regional-village");Commit();
+            Check(w.Save(),"Save regional settlement");
+            return;
+        }
         Open();Picture("empty");
         Check(d.NewStreet && d.VillageDoors.Count==5,"Roadless field creates a main street and five lots");
         Connected(new());

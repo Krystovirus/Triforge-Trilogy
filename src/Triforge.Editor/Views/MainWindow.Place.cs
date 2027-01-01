@@ -47,6 +47,14 @@ public sealed partial class MainWindow
     /// <summary>The Place tab: the palette of the map open, the search applied.</summary>
     private void BuildPalette()
     {
+        bool stamp=StampAssetPalette;
+        _stampToolRow.Children.Clear();
+        _paletteHost.Orientation=stamp?Orientation.Horizontal:Orientation.Vertical;
+        try { BuildPaletteCore(); }
+        finally { FinishStampPalette(stamp); }
+    }
+    private void BuildPaletteCore()
+    {
         bool sameMap = _open != null && _paletteFor == (_open.Kind, _open.Id);
         var offset = _paletteScroll.Offset;
         _paletteHost.Children.Clear();
@@ -64,6 +72,7 @@ public sealed partial class MainWindow
         bool area = OpenPaints, field = _open.Kind == MapKind.Field;
 
         bool events = _layer == EditLayer.Events;
+        if (area && !events) StampOption(AuthoringStyleControl());
         if (room && !events) AddDoorPalette(find);
         if (room && CanEditEvents && find.Length == 0 && (!events || _eventCatalog && !_trapCatalog)) _paletteHost.Children.Add(DungeonKit());
         _search.Watermark = events && !_eventCatalog ? "Find an event on this map…" : room && !events ? "Find room pieces, doors, stairs…" : "Find tiles and objects…";
@@ -108,7 +117,7 @@ public sealed partial class MainWindow
                 if(HasHomeLinks(_open.Id))_paletteHost.Children.Add(HomeNavigation(_open.Id));
             }
         }
-        if (TerrainTools && area && !events && find.Length == 0) _paletteHost.Children.Add(BrushControls());
+        if (TerrainTools && area && !events) StampOption(BrushControls());
         if (room && !events && find.Length == 0)
         {
             var connect = new Button { Content = "Connect puzzle objects…", Name = "ConnectRoomObjects",
@@ -120,13 +129,13 @@ public sealed partial class MainWindow
             };
             _paletteHost.Children.Add(connect);
         }
-        if (TerrainTools && room && !events && find.Length == 0) _paletteHost.Children.Add(RoomBrushControls());
+        if (TerrainTools && room && !events) StampOption(RoomBrushControls());
         // the things used lately (this layer's, this kind of map's)
         var recent = _recent.Where(r => r.Room == room && (r.Key.StartsWith("o:") || r.Key.StartsWith("p:")) != events && Matches(r.Name, find)).Take(5).ToList();
         if (recent.Count > 0)
             AddFamily("Recently used", Color.Parse("#999999"), recent.Select(r => (Control)Tile(r.Picture(), r.Name, r.Choose, r.Key == CurrentKey)).ToList());
 
-        if (!events && field && _project.Map(_open.Id) is { } fm && find.Length == 0)
+        if (!events && field && _project.Map(_open.Id) is { } fm && (find.Length == 0 || StampAssetPalette))
         {
             // the game area whose tiles are shown (RPG Maker's tileset of the map, any of them at any time)
             AddTilesFrom(fm);
@@ -144,14 +153,14 @@ public sealed partial class MainWindow
         {
             // RPG Maker's chipset: the map's own tileset first (the project's tiles in free colours), my objects,
             // the game's objects whole, then every single tile by what the game does with it
-            foreach (var sec in _openPicture.Sections.Where(x => x.Name.StartsWith("Tileset ")))
+            foreach (var sec in _openPicture.Sections.Where(x => !VanillaOnly && x.Name.StartsWith("Tileset ")))
                 if (Matches("Tiles · " + sec.Name, find))
                     AddChipPart(sec.Name, sec.Tiles.ToArray());
             var source = PaletteSource();
             if (source == null) { _paletteHost.Children.Add(Muted($"Drawing the tiles of {MapCatalog.AreaName(TilesFrom)}...")); return; }
             var mine = MyObjects(find, source);
             if (mine.Count > 0) AddFamily("My objects", Color.Parse("#f2c17d"), mine);
-            foreach (var part in Chipset.Objects(source.Objects, Palette.ObjectKinds))
+            foreach (var part in Chipset.Objects(source.Objects.Where(o => AllowedBrush(o.Stamp)).ToList(), Palette.ObjectKinds))
             {
                 if (!Matches(part.Name, find) && !part.Objects.Any(o => Matches(ObjectName(o.Object), find))) continue;
                 int section = AddChipPart(part.Name, part.Cells);
@@ -299,20 +308,34 @@ public sealed partial class MainWindow
 
     // a part of the chipset (RPG Maker's): its name over it, its tiles eight to a row; a click a tile, a drag a block
     // a cell of the chipset with no tile: a quiet checker of the window's colours (not black)
-    private static readonly uint[] kEmptyChip = Enumerable.Range(0, 256).Select(i => ((i % 16 / 8) ^ (i / 16 / 8)) == 0 ? 0xff2e1f29u : 0xff382630u).ToArray();
+    private static uint[] EmptyChip()
+    {
+        static uint Of(IBrush b) => ((SolidColorBrush)b).Color is var c ? 0xff000000u | (uint)c.B << 16 | (uint)c.G << 8 | c.R : 0;
+        var (dark, light) = EditorLook.Classic ? (0xff2e1f29u, 0xff382630u) : (Of(Ui.Head), Of(Ui.Island2));
+        return Enumerable.Range(0, 256).Select(i => ((i % 16 / 8) ^ (i / 16 / 8)) == 0 ? dark : light).ToArray();
+    }
 
     private int AddChipPart(string name, int[] cells)
     {
-        var ids = cells.ToList();
-        var pics = ids.Select(t => t >= 0 && _openPicture.TilePictures.TryGetValue(t, out var px) ? px : kEmptyChip).ToList();
+        var ids = cells.Select(t => VanillaOnly && !NativeAuthoringTile(t) ? -1 : t).ToList();
+        if (VanillaOnly && ids.All(t => t < 0)) return -1;
+        var empty = EmptyChip();
+        var pics = ids.Select(t => t >= 0 && _openPicture.TilePictures.TryGetValue(t, out var px) ? px : empty).ToList();
         var grid = new PixelGrid { Zoom = 2, HorizontalAlignment = HorizontalAlignment.Left, Bitmap = Bitmaps.From(Bitmaps.Sheet(pics, PaletteColumns)) };
         int index = _sections.Count;
         _sections.Add((grid, ids));
         grid.CellPressed += (c, _) => { _paletteDrag = true; _paletteStart = c; ChooseTiles(index, new PixelRect(c, new PixelSize(1, 1))); };
         grid.CellDragged += c => { if (_paletteDrag) ChooseTiles(index, Span(_paletteStart, c)); };
         grid.CellReleased += _ => _paletteDrag = false;
-        _paletteHost.Children.Add(new TextBlock { Text = name, FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Ui.GoldInk, Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(8, 1), Background = Ui.Gold, HorizontalAlignment = HorizontalAlignment.Left, Tag = name });
-        _paletteHost.Children.Add(new Border { Background = Ui.MapBack, HorizontalAlignment = HorizontalAlignment.Left, Child = grid });
+        var header=new TextBlock { Text = name, FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Ui.GoldInk, Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(8, 1), Background = Ui.Chosen, HorizontalAlignment = HorizontalAlignment.Left, Tag = name };
+        var picture=new Border { Background = Ui.MapBack, HorizontalAlignment = HorizontalAlignment.Left, Child = grid };
+        if(StampAssetPalette)
+        {
+            grid.Scale=1.5;
+            var scroll=new ScrollViewer{Content=picture,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+            _paletteHost.Children.Add(new DockPanel{Tag=name,Width=225,LastChildFill=true,Children={Docked(header,Dock.Top),scroll}});
+        }
+        else {_paletteHost.Children.Add(header);_paletteHost.Children.Add(picture);}
         return index;
     }
 
@@ -340,6 +363,12 @@ public sealed partial class MainWindow
             if (tiles == body.IsVisible) _closedFamilies.Add(key); else _closedFamilies.Remove(key);
             e.Handled = true;
         };
+        if(StampAssetPalette)
+        {
+            var scroll=new ScrollViewer{Content=body,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+            scroll.Bind(IsVisibleProperty,body.GetObservable(IsVisibleProperty));
+            return new Border{Background=Ui.Bg,CornerRadius=new CornerRadius(8),Width=272,Tag=name,Child=new DockPanel{Children={Docked(head,Dock.Top),scroll}}};
+        }
         return new Border { Background = Ui.Bg, CornerRadius = new CornerRadius(12), Child = new StackPanel { Children = { head, body } }, Tag = name };
     }
 
@@ -624,6 +653,8 @@ public sealed partial class MainWindow
             list.Children.Add(new TextBlock { Text = (g.Count() > 1 ? $"{g.Count()} × " : "") + g.Key, TextTrimming = TextTrimming.CharacterEllipsis });
         if (_selTiles is { } t) list.Children.Add(new TextBlock { Text = $"{t.Width} × {t.Height} tiles from x {t.X}, y {t.Y}" });
         _editHost.Children.Add(list);
+        if(CanKit && KitSelected() is {} construction){_editHost.Children.Add(KitCard(construction));return;}
+        if(CanKit && _selTiles is {} kitArea && (KitSample(_brush) || KitIntersect(kitArea)))_editHost.Children.Add(KitCard(null));
         var row = new WrapPanel { Margin = new Thickness(0, 6) };
         void Act(string text, string keys, Action a)
         {
@@ -632,8 +663,8 @@ public sealed partial class MainWindow
             b.Click += (_, _) => a();
             row.Children.Add(b);
         }
-        Act("Copy", "Ctrl+C", () => CopySelection());
-        Act("Cut", "Ctrl+X", CutSelection);
+        Act("Copy", "Ctrl+C", CopyToClipboard);
+        Act("Cut", "Ctrl+X", CutToClipboard);
         Act("Duplicate", "Ctrl+D", () => _ = DuplicateSelection());
         Act("Delete", "Del", () => DeleteSelection());
         if (_selTiles != null && _open?.Kind == MapKind.Area && _selEvents.Count + _selItems.Count == 0) Act("Keep as my object...", "In the palette's My objects, with a name", () => _ = KeepSelection());
@@ -648,6 +679,7 @@ public sealed partial class MainWindow
 
     private void MapPressed(PixelPoint c, bool right)
     {
+        _map.ArrivalCell=null;
         if(GeneratorsOpen)return;
         if(PaintingOnMap)
         {
@@ -684,11 +716,12 @@ public sealed partial class MainWindow
             if (_events.FirstOrDefault(e => e.X == ec.X && e.Y == ec.Y && e.Source != null) is { } there)
             {
                 ChooseOnly(there);
+                if (!_repeatPlacement) SetTool(PaintTool.Select);
                 _state.Text = $"{there.Title} is here: a double click opens it.";
                 return;
             }
             _routed = 'p';
-            _ = Put(_placing, c);
+            _ = PutFromTool(_placing, c);
             return;
         }
         if (room && ActiveGroup != null) { StartGroup(c); return; }

@@ -14,7 +14,7 @@ namespace Triforge.Host;
 /// A player's replay opened: what a bug report holds, the session's own bug-log.tfreplay, or a mod's. Opened from the options
 /// (SYSTEM, Debug), or --bug-log FILE; <see cref="ReplayPlayer"/> plays it. The player's own game is not touched: nothing is
 /// saved while another's is played, and it is his again from the title screen.
-/// Tests: --TF_BUGLOG=SECONDS[,play][,fast] (before the end: watched, played, or watched at the highest speed, at once);
+/// Tests: --TF_BUGLOG=SECONDS[,play][,fast][,paused] (before the end: watched, played, watched at the highest speed, or stopped there, at once);
 /// --TF_REPLAYLOG=FOLDER writes what it does, then quits (<see cref="ReplayLog"/>).
 /// </summary>
 internal static class BugReport
@@ -73,7 +73,7 @@ internal static class BugReport
         {
             var t = test.Split(',');
             ReplayLog.Begin(recording.Lines);
-            ReplayPlayer.Open(name, recording, story, frames - (int)(double.Parse(t[0], System.Globalization.CultureInfo.InvariantCulture) * 60), paused: false);
+            ReplayPlayer.Open(name, recording, story, frames - (int)(double.Parse(t[0], System.Globalization.CultureInfo.InvariantCulture) * 60), paused: t.Contains("paused"));
             if (t.Contains("fast"))
                 ReplayPlayer.SpeedAt = ReplayPlayer.Speeds.Length - 1;
             if (t.Contains("play"))

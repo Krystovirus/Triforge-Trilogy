@@ -80,6 +80,7 @@ internal sealed class TitleClip
             WindowPicture.Set(gd);
         }
         Write(target);
+        TitleView.Write();   // (before "done": the launcher waits for the end of the run)
         Done = true;
     }
 

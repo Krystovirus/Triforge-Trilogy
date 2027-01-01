@@ -277,12 +277,12 @@ internal sealed class HudLayoutScreen : UiScreen
         _done = new Rectangle((int)(_panel.X + pad + bw + 14 * S), (int)y, (int)bw, (int)bh);
         bool any = HudPlaces.AnyMoved;
         p.Fill(_reset, any ? UiTheme.Row : UiTheme.Value);
-        p.Fill(_done, UiTheme.Gold);
+        p.Chosen(_done, ring: false);
         float ty = y + (bh - p.LineHeight(UiTextSize.Normal)) / 2;
         float rx = _reset.Center.X - (key + words) / 2;
         if (key > 0)
             p.Glyph("PageDown", rx, y + (bh - lineH) / 2);
         p.Text(all, rx + key, ty, any ? UiTheme.Text : UiTheme.Faint, UiTextSize.Normal);
-        p.TextCentered(EngineTexts.HudLayoutDone, _done.Center.X, ty, UiTheme.ChosenText, UiTextSize.Normal);
+        p.TextCentered(EngineTexts.HudLayoutDone, _done.Center.X, ty, UiTheme.ChosenInk, UiTextSize.Normal);
     }
 }

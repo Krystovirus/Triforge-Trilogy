@@ -219,6 +219,34 @@ public sealed partial class GameStory
         set => which_starting_point = (byte)CheckPoint(value);
     }
 
+    /// <summary>
+    /// Link begins again from his starting point, as when he goes on after a fall: the spawn menu if it is offered, else <see cref="StartingPoint"/>,
+    /// its room loaded anew with the story as it is now. What he has and his health stay as they are, no fall is counted, nothing is saved. For a mod that
+    /// changes the story once a game file has begun (after a choice on its screen), or that sends Link home. An achievement of the game's that the
+    /// change alone fulfills (<see cref="Progress"/> set to Zelda's rescue...) is not given to the player.
+    /// </summary>
+    public void StartAgain()
+    {
+        Engine.Achievements.AchievementBook.StoryMoved();
+        if (player_is_indoors != 0)
+        {
+            ZeldaGame.Dungeon.SaveDungeonKeys();
+            ZeldaGame.Dungeon.Dungeon_FlagRoomData_Quadrants();
+        }
+        if (!GameHost.StoryAnswer(GameHost.kStoryDarkWorldRespawn, OriginalRuleHolds(StoryRule.DarkWorldRespawn)))
+            savegame_is_darkworld = 0;
+        music_control = 0xf1;   // (the music fades, as in the game's own ways back there)
+        sound_effect_ambient = 5;
+        ZeldaGame.Player.ResetSomeThingsAfterDeath((byte)dungeon_room_index);
+        ZeldaGame.Sprite.Sprite_ResetAll();
+        player_is_indoors = 0;
+        mosaic_level = 0;
+        death_var5 = 0;
+        death_var4 = Math.Max((byte)1, link_health_current);   // (from a starting point, not from a door)
+        nmi_load_bg_from_vram = 0;
+        (main_module_index, submodule_index, subsubmodule_index) = (5, 0, 0);
+    }
+
     /// <summary>What a new game file begins with: hearts, magic, rupees, Link's items and equipment (the game's own: null).</summary>
     public NewGameFile NewFile => NewGameFile.Instance;
 

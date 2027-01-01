@@ -158,7 +158,7 @@ internal static partial class ModHooks
             if (itemMenu)
                 EventHub.Instance.Menus.ItemMenuOpened.Raise(new FrameArgs(s_frame));
             else
-                EventHub.Instance.Menus.ItemMenuClosed.Raise(new ItemMenuClosedArgs((ItemId)System.Math.Min((int)current_item_y, 20)));
+                EventHub.Instance.Menus.ItemMenuClosed.Raise(new ItemMenuClosedArgs(PlayerCharacter.ItemOf(current_item_y)));
         }
     }
 
@@ -188,7 +188,7 @@ internal static partial class ModHooks
         if (main_module_index is not (0x07 or 0x09) || submodule_index != 0 || item == 0
             || link_item_in_hand != 0 || link_position_mode != 0)
             return inputs;
-        var a = new ItemUsingArgs((ItemId)System.Math.Min(item, 20));
+        var a = new ItemUsingArgs(PlayerCharacter.ItemOf(item));
         ev.Raise(a);
         return a.Cancel ? inputs & ~(kItemButtons[button] == Buttons.X ? ForFourthItem(inputs) : (int)kItemButtons[button]) : inputs;
     }

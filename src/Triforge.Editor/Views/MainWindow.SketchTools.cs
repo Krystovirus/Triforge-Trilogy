@@ -23,6 +23,7 @@ public sealed partial class MainWindow
         internal readonly Button PaintWorld=new(){Content="Paint world"};
         internal async Task OpenSketch()
         {
+            if (_owner.VanillaOnly) { _status.Text = "Biome world painting uses expanded artwork. Use Stamp tiles here, or Preview native field in Map."; return; }
             if(_owner.SketchDialog!=null || View.World==null)return;
             if(_owner.Shapes!=null || _owner._worldBroken || _owner._bookBroken || _owner._painting || _owner._committingPaint)
             {_status.Text="Finish the current edit and check the project data first.";return;}

@@ -143,6 +143,15 @@ public interface IPlayerHost
     byte DamageFromFall(byte game);
     /// <summary>Link has just died with a fairy in bottle <paramref name="bottle"/> (0-3): she brings him back to life. The game: always.</summary>
     bool FairyRevives(int bottle);
+    /// <summary>
+    /// Several players: Link <paramref name="player"/>, whose turn it is, is about to stand again beside the others, five seconds after his last heart or as
+    /// all go to another place; or (<paramref name="comes"/>) he has just come into the game. The hearts he has then (in eighths; the game's given); 0:
+    /// he is out, and watches the others.
+    /// </summary>
+    int GetsUp(int player, bool comes, int hearts);
+    /// <summary>Several players: one who watches looks around, at (x, y) of the world, or shows that place to the others (<paramref name="points"/>: for
+    /// how many frames still, 0: he does not).</summary>
+    void DrawSpectator(int player, int x, int y, int points);
     /// <summary>Link's shield just stopped projectile k.</summary>
     void OnShieldStopped(int k);
     /// <summary>Several players: Link <paramref name="player"/> was just drawn alone in the OAM, its corner at (x, y) of the world, his pieces' tiles

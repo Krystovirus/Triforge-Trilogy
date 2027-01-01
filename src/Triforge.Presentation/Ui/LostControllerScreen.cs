@@ -66,13 +66,12 @@ internal sealed class LostControllerScreen : UiScreen
         w = Math.Min(p.Width - 32 * S, Math.Max(w, p.Measure(title, UiTextSize.Title).X + 2 * pad));
         var lines = p.Wrap(EngineTexts.PlayersLostText.Text, w - 2 * pad, UiTextSize.Normal);
         var items = Items(player);
-        float h = 2 * pad + p.LineHeight(UiTextSize.Title) + 12 * S + lines.Count * normal + 20 * S + items.Length * (rowH + 6 * S) - 6 * S;
+        float h = 2 * pad + p.TitleHeight(UiTextSize.Title) + 12 * S + lines.Count * normal + 20 * S + items.Length * (rowH + 6 * S) - 6 * S;
         var box = new Rectangle((int)((p.Width - w) / 2), (int)Math.Max(8 * S, (p.Height - h) / 2), (int)w, (int)h);
-        p.Panel(box);
+        p.Panel(box, UiMetal.Red);
         float y = box.Y + pad;
-        p.TextCentered(p.Ellipsis(title, w - 2 * pad, UiTextSize.Title), box.Center.X, y,
-            player < Party.Seats.Count ? PlayerColors.Text(Party.Seats[player].Color) : UiTheme.Section, UiTextSize.Title);
-        y += p.LineHeight(UiTextSize.Title) + 12 * S;
+        p.Title(title, box, box.Center.X, y, w - 2 * pad, UiTextSize.Title, player < Party.Seats.Count ? PlayerColors.Text(Party.Seats[player].Color) : UiTheme.Section, middle: true);
+        y += p.TitleHeight(UiTextSize.Title) + 12 * S;
         foreach (var l in lines)
         {
             p.TextCentered(l, box.Center.X, y, UiTheme.Text);
@@ -84,9 +83,9 @@ internal sealed class LostControllerScreen : UiScreen
         {
             var r = new Rectangle((int)(box.X + pad), (int)y, (int)(w - 2 * pad), (int)rowH);
             _rects.Add(r);
-            p.Fill(r, i == _cursor ? UiTheme.Gold : UiTheme.Row);
-            if (i == _cursor) p.Ringed(r);
-            p.TextCentered(p.Ellipsis(items[i], r.Width - 30 * S, UiTextSize.Normal), r.Center.X, y + 9 * S, i == _cursor ? UiTheme.ChosenText : UiTheme.Text);
+            if (i == _cursor) p.Chosen(r = p.Raised(r));
+            else p.Fill(r, UiTheme.Row);
+            p.TextCentered(p.Ellipsis(items[i], r.Width - 30 * S, UiTextSize.Normal), r.Center.X, r.Y + 9 * S, i == _cursor ? UiTheme.ChosenInk : UiTheme.Text);
             y += rowH + 6 * S;
         }
     }

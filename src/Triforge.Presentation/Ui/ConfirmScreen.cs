@@ -109,10 +109,10 @@ internal sealed class ConfirmScreen : UiScreen
             h = Height(p, ts = UiTextSize.Small, w, pad, out lh, out keyW, out whatW);
         var box = new Rectangle((int)((p.Width - w) / 2), (int)((p.Height - h) / 2), (int)w, (int)h);
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.55f);
-        p.Panel(box);
+        p.Panel(box, UiMetal.Copper, night: true);
         float x = box.X + pad, y = box.Y + pad;
-        p.Text(p.Ellipsis(_q.Title, w - 2 * pad, UiTextSize.Large), x, y, UiTheme.Section, UiTextSize.Large);
-        y += p.LineHeight(UiTextSize.Large) + 14 * S;
+        p.Title(_q.Title, box, x, y, w - 2 * pad, UiTextSize.Large, UiTheme.Section);
+        y += p.TitleHeight(UiTextSize.Large) + 14 * S;
         y += p.Paragraph(Text, x, y, w - 2 * pad, UiTheme.Text, ts) + 16 * S;
         foreach (var (key, what) in _q.Keys)
         {
@@ -161,16 +161,18 @@ internal sealed class ConfirmScreen : UiScreen
         whatW = ww;
         float l = lh;
         float keysH = _q.Keys.Sum(k => Math.Max(1, p.Wrap(k.What, ww, ts).Count) * l + kKeyGap * S);
-        return pad + p.LineHeight(UiTextSize.Large) + 14 * S + textLines * lh + 16 * S + keysH + 18 * S + ButtonHeight(p) * (Stacked(p, w - 2 * pad) ? 2 : 1) + (Stacked(p, w - 2 * pad) ? 10 * S : 0)
+        return pad + p.TitleHeight(UiTextSize.Large) + 14 * S + textLines * lh + 16 * S + keysH + 18 * S + ButtonHeight(p) * (Stacked(p, w - 2 * pad) ? 2 : 1) + (Stacked(p, w - 2 * pad) ? 10 * S : 0)
              + 22 * S + p.LineHeight(UiTextSize.Small) + pad;
     }
 
-    /// <summary>A button: the chosen one orange, ringed white (the Triforge look).</summary>
+    /// <summary>A button: the chosen one gold, ringed.</summary>
     internal static void Button(UiPainter p, Rectangle r, string text, bool selected)
     {
-        p.Fill(r, selected ? UiTheme.Gold : UiTheme.Row);
-        if (selected) p.Ringed(r);
-        p.TextCentered(p.Ellipsis(text, r.Width - 16 * p.S, UiTextSize.Normal), r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2,
-            selected ? UiTheme.ChosenText : UiTheme.Text);
+        text = p.Ellipsis(text, r.Width - 16 * p.S, UiTextSize.Normal);
+        if (selected) p.Chosen(r = p.Raised(r));
+        else p.Fill(r, UiTheme.Row);
+        if (selected) p.Mark(r, text);
+        p.TextCentered(text, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2,
+            selected ? UiTheme.ChosenInk : UiTheme.Text);
     }
 }

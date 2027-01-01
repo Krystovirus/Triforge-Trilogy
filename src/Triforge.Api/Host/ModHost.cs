@@ -234,7 +234,7 @@ internal sealed class ModEnemyRules : IEnemyRules
     public Action<int, int, bool, bool> SpriteHit;
     public void OnSpriteHit(int k, int damageClass, bool hammer, bool thrown) => SpriteHit?.Invoke(k, damageClass, hammer, thrown);
     private bool _allHeld;
-    public bool AllHeld { get => _allHeld || Triforge.Api.PerkRunner.IsChoosing; set => _allHeld = value; }
+    public bool AllHeld { get => _allHeld || Triforge.Api.PerkRunner.IsChoosing || Triforge.Api.GameCutscenes.Instance.HoldsEnemies; set => _allHeld = value; }
     public readonly int[] LostFrames = new int[ExtSpriteSlots.Most];   // by slot: for how long the sprite has lost sight of Link
     public bool LosesLink(int k) => k < LostFrames.Length && LostFrames[k] > 0 && LostFrames[k]-- > 0;
     /// <summary>Two slots' sprites exchanged: what is kept here by slot too.</summary>
@@ -260,7 +260,8 @@ internal sealed class ModPlayerHost : IPlayerHost
     public int DrawLinkBody(int entry, byte priority) => LinkBody?.Invoke(entry, priority) ?? 0;
     public int LinkPose { get; set; } = -1;
     /// <summary>The pose of the move that runs (LinkMove.Pose), over the one a mod set; -1: none.</summary>
-    public int MovePose = -1;
+    public int MovePose { get => _movePose[Engine.Play.Worlds.PlayerHere] - 1; set => _movePose[Engine.Play.Worlds.PlayerHere] = value + 1; }
+    private readonly int[] _movePose = new int[ZeldaGame.Partners.Most];   // (each player's Link's, and one more: 0 is none)
     int IPlayerHost.LinkPose => MovePose >= 0 ? MovePose : LinkPose;
     public Func<bool> LinkMoved;
     /// <summary>An effect holds him this frame: neither the game nor a move carries him.</summary>
@@ -270,7 +271,10 @@ internal sealed class ModPlayerHost : IPlayerHost
     public int SpinPace { get; set; }
     public Func<ushort, ushort> LinkTint { get; set; }
     Func<ushort, ushort> IPlayerHost.LinkTint => LinkTint ?? PartnerPictures.TintOfFirst;
-    public bool LinkInAir { get; set; }
+    public bool LinkInAir { get => _inAir[Engine.Play.Worlds.PlayerHere]; set => _inAir[Engine.Play.Worlds.PlayerHere] = value; }
+    private readonly bool[] _inAir = new bool[ZeldaGame.Partners.Most];
+    /// <summary>No mod's move has any of the Links.</summary>
+    internal void NoMoves() { Array.Clear(_movePose); Array.Clear(_inAir); }
     public Func<byte, byte> LinkDamage;
     public byte? DamageToLink(byte damage) => LinkDamage?.Invoke(damage);
     public Action<int> LinkRecoil;
@@ -279,6 +283,9 @@ internal sealed class ModPlayerHost : IPlayerHost
     public byte DamageFromFall(byte game) => LinkFall?.Invoke(game) ?? game;
     public Func<int, bool> FairyComes;
     public bool FairyRevives(int bottle) => FairyComes?.Invoke(bottle) ?? true;
+    public Func<int, bool, int, int> Stands;
+    public int GetsUp(int player, bool comes, int hearts) => Stands?.Invoke(player, comes, hearts) ?? hearts;
+    public void DrawSpectator(int player, int x, int y, int points) => PartnerPictures.DrawSpectator(player, x, y, points);
     public Action<int> ShieldStopped;
     public void OnShieldStopped(int k) => ShieldStopped?.Invoke(k);
     public void DrawPartner(int player, int x, int y, ushort[] tiles) => PartnerPictures.Draw(player, x, y, tiles);
@@ -533,6 +540,8 @@ internal sealed class ModGameEvents : IGameEvents
     public void OnGroundDug(int x, int y) => GroundDug?.Invoke(x, y);
     public Action<int, int> PegPounded;
     public void OnPegPounded(int x, int y) => PegPounded?.Invoke(x, y);
+    public Func<int, int, int, int, bool, bool> Lifting;
+    public bool OnLifting(int x, int y, int kind, int gloves, bool can) => Lifting?.Invoke(x, y, kind, gloves, can) ?? can;
     public Action<int, int, bool> TorchChanged;
     public void OnTorchChanged(int x, int y, bool lit) => TorchChanged?.Invoke(x, y, lit);
     public Action Bonk;

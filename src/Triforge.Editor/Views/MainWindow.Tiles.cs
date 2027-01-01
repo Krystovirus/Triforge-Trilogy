@@ -190,6 +190,7 @@ public sealed partial class MainWindow
     /// <summary>The window to make a tile of four squares (from <paramref name="start"/>); made: in the palette, the pencil's.</summary>
     private async Task NewTile(ushort[] start)
     {
+        if (VanillaOnly) { _state.Text = "New tile combinations are available in Expanded mode."; return; }
         if (!OpenPaints || !CanPaint) return;
         var (squares, colors) = await GameEngine.Squares(LookArea);
         var w = new NewTileWindow(squares, colors, start);
@@ -204,6 +205,7 @@ public sealed partial class MainWindow
     /// <summary>A tile of four squares made (the same as one there: that one), the palette drawn again with it, the pencil's.</summary>
     private async Task<int> MakeTile(ushort[] words)
     {
+        if (VanillaOnly) { _state.Text = "New tile combinations are available in Expanded mode."; return -1; }
         int before = _tiles.Count;
         var step = Begin("A new tile", new[] { "tileset" });
         int id;

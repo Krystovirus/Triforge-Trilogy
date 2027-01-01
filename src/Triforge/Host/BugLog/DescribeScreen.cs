@@ -10,8 +10,8 @@ namespace Triforge.Host;
 
 /// <summary>
 /// What the player says of a bug before its report is made: a name if they want one, and what happened, which is needed.
-/// Typed on the keyboard, or on the keys drawn under the fields with a controller or a finger. Gone back, what was typed is
-/// there again the next time.
+/// Typed on the keyboard, or on the keys drawn under the fields with a controller or a finger, where the cursor is: the
+/// directions, the mouse or a finger put it anywhere in the text. Gone back, what was typed is there again the next time.
 /// </summary>
 internal sealed class DescribeScreen : UiScreen
 {
@@ -33,19 +33,30 @@ internal sealed class DescribeScreen : UiScreen
 
     private readonly Words _words;
     private readonly string[] _text;
+    private readonly int[] _at;   // in each field's text, where the next letter goes
+    private readonly Lines[] _lines = { new(), new() };   // each field's, as drawn last
+    private float? _across;   // going up or down line after line: how far from the left the cursor was
+    private double _moved;   // (it stays in sight while it moves)
 
     private readonly Action<string, string> _done;
     private readonly List<(Rectangle At, int Row, int Column)> _hit = new();
     private int _row = kName, _column, _field = kName;
     private bool _shift, _drawn, _missing;
     private KeyboardState _before = PlayerKeys.State;
-    private double _nextDelete;
+    private double _nextDelete, _nextErase;
 
     /// <param name="done">the name ("" when none was given) and what happened</param>
     public DescribeScreen(Action<string, string> done)
         : this(new(EngineTexts.DescribeTitle, EngineTexts.DescribeName, EngineTexts.DescribeWhat, (kWhat, EngineTexts.DescribeMissing), EngineTexts.ReportThis, s_report), done) { }
 
-    public DescribeScreen(Words words, Action<string, string> done) => (_words, _text, _done) = (words, words.Text, done);
+    public DescribeScreen(Words words, Action<string, string> done) => (_words, _text, _done, _at) = (words, words.Text, done, words.Text.Select(t => t.Length).ToArray());
+
+    /// <summary>TF_OPEN=describe:N: opened alone (without TF_DESCRIBE: a name only), what is said in it written in the log.</summary>
+    internal static void Try() => UiScreens.Open(new DescribeScreen(
+        LaunchArgs.Get("TF_DESCRIBE") is { } typed
+            ? new(EngineTexts.DescribeTitle, EngineTexts.DescribeName, EngineTexts.DescribeWhat, (kWhat, EngineTexts.DescribeMissing), EngineTexts.ReportThis, new[] { "", typed })
+            : new(EngineTexts.NetMyName, EngineTexts.NetMyNameHelp, null, (-1, ""), "OK", new[] { "Link of Hyrule" }, 24),
+        (name, what) => Diagnostics.GameLog.Log($"described: [{name}] [{what}]")));
 
     private bool Asks(int row) => row != kWhat || _words.What != null;
 
@@ -70,6 +81,11 @@ internal sealed class DescribeScreen : UiScreen
             _nextDelete = Age + UiScreens.RepeatDelay;
         else if (kb.IsKeyDown(Keys.Back) && Age >= _nextDelete)
             (delete, _nextDelete) = (true, Age + 0.04);
+        bool erase = K(Keys.Delete), home = K(Keys.Home), end = K(Keys.End);
+        if (erase)
+            _nextErase = Age + UiScreens.RepeatDelay;
+        else if (kb.IsKeyDown(Keys.Delete) && Age >= _nextErase)
+            (erase, _nextErase) = (true, Age + 0.04);
         _before = kb;
         if (Age < 0.25)
             return;
@@ -83,8 +99,16 @@ internal sealed class DescribeScreen : UiScreen
             Type(paste ? Clipboard.Text : input.Text);
             if (delete)
                 Delete();
-            if (kb.IsKeyDown(Keys.Up) && input.Up || kb.IsKeyDown(Keys.Down) && input.Down || tab)
-                Move(kb.IsKeyDown(Keys.Up) ? -1 : 1);
+            if (erase)
+                Erase();
+            if (home || end)
+                ToEdge(end);
+            if (kb.IsKeyDown(Keys.Up) && input.Up)
+                UpDown(-1);
+            else if (kb.IsKeyDown(Keys.Down) && input.Down)
+                UpDown(1);
+            else if (tab)
+                Move(kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift) ? -1 : 1);
             if (kb.IsKeyDown(Keys.Left) && input.Left)
                 Side(-1);
             if (kb.IsKeyDown(Keys.Right) && input.Right)
@@ -104,18 +128,24 @@ internal sealed class DescribeScreen : UiScreen
             }
             if (input.PageUp) Delete();
             if (input.PageDown) Type(" ");
-            if (input.Up) Move(-1);
-            if (input.Down) Move(1);
+            if (input.Up) UpDown(-1);
+            if (input.Down) UpDown(1);
             if (input.Left) Side(-1);
             if (input.Right) Side(1);
             if (input.Confirm) Press(_row, _column);
         }
+        // (a text longer than its box: the wheel or a finger shows the rest of it, the cursor stays where it is)
+        if (input.Wheel != 0 || input.Drag != 0)
+            _lines[_words.What == null ? kName : kWhat].Scroll(-input.Wheel, -input.Drag);
         if (input.Click)
             foreach (var (at, row, column) in _hit)
                 if (at.Contains(input.Mouse))
                 {
                     if (row < kKeys)
+                    {
                         Go(row, 0);
+                        Put(row, _lines[row].Nearest(_lines[row].LineAt(input.Mouse.Y), input.Mouse.X - _lines[row].Left));
+                    }
                     else
                         Press(row, column);
                     break;
@@ -131,7 +161,54 @@ internal sealed class DescribeScreen : UiScreen
         Go(row, _row >= kKeys && row >= kKeys && row < Buttons ? _column * Columns(row) / Columns(_row) : 0);
     }
 
-    private void Side(int way) => _column = (_column + way + Columns(_row)) % Columns(_row);
+    private void Side(int way)
+    {
+        if (_row < kKeys)
+            Put(_row, way < 0 ? Before(_row) : After(_row));
+        else
+            _column = (_column + way + Columns(_row)) % Columns(_row);
+    }
+
+    // In the text of several lines, the cursor goes from one to the next before the field is left.
+    private void UpDown(int way)
+    {
+        var lines = _lines[_field];
+        int line = lines.Of(_at[_field]) + way;
+        if (_row != kWhat || line < 0 || line >= lines.Count)
+        {
+            Move(way);
+            return;
+        }
+        float across = _across ?? lines.Across(_at[kWhat]);
+        Put(kWhat, lines.Nearest(line, across));
+        _across = across;
+    }
+
+    // ---------------------------------------------------------------- the cursor
+
+    private void Put(int field, int at)
+    {
+        (_at[field], _across, _moved) = (Math.Clamp(at, 0, _text[field].Length), null, Age);
+        _lines[field].Follow = true;
+    }
+
+    // The letter before the cursor and the one after it, where they begin and end (some are written with two characters).
+    private int Before(int field) => Lines.Before(_text[field], _at[field]);
+
+    private int After(int field)
+    {
+        string t = _text[field];
+        int at = _at[field];
+        return at + (at + 1 < t.Length && char.IsSurrogatePair(t, at) ? 2 : 1);
+    }
+
+    private void ToEdge(bool end)
+    {
+        if (_row == Buttons)
+            Go(_field, 0);
+        int line = _lines[_field].Of(_at[_field]);
+        Put(_field, end ? _lines[_field].End(line) : _lines[_field].From(line));
+    }
 
     private void Go(int row, int column)
     {
@@ -177,17 +254,26 @@ internal sealed class DescribeScreen : UiScreen
             return;
         if (_row == Buttons)
             Go(_field, 0);
-        string text = _text[_field] + new string(typed.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
-        int most = _field == kName ? _words.Most : kMostWhat;
-        _text[_field] = text.Length > most ? text[..most] : text;
+        int room = (_field == kName ? _words.Most : kMostWhat) - _text[_field].Length;
+        typed = new string(typed.Select(c => char.IsControl(c) ? ' ' : c).Take(Math.Max(0, room)).ToArray());
+        _text[_field] = _text[_field].Insert(_at[_field], typed);
+        Put(_field, _at[_field] + typed.Length);
         _missing = false;
     }
 
     private void Delete()
     {
-        string t = _text[_field];
-        if (t.Length != 0)
-            _text[_field] = t[..^(t.Length > 1 && char.IsLowSurrogate(t[^1]) ? 2 : 1)];
+        int from = Before(_field);
+        _text[_field] = _text[_field].Remove(from, _at[_field] - from);
+        Put(_field, from);
+    }
+
+    private void Erase()
+    {
+        if (_at[_field] == _text[_field].Length)
+            return;
+        _text[_field] = _text[_field].Remove(_at[_field], After(_field) - _at[_field]);
+        Put(_field, _at[_field]);
     }
 
     private void Done()
@@ -272,25 +358,118 @@ internal sealed class DescribeScreen : UiScreen
         p.Frame(r, _field == field ? UiTheme.Gold : UiTheme.KeyCapLine, Math.Max(1, (int)(1.5f * S)));
         if (_row == field)
             p.Ringed(r);
-        string text = _text[field] + (_field == field && (long)(p.Time * 2) % 2 == 0 ? "|" : " ");
-        // (its end, where it is typed)
-        var shown = p.Wrap(text, width - 20 * S, UiTextSize.Normal).TakeLast(lines);
-        float ty = y + 6 * S;
-        foreach (string line in shown)
-        {
-            p.Text(line, x + 10 * S, ty, UiTheme.Text);
-            ty += lh;
-        }
+        var laid = _lines[field];
+        laid.Lay(p, _text[field], width - 20 * S);
+        int on = laid.Of(_at[field]);
+        laid.Place(on, lines, x + 10 * S, y + 6 * S, lh);
+        for (int i = laid.Top; i < Math.Min(laid.Count, laid.Top + lines); i++)
+            p.Text(laid.Text(i), laid.Left, laid.Y(i), UiTheme.Text);
+        if (_field == field && on >= laid.Top && on < laid.Top + lines && (long)((Age - _moved) * 2) % 2 == 0)
+            p.Fill(new Rectangle((int)(laid.Left + Math.Min(laid.Across(_at[field]), width - 20 * S)), (int)(laid.Y(on) + 2 * S), Math.Max(2, (int)(2 * S)), (int)(lh - 4 * S)), UiTheme.Text);
         return r.Bottom;
+    }
+
+    /// <summary>A field's text in lines: where each one begins, and where each letter stands in it.</summary>
+    private sealed class Lines
+    {
+        private readonly List<int> _from = new() { 0 };
+        private readonly List<float[]> _stops = new() { new float[1] };
+        private string _text = "";
+        private (float Width, float Height) _in;
+        private float _y, _height = 1, _slid;
+        private int _seen = 1;   // the lines its box shows
+
+        public int Count => _from.Count;
+        public int Top { get; private set; }   // the first one in sight
+        public float Left { get; private set; }
+        public bool Follow { private get; set; } = true;   // the cursor moved: its line comes in sight
+
+        public void Lay(UiPainter p, string text, float width)
+        {
+            var into = (width, p.LineHeight(UiTextSize.Normal));
+            if (text == _text && into == _in)
+                return;
+            (_text, _in, Follow) = (text, into, true);
+            _from.Clear();
+            _stops.Clear();
+            for (int from = 0, to; _from.Count == 0 || from < text.Length; from = to)
+            {
+                to = Cut(p, from);
+                _from.Add(from);
+                _stops.Add(p.Stops(text[from..to], UiTextSize.Normal));
+            }
+        }
+
+        // Where the line that begins there ends: after the last word that fits, or in a word wider than a line.
+        private int Cut(UiPainter p, int from)
+        {
+            bool Fits(int end) => p.Measure(_text[from..end].TrimEnd(' '), UiTextSize.Normal).X <= _in.Width;
+            int to = from;
+            for (int i = from + 1; i <= _text.Length; i++)
+                if (i == _text.Length || UiLetters.MayCut(_text, i))
+                {
+                    if (!Fits(i))
+                        break;
+                    to = i;
+                }
+            if (to > from || from == _text.Length)
+                return to;
+            for (to = from + 1; to < _text.Length && Fits(to + 1); to++) { }
+            return to < _text.Length && char.IsSurrogatePair(_text, to - 1) ? to + (to > from + 1 ? -1 : 1) : to;
+        }
+
+        public void Place(int line, int most, float left, float y, float height)
+        {
+            (Left, _y, _height, _seen) = (left, y, height, most);
+            if (Follow)
+                Top = Math.Clamp(Top, Math.Max(0, line - most + 1), line);
+            Top = Math.Clamp(Top, 0, Math.Max(0, Count - most));
+            Follow = false;
+        }
+
+        public void Scroll(int lines, float pixels)
+        {
+            _slid += pixels / _height;
+            int whole = (int)_slid;
+            _slid -= whole;
+            Top = (int)UiScreens.Within(Top + lines + whole, Math.Max(0, Count - _seen));
+        }
+
+        public string Text(int line) => _text[_from[line]..(line + 1 < Count ? _from[line + 1] : _text.Length)];
+        public float Y(int line) => _y + (line - Top) * _height;
+        public int From(int line) => _from[line];
+        public int LineAt(float y) => Math.Clamp(Top + (int)Math.Floor((y - _y) / _height), Top, Count - 1);
+
+        /// <summary>The line of a place in the text (between two lines: the second).</summary>
+        public int Of(int at) => Math.Max(0, _from.FindLastIndex(f => f <= at));
+
+        /// <summary>The last place that is on that line.</summary>
+        public int End(int line) => line + 1 < Count ? Before(_text, _from[line + 1]) : _text.Length;
+
+        public float Across(int at)
+        {
+            int line = Of(at);
+            return _stops[line][Math.Min(at - _from[line], _stops[line].Length - 1)];
+        }
+
+        public int Nearest(int line, float across)
+        {
+            int best = _from[line];
+            for (int i = best, end = End(line); i <= end; i++)
+                if (Math.Abs(_stops[line][i - _from[line]] - across) < Math.Abs(_stops[line][best - _from[line]] - across) && !(i < _text.Length && i > 0 && char.IsSurrogatePair(_text, i - 1)))
+                    best = i;
+            return best;
+        }
+
+        public static int Before(string text, int at) => Math.Max(0, at - (at > 1 && char.IsSurrogatePair(text, at - 2) ? 2 : 1));
     }
 
     private void Button(UiPainter p, Rectangle r, string label, int row, int column, bool on)
     {
         bool focused = row == _row && column == _column;
         _hit.Add((r, row, column));
-        p.Fill(r, focused || on ? UiTheme.Gold : UiTheme.Row);
-        if (focused)
-            p.Ringed(r);
-        p.TextCentered(label, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, focused || on ? UiTheme.ChosenText : UiTheme.Text);
+        if (focused || on) p.Chosen(r, ring: focused);
+        else p.Fill(r, UiTheme.Row);
+        p.TextCentered(label, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, focused || on ? UiTheme.ChosenInk : UiTheme.Text);
     }
 }

@@ -32,6 +32,7 @@ internal sealed class EventActorType : ModSpriteType
         public int Look = -1, Move, Speed = 2, Facing = (int)Api.Facing.Down, HomeX, HomeY, ToX, ToY, Timer, Step;
         public float Fx, Fy;
         public bool Walking;
+        public int MotionTicks;
         // its page's options (RPG Maker's): through walls and Link, under / like / over Link, stepping, fixed facing, hidden
         public bool Through, Stepping = true, FixedFacing, Hidden, FieldFigure;
         public int Priority = (int)EventPriority.Same, Variant;
@@ -50,10 +51,10 @@ internal sealed class EventActorType : ModSpriteType
         (st.Look, st.Move, st.Speed, st.HomeX, st.HomeY, st.Timer) = (look, (int)page.Move, Math.Clamp(page.Speed, 1, 4), x, y, 30);
         (st.Through, st.Priority, st.Stepping, st.FixedFacing) = (page.Through, (int)page.Priority, page.Stepping, page.FixedFacing);
         st.FieldFigure = fieldFigure;
-        if (fieldFigure)
+        st.Variant = page.EnemyVariant;
+        if (fieldFigure || st.Variant > 0)
         {
-            st.Variant = page.EnemyVariant;
-            if (page.GameBehavior) st.Stepping = false;
+            if (fieldFigure && page.GameBehavior) st.Stepping = false;
             var type = (SpriteId)look;
             double? size = FigureVariant(st, type)?.Scale ?? Game.Sprites[type].Scale;
             if (size != null) s.Scale = size;
@@ -169,6 +170,20 @@ internal sealed class EventActorType : ModSpriteType
         var link = Game.Link;
         bool holding = MapEventRunner.Instance.Holding;
         if (st.Route != null && !st.RouteDone) RouteStep(s, st);   // (a route goes on while an event holds Link: a cutscene)
+        else if (!holding && st.Move == (int)EventMove.TowardLink)
+        {
+            int dx=link.X-s.X,dy=link.Y-s.Y;
+            // Following is a live target, not a waypoint captured many frames ago.
+            // Face Link at the stopping distance too, unless Direction Fix was requested.
+            bool near=Math.Abs(dx)<18 && Math.Abs(dy)<18;
+            bool inRange=Math.Abs(dx)<160 && Math.Abs(dy)<128;
+            if(inRange && !near){st.ToX=link.X;st.ToY=link.Y;st.Walking=true;}
+            else
+            {
+                st.Walking=false;st.Fx=st.Fy=0;st.MotionTicks=0;
+                if(near && (dx!=0||dy!=0))Face(st,EventRoute.Toward(dx,dy));
+            }
+        }
         else if (!holding && !st.Walking && --st.Timer <= 0)
         {
             if (st.Move == (int)EventMove.Random)
@@ -178,11 +193,7 @@ internal sealed class EventActorType : ModSpriteType
                 (st.ToX, st.ToY, st.Walking) = (Math.Clamp(s.X + dx, st.HomeX - 48, st.HomeX + 48), Math.Clamp(s.Y + dy, st.HomeY - 48, st.HomeY + 48), true);
                 st.Timer = Game.Random.Next(60, 180);
             }
-            else if (st.Move == (int)EventMove.TowardLink && Math.Abs(link.X - s.X) < 160 && Math.Abs(link.Y - s.Y) < 128)
-            {
-                (st.ToX, st.ToY, st.Walking) = (link.X, link.Y, true);
-                st.Timer = 20;
-            }
+
         }
         if (st.Walking && (!holding || st.StepMoving))
         {
@@ -203,6 +214,7 @@ internal sealed class EventActorType : ModSpriteType
                 if (alongX) { st.Fx += Math.Sign(dx) * pace; int m = (int)st.Fx; st.Fx -= m; s.X += Math.Clamp(m, -Math.Abs(dx), Math.Abs(dx)); }
                 else { st.Fy += Math.Sign(dy) * pace; int m = (int)st.Fy; st.Fy -= m; s.Y += Math.Clamp(m, -Math.Abs(dy), Math.Abs(dy)); }
                 bool blocked = !st.Through && (s.TouchesWall() || st.StepMoving && (s.X != ox || s.Y != oy) && LinkIn(st, s.X, s.Y) && !LinkIn(st, ox, oy));
+                if (!blocked) st.MotionTicks=(st.MotionTicks+Math.Max(Math.Abs(s.X-ox),Math.Abs(s.Y-oy)))%24000;
                 if (blocked)
                 {
                     s.X = ox; s.Y = oy;
@@ -263,17 +275,17 @@ internal sealed class EventActorType : ModSpriteType
             try { frames = pictures.Walking((Facing)st.Facing); }
             catch { if (!st.FieldFigure) return; }
             if (frames is { Count: > 0 })
-                f = frames[(st.Walking || st.JumpT > 0 ? st.Step / 8 : st.Stepping ? st.Step / 16 : 0) % frames.Count];
+                f = frames[(st.Walking ? st.MotionTicks / 8 : st.JumpT > 0 ? st.Step / 8 : st.Stepping ? st.Step / 16 : 0) % frames.Count];
         }
         f ??= SpritePlacementArt.Reference(type, Game.World.IsIndoors)?.Frame;
         if (f == null) return;
         // a text box open: drawn as the game's sprites are, under the box (in front of Link it would cover the box)
         bool boxed = Game.Memory.main_module_index == 0x0e;
         int foot = s.Y + st.Priority switch { (int)EventPriority.Below => -64, (int)EventPriority.Above => 96, _ => 16 };
-        if (st.FieldFigure && (FigureVariant(st, type)?.Look ?? Game.Sprites[type].Look) is DatabaseLook look
-            && (look.DrawWay(s, 2, (Facing)st.Facing, st.Walking || st.JumpT > 0 ? st.Step : st.Stepping ? st.Step / 2 : 0, st.Z, boxed ? null : foot)
+        if ((FigureVariant(st, type)?.Look ?? Game.Sprites[type].Look) is DatabaseLook look
+            && (look.DrawWay(s, 2, (Facing)st.Facing, st.Walking ? st.MotionTicks : st.JumpT > 0 ? st.Step : st.Stepping ? st.Step / 2 : 0, st.Z, boxed ? null : foot)
                 || look.DrawPose(s, 2, $"{f.Graphics}:{f.Direction}", st.Z, boxed ? null : foot))) return;
-        ModImage image = st.FieldFigure ? FigureImage(s, st, type, f) : f.Image;
+        ModImage image = FigureImage(s, st, type, f);
         int x = s.X - f.OriginX, y = s.Y - f.OriginY - st.Z;
         if (boxed)
             Game.Graphics.DrawWorld(image, 0, x, y - s.Z, 2, f.Mirrored);

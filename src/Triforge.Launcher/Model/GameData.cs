@@ -64,6 +64,10 @@ public static partial class GameData
         /// <summary>Its title screen filmed when it was added (GameInstall.FilmTitle): the picture of the profiles
         /// that have no clip of their own yet.</summary>
         internal string TitleClipPath => Path.Combine(Folder, "title.tfclip");
+        /// <summary>What the home page draws its moving scene from (the game's Host/TitleView.cs), made with that clip; empty when its title is another.</summary>
+        internal string TitleScenePath => Path.Combine(Folder, "title-scene.bin");
+        /// <summary>The title is still to be filmed, or its scene to be read (not of a patched or changed game: its version's does).</summary>
+        internal bool LacksTitle => !IsNes && (!File.Exists(TitleClipPath) || Patch == null && !Edited && !File.Exists(TitleScenePath));   // (the NES games have none)
 
         internal void Save() => File.WriteAllText(Path.Combine(Folder, "rom.json"), JsonSerializer.Serialize(this, Profile.Json));
     }
@@ -73,6 +77,9 @@ public static partial class GameData
     private static string DefaultName(ZeldaGameId game, string label) => $"{NesRom.NameOf(game)} ({label})";
 
     public static string RomsFolder => Path.Combine(ProfileStore.LauncherFolder, "roms");
+
+    /// <summary>A scene for the home page, of whichever game data has one; null: none.</summary>
+    internal static string TitleScene => All().Select(e => e.TitleScenePath).FirstOrDefault(f => new FileInfo(f) is { Exists: true, Length: > 0 });
 
     private static readonly object s_lock = new();
 

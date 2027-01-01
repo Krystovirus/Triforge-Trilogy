@@ -35,7 +35,7 @@ public sealed partial class MainWindow
                 ["River country"]=new(40,55,60,new(40,35,60,65,6,125,55,
                     Weights((4,135),(5,200),(9,140),(12,175),(14,145)))),
                 ["High mountain passes"]=new(30,20,38,new(56,88,40,68,3,85,90,
-                    Weights((2,190),(3,200),(7,45),(11,195),(15,165)))),
+                    Weights((2,190),(3,200),(7,45),(11,195),(15,165)),MaxTier:5,Steepness:72,MountainRidges:85)),
                 ["Sunlit coast"]=new(73,48,28,new(82,24,23,70,1,85,34,
                     Weights((4,20),(5,25),(6,200),(7,180),(13,185),(15,175)))),
                 ["Flooded forest"]=new(62,24,88,new(68,44,82,62,4,165,78,
@@ -52,6 +52,7 @@ public sealed partial class MainWindow
         private void ApplyHeight(WorldGeography s)
         {
             _angle.Value=s.Angle;_ridgeWidth.Value=s.RidgeWidth;_erosion.Value=s.Erosion;
+            _steepness.Value=s.Steepness;_mountainRidges.Value=s.MountainRidges;_openEdges.Value=s.OpenEdges;
             _worldCliffs.Value=s.Cliffs;
             _worldWeathering.Value=s.Weathering;
             _hills.Value=s.Hills;_maxTier.Value=s.MaxTier;_hillSize.Value=s.HillSize;

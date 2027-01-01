@@ -35,6 +35,7 @@ public sealed class ModMenu
         public Func<bool> GetBool { get; internal init; }
         public Action<bool> SetBool { get; internal init; }
         public string[] Choices { get; internal init; }
+        public string[] ChoiceHelp { get; internal init; }       // what each choice does; null, or one of them null: nothing of its own
         public Func<int> GetInt { get; internal init; }
         public Action<int> SetInt { get; internal init; }
         public int Min { get; internal init; }
@@ -151,6 +152,33 @@ public sealed class ModMenu
         return Choice(label, names,
             () => Math.Max(0, Array.FindIndex(choices, c => System.Collections.Generic.EqualityComparer<T>.Default.Equals(c.Value, get()))),
             i => set(choices[Math.Clamp(i, 0, choices.Length - 1)].Value), help, enabled);
+    }
+
+    /// <summary>
+    /// The same, each choice with what it does: shown beside the list as the player goes through it, then under the line's own
+    /// <paramref name="help"/> for the one in use. A choice whose help is null shows the line's.
+    /// </summary>
+    /// <example><code>
+    /// string pace = "calm";
+    /// ctx.AddMenu("Pace", () => new ModMenu("My mod")
+    ///     .Choice("Pace", new[]
+    ///     {
+    ///         ("calm", "Calm", "Enemies keep their distance. A good way to discover the game."),
+    ///         ("wild", "Wild", "They run at you as soon as they see you."),
+    ///     }, () => pace, v => pace = v, "How the enemies behave."));
+    /// </code></example>
+    public ModMenu Choice<T>(string label, (T Value, string Name, string Help)[] choices, Func<T> get, Action<T> set, string help = null, Func<bool> enabled = null)
+    {
+        if (choices == null || choices.Length == 0)
+            throw new ArgumentException("A choice needs at least one value", nameof(choices));
+        Need(get);
+        Need(set);
+        return Add(new Line
+        {
+            Kind = Kind.Choice, Label = label, Choices = Array.ConvertAll(choices, c => c.Name), ChoiceHelp = Array.ConvertAll(choices, c => c.Help), Help = help, Enabled = enabled,
+            GetInt = () => Math.Max(0, Array.FindIndex(choices, c => EqualityComparer<T>.Default.Equals(c.Value, get()))),
+            SetInt = i => set(choices[Math.Clamp(i, 0, choices.Length - 1)].Value),
+        });
     }
 
     /// <summary>

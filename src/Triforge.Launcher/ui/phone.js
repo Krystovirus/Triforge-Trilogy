@@ -198,7 +198,7 @@ function phProfile(p) {
         open('options', { icon: I.settings, title: 'Game options', sub: 'Touch screen, picture, sound, controls' }))}</div>
       <div>${phSec('Your adventure')}${phLines(
         open('files', { icon: I.saves, title: 'Game files', sub: files.length ? files.map(f => esc(fileName(f))).join(', ') : 'None yet' }),
-        open('achievements', { icon: I.ach, title: 'Achievements', sub: A.total ? `${A.done} of ${A.total}<span class="bar"><i style="width:${A.done / A.total * 100}%"></i></span>` : 'None yet' }),
+        open('achievements', { icon: p.retro ? CUP : I.ach, title: p.retro ? 'RetroAchievements' : 'Achievements', sub: p.retro && p.retro.state !== 'ok' ? retroWhy(p)[0] : A.total ? `${A.done} of ${A.total}<span class="bar"><i style="width:${A.done / A.total * 100}%"></i></span>` : 'None yet' }),
         open('copies', { icon: PI.copies, title: 'Backups', sub: p.copies.length ? `Last one ${when(p.copies[0].at)}` : 'None yet' }),
         open('notes', { icon: I.texts, title: 'My notes', sub: note ? esc(note) : 'Where you are, what is next…' }),
         p.moments.length ? open('picture', { icon: PI.image, title: 'Picture', sub: esc(SCENES[p.cover] || 'Choose one') }) : '')}</div></div></section>`;
@@ -255,7 +255,8 @@ function phAchievements(p) {
   const A = S.ach;
   if (!A || S.achFor !== id) return page(phWait('Reading the achievements…'));
   if (A.error) return page(`<p class="m-say">${esc(A.error)}</p>`);
-  if (!A.list.length) return page('<div class="m-none"><h2>No achievement yet</h2><p class="muted">The game lists them the first time this profile is played: press Play, then come back.</p></div>');
+  if (p.retro) return page(achPick(p) + phRetro(p));
+  if (!A.list.length) return page(achPick(p) + '<div class="m-none"><h2>No achievement yet</h2><p class="muted">The game lists them the first time this profile is played: press Play, then come back.</p></div>');
   const src = A.sources.find(s => s.id === S.achSource) || null;
   const mine = A.list.filter(a => !src || a.source === src.id), done = mine.filter(a => a.at).length;
   const list = mine.filter(a => S.achShow === 'all' || (S.achShow === 'done' ? a.at : !a.at));
@@ -266,9 +267,22 @@ function phAchievements(p) {
       : a.goal ? `<span class="prog"><span class="bar"><i style="width:${Math.min(100, a.progress / a.goal * 100)}%"></i></span>${a.progress} / ${a.goal}</span>` : '';
     return `<div class="m-line ach ${a.at ? '' : 'lock'}">${TRI(!!a.at)}<span class="tx"><b>${secret ? '???' : esc(a.name)}</b><small>${secret ? 'A secret, until it is earned.' : esc(a.description || '')}</small>${more}</span></div>`;
   }).join('') || '<p class="muted m-say">None here.</p>';
-  return page(`<div class="m-sum">${ring(done, mine.length, 76)}<div><b>${done} of ${mine.length}</b><small class="muted">★ earned without save states or turbo</small></div></div>
+  return page(`${achPick(p)}<div class="m-sum">${ring(done, mine.length, 76)}<div><b>${done} of ${mine.length}</b><small class="muted">★ earned without save states or turbo</small></div></div>
     ${A.sources.length > 1 ? phLines(phLine({ act: 'achFrom', icon: PI.filter, title: src ? esc(src.name) : 'The game and its mods', sub: 'Where they come from', next: I.down })) : ''}
     ${phCases('achCase', [['all', 'All'], ['done', 'Earned'], ['todo', 'To earn']], S.achShow, 'Which ones')}<div class="m-lines">${rows}</div>`);
+}
+
+// (RetroAchievements: app.js says how it goes and what helps)
+function phRetro(p) {
+  const A = S.ach, R = p.retro;
+  if (R.state === 'unread' && S.retroBusy) return retroMods(p) + phWait('Reading your RetroAchievements…');
+  if (R.state !== 'ok') { const [name, text, buttons] = retroWhy(p); return `${retroMods(p)}<div class="m-none"><h2>${name}</h2>${text ? `<p class="muted">${esc(text)}</p>` : ''}${buttons}</div>`; }
+  const done = A.list.filter(a => a.done).length;
+  const rows = retroList().map(a => `<div class="m-line ach ra ${a.done ? '' : 'lock'}">${sitePic(a.badge, 'badge')}<span class="tx"><b>${esc(a.name)}</b><small>${esc(a.description)}</small><span class="when">${a.done ? `${retroDay(a)} · ` : ''}${pointsOf(a.points)}</span></span></div>`).join('') || '<p class="muted m-say">None here.</p>';
+  return `${retroMods(p)}<div class="m-sum">${ring(done, A.list.length, 76)}<div><b>${done} of ${A.list.length}</b><small class="muted">${T(`${count(A.pointsDone)} of ${count(A.points)} points`)}</small><small class="muted">In casual mode: save states are allowed</small></div></div>
+    ${retroAccount()}${S.retroError ? `<div class="notice" role="status">${txt(S.retroError)}</div>` : ''}
+    ${phCases('achCase', [['all', 'All'], ['done', 'Earned'], ['todo', 'To earn']], S.achShow, 'Which ones')}<div class="m-lines">${rows}</div>
+    ${phLines(phLine({ act: 'url', data: `data-u="${esc(R.page || '')}"`, icon: CUP, title: 'This game on retroachievements.org', next: PI.out }))}`;
 }
 
 // ---- a profile's game options: the subjects, then a page for each
@@ -412,12 +426,15 @@ function phSettings() {
   const web = (icon, title, u) => phLine({ act: 'url', data: `data-u="${esc(u)}"`, icon, title, next: PI.out });
   return phPage('Settings', `<div class="m-two"><div>${phSec('Backups')}<div class="m-sets">${toggle('copyBeforeGame', 'Back up before each game')}${value('copiesKept', 'Kept for each profile', String(L.copiesKept))}</div>
       ${phSec('The launcher')}<div class="m-sets">${value('startPage', 'Opens on', (PH_START.find(x => x[0] === L.startPage) || PH_START[0])[1])}${toggle('reduceMotion', 'Reduce motion', 'No animation in the launcher')}${value('language', 'Language', languageName())}</div>
+      ${phSec('Look')}<div class="m-sets">${value('style', 'Style', T(LOOKS.find(x => x[0] === L.style)?.[1] || 'Classic'))}${L.style === 'classic' ? '' : toggle('moving', 'Moving backgrounds', 'In the cards. Off is lighter for a weak device') + value('letters', 'Letters', T(LETTERS.find(x => x[0] === L.letters)?.[1] || 'Triforge'))}</div>
       ${onTv() ? '' : `${phSec('Your profiles’ folder')}<div class="m-sets">${L.profilesShared
         ? `<button class="m-set" data-act="lfolder" data-text="profiles"><span class="lab"><b>A folder you chose</b><small class="path">${esc(placeWords(L.profilesFolder))}</small></span></button>` : ''}
         <button class="m-set" data-act="profFolder"><span class="lab"><b>Another folder…</b><small>One your other apps see too. An app that copies files between your devices can then carry your saves</small></span></button>
         ${L.profilesShared ? '<button class="m-set" data-act="profOwn"><span class="lab"><b>Back in the app…</b></span></button>' : ''}</div>`}
       ${phSec('Removed profiles and mods')}<div class="m-sets"><button class="m-set" data-act="emptyDeleted" ${L.deletedCount ? '' : 'disabled'}><span class="lab"><b>${L.deletedCount ? 'Delete for good…' : 'None'}</b>${L.deletedCount ? `<small>${plural(L.deletedCount, 'item')}, ${size(L.deletedBytes)}</small>` : ''}</span></button></div></div>
-    <div>${phSec('About')}<div class="m-about"><img src="${LOGO}" alt="Triforge Trilogy"><div><b>Triforge Trilogy ${esc(L.version || '')}${trialMark()}</b>${CREDIT}<small class="muted">${S.update ? '' : S.news !== null ? 'No newer version announced' : ''}</small></div></div>${updateLine()}
+    <div>${phSec('RetroAchievements')}${L.retro ? retroAccount() : `<div class="m-sets"><button class="m-set" data-act="retroLogin"><span class="lab"><b>Log in…</b><small>Your account on retroachievements.org</small></span></button></div>`}
+      <p class="muted m-say">Each profile chooses its achievements, Triforge's or these, on its Achievements page.</p>
+      ${phSec('About')}<div class="m-about"><img src="${LOGO}" alt="Triforge Trilogy"><div><b>Triforge Trilogy ${esc(L.version || '')}${trialMark()}</b>${CREDIT}<small class="muted">${S.update ? '' : S.news !== null ? 'No newer version announced' : ''}</small></div></div>${updateLine()}
       ${phLines(web(I.file, 'Guides', L.links.wiki), web(I.browse, 'Project page', L.links.github),
         phLine({ act: 'saveLog', icon: I.log, title: 'Save the game\'s log…', sub: 'What the game wrote of its last run, to send with a report', next: '' }),
         L.license ? phLine({ act: 'license', data: 'data-text="license"', icon: I.log, title: 'License' }) : '', L.notices ? phLine({ act: 'license', data: 'data-text="notices"', icon: I.log, title: 'Other licenses' }) : '')}</div></div>`);
@@ -492,6 +509,8 @@ const PHONE_ACTS = {
     }
   },
   async copiesKept() { phSetLauncher('copiesKept', 'Backups kept for each profile', S.data.launcher.copiesChoices.map(n => [n, String(n)])); },
+  async style() { phSetLauncher('style', 'Style', LOOKS); },
+  async letters() { phSetLauncher('letters', 'Letters', LETTERS); },
   async startPage() { phSetLauncher('startPage', 'The launcher opens on', PH_START); },
 };
 async function phSetLauncher(key, title, choices) {
@@ -500,3 +519,8 @@ async function phSetLauncher(key, title, choices) {
   if (v === null) return;
   S.keepScroll = true; setState(await run('launcher.set', { key, value: v }));
 }
+
+// The keyboard comes up: a window gets smaller, and what is being written stays in sight.
+const phWriting = () => { const i = document.activeElement; if (i && i.matches('.dlg input, .dlg textarea')) i.scrollIntoView({ block: 'center', behavior: 'instant' }); };
+addEventListener('resize', () => { phWriting(); setTimeout(phWriting, 120); });
+document.addEventListener('focusin', () => { if (document.documentElement.classList.contains('typing')) phWriting(); });

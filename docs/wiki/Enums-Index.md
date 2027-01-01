@@ -12,8 +12,11 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [AncillaId](AncillaId) | 67 | Every ancilla type of the game (0x01-0x43: what Link's items and the scenes put in the world) by name. |
 | [AreaId](AreaId) | 140 | The game's overworld areas (overworld_area_index): the Light World 0x00-0x3F, the Dark World 0x40-0x7F (the same places, 0x40 further), the special areas from 0x80. Each is a screen of an 8 x 8 grid (0x00 at the top left, 0x07 the top right, 0x08 the next row...). A large area (2 x 2 screens) is its top left screen: the game's area number for all of it; its other screens are named after it with NE, SW, SE (they matter for a screen's own map, not as an area). Mods' worlds number their own areas ([ModWorld](ModWorld)): those are plain numbers. |
 | [AttackAim](AttackAim) | 5 | Where a phase is aimed. |
-| [AttackFormation](AttackFormation) | 4 | How the shots of a phase leave. |
-| [AttackPhaseKind](AttackPhaseKind) | 3 | What a phase of an attack is. |
+| [AttackArt](AttackArt) | 12 |  |
+| [AttackFlight](AttackFlight) | 4 |  |
+| [AttackFormation](AttackFormation) | 5 | How the shots of a phase leave. |
+| [AttackManeuver](AttackManeuver) | 5 |  |
+| [AttackPhaseKind](AttackPhaseKind) | 4 | What a phase of an attack is. |
 | [BackgroundSheetId](BackgroundSheetId) | 115 | The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). |
 | [BarsFor](BarsFor) | 5 | Which sprites are shown ([HealthBars.Show](HealthBars), [DamageNumbers.Show](DamageNumbers)). |
 | [BarSide](BarSide) | 4 | Where a part of a health bar stands ([BarPart.Side](BarPart)). |
@@ -72,7 +75,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [MapMarker](MapMarker) | 8 | What the world map marks for the player ([GameStory.MapMarker](GameStory)), as the story moves it on. |
 | [MapStyle](MapStyle) | 4 | The maps of the world the player can choose ([GameMap.Style](GameMap)). |
 | [Medallion](Medallion) | 3 | The three medallions ([WorldRules.MiseryMireMedallion](WorldRules), [WorldRules.TurtleRockMedallion](WorldRules)). |
-| [MeleePattern](MeleePattern) | 4 | How a melee phase strikes. |
+| [MeleePattern](MeleePattern) | 6 | How a melee phase strikes. |
 | [MenuPicture](MenuPicture) | 7 | The item menu's pictures that are no item's ([ItemRegistry.MenuIcon](ItemRegistry)): the pendants, a dungeon's map, compass and big key, a whole heart. |
 | [MessageId](MessageId) | 397 | The game's messages ([TextRegistry](TextRegistry): `Game.Texts[MessageId.SignLostWoods]`), named after who says them and what they say in the game's English text. The same message in every version of the game; a mod's own messages are the [Message](Message) that [TextRegistry.Add](TextRegistry) gives. |
 | [MusicMoment](MusicMoment) | 5 | When the overworld's music is chosen, besides Link's arrival from a room ([GameSound.OverworldMusicAt](GameSound)). |
@@ -140,7 +143,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [TileBehavior](TileBehavior) | 9 | How the game treats a tile (its tile attribute): Link, enemies and shots all follow it. |
 | [TiledLayerKind](TiledLayerKind) | 3 | What a layer of a Tiled map holds. |
 | [TileLayer](TileLayer) | 4 | The game's layer a mod's tile picture goes on (see [TileRegistry.SetPicture](TileRegistry)). |
-| [ToolWork](ToolWork) | 16 | What a [Tool](Tool) can do. Put together as you like: `ToolWork.Pegs \| ToolWork.Dig`. |
+| [ToolWork](ToolWork) | 17 | What a [Tool](Tool) can do. Put together as you like: `ToolWork.Pegs \| ToolWork.Dig`. |
 | [TransportEventKind](TransportEventKind) | 3 | What happened on a transport: a connection opened or closed, a frame of bytes arrived. |
 | [TrapKind](TrapKind) | 27 | What one of the game's traps does ([Trap](Trap)). Its enemies, balls and tiles are sprites like any other. |
 | [UiTextSize](UiTextSize) | 4 | Size of text: the help and details, the lists, the titles. |

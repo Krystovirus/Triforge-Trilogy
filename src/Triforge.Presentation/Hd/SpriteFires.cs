@@ -39,6 +39,9 @@ internal static class SpriteFires
         ppu.oamHasFire = true;
     }
 
+    /// <summary>Whether sprite <paramref name="k"/> gives light, off the ground: a fire, an antifairy, a spark along the walls. No soft shadow under it.</summary>
+    public static bool IsGlowing(int k) => IsFireSprite(k) || sprite_type[k] is 0x15 or 0x5B or 0x5C;
+
     private static bool IsFireSprite(int k) => sprite_state[k] == 9 && !ExtSpriteSlots.IsMods(k) && sprite_type[k] switch
     {
         0x55 => (sprite_flags3[k] & 0x40) != 0,   // what a zora spits (Sprite_SpawnFireball), not the zora

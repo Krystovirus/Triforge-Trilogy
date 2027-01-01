@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -393,6 +394,13 @@ internal sealed partial class LanPlay
     {
         if (!Leads)
             return;
+        long from = Stopwatch.GetTimestamp();
+        GiveFrame(inputs);
+        _spent += Stopwatch.GetTimestamp() - from;
+    }
+
+    private void GiveFrame(int inputs)
+    {
         foreach (var g in _guests)
             if (g.Goes)
                 Tell(g);
@@ -470,6 +478,9 @@ internal sealed partial class LanPlay
                 Tell(g);
     }
 
+    private long _spent;
+    private int _spentFrames;
+
     private bool IsTold(Guest g) => g.In || g.Away && State == NetState.Open;
 
     // What waits to be sent, each guest's in order: a state being sealed, and what changed after it (no state).
@@ -482,8 +493,16 @@ internal sealed partial class LanPlay
         if (!Leads || IsApart && !_guests.Exists(g => g.In))
             return;
         ZeldaRtl.MoveView();
+        long from = Stopwatch.GetTimestamp();
         _after = ZeldaRtl.MomentHash();
+        _spent += Stopwatch.GetTimestamp() - from;
         LanTrace.After();
+        // (a small device that draws few pictures while others play with it: whether this is why)
+        if (++_spentFrames == 1800)
+        {
+            GameLog.Log(FormattableString.Invariant($"[LAN] the network takes {_spent * 1000.0 / Stopwatch.Frequency / _spentFrames:F2} ms of a frame, {_guests.Count} here"));
+            (_spent, _spentFrames) = (0, 0);
+        }
         if (!Replay.Recording && !Replay.Playing)
             ZeldaRtl.MusicPlayingGiven = -1;
         for (int i = 0; i < _sealing.Count; i++)

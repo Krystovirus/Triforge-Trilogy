@@ -19,7 +19,7 @@ internal sealed class AttackPlanPreview : Control
     private bool _drag;
     private int _immune;
     private readonly DispatcherTimer _timer;
-    private static readonly string[] Colors = { "#58a9ff", "#ff8ae7", "#ffcb6b", "#6ee89f", "#ffe6ed" };
+    private static readonly Dictionary<uint, IBrush> PixelBrushes = new();
     internal AttackPlanPreview()
     {
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000.0 / 60) };
@@ -30,7 +30,8 @@ internal sealed class AttackPlanPreview : Control
         PointerMoved += (_, e) => { if (_drag) Drag(e); };
         PointerReleased += (_, e) => { _drag = false; e.Pointer.Capture(null); };
     }
-    private double Scale => Math.Max(0.25, Math.Min(Bounds.Width / 400, Bounds.Height / 360));
+    internal double Zoom { get; set; } = 1.5;
+    private double Scale => Math.Max(0.25, Math.Min(Bounds.Width / 400, Bounds.Height / 360)) * Zoom;
     private Point Screen(double x, double y) => new(Bounds.Width / 2 + x * Scale, Bounds.Height / 2 + y * Scale);
     private void Drag(PointerEventArgs e)
     {
@@ -78,23 +79,20 @@ internal sealed class AttackPlanPreview : Control
         var grid = new Pen(new SolidColorBrush(Color.Parse("#243343")), 1);
         for (int i = -240; i <= 240; i += 24) { context.DrawLine(grid, Screen(i, -240), Screen(i, 240)); context.DrawLine(grid, Screen(-240, i), Screen(240, i)); }
         var s = Simulation; if (s == null) return;
-        var p = s.Current;
-        if (!s.SequenceDone && p.Kind == AttackPhaseKind.Melee && (s.Telegraph || s.Active))
+        foreach (var stamp in AttackPixelArt.Sprites(s, includeNative: true))
         {
-            var brush = new SolidColorBrush(Color.Parse(s.Telegraph ? "#70ffd862" : "#b0ff6375"));
-            if (p.Melee == MeleePattern.Slam) context.DrawEllipse(brush, new Pen(brush, 2), Screen(s.X, s.Y), p.Reach * Scale, p.Reach * Scale);
-            else foreach (var tip in s.BladeTips(s.Telegraph)) context.DrawLine(new Pen(brush, p.Width * Scale, lineCap: PenLineCap.Round), Screen(s.X, s.Y), Screen(tip.X, tip.Y));
-        }
-        if (s.Telegraph && p.Kind == AttackPhaseKind.Projectiles)
-        {
-            double a = s.Angle * Math.PI / 180;
-            context.DrawEllipse(null, new Pen(Brushes.Gold, 2), Screen(s.X, s.Y), 14 * Scale, 14 * Scale);
-            context.DrawLine(new Pen(Brushes.Gold, 2), Screen(s.X, s.Y), Screen(s.X + Math.Cos(a) * 30, s.Y + Math.Sin(a) * 30));
-        }
-        foreach (var b in s.Bullets)
-        {
-            var color = new SolidColorBrush(Color.Parse(Colors[b.Source.Color]));
-            context.DrawEllipse(b.Native ? null : color, b.Native ? new Pen(color, 1.5) : null, Screen(b.X, b.Y), b.Source.Radius * Scale, b.Source.Radius * Scale);
+            var pixels = AttackPixelArt.Pixels(stamp);
+            double step = stamp.Scale * Scale;
+            Point pos = Screen(stamp.X - 8 * stamp.Scale, stamp.Y - 8 * stamp.Scale);
+            for (int y=0; y<AttackPixelArt.Size; y++)
+            for (int x=0; x<AttackPixelArt.Size; x++)
+            {
+                uint p = pixels[y*AttackPixelArt.Size+x];
+                if (p == 0) continue;
+                if (!PixelBrushes.TryGetValue(p, out var brush)) PixelBrushes[p] = brush = new SolidColorBrush(Color.FromArgb(255,(byte)p,(byte)(p>>8),(byte)(p>>16)));
+                context.DrawRectangle(brush,null,
+                    new Rect(pos.X+x*step,pos.Y+y*step,step,step));
+            }
         }
         context.DrawEllipse(new SolidColorBrush(Color.Parse("#66bbff")), new Pen(Brushes.White, 1), Screen(_x, _y), 9 * Scale, 9 * Scale);
         double px = MovingTarget ? Math.Cos(Math.Max(0, s.Frame - 1) / 70.0) * 96 : _px, py = MovingTarget ? Math.Sin(Math.Max(0, s.Frame - 1) / 70.0) * 72 : _py;

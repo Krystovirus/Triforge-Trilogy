@@ -10,7 +10,7 @@ B=${TF_BUILD:-$R/src/Triforge/bin/${TF_CONFIG:-Debug}/net9.0}; . tools/usercopy.
 only=$1; out=local/lan; mkdir -p "$out"; rm -f "$out"/*/FAILED
 want() { [ -z "$only" ] || [[ "$1" == *"$only"* ]]; }
 want mods && { bash tools/TestProbe/published-mods.sh "$out/mods.all" || exit 1; }
-rm -rf "$out/mods.all/LinkToTheFirst"   # (another game by itself: it opens its page at the start and waits for its own ROM)
+rm -rf "$out/mods.all/LinkToTheFirst" "$out/mods.all/ZeldaII"   # (other games by themselves: they open their page at the start and wait for their own ROM)
 
 # one FOLDER MODS "settings" [VAR=VALUE...]: a game of its own, from its start to its last picture
 one() {

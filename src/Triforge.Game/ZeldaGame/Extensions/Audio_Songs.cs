@@ -13,6 +13,32 @@ public static partial class Audio
     /// <summary>The track a mod asked for (0: the game asked for another one since).</summary>
     internal static byte ModsTrack;
 
+    // A mod's track that waits for the end of the one heard (0: none). Of the sound alone: the game's memory knows nothing of it.
+    private static byte s_trackAfter;
+    private static bool s_startsIt;
+
+    /// <summary>A track that starts by itself once the one heard has ended, the game paused or not (audio lock held).</summary>
+    public static void PlayTrackAfter(byte track) => s_trackAfter = track is > 0 and <= kLastTrack ? track : (byte)0;
+
+    // ZeldaPlayMsuAudioTrack, and a state loaded: another music was asked for since.
+    private static void ForgetTrackAfter()
+    {
+        if (!s_startsIt)
+            s_trackAfter = 0;
+    }
+
+    // ZeldaRenderAudio, before the chip gets what is for it.
+    private static void StartTrackAfter()
+    {
+        if (s_trackAfter == 0 || Ram.music_control != 0 || ZeldaIsMusicPlaying() || s_modActive)
+            return;
+        s_startsIt = true;
+        ModsTrack = s_trackAfter;
+        ZeldaPlayMsuAudioTrack(s_trackAfter);
+        ZeldaPushApuState();
+        (s_trackAfter, s_startsIt) = (0, false);
+    }
+
     // The set loaded, from the chip's memory (a state brings its own back): the table has the address of the set's first track only.
     private static int LoadedSongs()
     {

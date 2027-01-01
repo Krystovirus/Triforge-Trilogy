@@ -30,7 +30,8 @@ internal static class ModStates
                                 int[] MostHealth = null, List<ShopRunner.Kept> Bought = null, PerkRunner.KeptAll Perks = null,
                                 Dictionary<string, int[]> Watches = null,
                                 LootRunner.Kept[] Loot = null, WeaponRunner.Kept Weapons = null, CompanionRunner.KeptAll Companions = null, SpotRunner.Kept Spots = null, PuzzleRunner.Kept Puzzles = null, TileRegistry.LooseKept Loose = null,
-                                List<FloorRunner.Kept> Floors = null, List<int[]> Ways = null, Dictionary<string, byte[]> Own = null);
+                                List<FloorRunner.Kept> Floors = null, List<int[]> Ways = null, Dictionary<string, byte[]> Own = null,
+                                int[] HeartsDue = null);
 
     private static string PathOf(string statePath) => statePath + ".mods";
 
@@ -102,7 +103,7 @@ internal static class ModStates
                               PicturesFrom: ZeldaGame.RoomPictures.Save(), Scores: ScoreRunner.Keep(),
                               MostHealth: HealthRunner.Keep(), Bought: ShopRunner.Keep(), Perks: PerkRunner.Keep(),
                               Loot: LootRunner.Keep(), Weapons: WeaponRunner.Keep(), Companions: CompanionRunner.Keep(), Spots: SpotRunner.Keep(), Puzzles: PuzzleRunner.Keep(), Loose: TileRegistry.Instance.KeepLoose(), Floors: FloorRunner.Keep(), Ways: ZeldaGame.ExtWalk.Keep());
-        return state with { Own = ModContext.KeptStates() };
+        return state with { Own = ModContext.KeptStates(), HeartsDue = HealthWatch.Keep() };
     }
 
     // by room, its number in hexadecimal in the file
@@ -188,6 +189,7 @@ internal static class ModStates
         RoomPlayRunner.PutBack(state.RoomPlay);
         ScoreRunner.PutBack(state.Scores);
         HealthRunner.PutBack(state.MostHealth);
+        HealthWatch.PutBack(state.HeartsDue);
         ShopRunner.PutBack(state.Bought);
         PerkRunner.PutBack(state.Perks);
         LootRunner.PutBack(state.Loot);

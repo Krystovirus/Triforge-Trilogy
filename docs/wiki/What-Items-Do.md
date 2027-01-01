@@ -4,6 +4,8 @@ The hammer drives in pegs, the fire rod lights torches, a bomb opens a cracked w
 a weapon of its own, a spell. And it can have Link dash, spin or use an item, without the button and without having the item.
 
 - [Tools](#tools): what an item does to the world, anywhere
+- [Lift things and throw them](#lift-things-and-throw-them)
+- [Gravestones](#gravestones)
 - [Link's own actions](#links-own-actions)
 - [A tool of your own](#a-tool-of-your-own)
 - [On weapons and companions](#on-weapons-and-companions)
@@ -47,6 +49,47 @@ var near = new Box(Game.Link.X - 128, Game.Link.Y - 128, 256, 256);
 bool pegsLeft = Game.Tools.Hammer.Finds(near).Any(h => h.Work == ToolWork.Pegs);
 ```
 
+What was so already (a torch that burns, a peg driven in, earth dug up) is in `ToolUse.AlreadyDone`, to tell "nothing there" from "done before".
+
+In a room with two floors a tool works on the floor of who uses it.
+
+## Lift things and throw them
+
+`Game.World.Lift` takes a bush, a rock, a big rock, a sign or a pot off the ground, from any distance and with no gloves. It stays in the air until you
+throw it:
+
+```csharp
+var rock = Game.World.Lift(Game.Link.X + 40, Game.Link.Y);   // null: nothing to lift there
+if (rock != null)
+{
+    rock.MoveTo(Game.Link.X, Game.Link.Y - 20, z: 24);       // every frame, as you like
+    rock.Throw(40, 0);                                       // or ThrowAt(somebody), or Drop()
+}
+```
+
+Thrown, it is the game's own again: it hurts enemies and breaks where it lands. `GiveToLink` puts it in his hands instead, when they are free. What was hidden
+under it comes out as it is lifted. `CanLift` tells whether there is something.
+
+`Game.Events.Player.Lifting` asks each time Link himself takes hold of something, so a mod can let him lift one heavy rock without the gloves:
+
+```csharp
+Game.Events.Player.Lifting.Subscribe(e =>
+{
+    if (e.Kind == Terrain.Rock && e.Needs == 1)   // 1: the Power Glove, 2: the Titan's Mitt
+        e.CanLift = true;
+});
+```
+
+## Gravestones
+
+```csharp
+foreach (var grave in Game.World.Graves.All)
+    if (Game.World.Graves.Stands(grave.X, grave.Y) && Game.World.Graves.Push(grave.X, grave.Y))
+        break;                                    // one moves at a time
+```
+
+The stone slides aside wherever Link is, without the dash some ask for, and the hole or the stairs under it open.
+
 ## Link's own actions
 
 ```csharp
@@ -85,6 +128,8 @@ stomp.Use(Game.Link.X + 8, Game.Link.Y + 16, reach: 40, by: Game.Link);
 ```
 
 `ToolWork` is a set: put together what you need. `by` is who uses it: he never hits himself, and enemies are pushed away from him.
+
+`ToolWork.SuperBombWalls` opens what only a Super Bomb does in the game, the Pyramid's crack. None of the game's tools has it.
 
 The game's tools can be changed the same way, for every mod's use of them: `Game.Tools.Fire.Works |= ToolWork.Grass`. The items in Link's hand stay as they are.
 

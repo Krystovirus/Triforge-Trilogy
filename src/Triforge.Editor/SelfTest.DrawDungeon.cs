@@ -38,6 +38,102 @@ internal static partial class SelfTest
         Ready();
         Check(d.IsVisible && d.Plan.Rooms.Count==12 && d.ApplyButton.IsEnabled,"Open generator from New dungeon");
         Snap(d,P("initial"));
+        if(Environment.GetCommandLineArgs().Contains("--patterns"))
+        {
+            foreach(string k in new[]{"Carving","Pits","Spikes","Traps","Enemies"})d.Sliders[k].Value=100;
+            d.Sliders["Rooms"].Value=8;d.Sliders["Treasure"].Value=45;
+            var atlases=new HashSet<string>();
+            for(int kind=0;kind<6;kind++)
+            {
+                var variants=new HashSet<string>();
+                for(int seed=0;seed<40;seed++)
+                {
+                    var plan=new DungeonSilhouette(seed,kind,[0,1,2,3]);
+                    var floor=plan.Floor.ToHashSet();
+                    Check(floor.Count<44 && floor.Count>=15 && plan.Spine.IsSubsetOf(floor),"Carved nonrectangular floor and protected corridor");
+                    variants.Add(string.Join(",",floor.Order()));
+                }
+                Check(variants.Count>=12,$"Silhouette family {kind} has {variants.Count} seeded shapes");
+                foreach(var v in variants)atlases.Add(v);
+            }
+            Check(atlases.Count>=50,$"{atlases.Count} different excavated wall outlines");
+            var atlas=new HashSet<string>();var enemyTypes=new HashSet<byte>();var themeCrews=new HashSet<string>();
+            var native=MainWindow.NativePatrols(w.PropsModel,w.RoomEventsModel);
+            foreach(string look in new[]{"Turtle","Swamp","Castle"})
+            {
+                d.Appearance.SelectedIndex=w.TestLooks(0).FindIndex(l=>l.Name.Contains(look));Ready();
+                var used=new HashSet<byte>();
+                for(int mode=2;mode<=7;mode++)
+                {
+                    d.Encounters.SelectedIndex=mode;Ready();
+                    var rooms=d.Chambers.Where(k=>k.Key!=d.Plan.Start).ToArray();
+                    foreach(var (cell,room) in rooms)
+                    {
+                        var pic=GameEngine.Room(d.Bank*256+cell,room.Header,room.Shape);Pump(pic);
+                        var issue=d.Plan.CheckPaths(cell,room,pic.Result.Attributes,false);
+                        if(issue!=null){log($"Failed {look} {room.Architecture} {cell:X}; " + string.Join(" ",room.Guards.Select(g=>$"{(SpriteId)g.Type}@{g.X},{g.Y} {fcheck(g)}"))); string fcheck(RmSprite g)=>d.Plan.CheckPaths(cell,room with {Guards=[g]},pic.Result.Attributes,false);SavePng(Controls.Bitmaps.From(pic.Result.Picture),P("failed-pattern"));}
+                        Check(pic.Result.ByTheGame && issue==null,$"Walkable {look} / {room.Architecture} {cell:X}: {issue}");
+                        Check(room.Shape.Objects[0].Any(o=>RoomObjectBytes.Id(o) is 0x22 or 0x69),"Native rail structure");
+                        Check(native.Any(g=>g.Sheet==room.Header[3] && room.Guards.All(s=>g.Types.Contains(s.Type)||g.Traps?.Contains(s.Type)==true)),"All actors belong to the selected native bank");
+                        foreach(var g in room.Guards){used.Add(g.Type);enemyTypes.Add(g.Type);}
+                    }
+                    var example=rooms[0];d.Inspect(example.Key);Ready();Snap(d,P(look+"-"+mode));
+                    atlas.Add(example.Value.Architecture);
+                }
+                themeCrews.Add(string.Join(",",used.Order()));
+            }
+            Check(atlas.Count==6 && enemyTypes.Count>=10 && themeCrews.Count>=2,$"Six room recipes, {enemyTypes.Count} sprite types and distinct themed crews");
+            d.Encounters.SelectedIndex=1;d.Appearance.SelectedIndex=w.TestLooks(0).FindIndex(l=>l.Name.Contains("Turtle"));Ready();
+            Click(d.ApplyButton);Ready();Check(d.Accepted,"Themed room recipes commit: "+d.Notice);Pump(w.DungeonFinished);Wait();
+            Check(RoomBook.FromJson(w.TestRoomsJson).Rooms.Count==8 && w.Save(),"Save generated dungeon");
+            return;
+        }
+        if(Environment.GetCommandLineArgs().Contains("--chaos"))
+        {
+            foreach(string k in new[]{"Carving","Pits","Spikes","Traps","Enemies"})d.Sliders[k].Value=100;
+            d.Sliders["Rooms"].Value=12;d.Sliders["Treasure"].Value=30;
+            d.FloorCount.Value=2;Ready();
+            int tested=0,pits=0,spikes=0,traps=0;
+            foreach(int seed in new[]{7241,79313,418})
+            {
+                d.Seed.Value=seed;Ready();
+                Check(d.Levels.Count==2 && d.Levels.All(f=>f.Draft.Distances().Count==f.Rooms.Count),"Connected generated floors "+seed);
+                foreach(var f in d.Levels)
+                foreach(var (cell,room) in f.Rooms)
+                {
+                    var actual=GameEngine.Room(f.Id(cell),room.Header,room.Shape);Pump(actual);
+                    var issue=f.Draft.CheckPaths(cell,room,actual.Result.Attributes,false);
+                    if(issue!=null){log($"Failed layout {room.Architecture}; doors {string.Join(",",f.Draft.Sides(cell))}; pieces {string.Join(" ",room.Shape.Objects[0].Select(o=>$"{RoomObjectBytes.Id(o):X}@{o.X},{o.Y}({o.SizeX},{o.SizeY})"))}");SavePng(Controls.Bitmaps.From(actual.Result.Picture),P("failed-room"));}
+                    Check(actual.Result.ByTheGame && issue==null,$"Walkable carved room {seed}/{f.Number}/{cell:X}: {issue}");
+                    if(room.PitCount>0)
+                        Check(actual.Result.Attributes.Contains((byte)0x20) && room.PitsHurt,"Native pit collision and return rule");
+                    if(room.SpikeCount>0)
+                        Check(actual.Result.Attributes.Contains((byte)0x0d),"Native damaging floor spikes");
+                    if(cell==f.Draft.Start || f.Ways.ContainsKey(cell))
+                        Check(room.PitCount+room.SpikeCount+room.TrapCount==0,"Safe entrance or stair chamber");
+                    pits+=room.PitCount;spikes+=room.SpikeCount;traps+=room.TrapCount;tested++;
+                }
+            }
+            Check(pits>0 && spikes>0 && traps>0,$"Across {tested} rooms: {pits} pits, {spikes} spike patches, {traps} native traps");
+            var signature=d.Levels.SelectMany(f=>f.Rooms.OrderBy(k=>k.Key).Select(k=>Convert.ToHexString(k.Value.Shape.Encode(out _))+string.Join(",",k.Value.Guards))).ToArray();
+            d.Seed.Value=419;Ready();d.Seed.Value=418;Ready();
+            Check(signature.SequenceEqual(d.Levels.SelectMany(f=>f.Rooms.OrderBy(k=>k.Key).Select(k=>Convert.ToHexString(k.Value.Shape.Encode(out _))+string.Join(",",k.Value.Guards)))),"Seed replay reproduces carving and traps");
+            d.Sliders["Treasure"].Value=0;d.LockMode.SelectedIndex=2;Ready();
+            Check(d.KeyRoute.Error==null && d.KeyRoute.Boss>0,"Boss key route coexists with hazards");
+            int wanted=d.Levels.Sum(f=>f.Rooms.Values.Count(r=>r.PitsHurt));
+            var chamber=d.Chambers.First(k=>k.Value.PitCount+k.Value.SpikeCount+k.Value.TrapCount>0);
+            d.Inspect(chamber.Key);Ready();Snap(d,P("chaos-preview"));
+            Click(d.ApplyButton);Ready();Check(d.Accepted,"Hazard dungeon validates and commits: "+d.Notice);
+            Pump(w.DungeonFinished);Wait();
+            var savedChaos=w.TestRoomsJson;var chaosBook=RoomBook.FromJson(savedChaos);
+            Check(chaosBook.Rooms.Count(r=>r.PitsHurt)==wanted && wanted>0,"Pit return metadata saved for generated chambers");
+            Check(w.Save(),"Save hazard dungeon");
+            Pump(w.UndoStep(true));Wait();Check(w.TestRoomsJson==source,"Undo removes hazard dungeon");
+            Pump(w.UndoStep(false));Wait();Check(w.TestRoomsJson==savedChaos,"Redo restores hazards and enemies");
+            w.Save();var again=new MainWindow(new GameDataChoice("Test","",assets)){Width=1400,Height=860};
+            again.Show();Pump(again.Ready);Wait();Check(again.TestRoomsJson==savedChaos,"Reopen hazard dungeon");again.Close();
+            return;
+        }
         d.Close();Pump(w.DungeonFinished);
         Check(w.TestRoomsJson==source,"Cancel leaves room data unchanged");
         w.StartDungeonSketch();d=w.DungeonTool;Ready();

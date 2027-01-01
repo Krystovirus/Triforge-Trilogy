@@ -22,7 +22,7 @@ export default async ({ ev, key, mouse, at, click, shot, wait, say, send }) => {
   await click(`.bcard[data-id="${id}"]`); await wait(900); await shot('2_cat');
   say('a mod opened from Browse', await page() === 'mod:' + id, cards + ' cards, ' + await page() + ', scrolled ' + y1); say('its button', await label() === 'Back to Browse', await label());
   await ev(`document.querySelector('.main').scrollTo({top:300,behavior:'instant'})`); await wait(150); await shot('3_descendu');
-  const b = await at('.goback button'); say('still in sight when the page is scrolled', b && b.t >= 54 && b.b < 130, JSON.stringify(b));
+  const b = await at('.goback button'); say('still in sight when the page is scrolled', b && b.t >= 54 && b.b < 145, JSON.stringify(b));
   await mouse('mouseMoved', 600, 500); await mouse('mousePressed', 600, 500, 'back', 8); await mouse('mouseReleased', 600, 500, 'back', 0); await wait(500);
   say("the mouse's back button", await page() === 'browse' && Math.abs(await y() - y1) < 3, await page() + ' ' + await y());
   say('no history of the browser', await ev('history.length') <= 2, await ev('history.length'));

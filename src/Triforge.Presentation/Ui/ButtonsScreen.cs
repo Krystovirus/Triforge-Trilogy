@@ -385,10 +385,10 @@ internal sealed class ButtonsScreen : UiScreen
             {
                 // the last line: every button back as it came
                 var rr = new Rectangle((int)x0, (int)(y + 6 * S), (int)listW, (int)(rowH - 6 * S));
-                p.Fill(rr, selRow ? UiTheme.Gold : UiTheme.Row);
-                if (selRow) p.Ringed(rr);
+                if (selRow) p.Chosen(rr);
+                else p.Fill(rr, UiTheme.Row);
                 p.TextCentered(EngineTexts.ButtonsRestore, rr.Center.X, rr.Y + (rr.Height - p.LineHeight(UiTextSize.Normal)) / 2,
-                    selRow ? UiTheme.ChosenText : UiTheme.Text);
+                    selRow ? UiTheme.ChosenInk : UiTheme.Text);
                 _cells.Add((rr, row, 0));
                 continue;
             }
@@ -411,20 +411,20 @@ internal sealed class ButtonsScreen : UiScreen
                 var c = new Rectangle((int)(col == 0 ? kx : cx), (int)y, (int)colW, (int)rowH);
                 _cells.Add((c, row, col));
                 bool sel = selRow && col == _col;
-                p.Fill(c, sel ? UiTheme.Gold : UiTheme.Value);
-                if (sel) p.Ringed(c);
+                if (sel) p.Chosen(c);
+                else p.Fill(c, UiTheme.Value);
                 var inputs = sel && _listening && _together.Count > 0 ? _together : Inputs(row, col == 0);
                 if (sel && _listening && _together.Count == 0)
                 {
                     int left = Math.Max(1, (int)Math.Ceiling(ListenFor - (Age - _listenSince)));
-                    p.TextCentered((TakesSeveral(row) ? EngineTexts.ButtonsWaitTogether : col == 0 ? EngineTexts.ButtonsWaitKey : EngineTexts.ButtonsWaitPad).Format(left), c.Center.X, ty, UiTheme.ChosenText);
+                    p.TextCentered((TakesSeveral(row) ? EngineTexts.ButtonsWaitTogether : col == 0 ? EngineTexts.ButtonsWaitKey : EngineTexts.ButtonsWaitPad).Format(left), c.Center.X, ty, UiTheme.ChosenInk);
                     continue;
                 }
                 if (inputs.Count == 0)
                 {
                     // (the turbo's first key has no name of its own: the one left of 1, whatever the keyboard writes there)
                     bool left = row == TurboRow && col == 0 && InputBindings.TurboHasItsKey;
-                    p.TextCentered(left ? EngineTexts.ButtonsLeftOfOne : EngineTexts.ButtonsNone, c.Center.X, ty, sel ? UiTheme.ChosenText : left ? UiTheme.Text : UiTheme.Faint);
+                    p.TextCentered(left ? EngineTexts.ButtonsLeftOfOne : EngineTexts.ButtonsNone, c.Center.X, ty, sel ? UiTheme.ChosenInk : left ? UiTheme.Text : UiTheme.Faint);
                     continue;
                 }
                 // the inputs (several when they are held together), centred: key names, or the controller's buttons
@@ -434,15 +434,15 @@ internal sealed class ButtonsScreen : UiScreen
                 if (col == 0 && total > c.Width - 12 * S)   // (keys with long names: smaller)
                 {
                     p.TextCentered(p.Ellipsis(string.Join(plus, inputs.Select(b => b.DisplayName)), c.Width - 12 * S, UiTextSize.Small), c.Center.X,
-                        ty + (p.LineHeight(UiTextSize.Normal) - p.LineHeight(UiTextSize.Small)) / 2, sel ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Small);
+                        ty + (p.LineHeight(UiTextSize.Normal) - p.LineHeight(UiTextSize.Small)) / 2, sel ? UiTheme.ChosenInk : UiTheme.Text, UiTextSize.Small);
                     continue;
                 }
                 float ix = c.Center.X - total / 2;
                 for (int i = 0; i < inputs.Count; i++)
                 {
-                    if (i > 0) ix += p.Text(plus, ix, ty, sel ? UiTheme.ChosenText : UiTheme.Dim);
+                    if (i > 0) ix += p.Text(plus, ix, ty, sel ? UiTheme.ChosenInk : UiTheme.Dim);
                     if (col == 0)
-                        ix += p.Text(inputs[i].DisplayName, ix, ty, sel ? UiTheme.ChosenText : UiTheme.Text);
+                        ix += p.Text(inputs[i].DisplayName, ix, ty, sel ? UiTheme.ChosenInk : UiTheme.Text);
                     else
                         ix += p.ControllerGlyph(inputs[i], style, ix, y + rowH / 2);
                 }

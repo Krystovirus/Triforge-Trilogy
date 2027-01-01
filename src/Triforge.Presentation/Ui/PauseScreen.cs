@@ -172,7 +172,7 @@ internal sealed class PauseScreen : UiScreen
         var items = Items;
         float pad = 30 * S;
         float rowH = Math.Max(46 * S, p.LineHeight(UiTextSize.Normal) + 20 * S), rowGap = 6 * S;
-        float logoH = 40 * S, titleH = p.LineHeight(UiTextSize.Title), lineH = p.LineHeight(UiTextSize.Normal);
+        float logoH = 40 * S, titleH = p.TitleHeight(UiTextSize.Title), lineH = p.LineHeight(UiTextSize.Normal);
         float groupGap = _confirm == null ? 24 * S : 0;   // the two ways out, apart, and the report
         float statusH = _confirm == null ? lineH + 14 * S : 0;
 
@@ -213,7 +213,7 @@ internal sealed class PauseScreen : UiScreen
             logoH = 0;
         }
         var box = new Rectangle((int)((p.Width - w) / 2), (int)Math.Max(8 * S, (p.Height - h) / 2), (int)w, (int)h);
-        p.Panel(box);
+        p.Panel(box, UiMetal.Gold, night: true);
 
         float y = box.Y + pad;
         if (logoH > 0 && UiTheme.Logo != null)
@@ -222,7 +222,7 @@ internal sealed class PauseScreen : UiScreen
             p.Logo(box.Center.X - lw / 2, y, logoH);
             y += logoH + 14 * S;
         }
-        p.TextCentered(p.Ellipsis(title, w - 2 * pad, UiTextSize.Title), box.Center.X, y, _confirm == null ? UiTheme.Text : UiTheme.Section, UiTextSize.Title);
+        p.Title(title, box, box.Center.X, y, w - 2 * pad, UiTextSize.Title, _confirm == null && UiStyle.Classic ? UiTheme.Text : UiTheme.Section, middle: true);
         y += titleH + 4 * S;
         if (sub != null)
         {
@@ -235,7 +235,7 @@ internal sealed class PauseScreen : UiScreen
             y += 8 * S;
         }
         y += 18 * S;
-        p.Fill(new Rectangle(box.X + (int)pad, (int)y, box.Width - (int)(2 * pad), Math.Max(1, (int)(2 * S))), UiTheme.SectionLine);
+        p.Rule(box.X + (int)pad, (int)y, box.Width - (int)(2 * pad));
         y += 2 * S + 18 * S;
 
         _rects.Clear();
@@ -249,17 +249,19 @@ internal sealed class PauseScreen : UiScreen
             {
                 // the ways out, then the report, apart from the rest
                 float ly = y - rowGap / 2 + groupGap / 2 - S;
-                p.Fill(new Rectangle(box.X + (int)(pad + 40 * S), (int)ly, box.Width - (int)(2 * pad + 80 * S), Math.Max(1, (int)(2 * S))), UiTheme.SectionLine);
+                p.Rule(box.X + (int)(pad + 40 * S), (int)ly, box.Width - (int)(2 * pad + 80 * S));
                 y += groupGap;
             }
             var r = new Rectangle((int)(box.X + pad + (second ? colW + 14 * S : 0)), (int)y, (int)colW, (int)rowH);
             _rects[i] = r;
             bool on = Enabled(i), sel = i == _cursor && on;
-            p.Fill(r, sel ? UiTheme.Gold : UiTheme.Row);
-            if (sel) p.Ringed(r);
+            if (sel) p.Chosen(r = p.Raised(r));
+            else p.Fill(r, UiTheme.Row);
             float ty = r.Y + (r.Height - lineH) / 2;
-            p.Text(p.Ellipsis(items[i], r.Width - 44 * S, UiTextSize.Normal), r.X + 22 * S, ty,
-                !on ? UiTheme.Faint : sel ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Normal);
+            string words = p.Ellipsis(items[i], r.Width - 44 * S, UiTextSize.Normal);
+            var ink = !on ? UiTheme.Faint : sel ? UiTheme.ChosenInk : !UiStyle.Classic && i == Quit ? UiTheme.Bad : UiTheme.Text;
+            if (sel) p.Mark(r, words);
+            p.Text(words, UiStyle.Classic ? r.X + 22 * S : r.Center.X - p.Measure(words, UiTextSize.Normal).X / 2, ty, ink, UiTextSize.Normal);
             if (pair == null || second)
                 y += rowH + rowGap;
         }

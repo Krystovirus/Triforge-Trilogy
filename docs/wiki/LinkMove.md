@@ -7,7 +7,7 @@
 public sealed class LinkMove
 ```
 
-A move of a mod's own for Link ([ModContext.AddMove](ModContext)): a jump, a roll, a climb, a glide. It starts with its [LinkMove.Control](LinkMove) or [LinkMove.Start](LinkMove), when he is on his feet with his hands free, and has him frame after frame until it ends. [LinkMove.Moving](LinkMove) says how fast he goes and in which pose; the game keeps him out of walls. On the ground, pits, water, doors and ledges take him as when he walks; in the air he goes over what [LinkMove.Over](LinkMove) says. His sword and items wait until it is over. Its speeds, height, pose and [LinkMove.Untouchable](LinkMove) are nothing again at each start.
+A move of a mod's own for Link ([ModContext.AddMove](ModContext)): a jump, a roll, a climb, a glide. It starts with its [LinkMove.Control](LinkMove) or [LinkMove.Start](LinkMove), when he is on his feet with his hands free, and has him frame after frame until it ends. [LinkMove.Moving](LinkMove) says how fast he goes and in which pose; the game keeps him out of walls. On the ground, pits, water, doors and ledges take him as when he walks; in the air he goes over what [LinkMove.Over](LinkMove) says. His sword and items wait until it is over. Its speeds, height, pose and [LinkMove.Untouchable](LinkMove) are nothing again at each start. With several players each Link makes his own: what it says of itself is that of [Game.Link](Game), the one it has in its handlers.
 
 ```csharp
 // a roll, twice as fast as he walks, that nothing harms
@@ -23,7 +23,7 @@ roll.Moving = m => { if (m.Frame == 16) m.End(); };
 | Member | What it does |
 |---|---|
 | `Func<bool> CanStart { get; set; }` | May it start now, besides what every move needs (an item owned, magic left)? Null: always. |
-| `ModControl Control { get; set; }` | What the player presses for it ([ModContext.AddControl](ModContext)); null: only [LinkMove.Start](LinkMove) starts it. |
+| `ModControl Control { get; set; }` | What the first player presses for it ([ModContext.AddControl](ModContext)); null: only [LinkMove.Start](LinkMove) starts it. |
 | `Action<LinkMove, LinkMoveEnd> Ended { get; set; }` | It is over, and how. He is the game's again. |
 | `bool EndsOnLanding { get; set; }` | Back on the ground from the air, it is over (true at first). False: [LinkMove.IsLanding](LinkMove) tells, and the mod ends it. |
 | `int Frame { get; }` | How many frames it has run: 0 in [LinkMove.Started](LinkMove) and at the first. |

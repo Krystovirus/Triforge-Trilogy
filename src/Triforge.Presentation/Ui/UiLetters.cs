@@ -42,6 +42,11 @@ internal static class UiLetters
     // what never begins a line, what never ends one
     private const string kCloses = "、。，．！？：；）】》〉」』〕］｝・～％…—”’,.!?:;)]}%›»", kOpens = "（【《〈「『〔［｛“‘([{‹«";
 
+    private static bool Parted(string text, int i) => (IsWide(text[i]) || IsWide(text[i - 1])) && !kCloses.Contains(text[i]) && !kOpens.Contains(text[i - 1]);
+
+    /// <summary>A line may end before that letter of a text, by the same rules as <see cref="Parts"/> (the spaces stay at the line's end).</summary>
+    public static bool MayCut(string text, int i) => text[i] != ' ' && (text[i - 1] == ' ' || Parted(text, i));
+
     /// <summary>
     /// What is never cut in a line, and whether a space comes before it: its words; in a text written with Chinese characters, each of
     /// them, with the signs that stay beside it.
@@ -52,7 +57,7 @@ internal static class UiLetters
         {
             int from = 0;
             for (int i = 1; i < word.Length; i++)
-                if ((IsWide(word[i]) || IsWide(word[i - 1])) && !kCloses.Contains(word[i]) && !kOpens.Contains(word[i - 1]))
+                if (Parted(word, i))
                 {
                     yield return (word[from..i], from == 0);
                     from = i;

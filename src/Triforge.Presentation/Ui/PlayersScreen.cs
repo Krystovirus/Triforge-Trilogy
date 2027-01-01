@@ -360,7 +360,7 @@ internal sealed class PlayersScreen : UiScreen
     internal static string NameOf(int device) => device switch
     {
         Party.Touch => EngineTexts.PlayersTouch.Text,
-        Party.Keyboard => EngineTexts.PlayersKeyboard.Text,
+        Party.Keyboard => TvRemote.InHand ? EngineTexts.PlayersRemote.Text : EngineTexts.PlayersKeyboard.Text,
         Party.Everything => EngineTexts.PlayersThisDevice.Text,
         Party.LeftKeys => EngineTexts.PlayersKeysLeft.Text,
         Party.RightKeys => EngineTexts.PlayersKeysRight.Text,
@@ -375,7 +375,7 @@ internal sealed class PlayersScreen : UiScreen
         bool narrow = (w - 2 * pad - 3 * gap) / 4 < 150 * S;   // (a phone held upright: two by two)
         int across = narrow ? 2 : 4;
         float rowH = normal + 16 * S, rowGap = 6 * S, foot = p.Touching ? UiScreens.BackRoom * S : small + 16 * S;
-        float titleH = p.LineHeight(UiTextSize.Title), rowsH = rows.Count * (rowH + rowGap) + 6 * S;
+        float titleH = UiStyle.Classic ? p.LineHeight(UiTextSize.Title) : small + 6 * S, rowsH = rows.Count * (rowH + rowGap) + 6 * S;
         float room = p.Height - 16 * S - 2 * pad - titleH - 14 * S - rowsH - foot;
         int downs = Party.Most / across;
         // (a low screen, a phone held sideways: no room for the players above the rows, they are beside them)
@@ -391,11 +391,11 @@ internal sealed class PlayersScreen : UiScreen
         float h = 2 * pad + titleH + 14 * S + downs * cardH + (downs - 1) * gap + rowsH + foot;
         var box = new Rectangle((int)((p.Width - w) / 2), (int)Math.Max(8 * S, (p.Height - h) / 2), (int)w, (int)h);
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.6f);
-        p.Panel(box);
+        p.Panel(box, UiMetal.Gold);
         float x = box.X + pad, y = box.Y + pad, inner = w - 2 * pad;
 
-        p.Text(EngineTexts.PlayersTitle, x, y, UiTheme.Section, UiTextSize.Title);
-        float titleW = p.Measure(EngineTexts.PlayersTitle, UiTextSize.Title).X + 24 * S;
+        p.Title(EngineTexts.PlayersTitle, box, x, y, inner, UiTextSize.Title, UiTheme.Section);
+        float titleW = UiStyle.Classic ? p.Measure(EngineTexts.PlayersTitle, UiTextSize.Title).X + 24 * S : 0;
         string sub = Guest ? EngineTexts.NetGame.Format(NetParty.Now.HostName) : _said != null && Age < _saidUntil ? _said : (_seats.Count < Party.Most ? EngineTexts.PlayersEach : EngineTexts.PlayersFull).Text;
         p.TextRight(p.Ellipsis(sub, inner - titleW, UiTextSize.Small), x + inner, y + titleH - small - 4 * S, UiTheme.Dim, UiTextSize.Small);
         y += titleH + 14 * S;
@@ -440,8 +440,7 @@ internal sealed class PlayersScreen : UiScreen
         float S = p.S, ty = r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, side = 20 * S;
         if (row is Row.Join or Row.Leave or Row.Name or Row.Map)
         {
-            p.Fill(r, chosen ? UiTheme.RowSel : UiTheme.Row);
-            if (chosen) p.Ringed(r);
+            p.RingedLine(r, chosen);
             p.Text(p.Ellipsis((row == Row.Join ? EngineTexts.PlayersJoin : row == Row.Name ? EngineTexts.NetMyName : row == Row.Map ? EngineTexts.PlayersOnMap : EngineTexts.NetLeave).Text, r.Width - 2 * side, UiTextSize.Normal), r.X + side, ty, UiTheme.Text);
             if (row != Row.Leave)
                 p.TextRight(row == Row.Name ? NetParty.Now.MyName + "   >" : ">", r.Right - side, ty, UiTheme.Dim);
@@ -451,15 +450,14 @@ internal sealed class PlayersScreen : UiScreen
         {
             string text = Guest ? EngineTexts.NetBackToGame.Text : _seats.Count > 1 ? EngineTexts.PlayersPlay.Format(_seats.Count)
                 : (NetParty.IsOpen ? EngineTexts.PlayersPlayOpen : Party.On ? EngineTexts.PlayersAlone : EngineTexts.PlayersNeedTwo).Text;
-            p.Fill(r, !CanPlay ? UiTheme.Value : chosen ? UiTheme.Gold : UiTheme.Switch);
-            if (chosen) p.Ringed(r);
-            p.TextCentered(p.Ellipsis(text, r.Width - 2 * side, UiTextSize.Normal), r.Center.X, ty, !CanPlay ? UiTheme.Dim : chosen ? UiTheme.ChosenText : UiTheme.Text);
+            if (chosen && (CanPlay || !UiStyle.Classic)) p.Chosen(r);
+            else p.RingedOver(r, chosen, !CanPlay ? UiTheme.Value : UiTheme.Switch);
+            p.TextCentered(p.Ellipsis(text, r.Width - 2 * side, UiTextSize.Normal), r.Center.X, ty, !CanPlay ? UiTheme.Dim : chosen ? UiTheme.ChosenInk : UiTheme.Text);
             return;
         }
         if (row == Row.GoTo)
         {
-            p.Fill(r, chosen ? UiTheme.RowSel : UiTheme.Row);
-            if (chosen) p.Ringed(r);
+            p.RingedLine(r, chosen);
             _others.Clear();
             float end = r.Right - 6 * S;
             int to = To;
@@ -473,7 +471,7 @@ internal sealed class PlayersScreen : UiScreen
                 _others.Add((b, i));
                 p.Fill(b, chosen && i == to ? UiTheme.Gold : UiTheme.Value);
                 p.Fill(new Rectangle(b.X, b.Bottom - (int)(3 * S), b.Width, (int)(3 * S)), PlayerColors.Of(Party.ColorOf(i)));
-                p.TextCentered(who, b.Center.X, b.Y + (b.Height - p.LineHeight(UiTextSize.Small)) / 2, chosen && i == to ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Small);
+                p.TextCentered(who, b.Center.X, b.Y + (b.Height - p.LineHeight(UiTextSize.Small)) / 2, chosen && i == to ? UiTheme.ChosenInk : UiTheme.Text, UiTextSize.Small);
                 end -= w + 6 * S;
             }
             p.Text(p.Ellipsis(EngineTexts.PlayersGoTo, end - r.X - side - 8 * S, UiTextSize.Normal), r.X + side, ty, UiTheme.Text);
@@ -488,15 +486,15 @@ internal sealed class PlayersScreen : UiScreen
             Row.SharedKeyboard => (EngineTexts.PlayersShared, EngineTexts.OptionsOff, EngineTexts.OptionsOn, Shared),
             _ => (EngineTexts.PlayersHurt, EngineTexts.OptionsOff, EngineTexts.OptionsOn, general.Controls.PlayersHurt),
         };
-        p.Fill(r, chosen ? UiTheme.RowSel : UiTheme.Row);
-        if (chosen) p.Ringed(r);
+        p.RingedLine(r, chosen);
         float right = r.Right - 6 * S;
         foreach (var (text, isIt) in new[] { (yes, on), (no, !on) })   // the two answers, the one it is lit
         {
             float w = p.Measure(text, UiTextSize.Small).X + 28 * S;
             var b = new Rectangle((int)(right - w), (int)(r.Y + 6 * S), (int)w, (int)(r.Height - 12 * S));
-            p.Fill(b, isIt ? UiTheme.Gold : UiTheme.Value);
-            p.TextCentered(text, b.Center.X, b.Y + (b.Height - p.LineHeight(UiTextSize.Small)) / 2, isIt ? UiTheme.ChosenText : UiTheme.Dim, UiTextSize.Small);
+            bool gold = isIt && UiStyle.Classic, off = isIt && text == EngineTexts.OptionsOff.Text;   // (the new style: as the options' answers, green says on)
+            p.Fill(b, gold ? UiTheme.Gold : !isIt ? UiTheme.Value : off ? UiTheme.PanelLine : UiTheme.CaseOn);
+            p.TextCentered(text, b.Center.X, b.Y + (b.Height - p.LineHeight(UiTextSize.Small)) / 2, gold ? UiTheme.ChosenText : isIt ? UiTheme.Text : UiTheme.Dim, UiTextSize.Small);
             right -= w + 6 * S;
         }
         p.Text(p.Ellipsis(name, right - r.X - side - 8 * S, UiTextSize.Normal), r.X + side, ty, UiTheme.Text);
@@ -637,7 +635,7 @@ internal sealed class PlayersScreen : UiScreen
         if (device == Party.Everything)
             device = InputDevice.IsController ? InputDevice.PadInUse : TouchPad.Shown ? Party.Touch : Party.Keyboard;
         if (device == Party.Keyboard)
-            return KeyCap(p, b switch { SnesButton.L => "Q", SnesButton.R => "E", _ => "Esc" }, x, cy, draw);
+            return KeyCap(p, b switch { SnesButton.L => TvRemote.InHand ? "<<" : "Q", SnesButton.R => TvRemote.InHand ? ">>" : "E", _ => TvRemote.InHand ? EngineTexts.HintBack.Text : "Esc" }, x, cy, draw);
         return p.ControllerGlyph(InputBindings.InMenus(keyboard: false)[(int)b], InputDevice.StyleOfDevice(device), x, cy, draw);
     }
 

@@ -15,3 +15,4 @@ How the shots of a phase leave.
 | `Fan` | 1 | Spread over an arc. |
 | `Ring` | 2 | All around. |
 | `Spiral` | 3 | All around, turning a little each time. |
+| `Orbit` | 4 | Projectiles circle their owner. |

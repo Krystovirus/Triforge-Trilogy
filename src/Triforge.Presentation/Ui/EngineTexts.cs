@@ -228,6 +228,23 @@ internal static class EngineTexts
     public static readonly EngineText AchFilterLocked = Add("ach.filter.locked", "Locked", "the achievements' filter");
     public static readonly EngineText AchNone = Add("ach.none", "None here.", "the achievements: a filter with nothing in it");
     public static readonly EngineText AchEarned = Add("ach.earned", "Earned", "the achievements: one unlocked");
+    // RetroAchievements in the place of Triforge's own (the profile's choice, in the launcher)
+    public static readonly EngineText RetroCount = Add("retro.count", "{0} of {1} achievements earned", "RetroAchievements: the card as the game starts");
+    public static readonly EngineText RetroPoints = Add("retro.points", "{0} points", "RetroAchievements: what an achievement gives");
+    public static readonly EngineText RetroUnlocked = Add("retro.unlocked", "Achievement unlocked: {0} points", "RetroAchievements: the card of an achievement unlocked");
+    public static readonly EngineText RetroCompleted = Add("retro.completed", "All the achievements earned!", "RetroAchievements: the card when none is left");
+    public static readonly EngineText RetroLost = Add("retro.lost", "No connection. Keep playing: it is sent when it is back.", "RetroAchievements: the card when an achievement cannot be sent");
+    public static readonly EngineText RetroBack = Add("retro.back", "Connection back: everything is sent", "RetroAchievements: the card when what waited is sent");
+    public static readonly EngineText RetroConnecting = Add("retro.connecting", "Connecting...", "RetroAchievements: how it goes");
+    public static readonly EngineText RetroNoGame = Add("retro.nogame", "None for this version of the game. The American one has them.", "RetroAchievements: how it goes");
+    public static readonly EngineText RetroLogIn = Add("retro.login", "Log in again: the launcher, this profile, Achievements.", "RetroAchievements: how it goes");
+    public static readonly EngineText RetroNoConnection = Add("retro.noconnection", "No connection. It tries again by itself.", "RetroAchievements: how it goes");
+    public static readonly EngineText RetroMods = Add("retro.mods", "Not counted: this profile has mods.", "RetroAchievements: how it goes");
+    public static readonly EngineText RetroEdited = Add("retro.edited", "Not counted: this game was changed in the GD Editor.", "RetroAchievements: how it goes");
+    public static readonly EngineText RetroBroken = Add("retro.broken", "It could not start on this device.", "RetroAchievements: how it goes");
+    public static readonly EngineText RetroPaused = Add("retro.paused", "Not counted for now: this is not your own game, or the debug mode is on.", "RetroAchievements: how it goes");
+    public static readonly EngineText RetroInstead = Add("retro.instead", "This profile has RetroAchievements in their place. Choose again in the launcher, on its Achievements tab.", "RetroAchievements: the option Achievements, why it cannot be used");
+    public static readonly EngineText RetroCasual = Add("retro.casual", "Casual mode, as {0}", "RetroAchievements: whose they are ({0}: the player's name there)");
     public static readonly EngineText AchEarnedOn = Add("ach.earnedon", "Earned {0}", "the achievements: one unlocked ({0}: the day)");
 
     // the color picker (the options' Hair color)
@@ -284,6 +301,7 @@ internal static class EngineTexts
     public static readonly EngineText PlayersPad = Add("players.pad", "Controller", "what a player plays with");
     public static readonly EngineText PlayersPadOf = Add("players.padof", "{0} controller", "what a player plays with ({0}: Xbox, PlayStation...)");
     public static readonly EngineText PlayersKeyboard = Add("players.keyboard", "Keyboard", "what a player plays with");
+    public static readonly EngineText PlayersRemote = Add("players.remote", "Remote", "what a player plays with: a TV's remote");
     public static readonly EngineText PlayersKeysLeft = Add("players.keysleft", "Keyboard, left side", "what a player plays with");
     public static readonly EngineText PlayersKeysRight = Add("players.keysright", "Keyboard, right side", "what a player plays with");
     public static readonly EngineText PlayersTouch = Add("players.touch", "Touch screen", "what a player plays with");
@@ -339,6 +357,13 @@ internal static class EngineTexts
     public static readonly EngineText MapHere = Add("playersmap.here", "Here", "the players' map: a player in the same place");
     public static readonly EngineText MapGoThere = Add("playersmap.go", "Go to them", "the players' map: the keys' help: this player's Link is taken to the player chosen");
     public static readonly EngineText PlayersGoTo = Add("players.goto", "Go to a player", "who's playing: a line with the other players' names: this player's Link is taken to the one chosen, wherever they are");
+    public static readonly EngineText SpectatorTitle = Add("spectator.title", "Spectator", "over the view of a player who is out of the game and watches the others");
+    public static readonly EngineText SpectatorWith = Add("spectator.with", "You watch {0}", "over the view of a player who is out ({0}: the name of the one they see, or \"Player 2\")");
+    public static readonly EngineText SpectatorLooks = Add("spectator.looks", "You look around", "over the view of a player who is out, when they move the view by themselves");
+    public static readonly EngineText SpectatorOther = Add("spectator.other", "Another player", "a player who is out: what L and R do (the view goes to another one)");
+    public static readonly EngineText SpectatorLook = Add("spectator.look", "Look around", "a player who is out: what the cross does");
+    public static readonly EngineText SpectatorBack = Add("spectator.back", "Back to {0}", "a player who is out and looks around: what A does ({0}: the name of a player)");
+    public static readonly EngineText SpectatorPoint = Add("spectator.point", "Show this place", "a player who is out: what Y does (a sign for the others)");
     public static readonly EngineText NetNotNow = Add("net.notnow", "{0} cannot be reached just now", "over the game: the player chosen was busy for too long ({0}: their name)");
     public static readonly EngineText NetBackToGame = Add("net.backtogame", "Back to the game", "who's playing, in a game of the network: the button");
     public static readonly EngineText TalkMenu = Add("talk.menu", "Talk", "in the pause menu, others playing on other devices: the pictures and phrases to send them");
@@ -420,6 +445,9 @@ internal static class EngineTexts
     public static readonly EngineText ReportFirstBoth = Add("report.first.both", "Press {0} on keyboard or {1} on controller to mark the moment while playing, or in the {2} pause menu, choose '{3}'.", "told once, the first time a game is played ({0}, {1}: the buttons, {2}: what opens the pause menu, {3}: its line)");
     public static readonly EngineText ReportFirstOne = Add("report.first.one", "Press {0} to mark the moment while playing, or in the pause menu, choose '{1}'.", "told once, the first time a game is played ({0}: the button, {1}: the pause menu's line)");
     public static readonly EngineText ReportFirstMenu = Add("report.first.menu", "In the pause menu, choose '{0}'.", "told once, the first time a game is played ({0}: the pause menu's line)");
+    public static readonly EngineText ReportFirstRemote = Add("report.first.remote", "Press Menu on the remote, then choose '{0}'.", "told once, the first time a game is played, on a TV ({0}: the pause menu's line)");
+    public static readonly EngineText RemoteOnly = Add("remote.only", "Connect a controller to play", "said on a TV when a game begins and there is only its remote");
+    public static readonly EngineText RemoteOnlyText = Add("remote.only.text", "The remote works in the menus, but it has no buttons for the sword and the items. Connect a controller to the TV, by Bluetooth or with a cable: you can play at once.", "said on a TV when a game begins and there is only its remote");
     public static readonly EngineText ReportFirstTouch = Add("report.first.touch", "Touch the menu at the top right of the screen, then choose '{0}'.", "told once, the first time a game is played, on a touch screen ({0}: the pause menu's line)");
     public static readonly EngineText DescribeTitle = Add("report.describe.title", "Describe the bug", "what the player says of a bug");
     public static readonly EngineText DescribeName = Add("report.describe.name", "Name of the report (optional)", "what the player says of a bug");
@@ -447,6 +475,7 @@ internal static class EngineTexts
     public static readonly EngineText SpeedStep = Add("speed.step", "Speed test {0}/{1}: {2}", "the speed test ({0}: which part, {1}: of how many, {2}: the options tried)");
     public static readonly EngineText SpeedFailed = Add("speed.failed", "The speed test could not run", "the speed test");
     public static readonly EngineText SpeedFailedText = Add("speed.failed.text", "Your game is as it was. The reason is in zelda_debug.log.", "the speed test");
+    public static readonly EngineText SpeedFailedSaved = Add("speed.failed.saved", "Your game is as it was. The reason is in the game's log: \"Save the game's log\", in the launcher's Settings.", "the speed test and the benchmark, on Android");
     public static readonly EngineText SpeedFast = Add("speed.fast", "Fast", "the speed test: the picture quality tried");
     public static readonly EngineText SpeedBalanced = Add("speed.balanced", "Balanced", "the speed test: the picture quality tried");
     public static readonly EngineText SpeedBeautiful = Add("speed.beautiful", "Beautiful", "the speed test: the picture quality tried");
@@ -455,6 +484,7 @@ internal static class EngineTexts
     public static readonly EngineText SpeedFair = Add("speed.fair", "Playable, with slowdowns", "the speed test: a result");
     public static readonly EngineText SpeedPoor = Add("speed.poor", "Too slow", "the speed test: a result");
     public static readonly EngineText SpeedLine = Add("speed.line", "{0}: {1} of 60 pictures a second at worst, {2} long pauses", "the speed test: a result ({0}: in a word, {1}: pictures a second, {2}: how many long pauses)");
+    public static readonly EngineText SpeedLineOne = Add("speed.line.one", "{0}: {1} of 60 pictures a second at worst, 1 long pause", "the speed test: a result with one long pause ({0}: in a word, {1}: pictures a second)");
     public static readonly EngineText SpeedLeftOut = Add("speed.leftout", "Too slow, as {0} is already", "the speed test: a result, a picture quality that was not tried ({0}: the lighter one that was too slow)");
     public static readonly EngineText SpeedCopy = Add("speed.copy", "Copy the details", "the speed test's results: a button");
     public static readonly EngineText SpeedCopied = Add("speed.copied", "The details are copied: paste them where you want.", "the speed test's results");
@@ -606,6 +636,7 @@ internal static class EngineTexts
     public static readonly EngineText OptionsNeedsMap = Add("options.needs.map", "Works only with the Real world or the Parchment map.", "the options' help: Place names");
     public static readonly EngineText OptionsAlwaysSo = Add("options.needs.alwaysso", "Parallel Worlds always does this.", "the options' help: a line for what Parallel Worlds does by itself");
     public static readonly EngineText OptionsNeedsOriginalHud = Add("options.needs.hud", "Parallel Worlds has its own.", "the options' help: HUD layout, that Parallel Worlds does not take from there");
+    public static readonly EngineText OptionsNeedsNewMenus = Add("options.needs.newmenus", "Not with the Classic menu style.", "the options' help: Menu letters");
     public static readonly EngineText OptionsNeedsWide = Add("options.needs.wide", "Works only with a wide or taller screen.", "the options' help: Wide camera");
     public static readonly EngineText OptionsNeedsWideOnly = Add("options.needs.wideonly", "Works only with a wide screen: see Aspect ratio.", "the options' help: Spread the HUD");
     public static readonly EngineText OptionsChangedNote = Add("options.changed", "Changed: the original game has {0}", "the options' help: a setting not as in the original game ({0}: its choice)");

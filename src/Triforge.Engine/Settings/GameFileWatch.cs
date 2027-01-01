@@ -78,6 +78,7 @@ public sealed class GameFileEvents : IGameEvents
     public void OnTerrainBroken(int kind, int x, int y) => _inner.OnTerrainBroken(kind, x, y);
     public void OnGroundDug(int x, int y) => _inner.OnGroundDug(x, y);
     public void OnPegPounded(int x, int y) => _inner.OnPegPounded(x, y);
+    public bool OnLifting(int x, int y, int kind, int gloves, bool can) => _inner.OnLifting(x, y, kind, gloves, can);
     public void OnTorchChanged(int x, int y, bool lit) => _inner.OnTorchChanged(x, y, lit);
     public void OnBonk() => _inner.OnBonk();
 
@@ -86,10 +87,16 @@ public sealed class GameFileEvents : IGameEvents
         Play.Rewind.Forget();
         GameFileWatch.StateLoaded();
         Achievements.AchievementBook.StateLoaded();
+        Retro.RetroPlay.StateLoaded(file);
         _inner.OnStateLoaded(file);
     }
 
-    public void OnStateSaved(string file) => _inner.OnStateSaved(file);
+    public void OnStateSaved(string file)
+    {
+        Retro.RetroPlay.StateSaved(file);
+        _inner.OnStateSaved(file);
+    }
+
     // A state kept in memory: the game file whose options apply and what GameFileWatch has seen, exactly (a save
     // state's file only tells the game file it holds), the layers above's part, then the places Link has been to.
     public byte[] CaptureState()
@@ -137,6 +144,7 @@ public sealed class GameFileEvents : IGameEvents
         else
             GameFileWatch.StateLoaded();
         Achievements.AchievementBook.StateLoaded();
+        Retro.RetroPlay.StateLoaded(null);
         _inner.OnStateRestored(inner);
     }
 

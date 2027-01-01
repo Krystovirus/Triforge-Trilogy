@@ -1138,6 +1138,8 @@ public static partial class SpriteMain
         }
         if (sprite_state[k] == 9)
         {
+            if (Lifting.IsHeld(k))
+                return;   // port: a mod holds it in the air
             if (Sprite.Sprite_ReturnIfInactive(k))
                 return;
             Sprite.ThrowableScenery_InteractWithSpritesAndTiles(k);

@@ -635,7 +635,7 @@ internal sealed partial class LanPlay
             come.Add((_guests.Find(o => o.Id == id && o.Away), PlayerOf(id), link));
         }
         var state = Part();
-        bool goes = place == -1 && _me == 0 && _goTo >= 0 && come.Exists(c => c.Who?.Id == _goTo) && state.Length != 0 && Partners.IsReady(LinkOf(_me));
+        bool goes = place == -1 && _me == 0 && _goTo >= 0 && come.Exists(c => c.Who?.Id == _goTo) && state.Length != 0 && Partners.MayGo(LinkOf(_me));
         if (come.Count == 0 || come.Exists(c => c.Who == null || c.Player < 0) || _comes || !Partners.CanCome || Worlds.Several || !goes && Partners.PlaceNow != place)
         {
             g.AskedAt = 0;
@@ -695,7 +695,7 @@ internal sealed partial class LanPlay
     {
         if (State is not (NetState.Open or NetState.Joined) || player < 0 || player >= Party.Seats.Count || player == Mine)
             return CanGo.NotPlaying;
-        if (!Partners.IsReady(LinkOf(_me)))
+        if (!Partners.MayGo(LinkOf(_me)))
             return CanGo.YouAreBusy;
         byte id = IdOf(Party.Seats[player]);
         bool free = _away.Contains(id) ? _where.TryGetValue(id, out var w) && w.Place >= 0 : Partners.IsReady(LinkOf(id));
@@ -726,7 +726,7 @@ internal sealed partial class LanPlay
             _goTo = -1;
             return;
         }
-        if (_comes || Worlds.Several || now - _goAsked < 0.4 || !Partners.IsReady(LinkOf(_me)))
+        if (_comes || Worlds.Several || now - _goAsked < 0.4 || !Partners.MayGo(LinkOf(_me)))
             return;
         bool here = !_away.Contains(to);
         if (!here && !_where.ContainsKey(to))
@@ -765,7 +765,7 @@ internal sealed partial class LanPlay
         if (!Leads || _comes || Worlds.Several || player < 0 || to == g.Id || !Partners.IsReady(link) || !g.In && !g.Away)
             return;   // (he asks again)
         bool here = !_away.Contains(g.Id);
-        if (here && (g.WantsState || !Partners.IsReady(LinkOf(g.Id))))   // (he is on his way already)
+        if (here && (g.WantsState || !Partners.MayGo(LinkOf(g.Id))))   // (he is on his way already)
             return;
         TakeFile();
         TellFile();

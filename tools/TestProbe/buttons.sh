@@ -12,8 +12,8 @@ rm -rf local/buttons/mods/LinkToTheFirst   # (another game by itself: it opens i
 export TF_USERCOPY=${TF_USERCOPY:-$W/local/Triforge_test}
 only=$1
 
-# The items given at the first frame of play (the boomerang in hand, the bow before it and the hookshot after it), the boots, a sword.
-ITEMS="300:F340=03,F341=01,F342=01,F343=0A,F345=01,F346=01,F34A=01,F34B=01,F34C=03,F355=01,F359=02,F379=6C,202=02,303=02"
+# The items given at the first frames of play, before the first press even when many mods make the start longer (the boomerang in hand, the bow before it and the hookshot after it), the boots, a sword.
+ITEMS="170:F340=03,F341=01,F342=01,F343=0A,F345=01,F346=01,F34A=01,F34B=01,F34C=03,F355=01,F359=02,F379=6C,202=02,303=02"
 # L R L R, X three times (the map: near, whole, closed), Start twice (the item menu; a mod's own closes by B), B, B, Y, A held: the pictures'
 # numbers for the mask, the updates' for the others
 MASK="760-766:1024;820-826:2048;880-886:1024;940-946:2048;1010-1016:512;1200-1206:512;1360-1366:512;1560-1566:8;1700-1706:8;1860-1866:1;2060-2066:1;2180-2186:2;2300-2360:256"
@@ -48,7 +48,7 @@ def text(f):
 log = text('mods.log')
 for m in re.finditer(r'watch f(\d+): (.*)', log):
     now = {**(seen[-1] if seen else {'ui': '-'}), **dict(p.split('=') for p in m[2].split())}
-    if int(m[1]) <= (301 if '202' in want else 170): seen = [now]   # (what the items given leave: the start)
+    if int(m[1]) <= (171 if '202' in want else 170): seen = [now]   # (what the items given leave: the start)
     else: seen.append(now)
 if not seen: wrong.append('the game did not play')
 crashes = text('zelda_debug.log').count('CRASH')

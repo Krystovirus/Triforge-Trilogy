@@ -202,7 +202,7 @@ public sealed class EventWindow : Window
         var body = new StackPanel { Spacing = 8 };
         var box = new Border
         {
-            Background = new SolidColorBrush(Color.Parse("#2c1c27")), CornerRadius = new CornerRadius(0), Padding = new Thickness(16, 12, 16, 14),
+            Background = Ui.Island, CornerRadius = new CornerRadius(0), Padding = new Thickness(16, 12, 16, 14),
             Child = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = name, Classes = { "title" }, FontSize = 14.5 }, body } },
         };
         _pages.Add((name, body, box));

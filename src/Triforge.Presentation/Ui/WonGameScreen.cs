@@ -86,7 +86,7 @@ internal sealed class WonGameScreen : UiScreen
     public override void Draw(UiPainter p)
     {
         float S = p.S, pad = 30 * S, w = Math.Min(p.Width - 40 * S, 860 * S), inner = w - 2 * pad;
-        float small = p.LineHeight(UiTextSize.Small), normal = p.LineHeight(UiTextSize.Normal), title = p.LineHeight(UiTextSize.Large);
+        float small = p.LineHeight(UiTextSize.Small), normal = p.LineHeight(UiTextSize.Normal), title = p.TitleHeight(UiTextSize.Large);
         int row = (int)Math.Max(50 * S, normal + 20 * S), gap = (int)(6 * S);
         // (the longer of the two explanations keeps its room: nothing moves from one to the other)
         float whatH = Math.Max(p.Wrap(EngineTexts.WonGoesOnText, inner, UiTextSize.Small).Count, p.Wrap(EngineTexts.WonFromStartText, inner, UiTextSize.Small).Count) * small;
@@ -94,9 +94,9 @@ internal sealed class WonGameScreen : UiScreen
         float h = pad + title + 14 * S + row + 10 * S + whatH + 18 * S + row + gap + noteH + 18 * S + row + 16 * S + small + pad * 0.6f;
         var box = new Rectangle((int)((p.Width - w) / 2), (int)((p.Height - h) / 2), (int)w, (int)h);
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.55f);
-        p.Panel(box);
+        p.Panel(box, UiMetal.Gold, night: true);
         float x = box.X + pad, y = box.Y + pad;
-        p.Text(p.Ellipsis(EngineTexts.WonTitle, inner, UiTextSize.Large), x, y, UiTheme.Section, UiTextSize.Large);
+        p.Title(EngineTexts.WonTitle, box, x, y, inner, UiTextSize.Large, UiTheme.Section);
         y += title + 14 * S;
 
         var v = Row(p, Story, EngineTexts.WonStory, x, y, inner, row);
@@ -127,8 +127,7 @@ internal sealed class WonGameScreen : UiScreen
         int inset = Math.Max(2, (int)(3 * S));
         bool sel = _row == i;
         var r = _rows[i] = new Rectangle((int)x, (int)y, (int)w, h);
-        p.Fill(r, sel ? UiTheme.RowSel : UiTheme.Row);
-        if (sel) p.Fill(new Rectangle(r.X, r.Y, Math.Max(2, (int)(4 * S)), r.Height), UiTheme.Gold);
+        p.Line(r, sel);
         p.Text(p.Ellipsis(name, w * 0.36f - 30 * S, UiTextSize.Normal), r.X + 22 * S, r.Center.Y - p.LineHeight(UiTextSize.Normal) / 2, sel ? Color.White : UiTheme.Text);
         return _values[i] = new Rectangle(r.X + (int)(w * 0.36f), r.Y + inset, (int)(w * 0.64f) - inset, h - 2 * inset);
     }

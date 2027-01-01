@@ -123,9 +123,9 @@ internal sealed class TouchLayoutScreen : UiScreen
         _reset = new Rectangle((int)(panel.X + pad), (int)y, (int)bw, (int)bh);
         _done = new Rectangle((int)(panel.X + pad + bw + 14 * S), (int)y, (int)bw, (int)bh);
         p.Fill(_reset, UiTheme.Row);
-        p.Fill(_done, UiTheme.Gold);
+        p.Chosen(_done, ring: false);
         float ty = y + (bh - p.LineHeight(UiTextSize.Normal)) / 2;
         p.TextCentered(EngineTexts.TouchLayoutReset, _reset.Center.X, ty, UiTheme.Text, UiTextSize.Normal);
-        p.TextCentered(EngineTexts.TouchLayoutDone, _done.Center.X, ty, UiTheme.ChosenText, UiTextSize.Normal);
+        p.TextCentered(EngineTexts.TouchLayoutDone, _done.Center.X, ty, UiTheme.ChosenInk, UiTextSize.Normal);
     }
 }

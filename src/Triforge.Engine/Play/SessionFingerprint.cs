@@ -149,7 +149,7 @@ public sealed class SessionFingerprint
     private static readonly string[] s_beside = { "rom.json", "rom.sfc", "title.tfclip" };
 
     // The game data and every file beside it that counts (the editor's database, its pictures and sounds, another version's tables).
-    private static string DataHash()
+    public static string DataHash()
     {
         string file = GameFolders.AssetsFile;
         if (s_data != null && s_dataOf == file)

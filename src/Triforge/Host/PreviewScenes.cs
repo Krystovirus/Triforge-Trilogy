@@ -260,7 +260,7 @@ internal sealed class PreviewScenes
         int map = Config.Instance.WorldMap;
         if (view.Names && (map < 2 || Engine.Settings.SettingsStore.General.Effects.MapNames != Engine.Settings.MapNamesMode.Always))
             Config.Instance.WorldMap = kParchment;
-        WithHud = view.Hud;
+        WithHud = view.Hud && !(view.Rests && Engine.Settings.SettingsStore.General.Display.HudShown != Engine.Settings.HudShown.Always);
         try
         {
             scene.Draw(() =>

@@ -103,6 +103,21 @@ new Cutscene()
 - `Skippable`: the player holds a button (`Game.Cutscenes.SkipButton`) to skip. All that is left is done at once, up to the next question.
 - `Safe`: nothing hurts Link while it runs. `Over(frames, part => ...)` runs your own code from 0 to 1.
 
+### A victory
+
+`Victory` is the end of a dungeon, wherever Link is: the tune, his hearts filled up, his turn with the sword, then the sword held up. With several
+players, all the Links do it.
+
+```csharp
+new Cutscene()
+    .Victory()
+    .Do(() => Game.Sound.PlayMusicAfter(MusicTrack.CrystalMaiden))   // once the tune has ended
+    .Say("The island is safe again.")
+    .Start();
+```
+
+If a boss's prize was taken just then, the game's own victory is the one played: there are never two.
+
 ## The camera
 
 ```csharp

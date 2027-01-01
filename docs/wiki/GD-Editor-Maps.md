@@ -30,17 +30,25 @@ The events stay visible, faint, on the two tile layers (**View › Events on the
 
 ### The chipset
 
-On a tile layer the chipset shows the tiles of the map's look, in this order: your own tileset if the map has one,
+On a tile layer the chipset is the library under the map, **Stamp assets**, as wide as the window. Drag its upper edge to give it
+more or less room (a double click: its usual height). **Jump to assets** goes to a family; scroll sideways for the others. It shows
+the tiles of the map's look, in this order: your own tileset if the map has one,
 the game's objects whole (trees, houses, rocks, sorted by kind), then every tile by what it does. **My objects**
 holds the blocks you kept with **Edit › Keep the tiles chosen as my object...**. A search field filters by name
-("tree", "door", "soldier", "chest").
+("tree", "door", "chest"). The brush's settings are in the bar over the map.
+
+**All-game tile library…**, in that bar, shows the tiles and the whole objects of every place of the game, page by page, with a search.
+What you choose there keeps its own picture on your map.
+
+**Tiles: Vanilla** or **Expanded**, over the map, says whether you draw with the game's own tiles only: see
+[Vanilla or Expanded](GD-Editor-Paint-and-Generate#vanilla-or-expanded).
 
 A click on a tile, or a rectangle dragged over several, makes it the brush. The brush shows under the mouse on the
 map, see-through, before you click.
 
 ### Tiles of another place
 
-On a map of your own, **Tiles from**, at the top of the palette, shows the tiles of any other place of the game: Kakariko's houses and its
+On a map of your own, **Tiles from**, in the bar over the map, shows the tiles of any other place of the game: Kakariko's houses and its
 weathervane, the castle's walls, the water of the Dark World. What you take there keeps its own picture and its own colors on your map,
 whatever the map looks like, and its water moves. A part of another map copied and pasted does the same.
 
@@ -54,7 +62,7 @@ whatever the map looks like, and its water moves. A part of another map copied a
 
 | Tool | Key | What it does |
 |---|---|---|
-| **Select** | S | A rectangle of the map to copy, cut, paste or drag; in a room, its pieces |
+| **Select** | S | A click shows what is on a tile; a drag takes a rectangle of the map to copy, cut, paste or move; in a room, its pieces. It never paints |
 | **Pencil** | B | Puts the brush where you click and drag. Shift + click draws a straight line from the last tile |
 | **Rectangle** | R | Drag to fill a rectangle with the brush |
 | **Ellipse** | O | Drag to fill an ellipse with the brush |
@@ -63,10 +71,35 @@ whatever the map looks like, and its water moves. A part of another map copied a
 | **Blend surfaces** | | A map of your own, lower layer: drag to paint sand, mud, gravel and others, blended into the ground and into each other (below) |
 | **Eraser** | E | Lower layer: puts the ground back (the map's most common tile). Upper layer: takes the tiles away. In a room: deletes the pieces under the mouse |
 
-### Right click picks
+### Right click and right drag
 
-On a tile layer, a right click takes the tile under the mouse as the brush, as in RPG Maker; a right drag takes
-a block of tiles. Alt + click and a middle click do the same, and also take a room's piece.
+A **right click** opens a menu: what can be done on this tile (open, place something here, copy, paste, go through a door). A **right
+drag** with a drawing tool takes the block of tiles under it as the brush. **Alt + click** and a middle click take one tile, or a room's piece.
+
+When the tile is a door that leads somewhere, or a house made by the editor, the menu has **Enter** or **Exit to** with the name of the
+place: the editor opens it where Link arrives. Nothing changes in your project, and Alt + Left comes back.
+
+### The scratch canvas
+
+A board beside the map where you put tiles together before using them. Nothing you do on it changes the map.
+
+1. On an outdoor map, press **Scratch canvas** in the library. The board opens at the right, up to 64 × 64 tiles. **Pop out** puts it in
+   a window of its own.
+2. Draw on it with the tiles of the library; a right drag erases. **From map** brings the rectangle chosen on the map, or the brush.
+   It has its own undo and redo.
+3. **Use brush** makes the board, or the part selected, your brush. **Keep object** keeps it in **My objects** under the name you give it.
+
+It takes the game's own outdoor tiles only. With **Random tiles** on, in the bar over the map, the pencil, the rectangle, the ellipse and the
+fill put one tile of the brush at random each time: good for grass or flowers.
+
+### The construction kit
+
+It makes a wall, a fence or a building you can stretch later.
+
+1. Right drag over 3 × 3, 3 × 1 or 1 × 3 tiles of the game: two ends and the part between them.
+2. With **Select**, drag the place it must fill, then choose **Construction kit** and **Place stretchable piece**. The ends stay as they are,
+   the part between them is repeated.
+3. Click it later to drag its handles. **Remove piece** puts the ground back; **Detach to tiles** makes it ordinary tiles again.
 
 ### The terrain brush
 
@@ -88,7 +121,7 @@ paints 3 x 3 tiles, and going over an older patch with this sample mends its cor
 
 It paints a surface on a map of your own, with edges that blend into what is beside it: the ground, or another surface.
 
-1. Choose **Blend surfaces**, beside **Terrain brush**. A list appears above the palette.
+1. Choose **Blend surfaces**, beside **Terrain brush** (with **Tiles** on **Expanded**). A list of surfaces appears.
 2. Pick a surface in it: dirty grass, dry dirt, rocky ground, gravel, sand or mud, or a regional floor such as mountain stone, marsh grass, desert sand, shaded forest, Dark World shale or volcanic basalt.
 3. Drag over the ground. The brush paints 3 x 3 tiles, and the edges are made again as you go.
 
@@ -112,13 +145,21 @@ With **Select**, drag a rectangle over the map. The tiles chosen are moved with 
 four tiles), copied (Ctrl+C), cut (Ctrl+X), pasted where the mouse is (Ctrl+V, on another map too), duplicated
 (Ctrl+D) and deleted (Delete). Each of these is one step to undo.
 
+**From a window to another.** What is copied can be pasted in another window of the editor:
+
+- The game's tiles keep the look of the place they come from.
+- Tiles of a tileset of your own, events and pieces of a room are pasted only into the same project.
+- The whole rectangle must fit on the map. Tiles of the upper layer are pasted on the upper layer.
+- What cannot be copied, such as a way out of a house, is named in the status bar. **Cut** asks you to take it out of the
+  selection first.
+
 ### The upper layer's passage
 
 A tile of the upper layer is drawn over Link. By default Link passes under it (★). A tile can instead stop him (■).
 
 1. Choose the upper layer (F6). The lower layer is dimmed while you paint.
 2. Choose tiles in the chipset.
-3. Press **★ / ■  Passage of the tiles chosen** at the top of the chipset, or **Mode › Upper layer: the brush's
+3. Press **★ / ■  Passage of the tiles chosen** in the chipset, or **Mode › Upper layer: the brush's
    tiles stop Link / Link passes under (★)**. The command switches those tiles between ★ and ■.
 
 The map marks the tiles that stop Link in red. The status bar says which the brush is: "★ Link passes under" or
@@ -138,7 +179,7 @@ undo.
 |---|---|---|
 | **Grid** | Ctrl+G | The tiles' grid |
 | **Tile types (what Link meets)** | C | Each square's type in colour: wall, water, grass, ledge... |
-| **Areas beside** | N | The areas around this one, faded along its edges. With the **Pencil**, the brush paints on them too: a path or a river goes on across the edge. With **Select**, a click opens the area |
+| **Full neighboring maps** | N | The maps around this one, whole, at their places. With the **Pencil**, the brush paints on them too: a path or a river goes on across the edge. With **Select**, a click opens the map. A right click has **Fit full neighborhood**. The list **Neighbors**, in the bar over the map, can show their edges only. For the game's areas and for your own maps placed side by side |
 | **The maps beside, named on the edges** | | A label on each edge names the map there; a click opens it |
 | **After its event** | | An area as it is once its event has happened (a hole opened, water drained, a grave pushed), its changed tiles marked; the brushes paint those tiles |
 | **The mirror's places** | | Where the mirror puts Link in the Light World; a click marks or unmarks a place |
@@ -226,6 +267,14 @@ The types offered:
 | Warp (to the other world) | Deep water (the whirlpool's) |
 | Doorway | |
 
+**Re-import...** takes its picture again, from the PNG you have drawn further: the tileset keeps its number, its tiles'
+types, and the maps that have it follow. Keep the same width and draw the new tiles below: tiles are counted row by
+row, so another width would change those already painted (you are asked first). Importing a PNG whose name a tileset
+has already asks which one you want: that tileset again, or another one.
+
+The editor keeps a copy of the PNG as soon as you import it: you can move it or delete it afterwards. If a project has
+lost the picture of a tileset, the save and **Check my game** say so; **Re-import...** puts it back.
+
 **Remove** takes a tileset away: the maps that had it keep their ground where its tiles were.
 
 ## Dungeon rooms
@@ -242,7 +291,7 @@ and torches. Its grid is 8 pixels.
 | **Upper layer** (F6) | Layer 3 | What is drawn on top |
 | **Events** (F7) | | Its sprites, chests, pots and events with commands |
 
-At the top of the chipset, two buttons switch the lower layer between **Floor & walls** and **Layer 2**.
+In the chipset, two buttons switch the lower layer between **Floor & walls** and **Layer 2**.
 **View › Hide the room's layer 1 / 2 / 3** hides a layer's pieces; nothing is changed by it.
 
 ### Pieces
@@ -267,7 +316,19 @@ status bar says why.
 |---|---|---|
 | **Tile types (what Link meets)** | C | Walls, holes, water, stairs, ledges, doorways, chests and pots, in colour |
 | **A room's upper and lower floors** | L | ▲ on the sprites and entrances of the upper floor, ▼ on the lower |
-| **Floor plan of the dungeon** | Tab | The whole floor of the dungeon: its rooms at their places, the doors between them; a click opens a room |
+| **Floor plan of the dungeon** | Tab | The **Dungeon Overview** (below) |
+
+### The Dungeon Overview
+
+It shows a whole dungeon: its rooms at their places, the doors between them, its stairs and its floors. Press **Tab** in a dungeon's room, or
+the tab **Dungeon Overview** under the menus.
+
+- Choose the dungeon in the list, then a floor, or **All floors**.
+- Click a room to edit it. Click an empty place to make a room there.
+- At the right, **Exterior links** lists the dungeon's entrances: **Enter room** goes in, **View exterior** opens the map outside.
+- **Tab**, **Escape** or **Back to map** comes back to the map.
+
+A house or a cave has no floor plan.
 
 ### Its shape
 
@@ -306,8 +367,8 @@ a cave has no keys and no map.
    place in the folder you chose.
 2. Give its name, its kind and its look (the walls, floors and colours of one of the game's dungeons), and choose
    what its first room starts as.
-3. The first room opens. Press **Tab** for the floor plan.
-4. On the floor plan, click an empty place to make a room there. Choose what it starts as (a template, or a copy of
+3. The first room opens. Press **Tab** for the [Dungeon Overview](#the-dungeon-overview).
+4. There, click an empty place to make a room there. Choose what it starts as (a template, or a copy of
    a room beside), with **Doors to the rooms beside (in the middle of the walls they share)** if you want them.
 5. Add floors with the plan's buttons: a floor over the top one or under the lowest one, each with a first room.
 
@@ -326,8 +387,8 @@ other half of its own room. Its settings in the Inspector give its type, in pict
 
 An *entrance* is a door, a cave mouth or stairs of an area that leads into a room.
 
-1. In the event layer of an area, choose **Entrance (a door, a cave, stairs)** under **Doors & ways** in the
-   chipset, and click the map. **Hole (Link falls into a room)** is put the same way.
+1. In the event layer of one of the game's areas (**Events**, F7), open the tab **Objects** at the left, choose **Entrance (a door, a
+   cave, stairs)** under **Doors & ways**, and click the map. **Hole (Link falls into a room)** is put the same way.
 2. The wizard "Where does it lead?" opens over the map:
    - **① Where to?** Choose the room, shown as in Go to a map, with a search field. On the tab
      **Houses & Caves**, **New house or cave** makes a room of its own with a door out.
@@ -337,6 +398,9 @@ An *entrance* is a door, a cave mouth or stairs of an area that leads into a roo
      A hole has no way back.
 
 The game holds 255 entrances; when all are used, the editor says so.
+
+**On a map of your own**, there is no **Doors & ways**: a door there is an event. In the event layer, press **Travel** at the top left, click the
+place on the map, then **Edit destination…** in the event's window to choose the map and the tile where Link arrives. Put another one there to bring him back.
 
 ### The links view
 

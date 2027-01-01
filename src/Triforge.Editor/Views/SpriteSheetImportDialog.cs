@@ -118,8 +118,8 @@ internal sealed class SpriteSheetImportDialog
             new TextBlock { Text = "Ready to apply · click an animation to preview it", FontWeight = FontWeight.SemiBold }, _animations } };
         DockPanel.SetDock(ready, Dock.Bottom); left.Children.Add(ready);
         left.Children.Add(new ScrollViewer { Name = "SpriteSheetScroll", Content = Sheet, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Background = new SolidColorBrush(Color.Parse("#150d12")) });
-        var previewBox = new Border { Height = 96, Padding = new Thickness(8), Background = new SolidColorBrush(Color.Parse("#150d12")),
+            Background = Ui.Deep });
+        var previewBox = new Border { Height = 96, Padding = new Thickness(8), Background = Ui.Deep,
             Child = new Viewbox { Stretch = Stretch.Uniform, Child = _preview } };
         var naming = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         naming.Children.Add(Field("Animation name", _name)); var rate = Field("Speed (fps)", _fps); Grid.SetColumn(rate, 1); naming.Children.Add(rate);

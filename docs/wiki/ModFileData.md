@@ -19,7 +19,9 @@ A mod's data for the game file played (saves/mods/ModId/fileN.json), written whe
 |---|---|
 | `int File { get; }` | Game file played (1-3), 0 before one is picked. |
 | `bool IsNewFile { get; }` | The game file played is a new one, played for the first time (named on the file select, or made with what was won in another). |
+| `bool IsOwn { get; }` | False in a game that is not this player's own: a replay watched, a game joined from this device. The mod plays its part in it as everywhere (or the two would not be the same game any more); nothing of it is written here, and nothing of it is to be counted for this player. |
 | `string SavedVersion { get; }` | The version of this mod the game file played was last saved with ("1.2.0"), null when unknown (a new file, a file saved before this was recorded, or by a game without the mod): to convert the data an older version kept. |
+| `bool WasPlayedWithout { get; }` | The game file was played without this mod since the mod last kept something in it: turned off for a while, or every mod was. To ask as the file starts (`Game.Events.Game.FileStarted`). Always false for a file the mod kept nothing in. |
 
 **Methods**
 

@@ -36,10 +36,16 @@ internal static class AchievementArt
         p.Alpha = keep;
     }
 
-    /// <summary>The three triangles of the Triforce filling a box (as wide as tall), in rows of whole pixels.</summary>
+    /// <summary>The three triangles filling a box (as wide as tall), in rows of whole pixels: Triforge's own three; in the Classic style of one color.</summary>
     public static void Triforce(UiPainter p, Rectangle box, Color color)
     {
         int size = Math.Min(box.Width, box.Height);
+        if (!UiStyle.Classic)
+        {
+            float wide = p.Triforce(0, 0, size * 0.87f, false);
+            p.Triforce(box.Center.X - wide / 2, box.Center.Y, size * 0.87f);
+            return;
+        }
         int h = size * 7 / 8, x0 = box.X + (box.Width - size) / 2, y0 = box.Y + (box.Height - h) / 2;
         int half = h / 2;
         for (int y = 0; y < h; y++)

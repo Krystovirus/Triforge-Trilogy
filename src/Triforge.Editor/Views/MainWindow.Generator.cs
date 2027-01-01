@@ -14,8 +14,10 @@ public sealed partial class MainWindow
     // selection behind it. A preview never starts a stroke or writes a tile.
     private Control _generatorView;
     internal Task GeneratorCommit=Task.CompletedTask;
-    internal void OpenGenerator()
+    internal void OpenGenerator(string regional=null)
     {
+        if(regional=="Castle"){_state.Text="Use Build → Prefabs or Parts to construct castles.";return;}
+        if (VanillaOnly) { StartNativeField(); return; }
         if(!TerrainTools || Shapes!=null || EventsOn || UpperPainting || _painting || _picking ||
             _open?.Kind!=MapKind.Field || _worldBroken || !CanPaint || !GeneratorCommit.IsCompleted)return;
         if(_after || _typesView || _mirrorView){_state.Text="Return to the normal map view first.";return;}
@@ -76,6 +78,8 @@ public sealed partial class MainWindow
             ("Elevation","Hill frequency",0,100,42,"Cover more of the open field in connected hills."),
             ("Elevation","Height",1,MaxHill,2,"Maximum number of tiers. Narrow hills have fewer tiers."),
             ("Elevation","Steepness",0,100,57,"Move the next ledge closer to the edge."),
+            ("Elevation","Mountain ridges",0,100,0,"Vary terrace spacing and elevation along ridges. Zero gives conventional hills."),
+            ("Elevation","Open cliff edges",0,1,1,"Continue raised terrain past the map border; turn off to close the silhouette."),
             ("Elevation","Ramps",0,100,65,"Open approaches from low ground onto each hill."),
             ("Water","Lake size",0,100,34,"Expand pools from the lowest patches of terrain."),
             ("Water","Rivers",0,100,0,"Add winding channels across open ground."),
@@ -135,7 +139,8 @@ public sealed partial class MainWindow
                     "Hill frequency"=>b is 5 or 9 or 12?76:b is 4 or 7 or 10 or 11?13:38,
                     "Cliffs"=>b is 5 or 9 or 12?64:b is 4 or 7 or 10 or 11?0:14,"Rocks"=>b is 5 or 9 or 12?66:17,
                     "Crystals"=>ClassicDark?0:b>=9?d[0]+16:b==8?11:0,"Rivers"=>b==12?36:b is 4 or 10?30:0,
-                    "Height"=>b is 5 or 9 or 12?3:2,_=>value};
+                    "Mountain ridges"=>b is 5 or 9 or 12?65:0,
+                    "Height"=>b is 5 or 9 or 12?5:2,_=>value};
             }
             if(!Frozen("Water"))BankStyle.SelectedIndex=b is 5 or 9 or 12?2:b==6?1:0;
             _loadingStudio=false;
@@ -178,7 +183,7 @@ public sealed partial class MainWindow
                     IsSnapToTickEnabled=true,TickFrequency=1,Height=32,MinHeight=0,VerticalAlignment=VerticalAlignment.Center};
                 var label=new TextBlock{Text=key,Width=105,FontSize=13,VerticalAlignment=VerticalAlignment.Center};
                 var reading=new TextBlock{Width=42,TextAlignment=TextAlignment.Right,Foreground=Ui.Cream,FontSize=13,VerticalAlignment=VerticalAlignment.Center};
-                void Read()=>reading.Text=Dial(key)+(def.max==100?"%":"");
+                void Read()=>reading.Text=key=="Open cliff edges"?(Dial(key)>0?"Open":"Closed"):Dial(key)+(def.max==100?"%":"");
                 Read();
                 s.ValueChanged+=(_,_)=>{Read();if(key=="Coverage")UpdateSky();StudioChange();};
                 var pin=Pins[key]=new ToggleButton { Padding=new Thickness(3),Width=24,Height=25,MinHeight=0,MinWidth=0,
@@ -208,7 +213,10 @@ public sealed partial class MainWindow
             _loadingStudio=true;
             var scroll=new StackPanel {Spacing=5,Margin=new Thickness(0,0,9,0)};
             scroll.Children.Add(LayerOptions());
-            foreach(string name in Sections)scroll.Children.Add(Section(name));
+            foreach(string name in Sections)
+            {
+                scroll.Children.Add(Section(name));
+            }
             var seedLock=new CheckBox{Content="Lock",FontSize=12,VerticalAlignment=VerticalAlignment.Center};
             WildSeed.ShowButtonSpinner=false;WildSeed.Width=95;
             var next=ActionButton("New seed",()=>WildSeed.Value=Random.Shared.Next(10000000));
@@ -229,8 +237,9 @@ public sealed partial class MainWindow
                 _loadingStudio=false;StudioChange();
             });
             foreach(var b in new[]{all,defaults,unlock}){b.FontSize=12;b.Padding=new Thickness(9,5);}
+            var title=new TextBlock{Text="Terrain generator",Classes={"title"},FontSize=21};
             var header=new StackPanel{Spacing=5,Margin=new Thickness(0,0,8,8),Children={
-                new TextBlock{Text="Terrain generator",Classes={"title"},FontSize=21},DarkCollection,Climate,
+                title,DarkCollection,Climate,
                 Row(new TextBlock{Text="Seed",VerticalAlignment=VerticalAlignment.Center},WildSeed,next,seedLock),
                 Row(all,defaults,unlock)}};
             ApplyButton.Classes.Add("accent");

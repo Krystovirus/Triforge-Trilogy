@@ -66,7 +66,7 @@ public sealed class EventMapPreview : Control
 
     public override void Render(DrawingContext context)
     {
-        context.DrawRectangle(new SolidColorBrush(Color.Parse("#150d12")), null, new Rect(Bounds.Size));
+        context.DrawRectangle(Views.Ui.Deep, null, new Rect(Bounds.Size));
         var (source, display) = View();
         if (display.Width <= 0) return;
         using var clip = context.PushClip(display);

@@ -73,6 +73,13 @@ public sealed partial class GameSound
         Audio.ModsTrack = (byte)track;
     }
 
+    /// <summary>
+    /// Starts a track by itself once the one heard now has ended: what follows a tune that is played once (<see cref="MusicTrack.Fanfare"/>,
+    /// <see cref="MusicTrack.BossBeaten"/>), also under a screen that keeps the sound of the paused game. Another music asked for
+    /// meanwhile, by the game or a mod, or a state loaded: it does not come any more.
+    /// </summary>
+    public void PlayMusicAfter(MusicTrack track) => Audio.PlayTrackAfter((byte)track);
+
     /// <summary>The music fades out, as the game's does.</summary>
     public void FadeOutMusic() => music_control = 0xf1;
 

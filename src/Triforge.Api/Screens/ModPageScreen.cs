@@ -105,7 +105,8 @@ internal sealed class ModPageScreen : UiScreen
         }
         p.RoundFrame(iconBox, _entry.Loaded ? UiTheme.Gold : UiTheme.Bad, 14 * S);
         float tx = x + isz + 22 * S, tw = w - isz - 22 * S, ty = y + 2 * S;
-        p.Text(p.Ellipsis(mod.Name, tw, UiTextSize.Title), tx, ty, UiTheme.Gold, UiTextSize.Title);
+        var its = UiStyle.Classic || p.Measure(mod.Name, UiTextSize.Title).X <= tw ? UiTextSize.Title : UiTextSize.Large;   // (the new style's titles are wide)
+        p.Text(p.Ellipsis(mod.Name, tw, its), tx, ty, UiTheme.Gold, its);
         ty += p.LineHeight(UiTextSize.Title) + 2 * S;
         string meta = EngineTexts.ModsMeta.Format(mod.Version, mod.Author, mod.Id);
         if (p.Measure(meta, UiTextSize.Normal).X > tw)   // (no room for all of it: its id is left out)

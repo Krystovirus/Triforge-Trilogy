@@ -34,6 +34,17 @@ namespace Triforge.Modding
         public static ModImage Recolor(SpriteFrame frame, ushort[] colors) => null;
     }
 
+    internal sealed class EnemyWalkPresentation : ILook   // (an enemy moved by an attack plan walks with its own pictures, the way it goes: GitHub #176)
+    {
+        public EnemyWalkPresentation(Api.Sprite actor) { }
+        public Facing Direction => default;
+        public int Ticks => 0;
+        public static (byte X, byte Y, byte Z) PartsOf(Actor actor) => default;
+        public void Observe(Actor actor, int x, int y, (byte X, byte Y, byte Z) parts) { }
+        public bool CanDraw(ILook active) => false;
+        public void Draw(Actor actor, int priority) { }
+    }
+
     internal static class SpritePlacementArt
     {
         public static int PaletteOf(SpriteId type, SpriteFrame frame) => 0;

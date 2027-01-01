@@ -138,7 +138,7 @@ public sealed partial class MainWindow
         internal List<uint[]> Existing;
         private int[] _existingTypes;
         private readonly Dictionary<int,List<int>> _variants=new();
-        private bool CustomField => _w._open.Kind==MapKind.Field && !_w.UpperPainting && !_w._worldBroken;
+        private bool CustomField => !_w.VanillaOnly && _w._open.Kind==MapKind.Field && !_w.UpperPainting && !_w._worldBroken;
         private static int PixelKey(uint[] px)
         {
             uint h=2166136261;
@@ -153,6 +153,7 @@ public sealed partial class MainWindow
         internal readonly Dictionary<int,int> _extraTypes=new();
         private int Variant(uint[] px,int type=0)
         {
+            if (_w.VanillaOnly) throw new InvalidOperationException("Expanded artwork is disabled. Choose a native brush or switch to Expanded.");
             if(Existing==null)
             {
                 var map=_w._project.Map(_w._open.Id);

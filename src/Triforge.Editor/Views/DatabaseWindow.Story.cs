@@ -54,7 +54,7 @@ public sealed partial class DatabaseWindow
                 DetailCard("The game's variables", "in the variable selector: The game's story", variables),
             },
         };
-        _main.Content = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = page } };
+        ShowPage(page);
     }
 
     private static Control StateRow(int n, GameState.Entry e)
@@ -178,7 +178,7 @@ public sealed partial class DatabaseWindow
                 DetailCard("The common events", $"{_book?.Common.Count ?? 0}", list),
             },
         };
-        _main.Content = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = page } };
+        ShowPage(page);
     }
 
     private readonly Dictionary<StoryRule, ComboBox> _gateBoxes = new();

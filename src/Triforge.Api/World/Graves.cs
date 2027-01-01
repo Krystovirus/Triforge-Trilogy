@@ -41,6 +41,16 @@ public sealed class GraveRegistry
     public void Set(IEnumerable<Grave> graves) =>
         Triforge.ZeldaGame.Ancilla.Gravestones = graves.Select(g => new[] { g.X, g.Y, (int)g.Kind }).ToArray();
 
+    /// <summary>
+    /// The stone at a place of this area (world pixels, anywhere on its 32 x 32) is pushed aside, from wherever Link is and whatever its
+    /// <see cref="Grave.Kind"/> asks of him, with what comes of it: its sound, the hole under it. False: no stone stands there (any more), or
+    /// another one is still moving. Not in a mod's area larger than the game's.
+    /// </summary>
+    public bool Push(int x, int y) => Triforge.ZeldaGame.Ancilla.PushGrave(x, y);
+
+    /// <summary>The stone whose top left is at (x, y), in this area, has not been pushed aside.</summary>
+    public bool Stands(int x, int y) => Triforge.ZeldaGame.Ram.player_is_indoors == 0 && Triforge.ZeldaGame.Ancilla.GraveStands(x, y);
+
     /// <summary>One stone more.</summary>
     public void Add(Grave grave) => Set(All.Append(grave));
 

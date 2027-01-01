@@ -15,6 +15,7 @@ A tool used once ([Tool.Use](Tool)).
 
 | Member | What it does |
 |---|---|
+| `IReadOnlyList<ToolHit> AlreadyDone { get; }` | What it came to that was so already, and that it left as it was: a torch that burns (for [ToolWork.LightTorches](ToolWork)) or is out ([ToolWork.PutOutTorches](ToolWork)), a peg driven in, earth dug up. So a mod can tell "nothing there" from "done before". |
 | `Box Area { get; }` | Where it is used (world pixels). |
 | `IPlaced By { get; }` | Who uses it; null: nobody. |
 | `IReadOnlyList<ToolHit> Done { get; }` | What it did so far. |

@@ -18,7 +18,7 @@ namespace Triforge.Editor.Views;
 /// </summary>
 public sealed partial class DatabaseWindow
 {
-    private readonly ListBox _anList = new() { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+    private readonly ListBox _anList = new() { FontSize = 13.5, Background = Ui.Deep };
     private readonly List<object> _anRows = new();
     private readonly StackPanel _anCenter = new() { Spacing = 10 };
     private readonly StackPanel _anRight = new() { Spacing = 10 };
@@ -217,7 +217,7 @@ public sealed partial class DatabaseWindow
 
         // the animations
         _anRight.Children.Add(new TextBlock { Text = "Animations", Classes = { "title" }, FontSize = 14.5 });
-        var list = new ListBox { FontSize = 13, MaxHeight = 170, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+        var list = new ListBox { FontSize = 13, MaxHeight = 170, Background = Ui.Deep };
         foreach (var a in look.Animations) list.Items.Add(new ListBoxItem { Content = $"{a.Name}  ({a.Frames.Count})", Padding = new Thickness(8, 3) });
         list.SelectedIndex = look.Animations.Count == 0 ? -1 : _anAnim;
         list.SelectionChanged += (_, _) => { if (list.SelectedIndex >= 0 && list.SelectedIndex != _anAnim) { _anAnim = list.SelectedIndex; _anStep = 0; AnBuild(); } };
@@ -231,7 +231,7 @@ public sealed partial class DatabaseWindow
             var name = new TextBox { Text = a.Name, FontSize = 13 };
             name.LostFocus += (_, _) => RenameAnimation(a, name.Text ?? "");
             _anRight.Children.Add(RowOf("Name", name));
-            var steps = new ListBox { FontSize = 13, MaxHeight = 160, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+            var steps = new ListBox { FontSize = 13, MaxHeight = 160, Background = Ui.Deep };
             for (int i = 0; i < a.Frames.Count; i++) steps.Items.Add(new ListBoxItem { Content = $"{i + 1}.  picture {a.Frames[i]}  ·  {a.Times[i]}/60 s", Padding = new Thickness(8, 3) });
             steps.SelectedIndex = Math.Min(_anStep, a.Frames.Count - 1);
             steps.SelectionChanged += (_, _) => { if (steps.SelectedIndex >= 0 && steps.SelectedIndex != _anStep) { _anStep = steps.SelectedIndex; AnBuild(); } };
@@ -241,7 +241,7 @@ public sealed partial class DatabaseWindow
                 Act("Remove", () => { if (a.Frames.Count <= 1) return; AnRemember(); a.Frames.RemoveAt(_anStep); a.Times.RemoveAt(_anStep); _anStep = Math.Max(0, _anStep - 1); AnMark(); AnBuild(); }, "The step chosen")));
             if (a.Frames.Count > 0)
                 _anRight.Children.Add(RowOf("Its time (60ths)", Num(a.Times[Math.Min(_anStep, a.Times.Count - 1)], 1, 255, v => { AnRemember(); a.Times[Math.Min(_anStep, a.Times.Count - 1)] = v; AnMark(); })));
-            _anRight.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse("#150d12")), CornerRadius = new CornerRadius(0), Padding = new Thickness(10), HorizontalAlignment = HorizontalAlignment.Left, Child = _anPreview });
+            _anRight.Children.Add(new Border { Background = Ui.Deep, CornerRadius = new CornerRadius(0), Padding = new Thickness(10), HorizontalAlignment = HorizontalAlignment.Left, Child = _anPreview });
             _anTick = 0;
             _anTimer.Start();
         }
@@ -289,7 +289,7 @@ public sealed partial class DatabaseWindow
         c.ShowColours(px, w, h);
         var box = new Border
         {
-            Padding = new Thickness(6), Margin = new Thickness(0, 0, 8, 8), CornerRadius = new CornerRadius(0), Background = new SolidColorBrush(Color.Parse("#150d12")),
+            Padding = new Thickness(6), Margin = new Thickness(0, 0, 8, 8), CornerRadius = new CornerRadius(0), Background = Ui.Deep,
             BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(chosen ? Color.Parse("#f2c17d") : Avalonia.Media.Colors.Transparent),
             Child = new StackPanel { Spacing = 2, Children = { c, new TextBlock { Text = label, FontSize = 10.5, Classes = { "muted" }, HorizontalAlignment = HorizontalAlignment.Center } } },
         };

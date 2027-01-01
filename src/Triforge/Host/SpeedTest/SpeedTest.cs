@@ -96,6 +96,7 @@ internal sealed class SpeedTest
     private ZeldaRtl.GameSnapshot _own, _start;
     private ulong _ownHash;
     private (bool, bool) _clean;
+    private Exception _seen;   // the game's last error before the way to a place
     private Stage _stage;
     private int _place, _options, _frames, _still;
     private uint _dice;   // where the next enemy or blast comes: the test's own, the same on every device
@@ -179,6 +180,10 @@ internal sealed class SpeedTest
     {
         (_place, _options, _stage, _frames, _still) = (place, 0, Stage.Going, 0, 0);
         _dice = 1;
+        _seen = ZeldaRtl.LastRunFrameException;
+        // Link's part of the memory, as the game clears it on its way to the game files (FadeMusicAndResetSRAMMirror): the intro keeps its own
+        // counters there, and his steps begun from one of them were outside their table (GitHub #88)
+        Array.Clear(g_ram, 0x20, 0x70);
         byte[] s = ZeldaRtl.Env.sram;
         Array.Clear(s, 0, 0x500);
         for (int i = 0; i < 6; i++)
@@ -323,6 +328,9 @@ internal sealed class SpeedTest
         switch (_stage)
         {
             case Stage.Going:
+                // (it would fail again at each of the frames left, thousands of them)
+                if (ZeldaRtl.LastRunFrameException is { } wrong && wrong != _seen)
+                    throw new InvalidOperationException($"the way to the {s_places[_place].Name} failed (module {main_module_index:x2}.{submodule_index:x2})", wrong);
                 if (_still >= kStill && !_alone())
                     break;
                 if (_still >= kStill)

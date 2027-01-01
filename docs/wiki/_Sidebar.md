@@ -12,6 +12,7 @@
 - [Installing and updating mods](Installing-Mods)
 - [Saves and backups](Saves-and-Backups)
 - [Achievements](Achievements)
+- [RetroAchievements](RetroAchievements)
 - [Game options](Game-Options)
 - [Controls](Controls)
 - [Playing together](Playing-Together)

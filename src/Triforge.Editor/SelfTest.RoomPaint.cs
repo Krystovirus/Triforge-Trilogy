@@ -299,6 +299,11 @@ internal static partial class SelfTest
         Click(w.PaintMode);w.FitMap();w.SetGrid(false);Wait();
         Check(w.Shapes is {RoomCanvas:true} && w.PaintMode.IsChecked==true,"Paint opens directly over the room from Events");
         Check(!w.Shapes.NeedsReview && !w.Shapes.ApplyButton.IsEnabled,"no empty undo step on entry");
+        Click(w.CanvasLayout);Wait();
+        var bottom=w.GetVisualDescendants().OfType<Border>().Single(c=>c.Name=="OtherToolsBottomDock");
+        Check(bottom.IsEffectivelyVisible&&w.Shapes.PaintPanel.GetVisualAncestors().Contains(bottom),"room paint library docks in the bottom while retaining its contextual tools");
+        Shot("room-tools-bottom");Click(w.LibraryLayout);Wait();w.FitMap();Wait();
+        Check(w.Shapes.PaintPanel.IsEffectivelyVisible&&!w.GetVisualDescendants().Contains(bottom),"room paint library returns to side without resetting the draft");
         Shot("panel");
         Stroke(18,18,44,18);
         Check(w.Shapes.ApplyButton.IsEnabled && w.Shapes.RoomDirty,"dragging walls produces a native preview");

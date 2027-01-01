@@ -65,13 +65,14 @@ public sealed partial class MainWindow
         var box = Combo(Enumerable.Range(0, 0x80).Select(MapCatalog.AreaName), from);
         box.SelectionChanged += (_, _) => { if (box.SelectedIndex >= 0 && box.SelectedIndex != from) ShowTilesFrom(box.SelectedIndex); };
         ToolTip.SetTip(box, "The game area whose tiles are shown here. On the map they look as they do there.");
-        _paletteHost.Children.Add(new DockPanel { Margin = new Thickness(8, 4, 8, 6), Children = { Docked(new TextBlock { Text = "Tiles from", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) }, Dock.Left), box } });
+        if(StampAssetPalette)box.MaxWidth=220;
+        StampOption(new DockPanel { Margin = new Thickness(8, 4, 8, 6), Children = { Docked(new TextBlock { Text = "Tiles from", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) }, Dock.Left), box } });
         if (from == look) return;
         var whole = new Button { Content = "Give the whole map this look", HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8, 2, 8, 6) };
         whole.Click += (_, _) => ChangeField(m.Id, m.Name, m.Folder, m.Width, m.Height, from, m.Music, m.Weather);
         ToolTip.SetTip(whole, $"The map's own tiles, colours and water become those of {MapCatalog.AreaName(from)} (now: {MapCatalog.AreaName(look)}). What was taken from other areas stays as it is.");
         _paletteHost.Children.Add(new TextBlock { Text = $"These keep their own look on this map, whose look is {MapCatalog.AreaName(look)}.", TextWrapping = TextWrapping.Wrap, Foreground = Ui.Muted, FontSize = 12, Margin = new Thickness(8, 0, 8, 2) });
-        _paletteHost.Children.Add(whole);
+        StampOption(whole);
     }
 
     /// <summary>Tiles copied on a map (its look, its own tileset) as the map open takes them; -1: one it cannot show.</summary>
@@ -82,7 +83,7 @@ public sealed partial class MainWindow
         int look = LookArea & 0x7f;
         var distinct = tiles.Cast<int>().Distinct().ToList();
         var taken = distinct.ToDictionary(t => t, t => t is >= BookMap.OwnBase and < BookMap.KeptBase && !sameSet ? -1 : BookMap.GameTile(t));
-        if (mine)
+        if (mine || _open.Kind == MapKind.Area && _open.Id < 128)
         {
             var (numbers, drawn) = await GameEngine.Run(() =>
             {

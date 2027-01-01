@@ -24,7 +24,7 @@ public sealed partial class DatabaseWindow : Window
 
     private readonly GameSheets _sheets;
     private readonly Dictionary<SheetPicture, (byte[] Raw, bool Changed)> _before = new();
-    private readonly ListBox _list = new() { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+    private readonly ListBox _list = new() { FontSize = 13.5, Background = Ui.Deep };
     private readonly List<SheetPicture> _rows = new();
     private readonly PixelCanvas _overview = new() { Zoom = 3 };
     private readonly PixelCanvas _edit = new();
@@ -316,7 +316,7 @@ public sealed partial class DatabaseWindow : Window
             {
                 Width = 30, Height = 30, CornerRadius = new CornerRadius(0), BorderThickness = new Thickness(k == _colour ? 3 : 1),
                 BorderBrush = new SolidColorBrush(k == _colour ? Color.Parse("#f7ece2") : Color.Parse("#4a3442")),
-                Background = k == 0 ? new SolidColorBrush(Color.Parse("#150d12")) : new SolidColorBrush(Color.FromUInt32(0xFF000000u | ((colours[k] & 0xFF) << 16) | (colours[k] & 0xFF00) | ((colours[k] >> 16) & 0xFF))),
+                Background = k == 0 ? Ui.Deep : new SolidColorBrush(Color.FromUInt32(0xFF000000u | ((colours[k] & 0xFF) << 16) | (colours[k] & 0xFF00) | ((colours[k] >> 16) & 0xFF))),
                 Child = k == 0 ? new TextBlock { Text = "0", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 11, Foreground = Brushes.Gray } : null,
             };
             ToolTip.SetTip(b, k == 0 ? "Colour 0: transparent" : $"Colour {k}");
@@ -595,7 +595,7 @@ public sealed partial class DatabaseWindow : Window
             if (fill) { var d = new DockPanel(); DockPanel.SetDock(head, Dock.Top); d.Children.Add(head); d.Children.Add(content); inner = d; }
             else inner = new StackPanel { Children = { head, content } };
         }
-        return new Border { Background = new SolidColorBrush(Color.Parse("#2c1c27")), CornerRadius = new CornerRadius(0), Padding = new Thickness(14, 12, 14, 14), Child = inner };
+        return new Border { Background = Ui.Island, CornerRadius = new CornerRadius(0), Padding = new Thickness(14, 12, 14, 14), Child = inner };
     }
 
     // "kPalette_SpriteAux1" -> "Sprite aux 1"

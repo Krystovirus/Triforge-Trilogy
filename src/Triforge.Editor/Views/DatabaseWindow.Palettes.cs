@@ -19,7 +19,7 @@ namespace Triforge.Editor.Views;
 /// </summary>
 public sealed partial class DatabaseWindow
 {
-    private readonly ListBox _palList = new() { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+    private readonly ListBox _palList = new() { FontSize = 13.5, Background = Ui.Deep };
     private readonly WrapPanel _palGrid = new();
     private readonly TextBlock _palTitle = new() { Classes = { "title" }, FontSize = 15 };
     private readonly TextBlock _palNote = new() { Classes = { "muted" }, FontSize = 12.5, TextWrapping = TextWrapping.Wrap };
@@ -102,7 +102,7 @@ public sealed partial class DatabaseWindow
                 new TextBlock { Classes = { "muted" }, FontSize = 12, TextWrapping = TextWrapping.Wrap, Text = "The Super Nintendo shows 32 steps of red, green and blue: 32768 colours. A colour typed is taken to the nearest." },
                 new TextBlock { Text = "Preview", Classes = { "title" }, FontSize = 14, Margin = new Thickness(0, 8, 0, 0) },
                 _previewSheet,
-                new Border { Background = new SolidColorBrush(Color.Parse("#150d12")), CornerRadius = new CornerRadius(0), Padding = new Thickness(8), Child = _preview },
+                new Border { Background = Ui.Deep, CornerRadius = new CornerRadius(0), Padding = new Thickness(8), Child = _preview },
                 new TextBlock { Classes = { "muted" }, FontSize = 12, TextWrapping = TextWrapping.Wrap, Text = "The sheet in the colours of the chosen colour's row (the colour before it transparent)." },
             },
         });

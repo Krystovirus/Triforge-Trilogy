@@ -18,7 +18,7 @@ public sealed partial class MainWindow
     private Border _eventPlacementNotice;
     private TextBlock _eventPlacementText;
     internal bool EventPlacementActive => _placing is { Kind: PlaceKind.Script, Value: >= 0 } or { Kind: PlaceKind.InventoryChest or PlaceKind.RewardChest }
-        || _trapCatalog && (_placing?.Kind is PlaceKind.Sprite or PlaceKind.DungeonTrap);
+        || _placing?.Kind is PlaceKind.Sprite or PlaceKind.DungeonTrap;
 
     private static (string Title, string Detail, (string, bool) Icon) EventPreset(string kind) => kind switch
     {
@@ -136,7 +136,7 @@ public sealed partial class MainWindow
     {
         if (_eventPlacementNotice == null) return;
         _eventPlacementNotice.IsVisible = EventPlacementActive;
-        if (EventPlacementActive) _eventPlacementText.Text = $"Placing {_placing.Name}\nClick an empty tile. Escape cancels.";
+        if (EventPlacementActive) _eventPlacementText.Text = $"Placing {_placing.Name}\nClick an empty tile. {(_repeatPlacement ? "Repeat is on." : "Returns to Select.")} S / Esc cancels.";
     }
 
     private async Task PlaceEventPreset(PlaceBrush brush, PixelPoint cell)

@@ -34,6 +34,9 @@ internal static partial class SelfTest
         Check(!w.TerrainTools && w.Shapes==null && w.BrushDialog==null,"Disable terrain shortcuts");
         w.ToggleTerrainTools();
         Check(w.TerrainTools,"Enable terrain tools");
+        if(Environment.GetCommandLineArgs().Contains("--video-feedback")){VideoFeedbackTest(w,folder,assets,log);return;}
+        if(Environment.GetCommandLineArgs().Contains("--native-smart")){NativeSmartTest(w,folder,assets,log);return;}
+        if(Environment.GetCommandLineArgs().Contains("--construction-kit")){ConstructionKitTest(w,folder,assets,log);return;}
         if(Environment.GetCommandLineArgs().Contains("--hillfield"))
         {
             var grid=(int[,])w.OpenTiles.Clone();
@@ -274,6 +277,7 @@ internal static partial class SelfTest
             if(Environment.GetCommandLineArgs().Contains("--speed")) { SpeedTest(w,folder,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--generator")) { GeneratorTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--crossings")) { CrossingTest(w,folder,assets,log);return; }
+            if(Environment.GetCommandLineArgs().Contains("--mountain-sculpt")) { MountainSculptTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--sevenhills")) { SevenHillTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--hills")) { HillTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--hill-edges")) { HillEdgesTest(w,folder,assets,log);return; }

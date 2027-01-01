@@ -14,6 +14,7 @@ internal sealed class EnemyAttackSimulation
         public int Age;
         public EnemyAttackPhase Source;
         public bool Native => Source.Shot != -3;
+        public bool Orbit => Source.Formation == AttackFormation.Orbit;
     }
     public EnemyAttackPlan Plan { get; }
     public List<Bullet> Bullets { get; } = new();
@@ -30,6 +31,8 @@ internal sealed class EnemyAttackSimulation
     public double Angle { get; private set; }
     public double MoveX { get; private set; }
     public double MoveY { get; private set; }
+    public bool Shielded => !SequenceDone && Current.Shielded && Active;
+    private int _maneuverSpeed;
     public bool Telegraph => !SequenceDone && Current.Kind != AttackPhaseKind.Rest && _visualFrame < Current.Windup;
     public bool Active => !SequenceDone && Current.Kind != AttackPhaseKind.Rest && _visualFrame >= Current.Windup && _visualFrame < Current.Windup + Current.Duration;
     public double ActivePart => Math.Clamp((_visualFrame - Current.Windup) / (double)Math.Max(1, Current.Duration - 1), 0, 1);
@@ -59,11 +62,25 @@ internal sealed class EnemyAttackSimulation
             b.PreviousX = b.X; b.PreviousY = b.Y;
             if (!b.Native)
             {
-                b.Angle += b.Source.Curve;
+                double turn = b.Source.Curve;
+                if (!b.Orbit && b.Source.Flight != AttackFlight.Ballistic)
+                {
+                    double targetAngle = b.Source.Flight == AttackFlight.Returning && b.Age > b.Source.Life/2
+                        ? Math.Atan2(y-b.Y,x-b.X)*180/Math.PI : Math.Atan2(playerY-b.Y,playerX-b.X)*180/Math.PI;
+                    if (b.Source.Flight == AttackFlight.Homing || b.Source.Flight == AttackFlight.Returning && b.Age > b.Source.Life/2)
+                        turn += Math.Clamp(((targetAngle-b.Angle+540)%360+360)%360-180,-6,6);
+                    else if (b.Source.Flight == AttackFlight.Zigzag) turn += b.Age%24 < 12 ? 7 : -7;
+                }
+                b.Angle += turn;
                 b.Speed = Math.Clamp(b.Speed + b.Source.Acceleration / 16.0, 0, 8);
             }
-            double a = b.Angle * Math.PI / 180;
-            b.X += Math.Cos(a) * b.Speed; b.Y += Math.Sin(a) * b.Speed;
+            if (b.Orbit)
+            {
+                b.Angle += b.Source.OrbitSpeed;
+                double oa = b.Angle * Math.PI / 180;
+                b.X = x + Math.Cos(oa) * b.Source.OrbitRadius; b.Y = y + Math.Sin(oa) * b.Source.OrbitRadius;
+            }
+            else { double a = b.Angle * Math.PI / 180; b.X += Math.Cos(a) * b.Speed; b.Y += Math.Sin(a) * b.Speed; }
         }
         if (SequenceDone || !advancePhase) return;
         if (PhaseFrame >= Current.Frames)
@@ -78,7 +95,9 @@ internal sealed class EnemyAttackSimulation
         }
         var p = Current;
         double aimed = Math.Atan2(playerY - y, playerX - x) * 180 / Math.PI;
-        if (!_started) { _started = true; _locked = aimed; _volley = 0; _meleeHit = false; }
+        if (!_started) { _started = true; _locked = aimed; _volley = 0; _meleeHit = false;
+            // Deterministic variation: same cycle and phase rehearse identically.
+            _maneuverSpeed = Math.Clamp(p.Speed + new Random(unchecked(7919 * Cycle + 104729 * PhaseIndex + 31)).Next(0, p.SpeedVariation + 1), 1, 127); }
         // The same API predictor used by Behaviors.ShootAhead and Fighter.Shoot, in game and rehearsal.
         var ahead = p.Aim == AttackAim.LeadPlayer ? _track.Ahead(_origin, _target, p.Speed) : (X: 0, Y: 0);
         Angle = (p.Aim switch { AttackAim.LockAtWindup => _locked, AttackAim.TrackPlayer => aimed,
@@ -86,6 +105,13 @@ internal sealed class EnemyAttackSimulation
             AttackAim.Facing => facing, _ => 0 }) + p.Angle;
         _visualFrame = PhaseFrame++;
         if (!Active) return;
+        if (p.Kind == AttackPhaseKind.Maneuver)
+        {
+            double heading = aimed + (p.Maneuver switch { AttackManeuver.Flank => 55, AttackManeuver.Circle => 90, AttackManeuver.Retreat => 180, AttackManeuver.SpeedBurst => facing - aimed, _ => 0 });
+            double a = heading * Math.PI / 180;
+            MoveX = Math.Cos(a) * _maneuverSpeed / 16.0; MoveY = Math.Sin(a) * _maneuverSpeed / 16.0;
+            return;
+        }
         if (p.Kind == AttackPhaseKind.Melee)
         {
             if (p.Melee == MeleePattern.Lunge)
@@ -95,25 +121,27 @@ internal sealed class EnemyAttackSimulation
             }
             return;
         }
+        if (p.Formation == AttackFormation.Orbit && _volley != 0) return;
         if ((_visualFrame - p.Windup) % p.Interval != 0) return;
-        int pattern = p.Formation == AttackFormation.Fan ? 1 : p.Formation is AttackFormation.Ring or AttackFormation.Spiral ? 2 : 0;
+        int pattern = p.Formation == AttackFormation.Fan ? 1 : p.Formation is AttackFormation.Ring or AttackFormation.Spiral or AttackFormation.Orbit ? 2 : 0;
         var offsets = pattern == 0 ? new[] { 0.0 } : Enumerable.Range(0, p.Count).Select(i => pattern == 2 ? 360.0 * i / p.Count : p.Count == 1 ? 0 : -p.Arc / 2.0 + (double)p.Arc * i / (p.Count - 1)).ToArray();
         foreach (double offset in offsets)
         {
             if (Bullets.Count >= BulletLimit) { Dropped++; continue; }
             var b = new Bullet { X = x, Y = y, PreviousX = x, PreviousY = y, Angle = Angle + offset + (double)_volley * p.Rotation, Speed = p.Speed / 16.0, Source = p };
+            if (b.Orbit) { double a = b.Angle * Math.PI / 180; b.X = b.PreviousX = x + Math.Cos(a) * p.OrbitRadius; b.Y = b.PreviousY = y + Math.Sin(a) * p.OrbitRadius; }
             Bullets.Add(b); Emitted.Add(b); TotalEmitted++;
         }
         _volley++;
     }
 
-    public void AlignOrigin(double x, double y) { X = x; Y = y; }
+    public void AlignOrigin(double x, double y) { foreach (var b in Bullets.Where(b => b.Orbit)) { b.X += x-X; b.Y += y-Y; } X = x; Y = y; }
     public IEnumerable<(double X, double Y)> BladeTips(bool warning = false)
     {
         var p = Current;
         if (p.Melee == MeleePattern.Slam) yield break;
         double start = Angle, end = Angle, reach = p.Reach;
-        if (p.Melee == MeleePattern.Sweep)
+        if (p.Melee is MeleePattern.Sweep or MeleePattern.Claw)
         {
             start = Angle - p.Arc / 2.0 + (warning ? 0 : Math.Max(0, ActivePart - 1.0 / Math.Max(1, p.Duration - 1)) * p.Arc);
             end = Angle - p.Arc / 2.0 + (warning ? p.Arc : ActivePart * p.Arc);

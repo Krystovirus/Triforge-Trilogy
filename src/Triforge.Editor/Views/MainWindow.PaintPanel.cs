@@ -12,6 +12,7 @@ namespace Triforge.Editor.Views;
 public sealed partial class MainWindow
 {
     private Panel _paintHost, _paintBar;
+    private readonly Panel _contextBar=new(){IsVisible=false};
     private Control[] _paintChrome;
     private readonly List<Control> _paused = new();
     private bool _committingPaint, _preparingPaint;
@@ -40,6 +41,8 @@ public sealed partial class MainWindow
             _map.Floating=null;
         }
         var draft = Shapes = new ShapeWindow(this,inline:true,build:build,generator:style is "Wilderness" or "Polish field"?style:null);
+        if(build && VanillaOnly)style=draft.Style;
+        if(VanillaOnly && style=="Wilderness")style="Native field";
         if (draft.RoomCanvas) { _state.Text=""; draft.UpdateRoomCursor(); }
         else draft.ConfigurePaint(style ?? _lastMaterial, previous);
         if (!draft.RoomCanvas && style == null && draft.BrushKey == _lastMaterial && _lastBrush is {} brush)
@@ -51,6 +54,7 @@ public sealed partial class MainWindow
         }
         _paintBar.Children[0].IsVisible=false;
         _paintBar.Children.Add(draft.PaintBar);
+        if(draft.ContextBar!=null){_contextBar.Children.Add(draft.ContextBar);_contextBar.IsVisible=true;}
         _map.PaintDraft=draft.CanvasMap;
         _map.Ghost=null;
         _paintHost.Children[0].IsVisible=false;
@@ -103,6 +107,7 @@ public sealed partial class MainWindow
         (draft.CanvasMap.Overlay as IDisposable)?.Dispose();
         _map.HoverOffset=default;
         _paintBar.Children.Remove(draft.PaintBar);
+        _contextBar.Children.Clear();_contextBar.IsVisible=false;
         _paintBar.Children[0].IsVisible=true;
         _paintHost.Children.Remove(draft.PaintPanel);
         _paintHost.Children[0].IsVisible=true;
@@ -132,7 +137,7 @@ public sealed partial class MainWindow
         else if(e.Key==Key.Y && e.KeyModifiers.AsCtrl()==KeyModifiers.Control && draft.Instant) PaintCommit=FinishPaint(true,false,true);
         else if(e.Key==Key.S && e.KeyModifiers.AsCtrl()==KeyModifiers.Control)
         {
-            if(draft.Instant)_=SaveAsk();
+            if(!draft.NeedsReview)_=SaveAsk();
             else _state.Text="Apply or cancel your draft first, then save.";
         }
         else if(Typing(e.Source))return;
@@ -190,24 +195,31 @@ public sealed partial class MainWindow
         }
         catch(Exception ex) { OnError(ex); repeat=false; }
         finally { root.IsEnabled=true; _committingPaint=false; }
-        if(repeat && _open==node) StartPaint(draft.Style,draft);
+        if(repeat && _open==node) StartPaint(draft.Style,draft,build:draft.BuildWorkspace);
     }
 
     internal sealed partial class ShapeWindow
     {
         internal readonly bool Inline,AreaGenerator;
         internal readonly Control PaintPanel;
-        internal Control PaintBar;
+        internal Control PaintBar,ContextBar;
+        private StackPanel _libraryNotes;
+        private ScrollViewer _libraryCount;
+        internal void SetBottomLibrary(bool bottom)
+        {
+            if(_libraryNotes!=null)_libraryNotes.IsVisible=!bottom;
+            if(_libraryCount!=null)_libraryCount.MaxHeight=bottom?40:96;
+        }
         private readonly List<ToggleButton> _modes=new();
-        private Button _closePaint, _redoPaint, _savePaint, _undoPaint;
+        private Button _closePaint, _redoPaint, _savePaint, _undoPaint, _testPaint;
         internal readonly StackPanel CompactActions = new() { Orientation = Orientation.Horizontal, Spacing = 5, IsVisible = false };
         internal Button CancelPreviewButton=>_closePaint;
         private readonly TextBlock _commitHint=new(){FontSize=12,Foreground=Ui.Cream,TextWrapping=TextWrapping.Wrap};
         private readonly TextBlock _paintingWith=Head("");
         private readonly Dictionary<string,Action<bool>> _tints=new();
-        internal readonly CheckBox _instant=new(){Content="Apply each stroke",IsChecked=true};
+        internal readonly CheckBox _instant=new(){Content="Paint immediately",IsChecked=true};
         internal readonly Dictionary<string,ToggleButton> _quick=new();
-        internal bool NeedsReview => RoomCanvas ? RoomDirty || Drawing : HasDraft || Output.Count>0 && !Instant;
+        internal bool NeedsReview => RoomCanvas ? RoomDirty || Drawing : Drawing || Output.Count>0 || HomeLots.Count>0 || HasDraft && !Pending.IsCompleted;
         internal bool Instant=>!RoomCanvas && _instant.IsVisible && _instant.IsChecked==true && !Refining;
         internal string MapHint=>RoomCanvas ? _roomCompare.IsChecked==true ? "Viewing the original room · Click Original again to resume painting" :
             "Drag to paint · Right-drag to reverse · Ctrl+Z undo · Enter apply · Esc cancel" :
@@ -244,9 +256,13 @@ public sealed partial class MainWindow
                 Shape.SelectedIndex=previous.Shape.SelectedIndex;
                 _size.Value=previous._size.Value;
                 _density.Value=previous._density.Value;
+                SmallDensity.Value=previous.SmallDensity.Value;LargeDensity.Value=previous.LargeDensity.Value;
+                ScatterGap.Value=previous.ScatterGap.Value;ScatterLayout.SelectedIndex=previous.ScatterLayout.SelectedIndex;
+                MatchObjectGround.IsChecked=previous.MatchObjectGround.IsChecked;
                 BankStyle.SelectedIndex=previous.BankStyle.SelectedIndex;
                 Blends.IsChecked=previous.Blends.IsChecked;
                 _protect.IsChecked=previous._protect.IsChecked;
+                ClearSite.IsChecked=previous.ClearSite.IsChecked;KeepGround.IsChecked=previous.KeepGround.IsChecked;
                 AutoBridge.IsChecked=previous.AutoBridge.IsChecked;
                 _seed=previous._seed+(Shuffling?1:0);
             }
@@ -282,7 +298,7 @@ public sealed partial class MainWindow
         }
         private void UpdatePaintPanel()
         {
-            _instant.IsVisible=Style=="Biome brush" && Species.SelectedIndex is 27 or 28 or 29 or 31 || Cleaning || Finishing || Style is "Dirt path" or "Lake" or "Cliff" or "Grove" or "Meadow" or "Bushes & rocks" or "Local ground" or "Tile pattern" or "Water only";
+            _instant.IsVisible=!BuildWorkspace && !AreaGenerator && (ObjectBrush || Style=="Biome brush" && Species.SelectedIndex is 27 or 28 or 29 or 31 || Cleaning || Finishing || Style is "Dirt path" or "Lake" or "Cliff" or "Grove" or "Meadow" or "Bushes & rocks" or "Local ground" or "Tile pattern" or "Water only");
             UpdateReview();
             _shuffle.IsVisible=!Shuffling;
             foreach(var (name,button) in _quick)
@@ -290,23 +306,26 @@ public sealed partial class MainWindow
                 button.IsChecked=BrushKey==name;
                 _tints[name](BrushKey==name);
             }
-            _paintingWith.Text=(Instant?"Direct  /  ":"Draft  /  ")+(Finishing || Cleaning?_symbols[Style].Label:AreaGenerator || BuildWorkspace?Style:BrushLabel);
+            _paintingWith.Text=(Instant?"Paint  /  ":"Preview  /  ")+(Finishing || Cleaning?_symbols[Style].Label:AreaGenerator || BuildWorkspace?DisplayName(Style):BrushLabel);
             ToolTip.SetTip(_paintingWith,MapHint);
-            _closePaint.Content=Instant?"Done":"Cancel";
+            _closePaint.Content=AreaGenerator?"Back":Instant?"Done":"Cancel";
             _commitHint.Text=Instant?"Release to apply. Undo reverses a stroke. Save writes to your project.":
                 "Preview only. Apply changes the map. Save the project afterwards.";
             ToolTip.SetTip(_undoPaint,Instant && _undo.Count==0?"Undo last map edit (Ctrl+Z)":"Undo preview stroke (Ctrl+Z)");
             ToolTip.SetTip(_closePaint,Instant?"Finish painting and keep applied strokes":"Leave this preview without applying it");
             ApplyButton.IsVisible=!Instant;
-            _savePaint.IsVisible=Instant;
-            _redoPaint.IsVisible=Instant;
-            _redoPaint.IsEnabled=_w.CanUndo(false);
-            _sketchRow.IsVisible=!Instant && Shape.IsVisible;
+            _savePaint.IsVisible=true;
+            _savePaint.IsEnabled=!NeedsReview && !Drawing;
+            if(_testPaint!=null)_testPaint.IsEnabled=!NeedsReview && !Drawing;
+            _redoPaint.IsVisible=true;
+            _redoPaint.IsEnabled=Instant && !NeedsReview && !Drawing && _w.CanUndo(false);
+            _sketchRow.IsVisible=!Instant && Shape.IsVisible && !NativeBuild;
             _instant.IsEnabled=!Refining;
             for(int i=0;i<_modes.Count;i++)
             {
                 _modes[i].IsChecked=Shape.SelectedIndex==i;
                 _modes[i].IsEnabled=Shape.IsEnabled && Shape.IsVisible;
+                _modes[i].IsVisible=!NativeBuild;
             }
             int width=Shape.IsVisible && _size.IsVisible?(int)_size.Value:0;
             if(_modes.Count>0 && width!=_shownWidth)
@@ -323,9 +342,53 @@ public sealed partial class MainWindow
                 _w._map.HoverOffset=new PixelPoint(-n/2,-n/2);
                 _w._map.InvalidateVisual();
             }
-            _help.Text=Instant?"Release to apply. Ctrl+Z undoes a stroke. Turn off Apply each stroke to work in a draft.":_help.Text;
+            _help.Text=Instant?"Release to paint. Ctrl+Z undoes a stroke. Turn off Paint immediately to preview first.":_help.Text;
+            UpdateNativeGhost();
             if(_w.Shapes==this) _w.UpdateHint();
         }
+
+        // Small samples use the selected map's actual tile art. Only the fallback
+        // symbol is used for procedural brushes without a reliable native sample.
+        private Control PaintThumbnail(string style, Control fallback)
+        {
+            int[,] stamp=null;
+            if(_objects.TryGetValue(style,out var known))stamp=known;
+            else if(style=="Grove")stamp=_trees.FirstOrDefault();
+            else if(style=="Bushes & rocks")stamp=_shrubs.FirstOrDefault();
+            else if(style is "Dirt path" && Has(198))stamp=new[,]{{159,198},{198,165}};
+            else if(style is "Lake" or "Water only" && _water.Length>0)
+            {
+                int water=_water.Contains(717)?717:_water[0];
+                stamp=new[,]{{water}};
+            }
+            else if(style is "Cliff" or "Hills & ramps")
+                stamp=_w._openPicture.Objects.FirstOrDefault(o=>o.Kind=="Ledges & cliffs"&&o.Stamp.Length<=25)?.Stamp;
+            else if(style=="Structures")
+                stamp=_w._openPicture.Objects.FirstOrDefault(o=>o.Kind=="Buildings & doors"&&o.Stamp.Length<=36)?.Stamp;
+            else if(style=="Meadow"&&_grass.Length>0)stamp=new[,]{{_grass[0]}};
+            else if(style=="Local ground")stamp=new[,]{{_base}};
+            else if(style is "3 x 3 terrain" or "Tile pattern")stamp=_w._brush;
+            if(stamp==null||stamp.Length==0||stamp.Length>64||!stamp.Cast<int>().Any(Has))return fallback;
+            int w=stamp.GetLength(1),h=stamp.GetLength(0);var pic=new Picture(w*16,h*16);
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+                if(_w._openPicture.TilePictures.TryGetValue(stamp[y,x],out var art))GameEngine.Blit(pic,art,x*16,y*16);
+            return new Border{Height=32,Child=Fitted(Bitmaps.From(pic),pic.Width,pic.Height,32),HorizontalAlignment=HorizontalAlignment.Center};
+        }
+        private static string PaintBrushHint(string style)=>style switch
+        {
+            "Dirt path"=>"Draw a connected trail. Use Freehand for curves, Rectangle for yards; widening keeps connected corners.",
+            "Lake"=>"Draw the shape of a pond or lake. Leave space for its banks and check event conflicts.",
+            "Cliff"=>"Paint a rocky ledge. Use a broad shape with space for its face and corners.",
+            "Grove"=>"Scatter complete trees. Increase spacing to leave walkable gaps.",
+            "Meadow"=>"Paint grass and small details using the map's native look.",
+            "Hills & ramps"=>"Raise or lower levels, draw terraces, or connect height with a ramp.",
+            "Structures"=>"Choose a building and use the footprint preview. Keep the entrance clear.",
+            "Bridges & tunnels"=>"Draw crossings between accessible approaches.",
+            "Local ground"=>"Restore or vary the map's own ground.",
+            "Tile pattern"=>"Repeat the sampled tiles as a pattern.",
+            "3 x 3 terrain"=>"Extend a sampled terrain family, preserving edges and inward corners.",
+            _=>style+" - choose Freehand, Rectangle or Ellipse where available. Hover the map for the active brush instructions."
+        };
 
         private Control BuildPaintPanel(StackPanel tools,Button cancel)
         {
@@ -339,10 +402,11 @@ public sealed partial class MainWindow
                 _tints[style]=active=>tint.Color=Color.Parse(active?"#34202a":color);
                 var b=new ToggleButton { HorizontalAlignment=HorizontalAlignment.Stretch,
                     HorizontalContentAlignment=HorizontalAlignment.Center,Margin=new Thickness(2),Padding=new Thickness(2,5),
-                    Content=new StackPanel { Spacing=2,Children={symbol,new TextBlock { Text=caption,FontSize=12,HorizontalAlignment=HorizontalAlignment.Center }}} };
+                    Content=new StackPanel { Spacing=2,Children={PaintThumbnail(style,symbol),new TextBlock { Text=caption,FontSize=12,TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center,MaxWidth=82,HorizontalAlignment=HorizontalAlignment.Center }}} };
+                while(quick.RowDefinitions.Count<=_quick.Count/3)quick.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
                 Grid.SetColumn(b,_quick.Count%3);
                 Grid.SetRow(b,_quick.Count/3);
-                ToolTip.SetTip(b,style);
+                ToolTip.SetTip(b,PaintBrushHint(style));
                 b.Click+=(_,_)=>PickBrush(style);
                 _quick.Add(style,b);
                 quick.Children.Add(b);
@@ -404,16 +468,11 @@ public sealed partial class MainWindow
             bar.Children.Add(_redoPaint);
             _savePaint=Ui.IconButton(Ui.Save,"Save","Save the map (Ctrl+S)",()=>_=_w.SaveAsk());
             bar.Children.Add(_savePaint);
-            // Keep the review actions within reach when the panel is tucked away.
-            var finish = ActionButton("Cancel",()=>_=_w.AskCancelDraft());
-            finish.Bind(ContentProperty,cancel.GetObservable(ContentProperty));
-            var apply = ActionButton("Apply",()=>_w.ApplyPaint(false));
-            apply.Name = "CompactApply";
-            apply.Classes.Add("gold");
-            apply.Bind(IsEnabledProperty,ApplyButton.GetObservable(IsEnabledProperty));
-            apply.Bind(IsVisibleProperty,ApplyButton.GetObservable(IsVisibleProperty));
-            CompactActions.Children.Add(finish);
-            CompactActions.Children.Add(apply);
+            _testPaint=Ui.IconButton(Ui.Play,"Test play","Apply or discard a preview before testing",()=>{if(!NeedsReview){_w.LeavePaint();_=_w.TestPlay();}});
+            bar.Children.Add(_testPaint);
+            // The real review buttons live in the persistent context strip.
+            cancel.MinWidth=72;ApplyButton.Name="CompactApply";
+            CompactActions.Children.Add(cancel);CompactActions.Children.Add(ApplyButton);
             bar.Children.Add(CompactActions);
             PaintBar=new Border {Background=Ui.Island,Child=bar};
             _closePaint=cancel;
@@ -422,11 +481,12 @@ public sealed partial class MainWindow
             _sketchRow.Children.RemoveAt(0);
             tools.Children.RemoveAt(0);
             tools.Children.RemoveAt(0);
+            foreach(var (name,stamp) in _objects)Add(name,DisplayName(name),Ui.Grid.Data,"#98ca81");
             if(BuildWorkspace)
             {
                 tools.Children.RemoveAt(0);
                 tools.Children.Remove(Material);
-                tools.Children.Insert(0,BuildCatalog());
+                tools.Children.Insert(0,NativeBuild?NativeBuildCatalog():BuildCatalog());
             }
             else if(AreaGenerator)
             {
@@ -455,17 +515,87 @@ public sealed partial class MainWindow
             ToolTip.SetTip(sample,"Right-drag a 3 × 3 or 5 × 3 tile block, then drag to grow connected terrain.");
             tools.Children.Add(sample);
             tools.Margin=new Thickness(0,0,6,0);
-            cancel.MinWidth=102;
+            cancel.MinWidth=72;
             ApplyButton.Content="Apply";
-            ApplyButton.MinWidth=138;
+            ApplyButton.MinWidth=78;
             tools.Children.Remove(_count);
             ApplyButton.Foreground=Ui.GoldInk;
-            var footer=new StackPanel{Spacing=5,Children={_instant,_commitHint,new ScrollViewer{Content=_count,MaxHeight=96,
-                HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled},Row(cancel,ApplyButton)}};
+            DiscardDraft=ActionButton("Discard draft",ClearDraftContents);DiscardDraft.Name="DiscardDraft";
+            _placementFix=ActionButton("Clear obstructions and retry",()=>{ClearSite.IsChecked=true;Refresh();});_placementFix.IsVisible=false;
+            tools.Children.Remove(_note);tools.Children.Remove(_help);
+            _libraryNotes=new StackPanel{Spacing=3};
+            _libraryNotes.Children.Add(_note);
+            if(!BuildWorkspace){_libraryNotes.Children.Add(_help);_libraryNotes.Children.Add(_commitHint);}
+            _libraryCount=new ScrollViewer{Content=_count,MaxHeight=96,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
+            var footer=new StackPanel{Spacing=5,Children={_placementFix,_libraryNotes,_libraryCount}};
             footer.Margin=new Thickness(0,8,0,0);
-            return new Border { Padding=new Thickness(10),Background=Ui.Island,Child=new DockPanel {
-                Children={ Docked(footer,Dock.Bottom), new ScrollViewer { Content=tools,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled } }
-            }};
+            var ribbon=NewRibbon("BrushContextRibbon");
+            var keepLibrary=new HashSet<Control>();
+            var oldChildren=tools.Children.ToArray();
+            if(oldChildren.Length>0)keepLibrary.Add(oldChildren[0]);
+            if(!BuildWorkspace&&!AreaGenerator)
+            {
+                keepLibrary.UnionWith(new Control[]{_categories,_filter,_pin,sample});
+                foreach(var item in oldChildren.OfType<ScrollViewer>())if(item.Content==quick)
+                {item.MaxHeight=double.PositiveInfinity;item.VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;keepLibrary.Add(item);}
+                tools.Children.Remove(Material);Material.Width=174;Material.MinHeight=32;
+                ribbon.Children.Add(Material);
+            }
+            AddSliderPair(ribbon,tools,_dimensions,_size,146,"Brush size: [ and ]");
+            AddSliderPair(ribbon,tools,_amount,_density,146,"Detail density");
+            // These are the same live controls as the old inspector. Only
+            // relevant controls appear as the selected brush changes.
+            foreach(var c in new Control[]{BankStyle,HillTool,TerraceHeight,ContinueEdges,FallTool,CrossTool,AutoBridge,Blends,Refine,ShowSlopes,RebuildHills,BlendScope,ResetFloor,EraseKind,DarkCollection,RegionPicker})
+                MoveRibbonControl(ribbon,tools,c);
+            // Keep the frequently-adjusted scatter controls in a single compact row.
+            if(tools.Children.Remove(_scatterControls))
+            {
+                var scatter=NewRibbon("ScatterContext");scatter.Margin=new Thickness(0);
+                AddSliderPair(scatter,_scatterControls,_smallLabel,SmallDensity,132,"Small object density");
+                AddSliderPair(scatter,_scatterControls,_largeLabel,LargeDensity,132,"Large object density");
+                AddSliderPair(scatter,_scatterControls,_gapLabel,ScatterGap,115,"Minimum spacing");
+                foreach(var c in _scatterControls.Children.ToArray())MoveRibbonControl(scatter,_scatterControls,c);
+                _scatterControls.Children.Add(scatter);ribbon.Children.Add(_scatterControls);
+            }
+            if(tools.Children.Remove(_townPanel))
+            {
+                var building=NewRibbon("BuildingContext");building.Margin=new Thickness(0);
+                foreach(var c in _townPanel.Children.ToArray())
+                {
+                    if(c==_homeControls){_townPanel.Children.Remove(c);building.Children.Add(ContextFlyout(c,"Interior settings…"));}
+                    else MoveRibbonControl(building,_townPanel,c);
+                }
+                _townPanel.Children.Add(building);ribbon.Children.Add(_townPanel);
+            }
+            if(!AreaGenerator && tools.Children.Remove(_biomePanel))
+            {
+                var biome=NewRibbon("BiomeContext");biome.Margin=new Thickness(0);
+                foreach(var c in _biomePanel.Children.ToArray())
+                {if(c==_genPanel)continue;MoveRibbonControl(biome,_biomePanel,c);}
+                _biomePanel.Children.Insert(0,biome);ribbon.Children.Add(_biomePanel);
+            }
+            if(tools.Children.Remove(_nativeControls))
+            {
+                var native=NewRibbon("NativeContext");native.Margin=new Thickness(0);
+                foreach(var c in _nativeControls.Children.ToArray())
+                {
+                    if(c is TextBlock && c!=_nativeInfo){_nativeControls.Children.Remove(c);continue;}
+                    MoveRibbonControl(native,_nativeControls,c);
+                }
+                _nativeControls.Children.Add(native);ribbon.Children.Add(_nativeControls);
+            }
+            // Complex generator and furnishing forms are intentionally still
+            // available in their own side surface; ordinary paint never needs it.
+            foreach(var c in tools.Children.Where(c=>!keepLibrary.Contains(c)&&c!=_biomePanel&&c!=_kitTray).ToArray())
+                MoveRibbonControl(ribbon,tools,c);
+            ClearSite.Content="Clear obstructions";KeepGround.Content="Keep ground";
+            ToolTip.SetTip(KeepGround,"Recover underlying ground from cleared scenery; off clears to plain ground. Terrain strokes still paint their selected floor.");
+            KeepGround.IsCheckedChanged+=(_,_)=>{if(ClearSite.IsChecked==true)Refresh();};
+            ribbon.Children.Add(ClearSite);ribbon.Children.Add(KeepGround);
+            ribbon.Children.Add(_instant);ribbon.Children.Add(DiscardDraft);
+            ContextBar=new Border{Background=Ui.Island,BorderBrush=Ui.Line,BorderThickness=new Thickness(0,1,0,1),Child=ribbon};
+            var libraryScroll=new ScrollViewer{Name="BrushLibraryScroll",Content=tools,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
+            return new Border{Padding=new Thickness(10),Background=Ui.Island,Child=new DockPanel{Children={Docked(footer,Dock.Bottom),libraryScroll}}};
         }
     }
 }

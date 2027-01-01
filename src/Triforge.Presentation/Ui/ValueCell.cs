@@ -21,9 +21,12 @@ internal static class ValueCell
         float y = v.Center.Y - p.LineHeight(size) / 2;
         foreach (var (r, name, on) in new[] { (a, first, !isSecond), (b, second, isSecond) })
         {
-            bool gold = on && chosen && live;
-            if (on) p.Fill(r, gold ? UiTheme.Gold : UiTheme.CaseOn);
-            if (gold) p.Ringed(r);
+            bool gold = on && chosen && live;   // (gold with dark letters in both styles: the line itself is lit around it)
+            bool off = !UiStyle.Classic && name == EngineTexts.OptionsOff.Text;   // (green says on)
+            if (on) p.Fill(r, gold ? UiTheme.Gold : off ? UiTheme.PanelLine : UiTheme.CaseOn);
+            if (gold && !UiStyle.Classic) p.Frame(r, UiTheme.RingColor, Math.Max(1, (int)(2 * S)));
+            else if (gold) p.Ringed(r);
+            else if (on && !UiStyle.Classic) p.Frame(r, !live ? UiTheme.Faint : off ? UiTheme.NoteBar : UiTheme.Ok * 0.8f, Math.Max(1, (int)(2 * S)));
             else if (on) p.Fill(new Rectangle(r.X, r.Bottom - line, r.Width, line), live ? UiTheme.Gold : UiTheme.Faint);
             p.TextCentered(p.Ellipsis(name, r.Width - 8 * S, size), r.Center.X, y, !live ? UiTheme.Faint : gold ? UiTheme.ChosenText : on ? UiTheme.CaseOnText : UiTheme.Dim, size);
         }
@@ -38,10 +41,10 @@ internal static class ValueCell
     {
         float S = p.S, arrow = 44 * S;
         bool gold = chosen && live;
-        p.Fill(v, gold ? UiTheme.Gold : UiTheme.Value);
-        if (gold) p.Ringed(v);
-        var ink = !live ? UiTheme.Faint : gold ? UiTheme.ChosenText : UiTheme.Text;
-        p.TriangleDown(new Vector2(v.Right - arrow / 2, v.Center.Y), 15 * S, !live ? UiTheme.Faint : gold ? UiTheme.ChosenText : UiTheme.ArrowInk);
+        if (gold && UiStyle.Classic) p.Chosen(v);
+        else p.Fill(v, UiTheme.Value);
+        var ink = !live ? UiTheme.Faint : gold ? UiTheme.ChosenInk : UiTheme.Text;
+        p.TriangleDown(new Vector2(v.Right - arrow / 2, v.Center.Y), 15 * S, !live ? UiTheme.Faint : gold && UiStyle.Classic ? UiTheme.ChosenInk : UiTheme.ArrowInk);
         // (in the middle; a long one goes up to the arrow, then in smaller letters, rather than cut)
         float room = v.Width - arrow - 14 * S;
         var size = p.Measure(text, UiTextSize.Normal).X <= room ? UiTextSize.Normal : UiTextSize.Small;
@@ -58,7 +61,7 @@ internal static class ValueCell
     {
         float S = p.S;
         p.Fill(v, UiTheme.Value);
-        if (chosen && live) p.Ringed(v);
+        if (chosen && live && UiStyle.Classic) p.Ringed(v);
         float num = Math.Max(p.Measure(widest, UiTextSize.Normal).X, p.Measure(text, UiTextSize.Normal).X);
         int h = Math.Max(4, (int)(8 * S)), kw = Math.Max(6, (int)(14 * S)), kh = Math.Min(v.Height - (int)(10 * S), (int)(28 * S)), edge = Math.Max(1, (int)(2 * S));
         var track = new Rectangle(v.X + (int)(22 * S), v.Center.Y - h / 2, (int)(v.Width - 22 * S - num - 44 * S), h);
@@ -85,8 +88,8 @@ internal static class ValueCell
     public static void Button(UiPainter p, Rectangle v, string text, bool chosen, bool live = true, Color? ink = null)
     {
         bool gold = chosen && live;
-        p.Fill(v, gold ? UiTheme.Gold : UiTheme.Value);
-        if (gold) p.Ringed(v);
+        if (gold && UiStyle.Classic) p.Chosen(v);
+        else p.Fill(v, gold ? UiTheme.Gold : UiTheme.Value);
         p.TextCentered(p.Ellipsis(text, v.Width - 20 * p.S, UiTextSize.Normal), v.Center.X, v.Center.Y - p.LineHeight(UiTextSize.Normal) / 2,
             ink ?? (!live ? UiTheme.Faint : gold ? UiTheme.ChosenText : UiTheme.Text));
     }

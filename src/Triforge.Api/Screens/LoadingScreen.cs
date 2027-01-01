@@ -36,8 +36,15 @@ internal sealed class LoadingScreen
     private double _holdStart = -1;   // the loading ended: the screen stays HoldSeconds with a countdown
 
     // the Triforge look (docs/dev/ui-style.md): flat warm browns, orange for what is going on, a white ring around it
-    private static readonly Color Top = UiTheme.Top, Gold = UiTheme.Gold, Teal = UiTheme.Teal, Text = UiTheme.Text,
-        Dim = UiTheme.Dim, Ok = UiTheme.Ok, Bad = UiTheme.Bad, Warn = UiTheme.Warn, Section = UiTheme.Section;
+    private static readonly List<Texture2D> s_none = new();
+    private static Color Top => UiTheme.Top;
+    private static Color Gold => UiTheme.Gold;
+    private static Color Text => UiTheme.Text;
+    private static Color Dim => UiTheme.Dim;
+    private static Color Ok => UiTheme.Ok;
+    private static Color Bad => UiTheme.Bad;
+    private static Color Warn => UiTheme.Warn;
+    private static Color Section => UiTheme.Section;
 
     private struct Sparkle { public float X, Y, Speed, Size, Phase; public bool Gold; }
 
@@ -141,7 +148,12 @@ internal sealed class LoadingScreen
         sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp);
 
         // Background: flat; the logo on top.
-        Fill(sb, new Rectangle(0, 0, w, h), Top * alpha);
+        // (the new style, docs/dev/new-look.md: its own night sky, frames and letters)
+        var p = UiStyle.Classic ? null : new UiPainter(sb, _gd, s_none, _time) { Alpha = alpha };
+        if (p == null)
+            Fill(sb, new Rectangle(0, 0, w, h), Top * alpha);
+        else
+            p.Clouds(new Rectangle(0, 0, w, h), night: true);
         float logoW = Math.Min(w * (upright ? 0.72f : 0.5f), 680 * s);
         float logoH = _logo != null ? logoW * _logo.Height / _logo.Width : 0;
         float logoY = h * 0.07f;
@@ -159,9 +171,16 @@ internal sealed class LoadingScreen
         double left = _holdStart >= 0 ? Math.Max(0, HoldSeconds - (_time - _holdStart)) : -1;
         if (left >= 0)
             phase += EngineTexts.LoadingStartingIn.Format(left);
-        DrawText(sb, _title, phase, new Vector2(barX, barY - 40 * s), Text * alpha, s * 0.8f);
+        Title(phase, barX, barY - 40 * s, Text, 0.8f, right: false);
         string pct = $"{(int)Math.Round(_shownFraction * 100)} %";
-        DrawText(sb, _title, pct, new Vector2(barX + barW - _title.MeasureString(pct).X * s * 0.8f, barY - 40 * s), Section * alpha, s * 0.8f);
+        Title(pct, barX + barW, barY - 40 * s, Section, 0.8f, right: true);
+        void Title(string words, float x, float y, Color c, float size, bool right)
+        {
+            if (p != null)
+                p.Text(words, right ? x - p.Measure(words, UiTextSize.Large).X : x, y, c, UiTextSize.Large);
+            else
+                DrawText(sb, _title, words, new Vector2(right ? x - _title.MeasureString(words).X * s * size : x, y), c * alpha, s * size);
+        }
         int bt = Math.Max(1, (int)MathF.Round(2 * s));
         Fill(sb, new Rectangle((int)barX - bt, (int)barY - bt, (int)barW + 2 * bt, (int)barH + 2 * bt), UiTheme.PanelLine * alpha);
         Fill(sb, new Rectangle((int)barX, (int)barY, (int)barW, (int)barH), UiTheme.Value * alpha);
@@ -177,8 +196,8 @@ internal sealed class LoadingScreen
             if (l.State == ModLoadState.Failed) failed++;
         }
         int warnings = 0, errors = 0;
-        foreach (var p in ModLoading.Problems)
-            if (p.IsError) errors++; else warnings++;
+        foreach (var problem in ModLoading.Problems)
+            if (problem.IsError) errors++; else warnings++;
         string count = lines.Count == 0 ? EngineTexts.LoadingNoMods : EngineTexts.LoadingCount.Format(ready, lines.Count, DoneWord(ModLoading.Finished ? "" : phaseName))
             + (failed > 0 ? EngineTexts.LoadingCouldNotLoad.Format(failed) : "")
             + (errors > 0 ? (errors > 1 ? EngineTexts.LoadingErrorsCount : EngineTexts.LoadingErrorCount).Format(errors) : "")
@@ -187,6 +206,7 @@ internal sealed class LoadingScreen
 
         if (_waiting)
         {
+            p?.Panel(new Rectangle((int)(barX - 14 * s), (int)(barY + barH + 50 * s), (int)(barW + 28 * s), (int)(bottom - 44 * s - 30 * s - barY - barH - 56 * s)), UiMetal.Red);
             DrawProblems(sb, barX, barY + barH + 58 * s, barW, bottom - 44 * s, s, alpha);
             DrawFooter(sb, w, bottom, s, alpha);
             sb.End();
@@ -206,12 +226,20 @@ internal sealed class LoadingScreen
         if (shown > 0)
         {
             var panel = new Rectangle((int)(barX - pad), (int)panelY, (int)(barW + 2 * pad), (int)(listY - panelY + shown * (rowH + gap) + pad - gap));
-            Fill(sb, panel, UiTheme.Panel * alpha);
-            Frame(sb, panel, UiTheme.PanelLine * alpha, bt);
             string head = EngineTexts.LoadingModsTitle;
-            DrawText(sb, _title, head, new Vector2(barX, panelY + 18 * s), Section * alpha, s * 0.75f);
-            float hx = barX + _title.MeasureString(head).X * s * 0.75f + 16 * s;
-            Fill(sb, new Rectangle((int)hx, (int)(panelY + 34 * s), (int)(barX + barW - hx), bt), UiTheme.SectionLine * alpha);
+            if (p != null)
+                p.Panel(panel, UiMetal.Gold);
+            else
+            {
+                Fill(sb, panel, UiTheme.Panel * alpha);
+                Frame(sb, panel, UiTheme.PanelLine * alpha, bt);
+            }
+            Title(head, barX, panelY + 18 * s, Section, 0.75f, right: false);
+            float hx = barX + (p != null ? p.Measure(head, UiTextSize.Large).X : _title.MeasureString(head).X * s * 0.75f) + 16 * s;
+            if (p != null)
+                p.Rule(hx, panelY + 34 * s, barX + barW - hx);
+            else
+                Fill(sb, new Rectangle((int)hx, (int)(panelY + 34 * s), (int)(barX + barW - hx), bt), UiTheme.SectionLine * alpha);
         }
         int ring = Math.Max(2, (int)MathF.Round(3 * s));
         for (int n = 0; n < shown; n++)
@@ -223,8 +251,11 @@ internal sealed class LoadingScreen
             Fill(sb, row, (now ? UiTheme.RowSel : UiTheme.Row) * alpha);
             int vw = (int)(barW * 0.42f);
             var val = new Rectangle(row.Right - vw - bt, row.Y + bt, vw, row.Height - 2 * bt);
-            Fill(sb, val, (now ? Gold : UiTheme.Value) * alpha);
-            if (now)
+            if (!now || p == null)
+                Fill(sb, val, (now ? Gold : UiTheme.Value) * alpha);
+            if (now && p != null)
+                p.Chosen(val);
+            else if (now)
             {
                 Frame(sb, new Rectangle(val.X - ring, val.Y - ring, val.Width + 2 * ring, val.Height + 2 * ring), UiTheme.RingColor * alpha, ring);
                 Frame(sb, val, UiTheme.RingGap * alpha, ring);
@@ -243,7 +274,7 @@ internal sealed class LoadingScreen
                 stepText += l.Errors > 0 ? (l.Errors > 1 ? EngineTexts.LoadingModErrors : EngineTexts.LoadingModError).Format(l.Errors)
                     : (l.Warnings > 1 ? EngineTexts.LoadingModWarnings : EngineTexts.LoadingModWarning).Format(l.Warnings);
             string step = Ellipsis(stepText, (vw - 24 * s) / (s * 0.85f));
-            var stepCol = now ? UiTheme.ChosenText : l.State switch
+            var stepCol = now ? UiTheme.ChosenInk : l.State switch
             {
                 ModLoadState.Ready or ModLoadState.Done => l.Errors > 0 ? Bad : l.Warnings > 0 ? Warn : Ok,
                 ModLoadState.Failed => Bad, _ => Dim,
@@ -278,9 +309,12 @@ internal sealed class LoadingScreen
         float pad = 14 * s, ts = 0.82f * s;
         float promptY = bottom - 30 * s;
         var box = new Rectangle((int)(x - pad), (int)(y - 8 * s), (int)(width + 2 * pad), (int)(promptY - y + 2 * s));
-        Fill(sb, box, UiTheme.Panel * alpha);
-        Frame(sb, box, UiTheme.PanelLine * alpha, Math.Max(1, (int)MathF.Round(2 * s)));
-        Fill(sb, new Rectangle(box.X, box.Y, Math.Max(3, (int)(4 * s)), box.Height), Bad * alpha);
+        if (UiStyle.Classic)   // (the new style: its red frame is there already)
+        {
+            Fill(sb, box, UiTheme.Panel * alpha);
+            Frame(sb, box, UiTheme.PanelLine * alpha, Math.Max(1, (int)MathF.Round(2 * s)));
+            Fill(sb, new Rectangle(box.X, box.Y, Math.Max(3, (int)(4 * s)), box.Height), Bad * alpha);
+        }
         DrawText(sb, _title, EngineTexts.LoadingProblems, new Vector2(x, y), Section * alpha, s * 0.75f);
         float cy = y + 34 * s;
         float line = _text.LineSpacing * ts;

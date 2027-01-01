@@ -31,7 +31,7 @@ public sealed partial class MainWindow
     }
 
     private BookTileset SurfaceSet => _project?.Tilesets?.FirstOrDefault(t => t.Id == _project.Map(_open.Id)?.Tileset);
-    private bool CanSurface => CanTerrain && _open?.Kind == MapKind.Field && !_worldBroken &&
+    private bool CanSurface => !VanillaOnly && CanTerrain && _open?.Kind == MapKind.Field && !_worldBroken &&
         (_project.Map(_open.Id)?.Tileset == 0 || SurfaceSet?.Surfaces != null &&
             !_project.Maps.Any(m => m.Id != _open.Id && m.Tileset == SurfaceSet.Id));
 

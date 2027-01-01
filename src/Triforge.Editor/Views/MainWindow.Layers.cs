@@ -235,9 +235,7 @@ public sealed partial class MainWindow
         _layersList.Children.Clear();
         _layersList.Children.Add(new TextBlock { Text = "VIEW", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Ui.Muted, Margin = new Thickness(6, 2, 6, 4) });
         bool game = _open.Kind == MapKind.Area;   // (a project's map: one map, no areas beside, no event of the game's)
-        var beside = ViewButton(Ui.Grid, "Areas beside", "The areas around this one, faded along its edges: a click goes there, the pencil paints on them (N)", () => SetBesideView(!_showBeside));
-        beside.IsChecked = _showBeside;
-        if (game) _layersList.Children.Add(beside);
+        _layersList.Children.Add(NeighborViewPicker());
         if (game && _open.Id < 0x80)
         {
             var after = ViewButton(Ui.Flag, "After its event", "The area once its event happened (a hole opened, water drained, a grave pushed...): its changed tiles marked; the brushes paint them, the eraser puts back the area's tile", () => _ = SetAfterView(!_after));
@@ -257,7 +255,7 @@ public sealed partial class MainWindow
         types.Margin = new Thickness(2, 4, 2, 0);
         _layersList.Children.Add(types);
         if (_typesView) _layersList.Children.Add(TypesLegend());
-        PadForBeside(_showBeside && BesideParts().Count > 0);
+        PadForBeside(_showBeside);
     }
 
     private static ToggleButton ViewButton((string, bool) icon, string text, string tip, Action click)

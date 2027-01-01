@@ -43,10 +43,10 @@ public sealed partial class MainWindow
             return;
         }
         _paletteScroll.UpdateLayout();
-        var section = _paletteHost.Children.FirstOrDefault(child => child.Name == anchor);
+        var section = _paletteHost.Children.FirstOrDefault(child => child.Name == anchor || child is ScrollViewer sc && sc.Content is Control control && control.Name==anchor);
         if (section == null && anchor == "RoomLayers")
             section = _paletteHost.Children.FirstOrDefault(child => child.Tag is string kind && RoomLook.Kinds.Contains(kind));
-        _paletteScroll.Offset = new Vector(0, section?.Bounds.Top ?? 0);
+        _paletteScroll.Offset = StampAssetPalette?new Vector(section?.Bounds.Left??0,0):new Vector(0, section?.Bounds.Top ?? 0);
     }
 
     private void BeginTravelPlacement()

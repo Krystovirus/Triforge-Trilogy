@@ -11,6 +11,7 @@ namespace Triforge.Editor.Views;
 public sealed partial class MainWindow
 {
     internal readonly ToggleButton BuildMode=new(){Content="Build"};
+    internal readonly ToggleButton EventMode=new(){Name="EventPlacementMode",Content="Place events"};
     private readonly StackPanel _modesRow=new(){Orientation=Orientation.Horizontal,Spacing=5};
     private readonly Border _shelf=new(){Background=Ui.Island,IsVisible=false};
     private ScrollViewer _pinScroll;
@@ -71,6 +72,7 @@ public sealed partial class MainWindow
         BuildMode.Click+=(_,_)=>SwitchWorkspace(3);
         ToolTip.SetTip(BuildMode,"Build on the lower layer of a project field. Switching here selects ground.");
         GenerateMode.Click+=(_,_)=>SwitchWorkspace(2);
+        EventMode.Click+=(_,_)=>SwitchWorkspace(4);
         LibraryLayout.Click+=(_,_)=>ChangeLayout(false);
         CanvasLayout.Click+=(_,_)=>ChangeLayout(true);
         _inspectorToggle.Click+=(_,_)=>{_collapsed=!_collapsed;ArrangeWorkspace();};
@@ -80,13 +82,17 @@ public sealed partial class MainWindow
         ModeTab(StampMode,"#86ceff","M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z");
         ModeTab(PaintMode,"#86dfad","M9 13L18 3Q22 1 21 6L12 16ZM9 13C3 13 6 19 2 20Q12 23 12 16");
         ModeTab(BuildMode,"#ffab84","M2 11L12 2L22 11M5 9V21H19V9M10 21V14H14V21");
+        ModeTab(EventMode,"#f1c17e",Ui.LayerEvents.Data);
         ModeTab(GenerateMode,"#c7a6ff","M10 4L12 11L19 13L12 15L10 22L8 15L1 13L8 11ZM19 1V7M16 4H22");
-        _workspaceRoot.SizeChanged += (_,_) => LimitDock();
+        _workspaceRoot.SizeChanged += (_,_) => { LimitDock(); FitStampDock(); };
+        _contextBar.SizeChanged += (_,_) => FitStampDock();
         _inspectDock.PropertyChanged += (_,e) => { if(e.Property==IsVisibleProperty) LimitDock(); };
-        ToolTip.SetTip(LibraryLayout,"Show tools and settings together at the side");
+        ToolTip.SetTip(LibraryLayout,"Show the asset library beside the map; active options remain above it.");
         ToolTip.SetTip(CanvasLayout,"More room for the map: your brushes in a bar below it");
         var line=new Border{Width=1,Background=Ui.Line,Margin=new Thickness(4,4,10,4)};
-        var bar=new DockPanel{Margin=new Thickness(0,4,10,4),Children={Docked(line,Dock.Left),_modesRow}};
+        var modeAndPlacement=new WrapPanel{ItemSpacing=12,LineSpacing=4,VerticalAlignment=VerticalAlignment.Center,
+            Children={_modesRow,GlobalAuthoringStyle(),WorkspacePanelsBar(),QuickPlacementBar()}};
+        var bar=new DockPanel{Margin=new Thickness(0,4,10,4),Children={Docked(line,Dock.Left),modeAndPlacement}};
         ArrangeWorkspace();
         return bar;
     }
@@ -94,6 +100,7 @@ public sealed partial class MainWindow
     private void ChangeLayout(bool canvas)
     {
         _canvasFirst=canvas;
+        _mapFocus=false;_hideSidePanel=false;_hideBottomPanel=false;
         _collapsed=false;
         StoreWorkspace();
         ArrangeWorkspace();
@@ -112,12 +119,13 @@ public sealed partial class MainWindow
         if (_painting || _picking || _committingPaint || _preparingPaint || _askingDraft ||
             Shapes is { Inline:false } or { Drawing:true } || !GeneratorCommit.IsCompleted) return;
         if (mode == 0 && StampMode.IsChecked == true || mode == 1 && PaintMode.IsChecked == true ||
-            mode == 2 && GenerateMode.IsChecked == true || mode == 3 && BuildMode.IsChecked == true) return;
+            mode == 2 && GenerateMode.IsChecked == true && GeneratorsOpen || mode == 3 && BuildMode.IsChecked == true || mode==4 && EventMode.IsChecked==true) return;
         var node = _open;
-        if (node == null || mode != 0 && !TerrainTools) return;
-        string target = mode switch { 1 => "Paint", 2 => "Generate", 3 => "Build", _ => "Stamp" };
+        if (node == null || mode is 1 or 2 or 3 && !TerrainTools) return;
+        string target = mode switch { 1 => "Paint", 2 => "Generate", 3 => "Build", 4=>"Place events", _ => "Stamp" };
         string unavailable = mode switch
         {
+            4 when !CanEditEvents || _bookBroken => "This map does not support event placement.",
             3 when node.Kind != MapKind.Field || !CanPaint || _worldBroken => "Build needs an editable outside map. Choose Stamp, then open a project field or use New map > Outside.",
             1 when !CanPaint && !InRoomObjects => "Paint needs editable tiles. In Stamp, open a field or a room with objects.",
             1 or 3 when _after || _typesView || _mirrorView => "Close the comparison or tile types view in Stamp before using " + target + ".",
@@ -166,6 +174,8 @@ public sealed partial class MainWindow
         {
             if (_layer != EditLayer.Lower) SetLayer(EditLayer.Lower);
         }
+        if(mode==0 && EventsOn) SetLayer(_stampLastLayer==EditLayer.Upper && UpperAllowed?EditLayer.Upper:EditLayer.Lower);
+        if(mode==4){SetLayer(EditLayer.Events);InspectMode();}
         if (mode == 1) StartPaint();
         if (mode == 3) StartPaint("Structures",build:true);
         if (mode == 2) ShowGenerators();
@@ -174,9 +184,13 @@ public sealed partial class MainWindow
 
     private void ArrangeWorkspace()
     {
+        ReleaseOtherBottom();
+        UpdateQuickPlacementBar();
         bool paint=Shapes is {Inline:true};
         if ((paint || GeneratorsOpen) && InspectorVisible) HideInspector(false);
-        StampMode.IsChecked=!paint && !GeneratorsOpen;
+        StampMode.IsChecked=!paint && !GeneratorsOpen && !EventsOn;
+        EventMode.IsChecked=!paint && !GeneratorsOpen && EventsOn;
+        EventMode.IsEnabled=_open!=null && CanEditEvents && !_bookBroken;
         bool generating=paint && Shapes.AreaGenerator;
         bool building=paint && Shapes.BuildWorkspace;
         BuildMode.IsChecked=building;
@@ -185,21 +199,28 @@ public sealed partial class MainWindow
         GenerateMode.IsChecked=GeneratorsOpen || generating;
         PaintMode.IsEnabled=GenerateMode.IsEnabled=TerrainTools;
         bool roomPaint=paint && Shapes.RoomCanvas;
-        _layouts.IsVisible=GeneratorsOpen || paint && !generating && !building && !roomPaint;
+        _layouts.IsVisible=GeneratorsOpen || paint;
         LibraryLayout.IsChecked=!_canvasFirst;
         CanvasLayout.IsChecked=_canvasFirst;
         _inspectorToggle.IsVisible=_canvasFirst && paint && !generating && !building && !roomPaint;
-        _inspectorToggle.Content=_collapsed?"Show settings":"Hide settings";
-        bool bottom=_canvasFirst && !building && !generating && !roomPaint && (paint||GeneratorsOpen);
-        _paintHost.IsVisible=!bottom || paint && !_collapsed;
+        _inspectorToggle.Content=_collapsed?"Show library":"Hide library";
+        bool bottom=_canvasFirst && (paint||GeneratorsOpen);
+        bool fullBottom=bottom&&(building||generating||roomPaint||GeneratorsOpen);
+        _paintHost.IsVisible=!bottom || paint && !fullBottom && !_collapsed;
         ArrangeDock();
         _shelf.Child=null;
         _shelf.IsVisible=bottom;
         if(paint)
         {
-            Shapes.CompactActions.IsVisible = bottom && _collapsed;
+            Shapes.CompactActions.IsVisible = true;
+            Shapes.SetBottomLibrary(fullBottom);
             if (!roomPaint) Shapes.ArrangePalette(_canvasFirst);
-            if(bottom)
+            if(fullBottom)
+            {
+                _paintHost.Children.Remove(Shapes.PaintPanel);
+                ShowOtherBottom(Shapes.PaintPanel,roomPaint?"Room tools":building?"Construction library":"Generator settings");
+            }
+            else if(bottom)
             {
                 _pinsRow.Children.Clear();
                 foreach(string name in _favorites.Where(Shapes.CanPick))
@@ -226,10 +247,13 @@ public sealed partial class MainWindow
         {
             _paintHost.Children.Remove(_recipes);
             _recipes.Width=double.NaN;
-            _recipes.MaxHeight=bottom?212:double.PositiveInfinity;
-            if(bottom)_shelf.Child=_recipes;
+            _recipes.MaxHeight=double.PositiveInfinity;
+            if(bottom)ShowOtherBottom(_recipes,"Generator library");
             else _paintHost.Children.Add(_recipes);
         }
+        ArrangeStampWorkshop();
+        ApplyWorkspacePanelVisibility();
+        SyncGlobalStyle();
     }
 
     private void HideGenerators()
@@ -335,7 +359,7 @@ public sealed partial class MainWindow
         };
         internal bool CanPick(string name)=>HasMaterial(name) || NatureBrushes.ContainsKey(name) && HasMaterial("Biome brush");
         internal string BrushKey=>Style=="Biome brush" && Species.SelectedItem is string item && NatureBrushes.ContainsKey(item)?item:Style;
-        private string BrushLabel=>Style=="Biome brush" && Species.SelectedItem is string item?item:Style;
+        private string BrushLabel=>Style=="Biome brush" && Species.SelectedItem is string item?item:DisplayName(Style);
         private bool _browsing;
 
         internal void BrowseBrushes()
@@ -348,6 +372,7 @@ public sealed partial class MainWindow
 
         internal void PickBrush(string name)
         {
+            if(!CanPick(name))return;
             if(NatureBrushes.TryGetValue(name,out int species))
             {
                 Material.SelectedItem="Biome brush";
@@ -371,7 +396,7 @@ public sealed partial class MainWindow
         private TextBox _filter;
         private StackPanel _categories;
         private string _category="Terrain";
-        private static string GroupOf(string name)=>name switch {
+        private string GroupOf(string name)=>_objects.ContainsKey(name)?(_objectLabels.GetValueOrDefault(name,"").StartsWith("Tree") || name.StartsWith("Bushes & rocks")?"Nature":"Objects"):name switch {
             "Structures" or "Bridges & tunnels"=>"Objects",
             "Shuffle vegetation" or "Saplings" or "Wildflowers" or "Ferns" or "Meadow" or "Grove" or "Wilderness" or "Biome brush" or "Blend biomes" or "Bushes & rocks"=>"Nature",
             _=>"Terrain"
@@ -422,7 +447,9 @@ public sealed partial class MainWindow
             Material.SelectionChanged+=(_,_)=>{_category=GroupOf(Style);FilterLibrary();ArrangePalette(_w._canvasFirst);};
             tools.Children.Insert(1,_categories);
             tools.Children.Insert(2,_filter);
-            tools.Children.Insert(3,quick);
+            var gallery=new ScrollViewer{Content=quick,MaxHeight=180,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled};
+            gallery.Bind(IsVisibleProperty,quick.GetObservable(IsVisibleProperty));
+            tools.Children.Insert(3,gallery);
             tools.Children.Insert(tools.Children.IndexOf(EraseKind)+1,_pin);
             FilterLibrary();
         }

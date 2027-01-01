@@ -761,7 +761,7 @@ public sealed partial class MainWindow
                 mp = n.Kind == MapKind.Field
                     ? await GameEngine.Area(_project.Map(n.Id)?.Look ?? 0x2c, (int[,])FieldTilesNow(n.Id).Clone(), OwnOf(n.Id))
                     : n.Kind == MapKind.Area
-                    ? await GameEngine.Area(n.Id, _work.TryGetValue(n.Id, out var t) ? (int[,])t.Clone() : _maps.Tiles(n.Id, MapCatalog.IsLarge(n.Id)))
+                    ? await GameEngine.Area(n.Id, _work.TryGetValue(n.Id, out var t) ? (int[,])t.Clone() : LoadTiles(n.Id))
                     : await GameEngine.Room(n.Id, _props.Header(n.Id), _ro.Has(n.Id) ? _ro.Get(n.Id) : null);
             }
             catch { return; }

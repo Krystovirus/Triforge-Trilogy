@@ -46,7 +46,7 @@ public sealed partial class MainWindow
     private DoorWay WayIn(OverworldDoor d)
     {
         if (d.Area >= 0x80) return DoorWay.Doorway;
-        if (!_work.TryGetValue(d.Area, out var t)) _work[d.Area] = t = _maps.Tiles(d.Area, MapCatalog.IsLarge(d.Area));
+        if (!_work.TryGetValue(d.Area, out var t)) _work[d.Area] = t = LoadTiles(d.Area);
         int h = t.GetLength(0), w = t.GetLength(1);
         var cells = DoorwayCells(d).Where(c => c.X >= 0 && c.Y >= 0 && c.X < w && c.Y < h).ToList();
         if (cells.Any(c => Doorway(t[c.Y, c.X]))) return DoorWay.Doorway;
@@ -79,7 +79,7 @@ public sealed partial class MainWindow
         var found = new Dictionary<string, (int[,], int)>();
         foreach (var d in _ow.Entrances.Where(d => d.Area < 0x80 && _areaLooks != null && _areaLooks[d.Area] == look))
         {
-            var t = _maps.Tiles(d.Area, MapCatalog.IsLarge(d.Area));
+            var t = LoadTiles(d.Area);
             int x = d.X + 1, y = d.Y;
             if (y < 1 || x + 1 >= t.GetLength(1) || y >= t.GetLength(0) || !Doorway(t[y, x])) continue;
             var s = new int[2, 2] { { t[y - 1, x], t[y - 1, x + 1] }, { t[y, x], t[y, x + 1] } };
@@ -104,7 +104,7 @@ public sealed partial class MainWindow
             }
         var old = (int[,])t.Clone();
         Apply(changes);
-        try { _maps.SetTiles(d.Area, MapCatalog.IsLarge(d.Area), _work[d.Area]); }
+        try { StoreTiles(d.Area, _work[d.Area]); }
         catch (TableFullException e)
         {
             var back = new List<(int, int, int)>();

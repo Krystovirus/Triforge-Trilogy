@@ -30,6 +30,18 @@ public sealed class UiPainter
     public float S { get; internal set; }
 
     /// <summary>
+    /// What <paramref name="draw"/> draws, its texts and <see cref="S"/> with them, so many times as large: for a player's part of the window on a split
+    /// screen, where everything is smaller and must still be read.
+    /// </summary>
+    public void Larger(float times, Action draw)
+    {
+        float s = S;
+        S *= times;
+        try { draw(); }
+        finally { S = s; }
+    }
+
+    /// <summary>
     /// The screen is used with the fingers (a phone, no controller connected), and it is one made for them: it has no key to
     /// explain (<c>Hints</c> draws nothing), and what is tapped is big enough for a finger, 44 * <see cref="S"/> high or more.
     /// </summary>
@@ -263,9 +275,16 @@ public sealed class UiPainter
         return a;
     }
 
-    /// <summary>The theme's background over the whole window: gradient, sparkles drifting up (opacity: over the game).</summary>
+    /// <summary>The theme's background over the whole window (opacity: over the game): the night sky, or one color in the Classic style.</summary>
     public void Background(float opacity = 1)
     {
+        if (!UiStyle.Classic)
+        {
+            var all = new Rectangle(0, 0, Width, Height);
+            Fill(all, UiTheme.Top * opacity);   // (and what Fill does over the whole window)
+            Clouds(all, night: true, opacity);
+            return;
+        }
         Fill(new Rectangle(0, 0, Width, Height), UiTheme.Top * opacity);   // flat, the Triforge look
     }
 
@@ -295,9 +314,14 @@ public sealed class UiPainter
         Put(UiTheme.Pixel, r, null, c * Alpha);
     }
 
-    /// <summary>A panel: dark rounded inside, a thin golden frame (brighter with an accent).</summary>
+    /// <summary>A panel: dark inside, a frame (of worked metal, a little outside the panel; a thin line in the Classic style).</summary>
     public void Panel(Rectangle r, Color? accent = null)
     {
+        if (!UiStyle.Classic)
+        {
+            Panel(r, accent == UiTheme.Bad ? UiMetal.Red : accent == null ? UiMetal.Copper : UiMetal.Gold);
+            return;
+        }
         Fill(r, UiTheme.Panel);
         Frame(r, UiTheme.PanelLine, Math.Max(1, (int)MathF.Round(2 * S)));
     }
@@ -311,13 +335,217 @@ public sealed class UiPainter
     /// <summary>A test's: told of each ring drawn (TF_REACH), null: none.</summary>
     internal static Action<Rectangle> RingedAt;
 
-    /// <summary>The chosen thing's ring: white outside, dark inside (the Triforge look).</summary>
+    /// <summary>The chosen thing's ring: gold, and a light around it (white outside, dark inside in the Classic style).</summary>
     public void Ringed(Rectangle r)
     {
         RingedAt?.Invoke(r);
         int t = Math.Max(2, (int)MathF.Round(3 * S));
+        if (!UiStyle.Classic)
+        {
+            t = Math.Max(2, (int)MathF.Round(2 * S));
+            Halo(r);
+            Frame(new Rectangle(r.X - t, r.Y - t, r.Width + 2 * t, r.Height + 2 * t), UiTheme.RingColor, t);
+            return;
+        }
         Frame(new Rectangle(r.X - t, r.Y - t, r.Width + 2 * t, r.Height + 2 * t), UiTheme.RingColor, t);
         Frame(r, UiTheme.RingGap, t);
+    }
+
+    // ---- The new style's own (UiStyle; Classic: as the screens drew them before) ----
+
+    // One of the pictures' pixels on the screen, whole: the window's size over the design's.
+    private int Px => Math.Max(1, (int)MathF.Round(1.8f * S));
+
+    /// <summary>A panel framed in that metal (the Classic style has one frame for all).</summary>
+    internal void Panel(Rectangle r, UiMetal metal, bool night = false)
+    {
+        if (UiStyle.Classic)
+        {
+            Panel(r);
+            return;
+        }
+        int px = Px, line = UiStyle.FrameLine * px;
+        var box = new Rectangle(r.X - line / 2, r.Y - line / 2, r.Width + line / 2 * 2, r.Height + line / 2 * 2);
+        Fill(new Rectangle(box.X, box.Bottom, box.Width, 3 * px), Color.Black * 0.45f);
+        Fill(r, UiTheme.Panel);
+        Clouds(r, night);
+        Border(UiStyle.Frame(metal, px), box, UiStyle.FrameEdge * px);
+    }
+
+    // The cloudy inside, over and over in a box.
+    internal void Clouds(Rectangle r, bool night, float opacity = 1)
+    {
+        int px = Math.Max(2, 2 * Px - 1);
+        Tiled(UiStyle.Clouds(night, px), r, 0, opacity);
+        // (it drifts by whole pixels of the screen, once around in a minute and a half)
+        if (UiStyle.Drift(night, px) is { } drift)
+            Tiled(drift, r, (int)(Time / 90 % 1 * drift.Width), opacity);
+    }
+
+    // A picture over and over in a box, that far to the left.
+    private void Tiled(Texture2D tex, Rectangle r, int left, float opacity)
+    {
+        int side = tex.Width;
+        for (int y = r.Y; y < r.Bottom; y += side)
+            for (int x = r.X, from = left; x < r.Right; from = 0)
+            {
+                int w = Math.Min(side - from, r.Right - x), h = Math.Min(side, r.Bottom - y);
+                Put(tex, new Rectangle(x, y, w, h), new Rectangle(from, 0, w, h), Color.White * (Alpha * opacity));
+                x += w;
+            }
+    }
+
+    // A square picture's edges and corners around a box, at their own size: the edges over and over, never stretched.
+    private void Border(Texture2D tex, Rectangle r, int edge)
+    {
+        int n = tex.Width, run = n - 2 * edge;
+        var c = Color.White * Alpha;
+        if (r.Width < 2 * edge || r.Height < 2 * edge)
+            return;
+        for (int x = r.X + edge; x < r.Right - edge; x += run)
+        {
+            int w = Math.Min(run, r.Right - edge - x);
+            Put(tex, new Rectangle(x, r.Y, w, edge), new Rectangle(edge, 0, w, edge), c);
+            Put(tex, new Rectangle(x, r.Bottom - edge, w, edge), new Rectangle(edge, n - edge, w, edge), c);
+        }
+        for (int y = r.Y + edge; y < r.Bottom - edge; y += run)
+        {
+            int h = Math.Min(run, r.Bottom - edge - y);
+            Put(tex, new Rectangle(r.X, y, edge, h), new Rectangle(0, edge, edge, h), c);
+            Put(tex, new Rectangle(r.Right - edge, y, edge, h), new Rectangle(n - edge, edge, edge, h), c);
+        }
+        Put(tex, new Rectangle(r.X, r.Y, edge, edge), new Rectangle(0, 0, edge, edge), c);
+        Put(tex, new Rectangle(r.Right - edge, r.Y, edge, edge), new Rectangle(n - edge, 0, edge, edge), c);
+        Put(tex, new Rectangle(r.X, r.Bottom - edge, edge, edge), new Rectangle(0, n - edge, edge, edge), c);
+        Put(tex, new Rectangle(r.Right - edge, r.Bottom - edge, edge, edge), new Rectangle(n - edge, n - edge, edge, edge), c);
+    }
+
+    // The light around a box: a soft round picture, its middle stretched.
+    private void Halo(Rectangle r)
+    {
+        int out_ = (int)(12 * S);
+        NineSlice(UiStyle.Halo, new Rectangle(r.X - out_, r.Y - out_, r.Width + 2 * out_, r.Height + 2 * out_), UiTheme.Glow * 0.55f, 2 * out_);
+    }
+
+    /// <summary>Where the chosen line is drawn: a little up and to the left, as it comes forward (the Classic style: where it is).</summary>
+    internal Rectangle Raised(Rectangle r)
+    {
+        if (UiStyle.Classic)
+            return r;
+        float by = 3 * S * UiStyle.Risen(r, Time);
+        return new Rectangle(r.X - (int)MathF.Round(by), r.Y - (int)MathF.Round(by), r.Width, r.Height);
+    }
+
+    /// <summary>The chosen line, button or value: filled and ringed; its text is then in <see cref="UiTheme.ChosenInk"/>.</summary>
+    internal void Chosen(Rectangle r, bool ring = true)
+    {
+        if (UiStyle.Classic)
+        {
+            Fill(r, UiTheme.Gold);
+            if (ring) Ringed(r);
+            return;
+        }
+        if (ring)
+        {
+            Ringed(r);
+            Fill(new Rectangle(r.X, r.Bottom + Math.Max(2, (int)MathF.Round(2 * S)), r.Width, (int)(4 * S)), Color.Black * 0.5f);
+        }
+        Put(UiStyle.Glowing, r, null, Color.White * Alpha);
+        if (!ring)
+            Frame(r, UiTheme.RingColor, Math.Max(1, (int)MathF.Round(2 * S)));
+    }
+
+    /// <summary>A line filled with that color, ringed when it is the chosen one.</summary>
+    internal void RingedOver(Rectangle r, bool ring, Color fill)
+    {
+        Fill(r, fill);
+        if (ring) Ringed(r);
+    }
+
+    /// <summary>Triforge's three triangles, its left at x and its middle at cy, about <paramref name="height"/> high; returns its width.</summary>
+    internal float Triforce(float x, float cy, float height, bool draw = true, Color? tint = null)
+    {
+        bool small = height < 27;
+        int px = Math.Max(1, (int)(height / (small ? 13 : 27)));
+        var tex = UiStyle.Triangles(small, px);
+        if (draw)
+            Put(tex, new Rectangle((int)x, (int)MathF.Round(cy - tex.Height / 2f), tex.Width, tex.Height), null, (tint ?? Color.White) * Alpha);
+        return tex.Width;
+    }
+
+    /// <summary>The room a panel's <see cref="Title"/> takes inside it: a line; in the new style little, its plate stands on the frame.</summary>
+    internal float TitleHeight(UiTextSize size) => UiStyle.Classic ? LineHeight(size) : 6 * S;
+
+    /// <summary>A panel's title: in a name plate on the frame's top edge; written at (x, y) in the Classic style.</summary>
+    internal void Title(string text, Rectangle panel, float x, float y, float room, UiTextSize size, Color color, bool middle = false)
+    {
+        if (!UiStyle.Classic)
+            Plate(text, panel, size, color, middle);
+        else if (middle)
+            TextCentered(Ellipsis(text, room, size), x, y, color, size);
+        else
+            Text(Ellipsis(text, room, size), x, y, color, size);
+    }
+
+    /// <summary>The ways a line of a list or a menu shows it is the chosen one: lit, a gold bar at its left (the Classic style).</summary>
+    internal void Line(Rectangle r, bool chosen)
+    {
+        if (chosen && !UiStyle.Classic)
+        {
+            Chosen(r);
+            return;
+        }
+        Fill(r, chosen ? UiTheme.RowSel : UiTheme.Row);
+        if (chosen) Fill(new Rectangle(r.X, r.Y, Math.Max(2, (int)(4 * S)), r.Height), UiTheme.Gold);
+    }
+
+    /// <summary>The same, ringed in the Classic style.</summary>
+    internal void RingedLine(Rectangle r, bool chosen)
+    {
+        if (chosen && !UiStyle.Classic)
+        {
+            Chosen(r);
+            return;
+        }
+        Fill(r, chosen ? UiTheme.RowSel : UiTheme.Row);
+        if (chosen) Ringed(r);
+    }
+
+    /// <summary>The Triforce at the left of a chosen line whose words are in its middle, where they leave it the room.</summary>
+    internal void Mark(Rectangle r, string words)
+    {
+        if (!UiStyle.Classic && (r.Width - Measure(words, UiTextSize.Normal).X) / 2 > 56 * S)
+            Triforce(r.X + 14 * S, r.Center.Y, Math.Min(27 * S, r.Height - 12 * S));
+    }
+
+    // A title in a name plate over the top edge of a panel, in its middle or at its left.
+    private void Plate(string text, Rectangle panel, UiTextSize size, Color color, bool middle)
+    {
+        int px = Px;
+        float room = panel.Width - 60 * S;
+        while (size > UiTextSize.Normal && Measure(text, size).X > room - 36 * S)
+            size--;   // (a long one: smaller, then in the text's letters, before it is cut)
+        text = Ellipsis(text, room - 36 * S, size);
+        float w = Measure(text, size).X + 36 * S, h = LineHeight(size) + 8 * S;
+        var r = new Rectangle((int)(middle ? panel.Center.X - w / 2 : panel.X + 18 * S), (int)Math.Max(4 * S, panel.Y - h * 0.62f), (int)w, (int)h);
+        Fill(new Rectangle(r.X, r.Bottom, r.Width, 2 * px), Color.Black * 0.45f);
+        Fill(r, UiTheme.Panel);
+        Border(UiStyle.PlateFrame(px), r, 3 * px);
+        TextCentered(text, r.Center.X, r.Y + (h - LineHeight(size)) / 2, color, size);
+    }
+
+    /// <summary>The line beside a section's name.</summary>
+    internal void Rule(float x, float y, float width)
+    {
+        int h = Math.Max(1, (int)(2 * S));
+        if (UiStyle.Classic)
+        {
+            Fill(new Rectangle((int)x, (int)y, (int)width, h), UiTheme.SectionLine);
+            return;
+        }
+        int on = Math.Max(3, (int)(8 * S)), off = Math.Max(2, (int)(4 * S)), to = (int)(x + width);
+        for (int at = (int)x; at < to; at += on + off)
+            Fill(new Rectangle(at, (int)y, Math.Min(on, to - at), h), UiTheme.GoldDark);
     }
 
     /// <summary>A small solid triangle pointing left (-1) or right (+1), centred at c (the values' arrows).</summary>
@@ -433,7 +661,10 @@ public sealed class UiPainter
     // ---- Text ----
 
     /// <summary>The font a size of text is drawn with: the title font for Large and Title, the text font for Small and Normal.</summary>
-    public SpriteFont Font(UiTextSize size) => size >= UiTextSize.Large ? UiTheme.TitleFont : UiTheme.TextFont;
+    public SpriteFont Font(UiTextSize size) => UiStyle.Letters(size)?.Whole ?? PlainFont(size);
+
+    // (the plain letters: also those of a text the chosen ones cannot write)
+    private static SpriteFont PlainFont(UiTextSize size) => size >= UiTextSize.Large ? UiTheme.TitleFont : UiTheme.TextFont;
 
     /// <summary>How much a size's font is scaled when drawn (the design's scale times the size's own factor).</summary>
     public float Scale(UiTextSize size) => S * TextZoom * size switch
@@ -457,12 +688,25 @@ public sealed class UiPainter
         return f.MeasureString(UiLetters.Safe(f, text)) * scale;
     }
 
+    /// <summary>Where each letter of a line begins once it is drawn whole, then where the last one ends: from its left, window pixels (a typed text's cursor).</summary>
+    internal float[] Stops(string line, UiTextSize size)
+    {
+        var f = FontOf(line, size, out float scale);
+        string shown = UiLetters.Safe(f, line);
+        var at = new float[line.Length + 1];
+        for (int i = 1; i < at.Length; i++)
+            at[i] = f.MeasureString(shown[..i]).X * scale;
+        return at;
+    }
+
     // The font a text of that size is written with, and its scale: a title with letters its font lacks (a mod's name in another script) is
     // written whole in the text's font, as high.
     private SpriteFont FontOf(string text, UiTextSize size, out float scale)
     {
-        var f = Font(size);
         scale = Scale(size);
+        if (UiStyle.Letters(size) is { } own && own.Has(text))
+            return own.At(ref scale);
+        var f = PlainFont(size);
         if (f == UiTheme.TextFont || UiLetters.Has(f, text) || !UiLetters.Has(UiTheme.TextFont, text))
             return f;
         scale *= f.LineSpacing / (float)UiTheme.TextFont.LineSpacing;
@@ -550,6 +794,9 @@ public sealed class UiPainter
         return new(lines);
     }
 
+    /// <summary>The letters changed: every text is cut into lines again.</summary>
+    internal static void ForgetLines() => s_wrapped.Clear();
+
     private static readonly Dictionary<(string Text, float Width, float Scale, UiTextSize Size, int MaxLines), List<string>> s_wrapped = new();
 
     private List<string> Lines(string text, float width, UiTextSize size, int maxLines)
@@ -595,6 +842,17 @@ public sealed class UiPainter
     {
         var m = Measure(key, UiTextSize.Small);
         var r = new Rectangle((int)x, (int)(y - 3 * S), (int)(m.X + 16 * S), (int)(m.Y + 5 * S));
+        if (!UiStyle.Classic)
+        {
+            // a pale cap, its foot darker, as the keys of a keyboard
+            int edge = Math.Max(1, (int)(1.5f * S)), foot = Math.Max(2, (int)(3 * S));
+            Fill(r, new Color(5, 6, 12));
+            r.Inflate(-edge, -edge);
+            Fill(r, new Color(167, 156, 134));
+            Fill(new Rectangle(r.X, r.Y, r.Width, r.Height - foot), new Color(233, 226, 210));
+            Text(key, x + 8 * S, y - S, new Color(20, 22, 42), UiTextSize.Small);
+            return r.Width + 2 * edge;
+        }
         Round(r, UiTheme.KeyCap, 5 * S);
         RoundFrame(r, UiTheme.KeyCapLine, 5 * S);
         Text(key, x + 8 * S, y, UiTheme.Gold, UiTextSize.Small);

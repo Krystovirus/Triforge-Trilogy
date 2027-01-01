@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.NetworkInformation;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -77,6 +78,9 @@ internal static class SelfTestSend
         check("its page: whole, without the code", shown.Status == HttpStatusCode.OK && shown.Text.Contains("Your ROM") && !shown.Text.Contains("{{") && !Regex.IsMatch(words, @"(?<!\\u|#x|\d)" + right + @"(?!\d)"));
         check("a wrong code: refused", Say(at + "/code", wrong).Status == HttpStatusCode.Forbidden && Say(at + "/file?name=a.sfc", null, rom).Status == HttpStatusCode.Forbidden);
         check("the right one: known", Say(at + "/code", right).Status == HttpStatusCode.OK);
+        bool hasLog = File.Exists(SentFiles.LogFile);
+        check("the game's log: with the code only, the same as the file", Say(at + "/log", null).Status == HttpStatusCode.Forbidden && Say(at + "/code", right).Text == (hasLog ? "log" : "")
+            && (hasLog ? Say(at + "/log", right) is var (status, log) && status == HttpStatusCode.OK && log == File.ReadAllText(SentFiles.LogFile) : Say(at + "/log", right).Status == HttpStatusCode.NotFound));
         check("another kind of file: refused", Say(at + "/file?name=a.exe", right, rom).Status == HttpStatusCode.UnsupportedMediaType && !answer.IsCompleted);
         check("another page: none", Say(at + "/../ui/app.js", right).Status == HttpStatusCode.NotFound);
         check("the file taken", Say(at + "/file?name=" + Uri.EscapeDataString("..\\..//Zelda é (U) [!].SFC") + "&left=0", right, rom).Status == HttpStatusCode.OK);
@@ -105,5 +109,17 @@ internal static class SelfTestSend
         SentFiles.Receive("send.cancel");
         check("closed without a file", answer.Wait(5000) && !answer.Result.Here && answer.Result.Files == null);
         SentFiles.OnlyHere = false;
+
+        // The address shown when a VPN is on (GitHub #88: a Fire TV showed the VPN's, which nobody at home reaches)
+        SentFiles.Network On(string name, string address, bool way = false, NetworkInterfaceType type = NetworkInterfaceType.Unknown, string about = "") => new(name, about, type, way, IPAddress.Parse(address));
+        string Shown(string wayOut, params SentFiles.Network[] on) => SentFiles.Choose(wayOut == null ? null : IPAddress.Parse(wayOut), on)?.ToString();
+        check("the address: a TV with a VPN, the Wi-Fi's", Shown("10.3.0.2", On("tun0", "10.3.0.2"), On("wlan0", "10.0.0.179")) == "10.0.0.179");
+        check("the address: a computer with a VPN, the home's before a virtual machine's", Shown("10.8.0.5",
+            On("vEthernet (WSL)", "172.28.0.1", false, NetworkInterfaceType.Ethernet), On("Office", "10.8.0.5", true, NetworkInterfaceType.Ethernet, "WireGuard Tunnel"),
+            On("Wi-Fi", "192.168.1.20", true, NetworkInterfaceType.Wireless80211)) == "192.168.1.20");
+        check("the address: no VPN, the way out's", Shown("10.0.0.179", On("wlan0", "10.0.0.179"), On("eth0", "192.168.1.20")) == "10.0.0.179");
+        check("the address: the networks not told, the way out's", Shown("192.168.1.20") == "192.168.1.20");
+        check("the address: a VPN alone, still its own", Shown("10.3.0.2", On("tun0", "10.3.0.2")) == "10.3.0.2");
+        check("the address: no network, none", Shown(null) == null);
     }
 }

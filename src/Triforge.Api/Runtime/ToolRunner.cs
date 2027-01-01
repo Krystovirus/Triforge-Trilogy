@@ -40,6 +40,7 @@ internal static class ToolRunner
         Call(tool, "Used", () => tool.Used?.Invoke(use));
         BlowRunner.Tell(use, BlowKind.Tool, use.Area, use.Floor, by, tool);
         Once(use);
+        Before(use);
         if (!Ground(use))
         {
             s_place = Place();
@@ -84,6 +85,7 @@ internal static class ToolRunner
                 use.Area = area;
                 BlowRunner.Tell(use, BlowKind.Tool, area, floor, by, tool);
                 Once(use);
+                Before(use);
                 Ground(use);
             }
         }
@@ -251,12 +253,13 @@ internal static class ToolRunner
         const ToolWork tiles = ToolWork.Grass | ToolWork.Bushes | ToolWork.Pots | ToolWork.Rocks | ToolWork.BigRocks | ToolWork.RockPiles | ToolWork.Pegs | ToolWork.Dig;
         if (Does(use, ToolWork.LightTorches | ToolWork.PutOutTorches))
             for (int t = 0; t < GroundTools.Torches; t++)
-                if (GroundTools.TorchAt(t, out int x, out int y, out bool burns) && Does(use, burns ? ToolWork.PutOutTorches : ToolWork.LightTorches) && a.Overlaps(new Box(x, y, 16, 16)))
+                if (GroundTools.TorchAt(t, out int x, out int y, out bool burns) && OnFloor(t, use) && Does(use, burns ? ToolWork.PutOutTorches : ToolWork.LightTorches) && a.Overlaps(new Box(x, y, 16, 16)))
                     yield return new ToolHit(burns ? ToolWork.PutOutTorches : ToolWork.LightTorches, x, y);
-        if (Does(use, ToolWork.CrackedWalls))
+        var walls = GroundTools.NeedsSuperBomb ? ToolWork.SuperBombWalls : ToolWork.CrackedWalls;
+        if (Does(use, walls))
             foreach (var (x, y) in SecretRegistry.Instance.BombableWalls())
                 if (a.Overlaps(new Box(x, y, player_is_indoors != 0 ? 32 : 32, player_is_indoors != 0 ? 32 : 16)))
-                    yield return new ToolHit(ToolWork.CrackedWalls, x, y);
+                    yield return new ToolHit(walls, x, y);
         bool floors = player_is_indoors != 0 && Does(use, ToolWork.CrackedWalls);
         if (!Does(use, tiles) && !floors)
             yield break;
@@ -282,6 +285,39 @@ internal static class ToolRunner
             }
     }
 
+    // (in a room whose two levels touch each other the game's own fire reaches both)
+    private static bool OnFloor(int torch, ToolUse use) => dung_hdr_collision != 0 || GroundTools.TorchFloor(torch) == use.Floor;
+
+    // What is so already, before this use does anything (ToolUse.AlreadyDone).
+    private static void Before(ToolUse use)
+    {
+        void Is(ToolWork work, int x, int y)
+        {
+            if (!use.Struck.Contains((x, y)) && !use.Hits.Contains(new ToolHit(work, x, y)) && use.Seen.Add((work, x, y)))
+                use.Found.Add(new ToolHit(work, x, y));
+        }
+        var a = use.Area;
+        if (Does(use, ToolWork.LightTorches | ToolWork.PutOutTorches))
+            for (int t = 0; t < GroundTools.Torches; t++)
+                if (GroundTools.TorchAt(t, out int x, out int y, out bool burns) && OnFloor(t, use) && a.Overlaps(new Box(x, y, 16, 16)))
+                {
+                    var as_is = burns ? ToolWork.LightTorches : ToolWork.PutOutTorches;
+                    // (one that does both turns it over: nothing is as it should be already)
+                    if (Does(use, as_is) && !Does(use, burns ? ToolWork.PutOutTorches : ToolWork.LightTorches))
+                        Is(as_is, x, y);
+                }
+        if (!Does(use, ToolWork.Pegs | ToolWork.Dig))
+            return;
+        int step = player_is_indoors != 0 ? 8 : 16;
+        int right = Math.Min(a.Right, 0x10000), bottom = Math.Min(a.Bottom, 0x10000);
+        for (int y = Math.Max(a.Y, 0) & -step; y < bottom; y += step)
+            for (int x = Math.Max(a.X, 0) & -step; x < right; x += step)
+                if (Does(use, ToolWork.Pegs) && GroundTools.PegDownAt(x, y, use.Floor))
+                    Is(ToolWork.Pegs, x, y);
+                else if (Does(use, ToolWork.Dig) && GroundTools.IsDug(x, y))
+                    Is(ToolWork.Dig, x, y);
+    }
+
     // One pass over it; true: nothing is left for a next frame.
     private static bool Ground(ToolUse use)
     {
@@ -289,7 +325,7 @@ internal static class ToolRunner
         foreach (var hit in Things(use).ToArray())
         {
             // (lit by it, or put out: not again as it changes back)
-            int key = hit.X << 16 | hit.Y & 0xffff;
+            var key = (hit.X, hit.Y);
             bool torch = hit.Work is ToolWork.LightTorches or ToolWork.PutOutTorches;
             if (use.Struck.Contains(key) || !May(use, hit))
                 continue;
@@ -313,7 +349,8 @@ internal static class ToolRunner
         ToolWork.Pegs => GroundTools.PegAt(hit.X, hit.Y, use.Floor),
         ToolWork.BigRocks or ToolWork.RockPiles => !OwBigArea.BufExt && GroundTools.BigThingAt(hit.X, hit.Y) != 0,
         ToolWork.Dig => GroundTools.CanDig(hit.X, hit.Y),
-        ToolWork.LightTorches or ToolWork.PutOutTorches or ToolWork.CrackedWalls => !GroundTools.IsReady || hit.Work != ToolWork.CrackedWalls,
+        ToolWork.LightTorches or ToolWork.PutOutTorches => true,
+        ToolWork.CrackedWalls or ToolWork.SuperBombWalls => !GroundTools.IsReady,
         _ => WorldRegistry.Instance.BreakableAt(hit.X, hit.Y, use.Floor) != null,
     };
 
@@ -326,9 +363,10 @@ internal static class ToolRunner
             case ToolWork.Dig: return GroundTools.Dig(x, y);
             case ToolWork.BigRocks or ToolWork.RockPiles: return GroundTools.Burst(x, y);
             case ToolWork.CrackedWalls: return GroundTools.CrackedFloorAt(x, y) ? GroundTools.OpenFloor(x, y) : GroundTools.OpenWall(x, y);
+            case ToolWork.SuperBombWalls: return GroundTools.OpenWall(x, y, super: true);
             case ToolWork.LightTorches or ToolWork.PutOutTorches:
                 for (int t = 0; t < GroundTools.Torches; t++)
-                    if (GroundTools.TorchAt(t, out int tx, out int ty, out _) && (tx, ty) == (x, y))
+                    if (GroundTools.TorchAt(t, out int tx, out int ty, out _) && (tx, ty) == (x, y) && OnFloor(t, use))
                         return hit.Work == ToolWork.LightTorches ? GroundTools.LightTorch(t) : GroundTools.PutOutTorch(t);
                 return false;
             default: return WorldRegistry.Instance.Break(x, y, use.Floor, rocks: true) != null;

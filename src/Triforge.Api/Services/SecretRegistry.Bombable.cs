@@ -48,7 +48,7 @@ public sealed partial class SecretRegistry
             ushort pos = BitConverter.ToUInt16(data, ptr);
             if (pos == 0xffff)
                 break;
-            if (data[ptr + 2] != 0x84)
+            if (data[ptr + 2] != 0x86)   // (0x84: a stair under a big rock)
                 continue;
             pos &= 0x7fff;
             l.Add(((overworld_offset_base_x << 3) + (pos & 0x7f) * 8, overworld_offset_base_y + (pos >> 7) * 16));

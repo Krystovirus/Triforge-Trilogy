@@ -85,6 +85,7 @@ public sealed partial class MainWindow
     {
         EventFiles.Clear();
         _tilesetSources.Clear();   // (their pictures beside the game data now)
+        _tilesetUnsaved.Clear();
         _link?.MarkSaved();
         _sets?.MarkSaved();
         _sprites?.MarkSaved();
@@ -420,6 +421,8 @@ public sealed partial class MainWindow
 
     // ---- the self test's hands
     internal string TestCheckSideFiles() => CheckSideFiles();
+    internal string TestState => _state.Text;
+    internal void TestForgetTilesets() => _tilesetKept.Clear();
     internal bool BookBroken => _bookBroken;
     internal string TestRepair() => RepairInterruptedSave(DataFolder, OwnedNames);
     internal string TestRecoveryFolder => RecoveryFolder;

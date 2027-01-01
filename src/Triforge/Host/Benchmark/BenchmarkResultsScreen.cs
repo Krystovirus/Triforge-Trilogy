@@ -194,9 +194,9 @@ internal sealed class BenchmarkResultsScreen : UiScreen
         {
             var (label, what) = _buttons[i];
             var r = new Rectangle((int)x, (int)foot, (int)(p.Measure(label, UiTextSize.Normal).X + 44 * S), (int)bh);
-            p.Fill(r, i == _button ? UiTheme.Gold : UiTheme.Row);
-            if (i == _button) p.Ringed(r);
-            p.TextCentered(label, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, i == _button ? UiTheme.ChosenText : UiTheme.Text);
+            if (i == _button) p.Chosen(r);
+            else p.Fill(r, UiTheme.Row);
+            p.TextCentered(label, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, i == _button ? UiTheme.ChosenInk : UiTheme.Text);
             int at = i;
             _hit.Add((r, () => { _button = at; what(); }));
             x = r.Right + 12 * S;

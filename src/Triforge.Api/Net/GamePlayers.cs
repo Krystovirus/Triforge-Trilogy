@@ -104,6 +104,20 @@ public sealed class GamePlayers
     public LinkPlayer Nearest(int x, int y) => Links.Where(p => !p.IsDown).DefaultIfEmpty(Current).MinBy(p => p.DistanceTo(x, y));
 
     /// <summary>
+    /// Each player of this device has a view of their own now: a split screen. What a mod draws with <c>Game.Ui.Hud.Add</c> shows once, over the
+    /// whole window; with <see cref="HudDrawings.AddFixed"/>, in each view.
+    /// </summary>
+    public bool HaveViews => Presentation.Ui.UiScreens.Views is { Length: > 1 };
+
+    /// <summary>
+    /// On several devices each player goes where they like, in a game of their own until they meet again, and what a mod counts there is counted
+    /// on that device alone. True: a rule of the game played keeps them together, whoever takes a door takes everybody along, as around one
+    /// screen; so the whole team's figures are the same everywhere. Set it as the file starts, by what is the same on every device; it is false
+    /// again once the game is back to the title.
+    /// </summary>
+    public bool StayTogether { get => Engine.Play.Worlds.KeepTogether; set => Engine.Play.Worlds.KeepTogether = value; }
+
+    /// <summary>
     /// The other players of this file who are somewhere else in the world, each playing on in a place of their own: another area, another
     /// dungeon, the other world. Those in the same place as <see cref="Current"/> are in <see cref="Links"/>, never here. For what is shown (a map, a
     /// card), never for what the game does: each device knows a little sooner or later where the others are.

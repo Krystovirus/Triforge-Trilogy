@@ -62,7 +62,7 @@ def build(site: Site, playable: list[str]):
         <tr><td>Windows 10 or 11</td><td><code>Triforge-&lt;version&gt;-win-x64-setup.exe</code></td><td>Start the setup. A <code>.zip</code> needs no installation, and <code>win-x86</code> is only for an old PC whose Windows is a 32-bit one</td></tr>
         <tr><td>Linux (x64), SteamOS</td><td><code>Triforge-&lt;version&gt;-linux-x64.flatpak</code></td><td>Open it with your software center</td></tr>
         <tr><td>Linux (x64), SteamOS, nothing to install</td><td><code>Triforge-&lt;version&gt;-linux-x64.AppImage</code></td><td>Allow it to run, then open it. Unpacked: the <code>.tar.gz</code></td></tr>
-        <tr><td>Linux on a 64-bit ARM processor, on trial</td><td><code>Triforge-&lt;version&gt;-linux-arm64.flatpak</code></td><td>Open it with your software center</td></tr>
+        <tr><td>Linux on a 64-bit ARM processor, on trial</td><td><code>Triforge-&lt;version&gt;-only-for-arm64-linux.flatpak</code></td><td>Open it with your software center</td></tr>
         <tr><td>macOS 14 or later, Apple silicon</td><td><code>Triforge-&lt;version&gt;-osx-arm64.tar.gz</code></td><td>Unpack it, drag Triforge to your Applications</td></tr>
         <tr><td>macOS 14 or later, Intel</td><td><code>Triforge-&lt;version&gt;-osx-x64.tar.gz</code></td><td>The same</td></tr>
         <tr><td>Android 8 or later</td><td><code>Triforge-&lt;version&gt;-android.apk</code></td><td>Open it on the phone or the tablet</td></tr>

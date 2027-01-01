@@ -209,10 +209,11 @@ the one in video memory.
   pattern of trees on (3 tiles apart, each row 3 tiles on and half a tree over); `OwBlends.Woods.cs` lists the places in it the game
   has no tile for (treetops before trunks or a cliff, the two whole trees over each southern tunnel, with none right behind them); an entry may lie on the ones before it (`kOnTop`).
 - `OwWalls` is in `PortState` (states, replays).
-- **The HD world maps** (`WorldMapArt`, Real world and Parchment) are drawn from the mended ground while Open world is on
+- **The HD world maps** (`WorldMapArt`, Real world and Parchment) are drawn from the mended ground, with Open world on or off
   (`OwBorders.MendMap`, `OwBlends.OnMap`), the mods' tiles over it as before: the castle as from inside, the pyramid as from outside,
-  with the river. The map is made again when the option changes. `WorldMapFade` turns the Skull Woods' and Death Mountain's colors
-  into those around them over 128 pixels on both sides of the border, for the pictures both areas have (Death Mountain only on the map).
+  with the river. The ground Link walks on is mended only while it is on. `WorldMapFade` turns the Skull Woods' and Death Mountain's colors
+  into those around them over 128 pixels on both sides of the border, for the pictures both areas have (Death Mountain only on the map),
+  and only on the game's own map (`OwLayout.IsOtherMap`).
 - The HD world maps also show the weather an area always has, as the game has it now and with Open world on or off: fog on the
   Lost Woods until the Master Sword is taken (their canopy is never drawn) and on the Skull Woods, rain over the swamp
   (`WorldMapArt.HasWoodsFog`, `HasSwampRain`; `WorldMap.fx`, `AreaWeather`). It drifts on the Real world map and is still on the

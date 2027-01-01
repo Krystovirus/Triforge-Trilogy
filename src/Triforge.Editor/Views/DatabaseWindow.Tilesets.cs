@@ -19,15 +19,16 @@ public sealed partial class DatabaseWindow
     private Func<List<BookTileset>> _tilesets;
     private Func<BookTileset, string> _tilesetFile;
     private Func<string, string, int> _newTileset;
+    private Func<int, string, string> _tilesetAgain;
     private Action<int, int, int> _setTileType;
     private Action<int, string> _renameTileset;
     private Action<int> _removeTileset;
     private bool _tilesetsOn;
     private int _tilesetAt, _typeToGive = 0x01;
 
-    internal void UseTilesets(Func<List<BookTileset>> list, Func<BookTileset, string> file, Func<string, string, int> make, Action<int, int, int> setType,
+    internal void UseTilesets(Func<List<BookTileset>> list, Func<BookTileset, string> file, Func<string, string, int> make, Func<int, string, string> again, Action<int, int, int> setType,
         Action<int, string> rename, Action<int> remove, bool on)
-    { _tilesets = list; _tilesetFile = file; _newTileset = make; _setTileType = setType; _renameTileset = rename; _removeTileset = remove; _tilesetsOn = on; }
+    { _tilesets = list; _tilesetFile = file; _newTileset = make; _tilesetAgain = again; _setTileType = setType; _renameTileset = rename; _removeTileset = remove; _tilesetsOn = on; }
 
     /// <summary>The self test's: a picture taken instead of the file dialog.</summary>
     internal string TestTilesetPicture;
@@ -36,7 +37,7 @@ public sealed partial class DatabaseWindow
     {
         _tab = "Tilesets";
         var sets = _tilesets?.Invoke() ?? new();
-        var rows = sets.Select(t => (t.Name, $"{t.Types?.Length ?? 0} tiles of your own", (Control)TilesetThumb(t), true)).ToList();
+        var rows = sets.Select(t => (t.Name, PictureGone(t) ? "its picture is missing" : $"{t.Types?.Length ?? 0} tiles of your own", (Control)TilesetThumb(t), true)).ToList();
         rows.Add(("New tileset from a PNG...", "a picture of 16 x 16 tiles, in any colours", IconPic(Ui.Plus), false));
         if (_tilesetAt > sets.Count) _tilesetAt = 0;
         Control detail;
@@ -60,6 +61,8 @@ public sealed partial class DatabaseWindow
         else detail = TilesetDetail(sets[_tilesetAt]);
         ListAndDetail("Tilesets", sets.Count == 1 ? "1 of your own" : $"{sets.Count} of your own", rows, _tilesetAt, k => { _tilesetAt = k; ShowTilesets(); }, detail);
     }
+
+    private bool PictureGone(BookTileset t) => t.Surfaces == null && !File.Exists(_tilesetFile?.Invoke(t));
 
     private Control TilesetThumb(BookTileset t)
     {
@@ -106,36 +109,77 @@ public sealed partial class DatabaseWindow
         var remove = new Button { Content = "Remove" };
         ToolTip.SetTip(remove, "Take this tileset away (the maps that have it keep their ground there; Undo brings it back)");
         remove.Click += (_, _) => { _removeTileset(t.Id); Checkpoint(); _tilesetAt = 0; ShowTilesets(); };
+        var again = new Button { Content = "Re-import..." };
+        ToolTip.SetTip(again, "Its picture taken again, from the PNG you have drawn further: its number, its tiles' types and the maps that have it stay");
+        again.Click += async (_, _) => await ImportAgain(t);
+        bool gone = PictureGone(t);
+        if (gone) again.Classes.Add("gold");
         return new StackPanel
         {
             Spacing = 12,
             Children =
             {
                 new TextBlock { Text = t.Name, Classes = { "title" }, FontSize = 24 },
-                new TextBlock { Text = $"{tiles.Count} tiles of 16 x 16 · a map takes it in its properties (Own tileset) and paints them from the palette's first section.", Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap },
-                remove,
+                new TextBlock { Text = gone ? "Its picture is missing: the maps show their ground in place of its tiles, in the game too. Re-import it from its PNG; its tiles' types are kept."
+                    : $"{tiles.Count} tiles of 16 x 16 · a map takes it in its properties (Own tileset) and paints them from the palette's first section.", Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { again, remove } },
                 DetailCard("Its name", null, name),
                 DetailCard("Its tiles and their types", "the border's colour: the type (as the map's Types view shows it); none: ground", new StackPanel { Spacing = 10, Children = { RowOf("Type to give", give), grid } }),
             },
         };
     }
 
+    private async Task<string> ChoosePng()
+    {
+        if (TestTilesetPicture != null) return TestTilesetPicture;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "A tileset (PNG of 16 x 16 tiles)", AllowMultiple = false, FileTypeFilter = new[] { new FilePickerFileType("PNG picture") { Patterns = new[] { "*.png" } } } });
+        return files.Count == 0 ? null : files[0].TryGetLocalPath();
+    }
+
     private async Task ImportTileset()
     {
-        string path = TestTilesetPicture;
-        if (path == null)
-        {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "A tileset (PNG of 16 x 16 tiles)", AllowMultiple = false, FileTypeFilter = new[] { new FilePickerFileType("PNG picture") { Patterns = new[] { "*.png" } } } });
-            if (files.Count == 0) return;
-            path = files[0].TryGetLocalPath();
-        }
+        string path = await ChoosePng();
         if (path == null || _newTileset == null) return;
-        int id = _newTileset(path, Path.GetFileNameWithoutExtension(path));
+        string name = Path.GetFileNameWithoutExtension(path);
+        // the same picture a second time: most often one drawn further, which its maps are to follow
+        if ((_tilesets?.Invoke() ?? new()).LastOrDefault(t => t.Surfaces == null && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) is { } same)
+        {
+            string text = $"There is a tileset named \"{name}\" already. Re-import it: its tiles' types and the maps that have it stay. Or make another one: no map has it yet.";
+            int a = TestConfirm != null ? TestConfirm(text) ? 0 : 1 : await Dialogs.Ask(this, "The same tileset?", text, "Re-import it", "Make another one", "Cancel");
+            if (a is < 0 or > 1) return;
+            if (a == 0) { await TakeAgain(same, path); return; }
+        }
+        int id = _newTileset(path, name);
         if (id < 0) { await Confirm("Not a tileset", "This picture has no 16 x 16 tile: its width and height must be 16 pixels or more (multiples of 16).", "OK"); return; }
         Checkpoint();
         _tilesetAt = (_tilesets?.Invoke() ?? new()).FindIndex(x => x.Id == id);
         ShowTilesets();
     }
 
+    private async Task ImportAgain(BookTileset t)
+    {
+        if (await ChoosePng() is { } path) await TakeAgain(t, path);
+    }
+
+    private async Task TakeAgain(BookTileset t, string path)
+    {
+        // Its tiles are counted row by row: another width gives other numbers to those already painted.
+        var (was, rows) = TilesAcross(_tilesetFile?.Invoke(t));
+        var (now, _) = TilesAcross(path);
+        if (was > 0 && now > 0 && now != was && !(rows == 1 && now > was)
+            && !await Confirm("Another width", $"This picture is {now} tile{(now > 1 ? "s" : "")} wide, the one before was {was}. Tiles are counted row by row: those already painted would show other tiles. Keep the same width, and draw the new ones below.", "Import it anyway")) return;
+        if (_tilesetAgain?.Invoke(t.Id, path) is { } why) { await Confirm("Not imported", why, "OK"); return; }
+        Checkpoint();
+        _tilesetAt = (_tilesets?.Invoke() ?? new()).FindIndex(x => x.Id == t.Id);
+        ShowTilesets();
+    }
+
+    private static (int Across, int Rows) TilesAcross(string png)
+    {
+        try { if (png != null && File.Exists(png)) { var (_, w, h) = Png.Read(png); return (w / 16, h / 16); } } catch (Exception) { }
+        return (0, 0);
+    }
+
+    internal Task TestImportAgain(int id, string path) { TestTilesetPicture = path; return ImportAgain((_tilesets?.Invoke() ?? new()).First(t => t.Id == id)); }
     internal Task TestImportTileset(string path) { TestTilesetPicture = path; return ImportTileset(); }
 }

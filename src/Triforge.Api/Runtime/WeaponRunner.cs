@@ -16,14 +16,32 @@ internal static class WeaponRunner
     private static readonly SortedDictionary<int, string> s_on = new();   // by button: full ids, those of mods not here too
     private static readonly SortedDictionary<int, string> s_first = new();   // the same, put there as the mods loaded: every game file begins with them
     private static readonly HashSet<string> s_given = new();   // (those this game file began with already: what was put away stays away)
-    private static ModWeapon s_asked, s_last;
-    private static WeaponStroke s_askedStroke;
-    private static bool s_askedByButton;
-    private static int s_next, s_left, s_charge, s_button;
-    private static Buttons s_held;
+
+    // what one Link does with them (several players: each his own)
+    private sealed class Hands
+    {
+        public ModWeapon Asked, Last;
+        public WeaponStroke AskedStroke;
+        public bool AskedByButton;
+        public int Next, Left, Charge, Button;
+        public Buttons Held;
+        public WeaponSwing Swing;
+    }
+
+    private static readonly Hands[] s_hands = Enumerable.Range(0, Partners.Most).Select(_ => new Hands()).ToArray();
+    private static Hands Mine => s_hands[Engine.Play.Worlds.PlayerHere];
+    private static ModWeapon s_asked { get => Mine.Asked; set => Mine.Asked = value; }
+    private static ModWeapon s_last { get => Mine.Last; set => Mine.Last = value; }
+    private static WeaponStroke s_askedStroke { get => Mine.AskedStroke; set => Mine.AskedStroke = value; }
+    private static bool s_askedByButton { get => Mine.AskedByButton; set => Mine.AskedByButton = value; }
+    private static int s_next { get => Mine.Next; set => Mine.Next = value; }
+    private static int s_left { get => Mine.Left; set => Mine.Left = value; }
+    private static int s_charge { get => Mine.Charge; set => Mine.Charge = value; }
+    private static int s_button { get => Mine.Button; set => Mine.Button = value; }
+    private static Buttons s_held { get => Mine.Held; set => Mine.Held = value; }
     private static readonly Dictionary<int, WeaponSwing> s_blows = new();   // by slot: whose blow it is about to take
 
-    public static WeaponSwing Swing { get; private set; }
+    public static WeaponSwing Swing { get => Mine.Swing; private set => Mine.Swing = value; }
 
     public static void Install(ModWeapon w)
     {
@@ -53,8 +71,11 @@ internal static class WeaponRunner
         if (ModLoader.IsBeforeFiles)
             foreach (var b in s_first.Where(p => p.Value == w.FullId).Select(p => p.Key).ToArray())
                 s_first.Remove(b);
-        if (s_last == w && Swing == null)
-            Rest();
+        LinkMoves.Each(() =>
+        {
+            if (s_last == w && Swing == null)
+                Rest();
+        });
     }
 
     public static Buttons? ButtonOf(ModWeapon w)
@@ -72,8 +93,17 @@ internal static class WeaponRunner
 
     // ---- the buttons
 
-    /// <summary>The buttons of the coming frame, without those a weapon is on.</summary>
-    public static int Inputs(int inputs)
+    /// <summary>The buttons of the coming frame, without those a weapon is on: those of a Link of this game (0: the first).</summary>
+    public static int Inputs(int inputs, int link)
+    {
+        if (!Partners.On)
+            return Inputs(inputs);
+        int home = Partners.Turn(link);
+        try { return Inputs(inputs); }
+        finally { Partners.Turn(home); }
+    }
+
+    private static int Inputs(int inputs)
     {
         var now = (Buttons)(inputs & 0xfff);
         var pressed = now & ~s_held;
@@ -255,6 +285,21 @@ internal static class WeaponRunner
         if (!whole || !s.WithButton)
             s_button = 0;
         Tell(s, whole);
+    }
+
+    /// <summary>A player left the game: the others have new numbers, and every stroke stops there.</summary>
+    public static void Left()
+    {
+        var swings = s_hands.Select(h => h.Swing).Where(s => s != null).ToArray();
+        Forget();
+        foreach (var s in swings)
+            Tell(s, false);
+    }
+
+    private static void Forget()
+    {
+        for (int i = 0; i < s_hands.Length; i++)
+            s_hands[i] = new();
     }
 
     private static void Rest() => (s_last, s_next, s_left, s_charge, s_button) = (null, 0, 0, 0, 0);
@@ -459,11 +504,16 @@ internal static class WeaponRunner
     {
         if (main_module_index is 0 or 1)
         {
-            Rest();
-            Swing = null;
+            Forget();
             s_blows.Clear();
             return;
         }
+        if (Array.Exists(s_hands, h => h.Last != null || h.Swing != null))
+            LinkMoves.Each(AfterFrameOfOne);
+    }
+
+    private static void AfterFrameOfOne()
+    {
         if (Swing is { } s)
         {
             if (s.Stroke.Draw is { } draw) Call(s.Weapon, "Draw", () => draw(s));
@@ -579,14 +629,20 @@ internal static class WeaponRunner
 
     // (what is on which button is in the game file's part of the state)
     internal sealed record Kept(string Last, int Next, int Left, int Charge, int Button, int Held,
-                                int Stroke, int Index, int Frame, int Facing, double Power, int Count, int[] Struck, bool Again, bool WithButton);
+                                int Stroke, int Index, int Frame, int Facing, double Power, int Count, int[] Struck, bool Again, bool WithButton, Kept[] Others = null);
 
     public static Kept Keep()
     {
-        if (s_on.Count == 0 && s_last == null)
+        if (s_on.Count == 0 && !Array.Exists(s_hands, h => h.Last != null))
             return null;
-        var s = Swing;
-        return new(s_last?.FullId, s_next, s_left, s_charge, s_button, (int)s_held, s == null ? -1 : NumberOf(s),
+        var others = s_hands[1..].Select(h => h.Last == null && h.Swing == null && h.Held == 0 ? null : KeepOne(h)).ToArray();
+        return KeepOne(s_hands[0]) with { Others = Array.TrueForAll(others, o => o == null) ? null : others };
+    }
+
+    private static Kept KeepOne(Hands h)
+    {
+        var s = h.Swing;
+        return new(h.Last?.FullId, h.Next, h.Left, h.Charge, h.Button, (int)h.Held, s == null ? -1 : NumberOf(s),
             s?.Index ?? -1, s?.Frame ?? 0, (int)(s?.Facing ?? 0), s?.Power ?? 1, s?.Count ?? 0, s?.Struck.SelectMany(p => new[] { p.Key, p.Value }).ToArray(), s?.Next == true, s?.WithButton == true);
     }
 
@@ -595,24 +651,26 @@ internal static class WeaponRunner
 
     public static void PutBack(Kept kept)
     {
-        Rest();
-        Swing = null;
-        s_asked = null;
-        s_askedStroke = null;
+        Forget();
         s_blows.Clear();
         FromFileData();
-        if (kept == null)
-            return;
-        s_held = (Buttons)kept.Held;
+        for (int i = 0; i < s_hands.Length; i++)
+            if ((i == 0 ? kept : kept?.Others?.ElementAtOrDefault(i - 1)) is { } one)
+                PutBackOne(s_hands[i], one);
+    }
+
+    private static void PutBackOne(Hands h, Kept kept)
+    {
+        h.Held = (Buttons)kept.Held;
         if (WeaponRegistry.Instance.Find(kept.Last) is not { } w)
             return;
-        (s_last, s_next, s_left, s_charge, s_button) = (w, kept.Next, kept.Left, kept.Charge, kept.Button);
+        (h.Last, h.Next, h.Left, h.Charge, h.Button) = (w, kept.Next, kept.Left, kept.Charge, kept.Button);
         var stroke = kept.Stroke switch { 1000 => w.Charged, 1001 => w.Dash, >= 0 when kept.Stroke < w.Strokes.Count => w.Strokes[kept.Stroke], _ => null };
         if (stroke == null)
             return;
-        Swing = new WeaponSwing(w, stroke, kept.Index) { Frame = kept.Frame, Facing = (Facing)kept.Facing, Power = kept.Power, Count = kept.Count, Next = kept.Again, WithButton = kept.WithButton };
+        h.Swing = new WeaponSwing(w, stroke, kept.Index) { Frame = kept.Frame, Facing = (Facing)kept.Facing, Power = kept.Power, Count = kept.Count, Next = kept.Again, WithButton = kept.WithButton };
         for (int i = 0; i + 1 < (kept.Struck?.Length ?? 0); i += 2)
-            Swing.Struck[kept.Struck[i]] = kept.Struck[i + 1];
+            h.Swing.Struck[kept.Struck[i]] = kept.Struck[i + 1];
     }
 
     public static void ToFileData()

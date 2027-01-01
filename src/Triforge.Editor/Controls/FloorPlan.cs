@@ -20,6 +20,7 @@ public sealed class FloorPlan : Control
         public int Id, X, Y;
         public string Name;
         public IImage Picture;
+        public bool Exterior;
         public List<(string Text, bool Up, int ToFloor)> Ways = new();
         /// <summary>Doors on its walls that lead to a room of the plan: (side, the door's middle along the wall, 0-512).</summary>
         public List<(int Side, int At)> Doors = new();
@@ -38,6 +39,8 @@ public sealed class FloorPlan : Control
 
     /// <summary>A room clicked (its id).</summary>
     public event Action<int> RoomClicked;
+    public event Action<int> ExteriorClicked;
+    public double TopPadding=64;
     /// <summary>An empty place clicked (its place on the grid).</summary>
     public event Action<int, int> EmptyClicked;
     /// <summary>A way (stairs, hole) clicked: the floor it goes to.</summary>
@@ -48,6 +51,7 @@ public sealed class FloorPlan : Control
     /// <summary>The plan shown: the floor's rooms, the empty places offered, the room open now.</summary>
     public void Show(List<Room> rooms, List<(int X, int Y)> empty, int current)
     {
+        foreach(var previous in _rooms)if(previous.Picture is IDisposable disposable)disposable.Dispose();
         _rooms = rooms;
         _empty = empty;
         _current = current;
@@ -69,7 +73,7 @@ public sealed class FloorPlan : Control
         if (all.Count == 0) { _scale = 1; return; }
         _x0 = all.Min(p => p.X); _y0 = all.Min(p => p.Y);
         int w = all.Max(p => p.X) - _x0 + 1, h = all.Max(p => p.Y) - _y0 + 1;
-        double pad = 24, top = 64;
+        double pad = 24, top = TopPadding;
         _scale = Math.Min((Bounds.Width - pad * 2) / (w * Cell), (Bounds.Height - pad - top) / (h * Cell));
         _scale = Math.Clamp(_scale, 0.05, 1.0);
         _ox = (Bounds.Width - w * Cell * _scale) / 2;
@@ -117,6 +121,13 @@ public sealed class FloorPlan : Control
             var strip = new Rect(inner.X + 4, inner.Bottom - name.Height - 10, inner.Width - 8, name.Height + 6);
             ctx.FillRectangle(new SolidColorBrush(Color.Parse("#d9140e16")), strip);
             ctx.DrawText(name, new Point(strip.X + 6, strip.Y + 3));
+            if(room.Exterior)
+            {
+                var doorLabel=new FormattedText("Outside",CultureInfo.InvariantCulture,FlowDirection.LeftToRight,bold,fs*.8,Brushes.Black);
+                var badge=ExteriorRect(inner,doorLabel);
+                ctx.DrawRectangle(new SolidColorBrush(Color.Parse("#f2c27b")),null,badge,5,5);
+                ctx.DrawText(doorLabel,new Point(badge.X+6,badge.Y+3));
+            }
             // its stairs and holes
             double bx = inner.Right - 6;
             foreach (var (text, up, _) in room.Ways)
@@ -149,6 +160,8 @@ public sealed class FloorPlan : Control
         }
     }
 
+    private static Rect ExteriorRect(Rect inner,FormattedText label)=>new(inner.X+6,inner.Y+6,label.Width+12,label.Height+6);
+    private const int ExteriorFloor=int.MinValue+1;
     private object HitAt(Point p, out int floor)
     {
         floor = int.MinValue;
@@ -160,6 +173,11 @@ public sealed class FloorPlan : Control
             var inner = r.Deflate(2);
             double fs = Math.Clamp(Cell * _scale * 0.065, 10, 16), bx = inner.Right - 6;
             var bold = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold);
+            if(room.Exterior)
+            {
+                var label=new FormattedText("Outside",CultureInfo.InvariantCulture,FlowDirection.LeftToRight,bold,fs*.8,Brushes.Black);
+                if(ExteriorRect(inner,label).Contains(p)){floor=ExteriorFloor;return room;}
+            }
             foreach (var (text, _, to) in room.Ways)
             {
                 var t = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, bold, fs * 0.9, Brushes.Black);
@@ -183,7 +201,7 @@ public sealed class FloorPlan : Control
         _hover = h;
         HoverText?.Invoke(h switch
         {
-            Room r => floor != int.MinValue ? "Its stairs or hole: click to see that floor" : $"{r.Name}: click to open it",
+            Room r => floor==ExteriorFloor?"Click to visit the linked exterior":floor != int.MinValue ? "Its stairs or hole: click to see that floor" : $"{r.Name}: click to open it",
             ValueTuple<int, int> => "An empty place: a new room here",
             _ => null,
         });
@@ -211,6 +229,7 @@ public sealed class FloorPlan : Control
     {
         switch (HitAt(p, out int floor))
         {
+            case Room r when floor==ExteriorFloor: ExteriorClicked?.Invoke(r.Id); break;
             case Room r when floor != int.MinValue: FloorClicked?.Invoke(floor); break;
             case Room r: RoomClicked?.Invoke(r.Id); break;
             case ValueTuple<int, int> c: EmptyClicked?.Invoke(c.Item1, c.Item2); break;

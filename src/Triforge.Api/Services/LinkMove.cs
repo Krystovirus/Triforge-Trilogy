@@ -43,7 +43,8 @@ public enum LinkMoveEnd
 /// <see cref="Control"/> or <see cref="Start"/>, when he is on his feet with his hands free, and has him frame after frame until it
 /// ends. <see cref="Moving"/> says how fast he goes and in which pose; the game keeps him out of walls. On the ground, pits, water,
 /// doors and ledges take him as when he walks; in the air he goes over what <see cref="Over"/> says. His sword and items wait until it is over.
-/// Its speeds, height, pose and <see cref="Untouchable"/> are nothing again at each start.
+/// Its speeds, height, pose and <see cref="Untouchable"/> are nothing again at each start. With several players each Link makes his own:
+/// what it says of itself is that of <see cref="Game.Link"/>, the one it has in its handlers.
 /// <code>
 /// // a roll, twice as fast as he walks, that nothing harms
 /// var roll = ctx.AddMove("roll");
@@ -58,9 +59,23 @@ public sealed class LinkMove
     /// <summary>The fastest he goes along each way, pixels a frame.</summary>
     public const double MaxSpeed = 7.5;
 
-    private double _height, _speedX, _speedY;
-    internal bool Ending, Passed, Returns;
-    internal int StartX, StartY;
+    // where it is, for one Link (several players: each his own)
+    private sealed class Course
+    {
+        public double Height, SpeedX, SpeedY, Rise;
+        public bool Ending, Passed, Returns, FromDash, IsLanding, IsBlockedX, IsBlockedY, Untouchable;
+        public int StartX, StartY, Frame, PoseStep;
+        public BodyPose? Pose;
+    }
+
+    private readonly Course[] _of = new Course[Partners.Most];
+    private Course Now => _of[Engine.Play.Worlds.PlayerHere] ??= new();
+
+    internal bool Ending { get => Now.Ending; set => Now.Ending = value; }
+    internal bool Passed { get => Now.Passed; set => Now.Passed = value; }
+    internal bool Returns { get => Now.Returns; set => Now.Returns = value; }
+    internal int StartX { get => Now.StartX; set => Now.StartX = value; }
+    internal int StartY { get => Now.StartY; set => Now.StartY = value; }
 
     internal LinkMove(Mod mod, string id) => (Mod, Id) = (mod, id);
 
@@ -71,7 +86,7 @@ public sealed class LinkMove
 
     // ---- when
 
-    /// <summary>What the player presses for it (<see cref="ModContext.AddControl(string, string, string, ControlInput, ControlInput)"/>); null: only <see cref="Start"/> starts it.</summary>
+    /// <summary>What the first player presses for it (<see cref="ModContext.AddControl(string, string, string, ControlInput, ControlInput)"/>); null: only <see cref="Start"/> starts it.</summary>
     public ModControl Control { get; set; }
     /// <summary>May it start now, besides what every move needs (an item owned, magic left)? Null: always.</summary>
     public Func<bool> CanStart { get; set; }
@@ -96,26 +111,26 @@ public sealed class LinkMove
     /// <summary>It has him now.</summary>
     public bool IsRunning => LinkMoves.Running == this;
     /// <summary>How many frames it has run: 0 in <see cref="Started"/> and at the first.</summary>
-    public int Frame { get; internal set; }
+    public int Frame { get => Now.Frame; internal set => Now.Frame = value; }
     /// <summary>He was running with the boots when it started.</summary>
-    public bool FromDash { get; internal set; }
+    public bool FromDash { get => Now.FromDash; internal set => Now.FromDash = value; }
 
     // ---- how he goes
 
     /// <summary>His speed to the right, pixels a frame (his walk: 1.5). It stays until changed.</summary>
-    public double SpeedX { get => _speedX; set => _speedX = Within(value); }
+    public double SpeedX { get => Now.SpeedX; set => Now.SpeedX = Within(value); }
     /// <summary>His speed down, pixels a frame.</summary>
-    public double SpeedY { get => _speedY; set => _speedY = Within(value); }
+    public double SpeedY { get => Now.SpeedY; set => Now.SpeedY = Within(value); }
     /// <summary>How high he is above the ground, pixels (0 to <see cref="MaxHeight"/>).</summary>
-    public double Height { get => _height; set => _height = double.IsFinite(value) ? Math.Clamp(value, 0, MaxHeight) : 0; }
+    public double Height { get => Now.Height; set => Now.Height = double.IsFinite(value) ? Math.Clamp(value, 0, MaxHeight) : 0; }
     /// <summary>How fast he rises, pixels a frame (less than 0: he falls). Each frame takes <see cref="Gravity"/> from it while he is in the air.</summary>
-    public double Rise { get; set; }
+    public double Rise { get => Now.Rise; set => Now.Rise = value; }
     /// <summary>What pulls him down (0.15). With a <see cref="Rise"/> of 2.5, a jump of 33 frames, 21 pixels high.</summary>
     public double Gravity { get; set; } = 0.15;
     /// <summary>Back on the ground from the air, it is over (true at first). False: <see cref="IsLanding"/> tells, and the mod ends it.</summary>
     public bool EndsOnLanding { get; set; } = true;
     /// <summary>He came back to the ground with the last frame.</summary>
-    public bool IsLanding { get; internal set; }
+    public bool IsLanding { get => Now.IsLanding; internal set => Now.IsLanding = value; }
     /// <summary>What he goes over while he is in the air (<see cref="LinkOver.Floors"/> at first), on the ground too with <see cref="Hovers"/>.</summary>
     public LinkOver Over { get; set; } = LinkOver.Floors;
     /// <summary>He goes over it on the ground too: hover boots, a climb.</summary>
@@ -146,27 +161,22 @@ public sealed class LinkMove
     }
 
     /// <summary>Something stopped him along x with the last frame.</summary>
-    public bool IsBlockedX { get; internal set; }
+    public bool IsBlockedX { get => Now.IsBlockedX; internal set => Now.IsBlockedX = value; }
     /// <summary>Something stopped him along y with the last frame.</summary>
-    public bool IsBlockedY { get; internal set; }
+    public bool IsBlockedY { get => Now.IsBlockedY; internal set => Now.IsBlockedY = value; }
 
     // ---- how he looks, what harms him
 
     /// <summary>The body pose he is drawn in, over <see cref="PlayerCharacter.Pose"/>; null: the game's walk.</summary>
-    public BodyPose? Pose { get; set; }
+    public BodyPose? Pose { get => Now.Pose; set => Now.Pose = value; }
     /// <summary>The step of <see cref="Pose"/>, from 0; past its last (<see cref="PlayerCharacter.StepsOf"/>), from its first again: a growing number plays it.</summary>
-    public int PoseStep { get; set; }
+    public int PoseStep { get => Now.PoseStep; set => Now.PoseStep = value; }
     /// <summary>Enemies, their shots and traps go through him.</summary>
-    public bool Untouchable { get; set; }
+    public bool Untouchable { get => Now.Untouchable; set => Now.Untouchable = value; }
 
     private static double Within(double speed) => double.IsFinite(speed) ? Math.Clamp(speed, -MaxSpeed, MaxSpeed) : 0;
 
-    internal void Clear()
-    {
-        (_height, _speedX, _speedY, Rise) = (0, 0, 0, 0);
-        (Frame, PoseStep, Pose) = (0, 0, null);
-        Untouchable = IsLanding = IsBlockedX = IsBlockedY = Ending = Passed = Returns = FromDash = false;
-    }
+    internal void Clear() => _of[Engine.Play.Worlds.PlayerHere] = new();
 
     /// <summary>Its mod's name and its own.</summary>
     public override string ToString() => $"{Mod.Id}.{Id}";
@@ -176,12 +186,35 @@ public sealed class LinkMove
 internal static class LinkMoves
 {
     /// <summary>The move of a state kept: the one that ran, and where it was.</summary>
-    internal sealed record Kept(string Move, int Frame, double[] Numbers, int Pose, int Step, int StartX, int StartY, bool[] Flags);
+    internal sealed record Kept(string Move, int Frame, double[] Numbers, int Pose, int Step, int StartX, int StartY, bool[] Flags, Kept[] Others = null);
 
     private static readonly List<LinkMove> s_all = new();
-    private static LinkMove s_asked;
+    // each player's Link: the move asked for, the one that has him
+    private static readonly LinkMove[] s_askedOf = new LinkMove[Partners.Most], s_runningOf = new LinkMove[Partners.Most];
+    private static LinkMove s_asked { get => s_askedOf[Engine.Play.Worlds.PlayerHere]; set => s_askedOf[Engine.Play.Worlds.PlayerHere] = value; }
+    private static int s_players = 1;
 
-    internal static LinkMove Running { get; private set; }
+    internal static LinkMove Running { get => s_runningOf[Engine.Play.Worlds.PlayerHere]; private set => s_runningOf[Engine.Play.Worlds.PlayerHere] = value; }
+
+    /// <summary>For each Link of the game in memory, he in the game's memory meanwhile.</summary>
+    internal static void Each(Action what)
+    {
+        if (!Partners.On)
+        {
+            what();
+            return;
+        }
+        int home = Partners.Here;
+        try
+        {
+            for (int i = 0; i < Partners.Count; i++)
+            {
+                Partners.Turn(i);
+                what();
+            }
+        }
+        finally { Partners.Turn(home); }
+    }
 
     internal static LinkMove Add(LinkMove move)
     {
@@ -216,8 +249,35 @@ internal static class LinkMoves
     // Left behind by a change of place, which Link's own frames do not see. The menu and the texts only make it wait.
     internal static void BeforeFrame()
     {
-        if (Running != null && main_module_index != 0x0e && !WorldRegistry.Instance.IsPlaying)
-            Stop(LinkMoveEnd.Interrupted);
+        int players = Engine.Play.Worlds.Several ? Engine.Play.Worlds.Players : Partners.Count;
+        if (players < s_players)
+            Left();
+        s_players = players;
+        if (main_module_index == 0x0e || WorldRegistry.Instance.IsPlaying || Array.TrueForAll(s_runningOf, m => m == null))
+            return;
+        Each(() => { if (Running != null) Stop(LinkMoveEnd.Interrupted); });
+    }
+
+    // One of the players left: the others have new numbers, and what the Links did stops there.
+    private static void Left()
+    {
+        var running = s_runningOf.Where(m => m != null).ToArray();
+        Array.Clear(s_runningOf);
+        Array.Clear(s_askedOf);
+        ModHost.Player.NoMoves();
+        WeaponRunner.Left();
+        if (running.Length == 0)
+            return;
+        Each(() =>
+        {
+            if (link_disable_sprite_damage == LinkMoving.kUntouched || (short)link_z_coord > 0)
+                LinkMoving.End();
+        });
+        foreach (var move in running)
+        {
+            try { move.Ended?.Invoke(move, LinkMoveEnd.Interrupted); }
+            catch (Exception ex) { ModLog.Error(move.Mod, $"{move.Id}.Ended", ex); }
+        }
     }
 
     private static bool Run()
@@ -227,7 +287,7 @@ internal static class LinkMoves
         if (Running == null)
         {
             if (asked == null || !MayStart(asked))
-                asked = s_all.Find(m => m.Control?.IsPressed == true && MayStart(m));
+                asked = Engine.Play.Worlds.PlayerHere != 0 ? null : s_all.Find(m => m.Control?.IsPressed == true && MayStart(m));   // (the controls are the first player's)
             if (asked == null)
                 return false;
             asked.Clear();
@@ -364,14 +424,31 @@ internal static class LinkMoves
     }
 
     /// <summary>The move that runs, for a state.</summary>
-    internal static Kept Keep() => Running is not { } m ? null
+    internal static Kept Keep()
+    {
+        if (Array.TrueForAll(s_runningOf, m => m == null))
+            return null;
+        var of = new Kept[Partners.Most];
+        Each(() => of[Engine.Play.Worlds.PlayerHere] = KeepOne());
+        return Array.TrueForAll(of[1..], k => k == null) ? of[0] : (of[0] ?? new Kept(null, 0, null, -1, 0, 0, 0, null)) with { Others = of[1..] };
+    }
+
+    private static Kept KeepOne() => Running is not { } m ? null
         : new Kept(m.ToString(), m.Frame, new[] { m.SpeedX, m.SpeedY, m.Height, m.Rise, m.Gravity }, m.Pose is { } p ? (int)p : -1, m.PoseStep,
                    m.StartX, m.StartY, new[] { m.Untouchable, m.IsLanding, m.IsBlockedX, m.IsBlockedY, m.Passed, m.Returns, m.FromDash, m.Hovers, m.EndsOnLanding });
 
     /// <summary>A state was put back: the move it had (null, or a mod's that is not here: none, and he stands).</summary>
     internal static void PutBack(Kept kept)
     {
-        LetGo();
+        Array.Clear(s_runningOf);
+        Array.Clear(s_askedOf);
+        ModHost.Player.NoMoves();
+        s_players = Partners.Count;
+        Each(() => PutBackOne(Engine.Play.Worlds.PlayerHere is > 0 and var who ? kept?.Others?.ElementAtOrDefault(who - 1) : kept));
+    }
+
+    private static void PutBackOne(Kept kept)
+    {
         if (kept?.Numbers is not { Length: 5 } n || kept.Flags is not { Length: 9 } f || s_all.Find(m => m.ToString() == kept.Move) is not { } move)
             return;
         move.Clear();

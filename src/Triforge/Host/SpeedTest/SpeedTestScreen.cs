@@ -63,6 +63,9 @@ internal sealed class SpeedTestScreen : UiScreen
         Tell(device, _test.Options.Select((o, i) => (Name(o), i < played ? Verdict(_test.Results.Where(r => r.Options == o).ToList()) : EngineTexts.SpeedLeftOut.Format(Name(_test.TooSlow)))).ToArray(), details, copied: false);
     }
 
+    /// <summary>Where the reason of a test that failed is found: no folder of the game can be opened on a phone or a TV.</summary>
+    internal static string WhyFailed => OperatingSystem.IsAndroid() ? EngineTexts.SpeedFailedSaved : EngineTexts.SpeedFailedText;
+
     private void Guarded(Action step)
     {
         try { step(); }
@@ -70,7 +73,7 @@ internal sealed class SpeedTestScreen : UiScreen
         {
             GameLog.Log($"[SPEED] the speed test failed: {ex}");
             Close();
-            UiScreens.Open(new ConfirmScreen(new Question(EngineTexts.SpeedFailed, EngineTexts.SpeedFailedText, Array.Empty<(string, string)>(), null, EngineTexts.SpeedDone), () => { }));
+            UiScreens.Open(new ConfirmScreen(new Question(EngineTexts.SpeedFailed, WhyFailed, Array.Empty<(string, string)>(), null, EngineTexts.SpeedDone), () => { }));
         }
     }
 
@@ -108,7 +111,7 @@ internal sealed class SpeedTestScreen : UiScreen
         int pauses = r.Sum(x => x.Pauses);
         // (a long pause in a place now and then is the system's, not the options': a run that has no more than one in each is a good one)
         string word = fps >= 57 && speed >= 98 && r.All(x => x.Pauses <= 1) ? EngineTexts.SpeedGood : fps >= SpeedTest.PlayableFps && speed >= SpeedTest.PlayableSpeed ? EngineTexts.SpeedFair : EngineTexts.SpeedPoor;
-        return EngineTexts.SpeedLine.Format(word, Math.Round(fps), pauses);
+        return pauses == 1 ? EngineTexts.SpeedLineOne.Format(word, Math.Round(fps)) : EngineTexts.SpeedLine.Format(word, Math.Round(fps), pauses);
     }
 
     private static void Tell(DeviceInfo d, (string, string)[] lines, string details, bool copied)

@@ -15,4 +15,9 @@ public static class Links
     public const string Catalog = "https://raw.githubusercontent.com/Lejiww/Triforge-mods/main/index.json";
     /// <summary>Where a mod's author proposes it to the catalogue.</summary>
     public const string CatalogRepository = "https://github.com/Lejiww/Triforge-mods";
+    /// <summary>RetroAchievements: its home, an account made there, a player's page (then the name), a game's (then its number).</summary>
+    public const string Retro = "https://retroachievements.org";
+    public const string RetroNew = Retro + "/createaccount.php";
+    public const string RetroPlayer = Retro + "/user/";
+    public const string RetroGame = Retro + "/game/";
 }

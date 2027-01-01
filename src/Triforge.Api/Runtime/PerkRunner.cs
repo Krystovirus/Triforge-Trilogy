@@ -23,7 +23,8 @@ internal static class PerkRunner
     private static double s_rest, s_restOnLink, s_magic, s_healing, s_spin;   // parts of a point, for the next time
     private static int s_swing = -1, s_pace = 100;
     private static bool s_unhurt, s_unhurtBefore, s_installed;
-    private static Buttons s_pressed, s_held, s_mute;   // (s_mute: held since the cards; nothing for the game until they are let go)
+    private static Buttons s_pressed;   // (by any of the players: the cards answer to everybody)
+    private static readonly Buttons[] s_held = new Buttons[ZeldaGame.Partners.Most], s_mute = new Buttons[ZeldaGame.Partners.Most];   // each player's (s_mute: held since the cards; nothing for the game until they are let go)
 
     private static IReadOnlyList<PerkSet> Sets => PerkRegistry.Instance.Sets;
     private static List<PerkSet> s_on = new();   // the sets that run
@@ -395,14 +396,14 @@ internal static class PerkRunner
 
     private static bool Playing => main_module_index is 7 or 9 or 0x0b && submodule_index == 0;
 
-    /// <summary>The buttons of the coming frame: none for the game while he chooses, or flies.</summary>
-    public static int Inputs(int inputs)
+    /// <summary>A player's buttons of the coming frame, the <paramref name="first"/> of them or another: none for the game while the cards are there, or as he flies.</summary>
+    public static int Inputs(int inputs, int player, bool first)
     {
         var now = (Buttons)(inputs & 0xfff);
-        s_pressed = now & ~s_held;
-        s_held = now;
-        s_mute = s_choosing != null ? now & ~(Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right) : s_mute & now;   // (he may walk on at once)
-        return s_choosing != null || s_flying > 0 && Playing ? inputs & ~FourthItem.All : inputs & ~(int)s_mute;   // (a text over his flight is read)
+        s_pressed = (first ? 0 : s_pressed) | now & ~s_held[player];
+        s_held[player] = now;
+        s_mute[player] = s_choosing != null ? now & ~(Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right) : s_mute[player] & now;   // (he may walk on at once)
+        return s_choosing != null || s_flying > 0 && Playing ? inputs & ~FourthItem.All : inputs & ~(int)s_mute[player];   // (a text over his flight is read)
     }
 
     /// <summary>Everything stands still for the cards.</summary>
@@ -822,7 +823,7 @@ internal static class PerkRunner
     internal sealed record KeptChoice(string[] Cards, string Tag, int At, int Age, int Taken);
     internal sealed record KeptSet(string Set, KeptPerk[] Perks, KeptOffer[] Offers = null, KeptChoice Choice = null);
     internal sealed record KeptThing(string Set, string Perk, string Part, int X, int Y, int Floor, int Wait, int Age, int[] Struck, double Cuts = 0);
-    internal sealed record KeptAll(KeptSet[] Sets, double[] Rests, int Swing, bool Unhurt, int Held, KeptThing[] Rings, KeptThing[] Copies, KeptThing[] Own, KeptThing[] Last, int[] Flight);
+    internal sealed record KeptAll(KeptSet[] Sets, double[] Rests, int Swing, bool Unhurt, int Held, KeptThing[] Rings, KeptThing[] Copies, KeptThing[] Own, KeptThing[] Last, int[] Flight, int[] OthersHeld = null);
 
     private static KeptSet Keep(PerkSet set, bool now) => new(set.FullId,
         set.Mine.Select(h => new KeptPerk(h.Perk.FullId, h.Count, h.Kept.Count == 0 ? null : new(h.Kept))).ToArray(),
@@ -835,11 +836,14 @@ internal static class PerkRunner
     private static KeptThing[] Blows(Dictionary<int, Blow> of) => of.Count == 0 ? null : of.OrderBy(b => b.Key).Select(b => Thing(b.Value.Held, b.Value.Part, b.Key, cuts: b.Value.Cuts)).ToArray();
 
     public static KeptAll Keep() => s_on.Count == 0 ? null : new KeptAll(s_on.Select(s => Keep(s, true)).ToArray(), new[] { s_rest, s_restOnLink, s_magic, s_healing, s_spin },
-        s_swing, s_unhurtBefore, (int)s_held | (int)s_mute << 12,
+        s_swing, s_unhurtBefore, (int)s_held[0] | (int)s_mute[0] << 12,
         s_rings.Count == 0 ? null : s_rings.Select(r => Thing(r.Held, r.Part, r.X, r.Y, r.Floor, r.Wait, r.Age, r.Struck.Order().ToArray())).ToArray(),
         s_copies.Count == 0 ? null : s_copies.Select(c => Thing(c.Held, c.Part, c.X, c.Y, c.Floor, c.Left)).ToArray(),
         Blows(s_own), Blows(s_last),
-        s_safe is { } safe ? new[] { s_flying, safe.X, safe.Y, s_from.X, s_from.Y, s_to.X, s_to.Y } : null);
+        s_safe is { } safe ? new[] { s_flying, safe.X, safe.Y, s_from.X, s_from.Y, s_to.X, s_to.Y } : null)
+    {
+        OthersHeld = Array.TrueForAll(s_held[1..], h => h == 0) && Array.TrueForAll(s_mute[1..], m => m == 0) ? null : s_held[1..].Zip(s_mute[1..], (h, m) => (int)h | (int)m << 12).ToArray(),
+    };
 
     private static Perk Known(string id, PerkSet set)
     {
@@ -900,16 +904,21 @@ internal static class PerkRunner
         s_unhurt = s_unhurtBefore = false;
         Clear();
         s_choosing = null;
-        s_mute = 0;
+        Array.Clear(s_mute);
         (link_disable_sprite_damage, countdown_for_blink, link_x_coord, link_y_coord) = (noHarm, blink, x, y);
-        s_held = 0;
+        Array.Clear(s_held);
         if (kept == null)
             return;
         Fill(kept.Sets);
         if (s_on.Count == 0)
             return;
         (s_rest, s_restOnLink, s_magic, s_healing, s_spin) = (kept.Rests[0], kept.Rests[1], kept.Rests[2], kept.Rests[3], kept.Rests[4]);
-        (s_swing, s_unhurtBefore, s_held, s_mute) = (kept.Swing, kept.Unhurt, (Buttons)(kept.Held & 0xfff), (Buttons)(kept.Held >> 12));
+        (s_swing, s_unhurtBefore) = (kept.Swing, kept.Unhurt);
+        for (int i = 0; i < s_held.Length; i++)
+        {
+            int held = i == 0 ? kept.Held : kept.OthersHeld?.ElementAtOrDefault(i - 1) ?? 0;
+            (s_held[i], s_mute[i]) = ((Buttons)(held & 0xfff), (Buttons)(held >> 12));
+        }
         foreach (var t in kept.Rings ?? Array.Empty<KeptThing>())
             if (Of(t) is ({ } h, BlastPart part))
                 s_rings.Add(new Ring { Held = h, Part = part, X = t.X, Y = t.Y, Floor = t.Floor, Wait = t.Wait, Age = t.Age, Struck = new(t.Struck) });

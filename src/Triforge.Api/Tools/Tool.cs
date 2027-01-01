@@ -42,6 +42,8 @@ public enum ToolWork
     Enemies = 1 << 13,
     /// <summary>Rupees, hearts, keys and other things that lie there are Link's at once.</summary>
     Collect = 1 << 14,
+    /// <summary>Opens what only a Super Bomb does in the game (the Pyramid's crack), with no Super Bomb there.</summary>
+    SuperBombWalls = 1 << 15,
 }
 
 /// <summary>
@@ -146,7 +148,9 @@ public sealed class ToolUse
     internal ToolUse(Tool tool, Box area, int floor, IPlaced by, ToolWork works) => (Tool, Area, Floor, By, Works) = (tool, area, floor, by, works);
 
     internal readonly List<ToolHit> Hits = new();
-    internal readonly HashSet<int> Struck = new(), Torches = new();
+    internal readonly List<ToolHit> Found = new();
+    internal readonly HashSet<(int, int)> Struck = new();
+    internal readonly HashSet<(ToolWork, int, int)> Seen = new();
     internal int Frames;
     internal bool Shaken, Swings, Canceled;
 
@@ -162,6 +166,11 @@ public sealed class ToolUse
     public ToolWork Works { get; set; }
     /// <summary>What it did so far.</summary>
     public IReadOnlyList<ToolHit> Done => Hits;
+    /// <summary>
+    /// What it came to that was so already, and that it left as it was: a torch that burns (for <see cref="ToolWork.LightTorches"/>) or is out
+    /// (<see cref="ToolWork.PutOutTorches"/>), a peg driven in, earth dug up. So a mod can tell "nothing there" from "done before".
+    /// </summary>
+    public IReadOnlyList<ToolHit> AlreadyDone => Found;
     /// <summary>Nothing is left for it to do.</summary>
     public bool IsOver { get; internal set; }
 }

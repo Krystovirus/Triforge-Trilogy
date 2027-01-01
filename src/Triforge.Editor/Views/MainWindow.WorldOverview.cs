@@ -24,29 +24,35 @@ public sealed partial class MainWindow
     // The title stays over both pages (the window is moved and closed by it), then one row: the pages, and the map's tools.
     private Control EditorPages(Control title,Control tools,Control editor)
     {
-        _pages=new Panel{Children={editor}};
+        _pages=new Panel{Children={editor,_planLayer}};
         _storyTab.Content=LegacyStoryEnabled?"Story Overview":"Campaign";
         _storyTab.Name=LegacyStoryEnabled?"StoryTab":"CampaignTab";
         var events=new Button{Content="Events (F7)",Name="MapEventsButton"};
         events.Bind(IsEnabledProperty,_editorTab.GetObservable(IsEnabledProperty));
         events.Click+=(_,_)=>CampaignAction=EnterMapEvents();
         var tabs=new StackPanel{Orientation=Orientation.Horizontal,Spacing=5,Margin=new Thickness(10,4,6,4),
-            Children={_editorTab,events,OverviewTab,_storyTab}};
+            Children={_editorTab,events,OverviewTab,DungeonTab,_storyTab}};
         ToolTip.SetTip(OverviewTab,"All the maps side by side, as they join each other");
         _storyTab.Click += (_, _) => EnterStory();
         _mapTools=tools;
         _editorTab.Click+=(_,_)=>ShowEditor();
         OverviewTab.Click+=(_,_)=>ShowOverview();
+        DungeonTab.Click+=(_,_)=>DungeonOverviewAction=EnterDungeonOverview();
+        ToolTip.SetTip(DungeonTab,"Browse all floors and linked exterior maps.");
         Closed+=(_,_)=>_overview?.Stop();
         var guide = Ui.IconButton(("M2 4 Q7 2 12 5 Q17 2 22 4 V20 Q17 18 12 21 Q7 18 2 20 Z M12 5V21",true),
             "Guide", "Open the editor guide for this page (Ctrl+F1)", () => OpenGuide());
         guide.Margin = new Thickness(0,4,8,4);
         guide.Padding = new Thickness(8,4);
-        var row=new DockPanel{Children={Docked(guide,Dock.Right),Docked(tabs,Dock.Left),tools}};
+        // Page tabs and tools have their own measured rows. A narrow window scrolls tools rather than painting them over the map.
+        var row=new DockPanel{LastChildFill=false,Children={
+            Docked(new DockPanel{Children={Docked(guide,Dock.Right),tabs}},Dock.Top),
+            Docked(new ScrollViewer{Content=tools,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled},Dock.Top)}};
         return new DockPanel{Background=Ui.Head,Children={Docked(title,Dock.Top),Docked(row,Dock.Top),_pages}};
     }
     internal void ShowOverview()
     {
+            ClosePlan();
             CloseCampaign();
             CloseStory();
             OverviewTab.IsChecked=true;
@@ -64,6 +70,7 @@ public sealed partial class MainWindow
     }
     internal void ShowEditor()
     {
+        ClosePlan();
         CloseCampaign();
         CloseStory();
         if(_overview!=null){_overview.Stop();_pages.Children.Remove(_overview);_overview=null;_tourTargets["menu"].IsEnabled=!PaintingOnMap;}
@@ -243,8 +250,8 @@ public sealed partial class MainWindow
         {
             int id=upper[y,x],t=lower[y,x];
             if(!blocked.TryGetValue(t,out bool solid))
-                blocked[t]=solid=t>=BookMap.OwnBase?types?.ElementAtOrDefault(t-BookMap.OwnBase)!=0:
-                    t>=0 && t<_tiles.Count && _tiles.Types(t).Any(v=>v is not (0 or 0x40 or 0x48 or 0x4a or 0x4b));
+                blocked[t]=solid=t is >=BookMap.OwnBase and <BookMap.KeptBase?types?.ElementAtOrDefault(t-BookMap.OwnBase)!=0:
+                    t>=0 && BookMap.GameTile(t)<_tiles.Count && _tiles.Types(BookMap.GameTile(t)).Any(v=>v is not (0 or 0x40 or 0x48 or 0x4a or 0x4b));
             if(solid || _project.UpperSolid?.Contains(id)==true)MarkCollision(mask,x,y);
         }
         return (pixels,mask);
@@ -323,6 +330,7 @@ public sealed partial class MainWindow
                 }));
             }
             Children.Add(Docked(bar,Dock.Top));
+            if(preview==null){var editBar=new WrapPanel{Name="OverviewDirectToolbar",Margin=new Thickness(8,0,8,6),ItemSpacing=4,LineSpacing=4};AddTilePainting(editBar);Children.Add(Docked(editBar,Dock.Top));}
             _status.Margin=new Thickness(12,6);
             Children.Add(Docked(_status,Dock.Bottom));
             Children.Add(Docked(new Border{Width=248,Background=Ui.Island,Child=new ScrollViewer{Content=_details}},Dock.Right));
@@ -341,6 +349,7 @@ public sealed partial class MainWindow
         }
         internal void Stop()
         {
+            FinishWorldTiles();
             ++_version;
             if(View.World!=null)foreach(var m in View.World.Maps)m.Release();
             View.World=null;
@@ -428,6 +437,8 @@ public sealed partial class MainWindow
         internal Action<PixelPoint> DragStroke;
         internal Action EndStroke;
         internal Action<DrawingContext> DrawGuide;
+        internal Action<PixelPoint?> DirectHover;
+        internal Action<Sheet,PixelPoint> RequestContext;
         private bool _brushing;
         private PixelPoint TileAt(Point p)=>new((int)Math.Floor((p.X-Offset.X)/Scale),(int)Math.Floor((p.Y-Offset.Y)/Scale));
         private void EndBrush(){if(!_brushing)return;_brushing=false;EndStroke?.Invoke();}
@@ -442,6 +453,7 @@ public sealed partial class MainWindow
                 var p=e.GetPosition(this);
                 var m=World?.Maps.FirstOrDefault(t=>Box(t).Contains(p));
                 var buttons=e.GetCurrentPoint(this).Properties;
+                if(m!=null && buttons.IsRightButtonPressed && RequestContext!=null){RequestContext(m,TileAt(p));e.Handled=true;return;}
                 if(m!=null && !buttons.IsMiddleButtonPressed && BeginStroke?.Invoke(TileAt(p),buttons.IsRightButtonPressed)==true)
                 {
                     _brushing=true;e.Pointer.Capture(this);e.Handled=true;return;
@@ -452,6 +464,7 @@ public sealed partial class MainWindow
                 _drag=p;e.Pointer.Capture(this);
             };
             PointerMoved+=(_,e)=>{
+                DirectHover?.Invoke(TileAt(e.GetPosition(this)));
                 if(_brushing){DragStroke(TileAt(e.GetPosition(this)));return;}
                 if(MoveLifted(e.GetPosition(this)))return;
                 if(_drag is not {} start)return;
@@ -466,6 +479,7 @@ public sealed partial class MainWindow
                 {e.Handled=true;OpenStory?.Invoke(clicked.Id);}
             };
             PointerCaptureLost+=(_,_)=>{EndBrush();CancelMove();_drag=null;_storyPress=null;};
+            PointerExited+=(_,_)=>DirectHover?.Invoke(null);
         }
         private Rect Box(Sheet m)=>new(m.Box.X*Scale+Offset.X,m.Box.Y*Scale+Offset.Y,m.Box.Width*Scale,m.Box.Height*Scale);
         internal void Select(Sheet m,bool center)

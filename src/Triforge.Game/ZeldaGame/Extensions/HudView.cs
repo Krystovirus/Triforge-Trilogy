@@ -118,7 +118,7 @@ public static class HudView
         ppu.hudKept = null;
         ppu.hudSheet = null;
         ppu.hudAlways = Sample = false;
-        int whose = Partners.Viewing >= 0 ? Partners.Viewing : Partners.Together ? 0 : Partners.Here;
+        int whose = Partners.Viewing >= 0 ? Partners.Watched(Partners.Viewing) : Partners.Together ? 0 : Partners.Here;
         if (whose != Partners.Here && HudIsThere(ppu))
         {
             // (several players: his own hearts and item in his view)

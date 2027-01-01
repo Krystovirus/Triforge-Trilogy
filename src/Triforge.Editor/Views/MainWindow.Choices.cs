@@ -50,7 +50,7 @@ public sealed partial class MainWindow
                 RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.None);
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children =
                 {
-                    new Border { Width = 38, Height = 38, Background = new SolidColorBrush(Color.Parse("#150d12")), Child = img },
+                    new Border { Width = 38, Height = 38, Background = Ui.Deep, Child = img },
                     new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center },
                 } };
                 var item = new ListBoxItem { Content = row, Tag = v, Padding = new Thickness(6, 3) };

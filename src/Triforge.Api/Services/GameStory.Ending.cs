@@ -63,6 +63,7 @@ public sealed partial class GameStory
     private Func<int, string> s_chapter;
     private readonly Dictionary<string, ModImage> s_chapterImages = new();
     private bool s_chapterHooked;
+    private readonly bool[] s_chapterShown = new bool[4];   // by file number: a line is under its name
     private readonly int[] kFileRowY = { 0x43, 0x63, 0x83 };   // SelectFile's kSelectFile_Draw_Y
 
     /// <summary>
@@ -79,6 +80,7 @@ public sealed partial class GameStory
             if (value != null && !s_chapterHooked)
             {
                 s_chapterHooked = true;
+                Triforge.Presentation.Ui.FileSelectTimes.HasLine = file => s_chapter != null && s_chapterShown[file];
                 EventHub.Instance.Frame.Ended.Subscribe(_ => DrawChapters());
             }
         }
@@ -90,6 +92,7 @@ public sealed partial class GameStory
             return;
         for (int file = 1; file <= 3; file++)
         {
+            s_chapterShown[file] = false;
             if (!GameFile.Instance.HasSave(file))
                 continue;
             string text;
@@ -97,6 +100,7 @@ public sealed partial class GameStory
             catch (Exception e) { ModLog.Error(null, "Story.FileChapter failed", e); continue; }
             if (string.IsNullOrEmpty(text))
                 continue;
+            s_chapterShown[file] = true;
             if (!s_chapterImages.TryGetValue(text, out var img))
                 s_chapterImages[text] = img = ModImage.Text(text.ToUpperInvariant());
             GraphicsRegistry.Instance.DrawHud(img, 0, 0x50, kFileRowY[file - 1] + 0x12);

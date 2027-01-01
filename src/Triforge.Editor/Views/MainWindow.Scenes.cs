@@ -15,7 +15,7 @@ public partial class MainWindow
 {
     private void ConvertScenes()
     {
-        if (_project == null || _worldBroken || _project.IsEmpty || _project.Kind != ProjectKind.Game) return;   // (a project only: a game data alone stays the game)
+        if (_project == null || _worldBroken || !_project.IsProject || _project.Kind != ProjectKind.Game) return;   // (a project only: a game data alone stays the game)
         if (_project.Scenes) { if (_project.ScenesLot < kLot) UpgradeScenes(); return; }
         int made = 0;
         foreach (var scene in GameScenes.All)

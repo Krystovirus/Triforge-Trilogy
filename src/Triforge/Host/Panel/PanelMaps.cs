@@ -69,7 +69,7 @@ internal static class PanelMaps
     public static (float X, float Y)[] Players((float X, float Y) link) =>
         !Partners.On || player_is_indoors != 0 || overworld_screen_index >= 0x80 || ModWorldRegistry.Instance.Current != null
             ? Enumerable.Repeat(link, Partners.On ? Partners.Count : 1).ToArray()
-            : Enumerable.Range(0, Partners.Count).Select(i => ((Partners.X(i) + 8) / 16f, (Partners.Y(i) + 8) / 16f)).ToArray();
+            : Enumerable.Range(0, Partners.Count).Select(i => Partners.MarkAt(i, (Partners.X(i) + 8) / 16f, (Partners.Y(i) + 8) / 16f)).ToArray();
 
     /// <summary>Several players: where each is on a dungeon floor's plan, from where Link is on it, in rooms.</summary>
     public static (float X, float Y)[] Players((float X, float Y) link, Func<int, (int X, int Y)?> placeOf)
@@ -78,7 +78,7 @@ internal static class PanelMaps
         return Enumerable.Range(0, Partners.Count).Select(i =>
         {
             var by = placeOf(Partners.RoomOf(i)) is { } at && here is { } from ? (X: at.X - from.X, Y: at.Y - from.Y) : (X: 0, Y: 0);
-            return (link.X + by.X + ((Partners.X(i) & 0x1ff) - (link_x_coord & 0x1ff)) / 512f, link.Y + by.Y + ((Partners.Y(i) & 0x1ff) - (link_y_coord & 0x1ff)) / 512f);
+            return Partners.MarkAt(i, link.X + by.X + ((Partners.X(i) & 0x1ff) - (link_x_coord & 0x1ff)) / 512f, link.Y + by.Y + ((Partners.Y(i) & 0x1ff) - (link_y_coord & 0x1ff)) / 512f);
         }).ToArray();
     }
 

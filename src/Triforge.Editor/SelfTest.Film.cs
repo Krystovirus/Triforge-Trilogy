@@ -35,6 +35,7 @@ internal static partial class SelfTest
             AppBuilder.Configure<App>().UseSkia().WithInterFont()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
                 .SetupWithoutStarting();
+            EditorLook.Choose(LaunchArgs.Get("TF_LOOK") ?? "classic", false);   // (its clouds still: a film's pictures are not taken at an even pace)
             var w = new MainWindow(new GameDataChoice(name ?? "My Adventure", "", assets)) { Width = 1440, Height = 810 };
             w.Show();
             w.SetRenderScaling(Scale);

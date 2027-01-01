@@ -5166,7 +5166,7 @@ public static partial class Ancilla
         goto after_label_1;
     label_1:
         if (flag_is_ancilla_to_pick_up == k + 1)
-            dung_flag_somaria_block_switch = 0;
+            SomariaBlock_LeavesSwitch(k);
     after_label_1:
 
         ushort old_y = Ancilla_LatchYCoordToZ(k);
@@ -5320,7 +5320,7 @@ public static partial class Ancilla
         if (SomarianBlock_CheckEmpty(oam_org)
             && !ViewReach.ShowsPastTheC((short)pt.x, (short)pt.y, 8))   // port: gone once off the visible view
         {
-            dung_flag_somaria_block_switch = 0;
+            SomariaBlock_LeavesSwitch(k);
             ancilla_type[k] = 0;
             if (k + 1 == flag_is_ancilla_to_pick_up)
             {
@@ -5331,12 +5331,22 @@ public static partial class Ancilla
         }
     }
 
+    // port: in the game a block that leaves its switch, or is on none, lets go of all of them. There is only one there; with a mod's
+    // further ones the switch stays down while another block lies on it.
+    private static void SomariaBlock_LeavesSwitch(int k)
+    {
+        for (int j = 0; j < 10; j++)
+            if (j != k && ancilla_type[j] == 0x2c && ancilla_arr24[j] == 4 && ancilla_K[j] == 0 && ancilla_z[j] is 0 or 0xff && player_is_indoors != 0 && dung_unk6 == 0)
+                return;
+        dung_flag_somaria_block_switch = 0;
+    }
+
     private static readonly sbyte[] kSomarianBlock_CheckCover_X = { 0, 0, -4, 4 };
     private static readonly sbyte[] kSomarianBlock_CheckCover_Y = { -4, 4, 0, 0 };
 
     public static bool SomariaBlock_CheckForSwitch(int k)  // 88e75c
     {
-        dung_flag_somaria_block_switch = 0;
+        SomariaBlock_LeavesSwitch(k);
         ancilla_arr24[k] = 0;
         for (int j = 3; j >= 0; j--)
         {
@@ -5359,7 +5369,7 @@ public static partial class Ancilla
             bitmask_of_dragstate = 0;
             link_speed_setting = 0;
         }
-        dung_flag_somaria_block_switch = 0;
+        SomariaBlock_LeavesSwitch(k);
         ancilla_type[k] = 0x2d;
         ancilla_aux_timer[k] = 0;
         ancilla_step[k] = 0;

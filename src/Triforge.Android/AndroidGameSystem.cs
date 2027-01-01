@@ -106,7 +106,7 @@ internal sealed class AndroidGameSystem(LauncherActivity launcher) : GameSystem
             try
             {
                 launcher.StartActivity(new Intent(Intent.ActionView).SetDataAndType(UpdateProvider.Address, UpdateProvider.Kind)!
-                    .AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask));
+                    .AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask | ActivityFlags.ClearTask));   // (never the installer's last screen, left open)
             }
             catch (ActivityNotFoundException) { OpenWeb(Links.GitHub + "/releases/latest"); }
         });

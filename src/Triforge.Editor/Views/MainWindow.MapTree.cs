@@ -46,7 +46,7 @@ public sealed partial class MainWindow
 
     private Control MapsPanel()
     {
-        var head = new TextBlock { Text = "MAPS", FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Ui.Gold, Margin = new Thickness(14, 12, 0, 6) };
+        var head = new TextBlock { Text = "MAPS", Classes = { "cap" }, FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Ui.Gold, Margin = new Thickness(14, 12, 0, 6) };
         var scroll = new ScrollViewer { Content = _treeRows, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(6, 0, 6, 6) };
         var newMap = new Button { Content = "+ New map", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         ToolTip.SetTip(newMap, "A new map of your own: its size, its tiles, its music (in the folder chosen)");
@@ -63,7 +63,7 @@ public sealed partial class MainWindow
         bottom.Children.Add(project);
         _treeRows.PointerMoved += TreeDragMoved;
         _treeRows.PointerReleased += TreeDragReleased;
-        var panel = new DockPanel { Background = Ui.Island };
+        var panel = new DockPanel { Background = Brushes.Transparent };
         panel.Children.Add(Docked(head, Dock.Top));
         panel.Children.Add(Docked(new Border { BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 1, 0, 0), Child = bottom }, Dock.Bottom));
         panel.Children.Add(scroll);
@@ -96,14 +96,14 @@ public sealed partial class MainWindow
         var arrow = new TextBlock { Text = folder ? (open ? "▾" : "▸") : "", Width = 14, Foreground = lit ? Ui.GoldInk : Ui.Muted, VerticalAlignment = VerticalAlignment.Center };
         line.Children.Add(Docked(arrow, Dock.Left));
         var sign = new TextBlock { Text = folder ? "📁" : n.Kind == MapKind.Field ? "🌿" : n.Kind == MapKind.Room ? "▫" : "▪", Width = 20, FontSize = 12, Foreground = folder ? Ui.Gold : ink, VerticalAlignment = VerticalAlignment.Center };
-        line.Children.Add(Docked(sign, Dock.Left));
+        line.Children.Add(Docked(lit ? EditorLook.Either(sign, new Border { Width = 20, Child = EditorLook.Triangles() }) : sign, Dock.Left));
         if (n.Kind == MapKind.Field && _project.Map(n.Id) is { } m)
             line.Children.Add(Docked(new TextBlock { Text = $"{m.Width}×{m.Height}", FontSize = 11, Foreground = lit ? Ui.GoldInk : Ui.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 2, 0) }, Dock.Right));
         line.Children.Add(new TextBlock { Text = n.Label, Foreground = ink, FontWeight = lit || n.OwnFolder && n.Id == 0 ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, FontSize = 13 });
         var row = new Border
         {
             Child = line, Padding = new Thickness(6 + depth * 14, 4, 6, 4), CornerRadius = new CornerRadius(7), Cursor = new Cursor(StandardCursorType.Hand),
-            Background = lit ? Ui.Gold : Brushes.Transparent, Margin = new Thickness(0, 1),
+            Background = lit ? Ui.Chosen : Brushes.Transparent, Margin = new Thickness(0, 1),
         };
         ToolTip.SetTip(row, IsPlaceRow(n) ? $"{n.Name} (right click: rename, delete; drag it into a folder)" : n.Kind == MapKind.Field ? $"{n.Name} (right click: properties, copy, delete; drag it into a folder)" : folder ? n.Name : n.Path);
         row.PointerEntered += (_, _) => { if (!lit && _dropOn != n) row.Background = Ui.Island; };
@@ -154,8 +154,8 @@ public sealed partial class MainWindow
         var items = TreeItems(n);
         LastMenu = items.OfType<MenuItem>().Select(i => (string)i.Header).ToList();
         _lastMenuItems = items;
-        if (SelfTesting) return;
-        var menu = new ContextMenu();
+        if (SelfTesting && !Filming) return;
+        var menu = FilmMenu = new ContextMenu();
         foreach (var i in items) menu.Items.Add(i);
         menu.Open(at);
     }
@@ -374,7 +374,7 @@ public sealed partial class MainWindow
     /// without touching the game's.</summary>
     internal int CopyArea(int area)
     {
-        var tiles = _work.TryGetValue(area, out var t) ? t : _maps.Tiles(area, MapCatalog.IsLarge(area));
+        var tiles = _work.TryGetValue(area, out var t) ? t : LoadTiles(area);
         int h = tiles.GetLength(0), w = tiles.GetLength(1);
         var step = Begin($"Copy {MapCatalog.AreaName(area)}", new[] { "world" }, MapNode.None, session: false);
         var m = _project.AddMap(NewName(MapCatalog.AreaName(area), _project.Maps.Select(x => x.Name)), 0, w, h, area, 0);
@@ -608,7 +608,7 @@ public sealed partial class MainWindow
     // the most common tile of a game area (a new map's ground)
     private int AreaGround(int area)
     {
-        var t = _work.TryGetValue(area & 0x7f, out var wk) ? wk : _maps.Tiles(area & 0x7f, MapCatalog.IsLarge(area & 0x7f));
+        var t = _work.TryGetValue(area & 0x7f, out var wk) ? wk : LoadTiles(area & 0x7f);
         return t.Cast<int>().GroupBy(v => v).OrderByDescending(g => g.Count()).First().Key;
     }
 

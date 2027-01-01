@@ -2184,6 +2184,40 @@ public static partial class Ancilla
         Ancilla_SetXY(k, xx, yy - 2);
     }
 
+    /// <summary>
+    /// Port: the gravestone whose 32 x 32 pixels hold a place of the area is pushed by a mod, wherever Link is. False: none there that
+    /// still stands, or another one is moving (the game moves one at a time).
+    /// </summary>
+    public static bool PushGrave(int x, int y)
+    {
+        if (player_is_indoors != 0 || main_module_index != 9 || submodule_index != 0 || OwBigArea.BufExt || link_something_with_hookshot != 0)
+            return false;
+        foreach (var g in Gravestones ?? GameGravestones())
+        {
+            if (g.Length < 3 || x < g[0] || x >= g[0] + 32 || y < g[1] || y >= g[1] + 32 || !GraveStands(g[0], g[1]))
+                continue;
+            int k = Ancilla_AddAncilla(0x24, 4);
+            if (k < 0)
+                return false;
+            byte drag = bitmask_of_dragstate;
+            MoveGravestone(k, GravePos(g[0], g[1], overworld_area_index), g[2] switch { 1 => 0x38, 2 => 0x58, _ => 0x30 }, g[1], g[0]);
+            bitmask_of_dragstate = drag;
+            ancilla_U[k] = 1;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Port: the gravestone whose top left is there has not been moved yet (its tiles are still a stone's).</summary>
+    public static bool GraveStands(int x, int y)
+    {
+        // (its lower half, which Link pushes: once aside, the upper half is the lower one of where it is now)
+        for (int i = 0; i < 8; i++)
+            if (OwExtTilemap.TileAttr(x + i % 4 * 8, y + 16 + i / 4 * 8) == 0x42)
+                return true;
+        return false;
+    }
+
     public static void AncillaAdd_WaterfallSplash()
     {
         if (AncillaAdd_CheckForPresence(0x41))

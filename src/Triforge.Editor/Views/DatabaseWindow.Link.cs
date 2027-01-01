@@ -18,7 +18,7 @@ namespace Triforge.Editor.Views;
 public sealed partial class DatabaseWindow
 {
     private LinkModel _link;
-    private readonly ListBox _lkList = new() { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+    private readonly ListBox _lkList = new() { FontSize = 13.5, Background = Ui.Deep };
     private readonly StackPanel _lkCenter = new() { Spacing = 10 };
     private readonly StackPanel _lkRight = new() { Spacing = 10 };
     private readonly PixelCanvas _lkOverview = new() { Zoom = 2 };
@@ -156,7 +156,7 @@ public sealed partial class DatabaseWindow
         {
             _lkPreview.ShowColours(stand.Draw(_link.Indexes, _ => LkColours()), stand.Width, stand.Height);
             _lkRight.Children.Add(new TextBlock { Text = "Preview", Classes = { "title" }, FontSize = 14.5, Margin = new Thickness(0, 8, 0, 0) });
-            _lkRight.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse("#150d12")), CornerRadius = new CornerRadius(0), Padding = new Thickness(10), HorizontalAlignment = HorizontalAlignment.Left, Child = _lkPreview });
+            _lkRight.Children.Add(new Border { Background = Ui.Deep, CornerRadius = new CornerRadius(0), Padding = new Thickness(10), HorizontalAlignment = HorizontalAlignment.Left, Child = _lkPreview });
         }
     }
 

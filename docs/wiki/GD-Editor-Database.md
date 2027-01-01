@@ -15,6 +15,8 @@ Press **F8**, or **Database** in the toolbar, or **Tools › Database...**.
 | The search field | Searches the whole database by name: the characters, the items, the places, the texts, and also the sheets and the palettes of **Advanced** ("shield" finds Link's shields) |
 | **OK** / **Cancel** | OK keeps the changes; they are written to the game data when you save in the editor |
 
+A page stays where you scrolled it when you change something on it.
+
 ## The ● mark and putting the game's back
 
 A thing that is no longer as in the original game carries a mark: a ● after its name in a list, a gold dot on a
@@ -40,6 +42,7 @@ points. The character chosen has tabs:
 
 | Tab | What it edits |
 |---|---|
+| **Attacks & AI** | Enemies and bosses: how it fights, and the attacks you give it ([below](#attacks-of-your-own)) |
 | **Look** | Its pictures (a click paints one in the Pixel Studio, the editor's pixel editor), colours of its own, a look of its own with its animations |
 | **Says** | For a person of the game who talks or gives something: what it says and gives |
 | **Stats** | Its life and the damage of its touch, in plain words; how fast it moves and how big it is |
@@ -156,10 +159,31 @@ A character of your own behaves like one of the game's, with its own name, numbe
 2. Press **New...** and choose, under "It behaves like...", the game's character whose behaviour it takes.
 3. On its **Stats** tab, give it its name and its numbers. On its **Look** tab, give it colours of its own or a
    look of its own (pictures and animations in free colours).
-4. Put it on a map: in the event layer, it is in the chipset under its kind, by its name.
+4. Put it on a map: **Place events**, then **Enemies**, **People** or **Traps**: it is there by its name (**Browse** shows everything).
 
 **Duplicate** on any character does the same from that character. **Remove** takes one of yours away: where it was
 put on the maps, the game's character it was made from takes its place.
+
+## Attacks of your own
+
+An enemy or a boss can have an *attack plan*: a list of phases it goes through again and again. Open its card, tab **Attacks & AI**. In an event, the
+button **Attacks & AI…** of the page does the same for that one enemy only.
+
+A ready-made plan is a good start: **Spiral barrage**, **Aimed fan & ring**, **Melee combo**, **Mixed boss sequence**, **Guard: shield, flank, rush**,
+**Beast: claw, bite, pounce**, **Sorcerer: orbit and homing**.
+
+| Phase | What it does |
+|---|---|
+| **Projectile formation** | Shots in a **Stream**, a **Fan**, a **Ring**, **Spiral arms**, or in **Orbit around enemy**. They fly straight or curved, follow Link (**Homing**), come back (**Returning**) or **Zigzag** |
+| **Melee attack** | **Sweeping slash**, **Forward thrust**, **Lunge**, **Circular slam**, **Bite** or **Claw swipe**. It hits once |
+| **Movement / tactic** | **Rush Link**, **Flank**, **Retreat**, **Circle Link** or **Burst in facing direction**, with a speed that can vary each time |
+| **Rest / recovery** | A pause |
+
+- **Pixel FX** chooses the picture of an attack: slash, bite, claw, impact, spark, fire, ice, orb, blade, rock or seed. Small gold sparks warn Link
+  before it can hurt.
+- **Shield during active phase**: nothing hurts the enemy during that phase.
+- **Replace native AI**, off, keeps the enemy's own way of moving and fighting, and adds the plan to it. On, only the plan moves it.
+- The picture at the right plays the plan: drag the green target to try to dodge. It shows no walls: **Test play** (F9) shows the fight as it is.
 
 ## Your own items
 

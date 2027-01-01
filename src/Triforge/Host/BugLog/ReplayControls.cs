@@ -4,13 +4,14 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Triforge.Diagnostics;
+using Triforge.Presentation.Hd;
 using Triforge.Presentation.Input;
 using Triforge.Presentation.Ui;
 
 namespace Triforge.Host;
 
 /// <summary>
-/// The controls of a replay (<see cref="ReplayPlayer"/>), at the foot of the game: the bar to go to any moment, and the
+/// The controls of a replay (<see cref="ReplayPlayer"/>), at the foot of the game, or at its top while Link is under them: the bar to go to any moment, and the
 /// buttons under it, by controller, keyboard or mouse. The game under them never takes the player's buttons:
 /// "Play from here" gives it to them.
 /// </summary>
@@ -33,6 +34,8 @@ internal sealed class ReplayControls : UiScreen
     private readonly List<(Rectangle At, Action Do)> _drawn = new();
     private readonly Rectangle[] _pads = new Rectangle[kButtons.Length];
     private Rectangle _bar, _box;
+    private bool _atTop;                   // Link was under them at the foot
+    private double _pointed = -9;          // when the mouse was last moved or pressed on them
     private int _row = kActions, _action = 3, _button;
     private int _chosen = -1;             // the buttons chosen, -1: the recording's
     private bool _dragging;
@@ -289,6 +292,8 @@ internal sealed class ReplayControls : UiScreen
                 if (_pads[i].Contains(input.Mouse))
                     Press(i);
         }
+        if ((input.Click || input.MouseMoved) && _box.Contains(input.Mouse))
+            _pointed = Age;
         if (_dragging && (input.Click || input.MouseMoved) && _bar.Width > 0)
         {
             _row = kBar;
@@ -306,6 +311,21 @@ internal sealed class ReplayControls : UiScreen
         ? new[] { (EngineTexts.KeysTab.Text, Language.Say("10 seconds")), ("Space", Language.Say("Play")), (", .", Language.Say("1 frame")), ("I O", Language.Say("Start, end")), ("K", Language.Say("Split")), ("L3 / Tab", Language.Say("Hide")) }
         : new[] { (EngineTexts.KeysTab.Text, Language.Say("10 seconds")), ("Page Up Down / Y X", Language.Say("Speed")), ("Space", Language.Say("Play")), (", .", Language.Say("1 frame")), ("L3 / Tab", Language.Say("Hide")) };
 
+    // At the foot of the game, or at its top: they go to the other side when Link is under them, never from under the mouse.
+    private Rectangle Place(UiPainter p, int w, int h)
+    {
+        int x = (p.Width - w) / 2, edge = (int)(10 * p.S);
+        Rectangle foot = new(x, p.Height - h - edge, w, h), top = new(x, edge, w, h);
+        if (!_dragging && Age - _pointed > 2 && HdScene.LinkInPicture() is { } link)
+        {
+            Vector2 a = p.GamePoint(link.X - 12, link.Y - 20), b = p.GamePoint(link.X + 12, link.Y + 20);
+            var body = new Rectangle((int)a.X, (int)a.Y, (int)(b.X - a.X), (int)(b.Y - a.Y));
+            if ((_atTop ? top : foot).Intersects(body) && !(_atTop ? foot : top).Intersects(body))
+                _atTop = !_atTop;
+        }
+        return _atTop ? top : foot;
+    }
+
     public override void Draw(UiPainter p)
     {
         if (!ReplayPlayer.Active || UiScreens.Top is DescribeScreen)   // (described: the moment alone behind it)
@@ -319,7 +339,7 @@ internal sealed class ReplayControls : UiScreen
         float small = p.LineHeight(UiTextSize.Small), bh = Math.Max(small + 12 * S, p.FingerHeight), barH = 12 * S;
         var rows = Rows(p, Shown(), inner, gap);
         float h = 2 * pad + small + 6 * S + barH + 12 * S + rows.Length * (bh + gap) - gap + (s_choosing || BenchmarkMaker.On ? bh + gap : 0) + (p.Touching ? 0 : small + 14 * S);
-        _box = new Rectangle((int)((p.Width - w) / 2), (int)(p.Height - h - 10 * S), (int)w, (int)h);
+        _box = Place(p, (int)w, (int)h);
         p.Fill(_box, UiTheme.Panel * 0.9f);
         float x = _box.X + pad, y = _box.Y + pad;
 
@@ -412,9 +432,10 @@ internal sealed class ReplayControls : UiScreen
 
     private static void Button(UiPainter p, Rectangle r, string label, bool focused, bool on)
     {
-        p.Fill(r, on ? UiTheme.Gold : UiTheme.Row);
+        if (on) p.Chosen(r, ring: false);
+        else p.Fill(r, UiTheme.Row);
         if (focused)
             p.Ringed(r);
-        p.TextCentered(label, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Small)) / 2, on ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Small);
+        p.TextCentered(label, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Small)) / 2, on ? UiTheme.ChosenInk : UiTheme.Text, UiTextSize.Small);
     }
 }

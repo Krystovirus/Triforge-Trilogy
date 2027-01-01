@@ -17,13 +17,27 @@ Press **F7** (**Events**). The grid shows, and the mouse works the events instea
 | Double click on an empty tile | Makes an event there and opens its window |
 | Double click on a pot (in a room) | Chooses what it hides |
 | Right click | The menu (below) |
+| S or Escape | Lets go of the thing being placed |
 
 The event layer holds two sorts of things:
 
-- **The game's own things**, put from the chipset, which lists them under headings: **Doors & ways** (entrances,
-  holes, ways out, whirlpools), **People**, **Enemies**, **Bosses**, **Traps**, **Things**, **Secrets** ([what hides
+- **The game's own things**, put from the tabs **Objects** and **Traps** at the left, which list them under headings: **Doors & ways** (entrances,
+  holes, ways out, whirlpools; on the game's own areas only, a map of your own has **Travel**), **People**, **Enemies**, **Bosses**, **Traps**, **Things**, **Secrets** ([what hides
   under a bush, a rock or a pot](#secrets-bushes-rocks-and-pots)). Choose one, then click the map. Their settings are in the Inspector (Enter).
 - **Events with commands**, described on this page.
+
+### Putting things on the map
+
+**Place events**, in the row of buttons, opens the event layer with five more buttons: **Enemies**, **People**, **Traps**, **Place** (events, chests, ways)
+and **Browse** (everything).
+
+1. Press one. A window of pictures opens, with a search field. Your own enemies and people are there with the game's; what cannot go on this
+   map says why.
+2. Choose a picture, then click an empty tile.
+3. The thing is put **once**, and the mouse is back to **Select**: a click chooses, it no longer places. To put several in a row, turn **Repeat** on;
+   **S** or **Escape** stops.
+
+**Place here / spawn**, in the right click's menu, opens the same window for the tile under the mouse.
 
 ### The right-click menu
 
@@ -31,12 +45,14 @@ The event layer holds two sorts of things:
 |---|---|
 | **Open: …** | Opens the event on this tile |
 | **New event…** | An empty event on this tile |
+| **Place here / spawn** | Chooses an enemy, a person, a trap or a thing and puts it on this tile |
 | **What this pot hides…** | On a pot of a room that hides nothing yet: chooses what comes out of it |
 | **Quick event** | An event ready-made in one click (below) |
 | **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Select all** | The clipboard, on what is chosen |
 | **Set Link's start here** | Where a fresh game begins. On your own maps and in the rooms you made |
 | **Test play** | Plays the game (F9) |
 | **Go to …** | Opens the map a door on this tile leads to |
+| **Enter …**, **Exit to …** | Opens the room or the map this place leads to, where Link arrives |
 | **Map properties…** | The properties of the map open |
 
 ### Quick event
@@ -228,11 +244,22 @@ A text uses the game's notation in square brackets, such as `[Name]`, `[2]`, `[3
 |---|---|
 | **Open or close the doors** | The room's shutter doors open or close as when its enemies are beaten, with their animation and sound |
 | **Change a tile** | A tile of this map made like another tile of it (its look and what Link meets there), at once and each time Link comes in again |
+| **Change map area with object** | Puts a group of tiles you prepared over a part of an outdoor map, for good in the player's game file: a bridge built, a house burnt down. See [below](#change-a-part-of-a-map) |
 | **Chest opened or closed** | Marks a room's chest opened (empty) or closed (full again) in the game file |
 | **Boss beaten or not** | Marks a room's boss beaten (it does not come back) or not, in the game file |
 | **Change the story's step** | The story's step in the game file: the start, the uncle's sword, Zelda rescued, Agahnim beaten |
 | **Give a dungeon's map, compass or big key** | Gives or takes one of them, for a dungeon chosen or the one Link is in |
 | **Give a pendant or a crystal** | Gives or takes a pendant or a crystal, as when a dungeon's boss is beaten |
+
+#### Change a part of a map
+
+1. On an outdoor map, lower layer, choose the tiles with **Select**, or take them as the brush: 16 × 16 at most, the game's own tiles only.
+2. Press **Make event object** in the chipset and give it a name. It goes into **My objects**.
+3. In an event, insert **Change map area with object**, choose the object, then the map and the tile of its top left corner. The map must
+   have the same tiles as the object, be 64 × 64 at most, and the whole object must fit on it.
+
+What Link meets there changes with the picture. An empty square of the object leaves the map as it is. To put the place back later, use the
+command again with another object.
 
 ### Places & sprites
 

@@ -130,7 +130,7 @@ public sealed partial class MainWindow
             for (int x = 0; x < 2; x++)
                 if (tx + x < t.GetLength(1) && ty + y < t.GetLength(0)) changes.Add((tx + x, ty + y, yard[20 + y, 11 + x]));
         Apply(changes);
-        try { _maps.SetTiles(id, MapCatalog.IsLarge(id), _work[id]); }
+        try { StoreTiles(id, _work[id]); }
         catch (TableFullException e) { await Revert(step); _state.Text = e.Message; return; }
         var (ox, oy) = AreaOrigin(id);
         SetGraves(Graves.Append(new[] { ox + tx * 16, oy + ty * 16, 0 }).ToArray());
@@ -243,7 +243,7 @@ public sealed partial class MainWindow
         var n = _open;
         _sprites ??= await GameSprites.Load(_data.DataPath);
         int light = n.Id & 0x3f;
-        if (!_work.TryGetValue(light, out var tiles)) _work[light] = tiles = _maps.Tiles(light, MapCatalog.IsLarge(light));
+        if (!_work.TryGetValue(light, out var tiles)) _work[light] = tiles = LoadTiles(light);
         var bonks = await GameEngine.MirrorBonks(light, (int[,])tiles.Clone());
         if (_open != n) return;
         _mirrorBonks = bonks;

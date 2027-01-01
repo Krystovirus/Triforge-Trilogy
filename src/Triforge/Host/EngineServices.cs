@@ -43,5 +43,5 @@ public sealed class EngineServices : IHostServices
     public HudSpot HudPlaceOf(int player, HudPiece piece) => Presentation.Ui.HudPlaces.OneScreen ? Presentation.Ui.HudPlaces.SpotOf(player, piece) : HudSpot.None;
     public int HudColorOf(int player) => Presentation.Ui.HudPlaces.OneScreen ? Presentation.Ui.HudPlaces.ColorOf(player) : -1;
     public HudSpot HudPicturePlace(int x, int y, int width, int height, string of) => Presentation.Ui.HudPlaces.PictureSpot(x, y, width, height, of);
-    public bool HudAway => PreviewScenes.WithHud is { } hud ? !hud : SidePanel.HasHud;   // (a preview's scene: its own say)
+    public bool HudAway => PreviewScenes.WithHud is { } hud ? !hud : SidePanel.HasHud || Presentation.Ui.HudPlaces.Rests;   // (a preview's scene: its own say)
 }

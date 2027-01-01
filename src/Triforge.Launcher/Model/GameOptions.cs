@@ -56,6 +56,7 @@ public static class GameOptions
         if (GameInstall.Folder == null)
             throw new InvalidOperationException(GameInstall.Missing);
         var call = new List<string> { "--profile", p.Folder };
+        LauncherSettings.TellGame(call);
         call.AddRange(args);
         var (exit, _, errors) = GameSystem.Current.Run(call, 30000) ?? throw new InvalidOperationException("The game did not answer about its options.");
         if (exit != 0)

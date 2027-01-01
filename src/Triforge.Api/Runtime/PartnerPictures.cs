@@ -61,6 +61,39 @@ internal static class PartnerPictures
     }));
     public static Func<ushort, ushort> TintOfFirst => !Partners.On && !Triforge.Engine.Play.Worlds.Several && Triforge.Engine.Play.Worlds.Away == 0 || ColorOf(Partners.Here) == PlayerColor.Green && Ram.link_armor == 0 ? null : s_tints[(int)ColorOf(Partners.Here)];
 
+    // One who watches: his head where he looks, swaying a little. He points at a place: it hops there, and rings of his color go out from it.
+    public static void DrawSpectator(int player, int x, int y, int points)
+    {
+        int time = Ram.frame_counter;
+        var g = GraphicsRegistry.Instance;
+        if (points > 0)
+        {
+            int step = (180 - points) % 36 / 6;
+            g.DrawWorld(Head(ColorOf(player)), 0, x, y - 6 - Math.Abs(12 - time % 24) / 2, 3);   // (the first drawn is in front)
+            if (step < kRings)
+                g.DrawWorld(Ring(ColorOf(player), step), 0, x + 8 - kRing / 2, y + 16 - kRing / 2, 3);
+            return;
+        }
+        g.DrawWorld(Head(ColorOf(player)), 0, x, y + (time / 16 % 4 is var t && t < 3 ? t : 1) + 3, 3);
+    }
+
+    private const int kRing = 40, kRings = 4;
+    private static readonly Dictionary<(PlayerColor, int), ModImage> s_rings = new();
+    private static ModImage Ring(PlayerColor color, int step)
+    {
+        if (s_rings.TryGetValue((color, step), out var ring))
+            return ring;
+        uint of = Presentation.Ui.PlayerColors.Of((int)color).PackedValue;
+        double size = 7 + 4 * step;
+        var px = new uint[kRing * kRing];
+        for (int i = 0; i < px.Length; i++)
+        {
+            double far = Math.Sqrt(Math.Pow(i % kRing - (kRing - 1) / 2.0, 2) + Math.Pow(i / kRing - (kRing - 1) / 2.0, 2)) - size;
+            px[i] = Math.Abs(far) < 1 ? of : Math.Abs(far) < 2 ? 0xff101010 : 0;
+        }
+        return s_rings[(color, step)] = new ModImage(kRing, kRing, px);
+    }
+
     public static void Draw(int player, int x, int y, ushort[] tiles)
     {
         var g = Ram.g_ram;

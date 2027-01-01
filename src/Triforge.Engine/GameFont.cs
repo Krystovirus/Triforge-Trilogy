@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Triforge.ZeldaGame;
 
@@ -147,6 +148,41 @@ public static class GameFont
         [')'] = new[] { ".##...", "..##..", "..##..", "..##..", "..##..", ".##..." },
         ['+'] = new[] { "......", "..##..", "######", "######", "..##..", "......" },
     };
+
+    // Signs the menus' titles need and the HUD never shows, in the same style; W and M a little wider than the HUD's tiles.
+    private static readonly System.Collections.Generic.Dictionary<char, string[]> kTitleSigns = new()
+    {
+        ['W'] = new[] { "##...##", "##.#.##", "##.#.##", "#######", "###.###", "##...##" },
+        ['M'] = new[] { "##...##", "###.###", "#######", "##.#.##", "##...##", "##...##" },
+        ['.'] = new[] { "..", "..", "..", "..", "##", "##" },
+        [','] = new[] { "..", "..", "..", "##", "##", "#." },
+        ['\''] = new[] { "##", "##", "#.", "..", "..", ".." },
+        ['"'] = new[] { "##.##", "##.##", ".....", ".....", ".....", "....." },
+        ['\u00b7'] = new[] { "..", "..", "##", "##", "..", ".." },
+        ['\u2022'] = new[] { "..", "..", "##", "##", "..", ".." },
+        ['\u2026'] = new[] { "........", "........", "........", "........", "##.##.##", "##.##.##" },
+        ['&'] = new[] { ".##...", "#..#..", ".##...", "#.##.#", "#..##.", ".##.##" },
+        ['\u203a'] = new[] { "##..", ".##.", "..##", "..##", ".##.", "##.." },
+        ['%'] = new[] { "##..#.", "##.##.", "...#..", "..#...", ".##.##", ".#..##" },
+    };
+
+    /// <summary>A capital, a digit or a sign of Triforge's own pixel letters, its rows from the top ('.' and ' ' empty); null: it has none.</summary>
+    internal static string[] Own(char ch) =>
+        kTitleSigns.TryGetValue(ch, out var g) || kLetters.TryGetValue(ch, out g) || kPunctuation.TryGetValue(ch, out g) ? g
+        : ch is >= '0' and <= '9' ? kDigits[ch - '0'] : null;
+
+    /// <summary>A capital or a digit as the HUD of the game being played writes it (its own tiles), 8 rows from the top; null: it has none.</summary>
+    internal static string[] Hud(char ch)
+    {
+        if (ch is not (>= 'A' and <= 'Z' or >= '0' and <= '9'))
+            return null;
+        var px = new Color[64];
+        DrawChar(px, 8, 0, 0, ch, new[] { Color.Transparent, Color.Black, Color.White, Color.Black });
+        var rows = new string[8];
+        for (int y = 0; y < 8; y++)
+            rows[y] = string.Concat(System.Linq.Enumerable.Range(0, 8).Select(x => px[y * 8 + x] == Color.White ? '#' : '.'));
+        return rows;
+    }
 
     public static void DrawText(Color[] dst, int dstW, int px, int py, string s, Color[] pal)
     {

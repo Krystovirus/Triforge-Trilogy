@@ -9,7 +9,7 @@ public sealed class LinkPlayer
 
 One of the Links of the file being played ([GamePlayers.Links](GamePlayers)). Each has their own place, hearts, magic, item in hand and color; the items found, the rupees, the bombs, the arrows and the keys belong to all of them.
 
-**Reached with** `Game.Players.Current`, `Game.Events.Input.Read[...].Player`
+**Reached with** `Game.Players.Current`, `Game.Players.Current.Watched`, `Game.Events.Input.Read[...].Player`
 
 **Properties**
 
@@ -23,12 +23,14 @@ One of the Links of the file being played ([GamePlayers.Links](GamePlayers)). Ea
 | `Buttons Held { get; }` | The buttons they hold, as the game has them this frame. To take a button before the game does: [InputEvents.Read](EventHub.InputEvents) and [InputEvents.ReadOther](EventHub.InputEvents). |
 | `Box HitBox { get; }` | Their body, 16 x 16 at their feet. |
 | `bool IsCurrent { get; }` | `Game.Link` is this one now. |
-| `bool IsDown { get; }` | They lost their last heart: they lie there five seconds, then come back beside another one. The game is over when all of them do. |
+| `bool IsDown { get; }` | They lost their last heart: they lie there five seconds, then come back beside another one ([PlayerEvents.GettingUp](EventHub.PlayerEvents)), or they are out and watch ([LinkPlayer.IsSpectator](LinkPlayer)). The game is over when nobody stands any more. |
 | `bool IsPlaying { get; }` | They are in the game (a player may come and go at any time). |
+| `bool IsSpectator { get; }` | They are out until the end of the game, and watch the others: no Link of theirs in the world, nothing they can touch. Their view goes with one of those who stand ([LinkPlayer.Watched](LinkPlayer); L and R: another one) or where they look with the cross, and they can show a place to all (Y). [LinkPlayer.X](LinkPlayer) and [LinkPlayer.Y](LinkPlayer) are then the place they see. [LinkPlayer.IsDown](LinkPlayer) is true as well. |
 | `int Magic { get; }` | Their magic (a full meter: 128, or `Game.Link.Limits.MaxMagic`). |
 | `string Name { get; }` | The name they go by, playing on several devices of the same network: the one they wrote, else their device's. Empty when nobody is on another device: around one screen nobody gives a name, the players know each other by their [LinkPlayer.Color](LinkPlayer). For what is shown, never for what the game does: a player may change it at any time. |
 | `int Number { get; }` | The player's number, from 1. |
 | `Room Room { get; }` | The room they are in: the place's, or in a big room of a mod's the part of it under their feet. Null: outdoors. |
+| `LinkPlayer Watched { get; }` | The one a spectator's view goes with; null when they do not watch anybody: they play, or they look around by themselves. |
 | `int X { get; }` | Their place along x in world pixels: the left of their 16 x 16 body. |
 | `int Y { get; }` | Their place along y in world pixels: the top of their 16 x 16 body. |
 
@@ -38,6 +40,8 @@ One of the Links of the file being played ([GamePlayers.Links](GamePlayers)). Ea
 |---|---|
 | `double DistanceTo(int x, int y)` | How far they are from a place of the world, in pixels, from the middle of their body. |
 | `void Do(Action<PlayerCharacter> what)` | Does something to this one: `Game.Link` is them until `what` is over, with everything it can do (heal, hurt, push, move, what they hold...). Not for what takes everybody elsewhere: another room, a scene. `Game.Players.Nearest(1200, 640).Do(link => link.Heal(8));` |
+| `void GetUp(int health = 24)` | They stand again at once, spectator or not, beside the nearest of the others. Nothing happens to one who stands already. `health`: with so much health, in eighths of a heart |
 | `override string ToString()` | The player's number and color, for logs. |
+| `void Watch()` | They are out from now on, whatever hearts they have left: a spectator until the end of the game, or until [LinkPlayer.GetUp](LinkPlayer). Nothing happens when nobody else stands. |
 
 **Types used here:** [Box](Box), [Buttons](Buttons), [Facing](Facing), [ModImage](ModImage), [PlayerCharacter](PlayerCharacter), [PlayerColor](PlayerColor), [Room](Room)

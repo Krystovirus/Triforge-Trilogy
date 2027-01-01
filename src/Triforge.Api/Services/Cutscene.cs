@@ -33,6 +33,8 @@ public sealed partial class Cutscene
         public bool PassButtons;          // the player's own buttons (to read a text)
         public Action Skip;               // what is left of it, done at once
         public bool Stops;                // a scene skipped goes on from here
+        public bool ForAll;               // everybody's: the other players' buttons are nobody's, the enemies stand still
+        public bool Stirs;                // (not yet: what Link carries or threw is still to land)
         public Action Cut;                // stopped in the middle (its boxes closed, its people let go)
     }
 
@@ -299,7 +301,7 @@ public sealed partial class Cutscene
     private void Rewind()
     {
         TakeOut();
-        (_index, _step, _clock) = (-1, null, 0);
+        (_index, _step, _clock, _celebrated) = (-1, null, 0, 0);
         _side.Clear();
         _cast.Clear();
     }
@@ -404,4 +406,8 @@ public sealed partial class Cutscene
     internal bool IsStopped => _step?.Stops ?? false;
 
     internal bool PassButtons => (_step?.PassButtons ?? false) || _side.Exists(p => p.PassButtons);
+
+    /// <summary>It stands at a step that is everybody's (<see cref="Victory"/>).</summary>
+    internal bool IsForAll => (_step?.ForAll ?? false) || _side.Exists(p => p.IsForAll);
+    internal bool HoldsEnemies => (_step is { ForAll: true, Stirs: false }) || _side.Exists(p => p.HoldsEnemies);
 }

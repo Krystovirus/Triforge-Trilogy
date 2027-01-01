@@ -111,14 +111,20 @@ public sealed partial class MainWindow
     /// <summary>The handle under a cell of the map (8 pixels), if any.</summary>
     private string HandleAt(PixelPoint c)
     {
-        if (!InRoomObjects || _tool != PaintTool.Select) return null;
+        if (_tool != PaintTool.Select) return null;
+        if(!InRoomObjects)
+        {
+            foreach(var (name,at) in KitHandles())
+                if(Math.Abs(c.X*16+8-at.X)<=9 && Math.Abs(c.Y*16+8-at.Y)<=9)return name;
+            return null;
+        }
         double px = c.X * 8 + 4, py = c.Y * 8 + 4, near = Math.Max(6, 9 / Math.Max(_map.Scale, 0.25));
         foreach (var (name, at) in HandlesOf(_chosenItem))
             if (Math.Abs(px - at.X) <= near && Math.Abs(py - at.Y) <= near) return name;
         return null;
     }
 
-    private void ShowHandles() => _map.Handles = InRoomObjects && _stretchTo == null ? HandlesOf(_chosenItem).Select(h => h.At).ToList() : null;
+    private void ShowHandles() => _map.Handles = InRoomObjects && _stretchTo == null ? HandlesOf(_chosenItem).Select(h => h.At).ToList() : !InRoomObjects && _kitStretch==null ? KitHandles().Select(h=>h.At).ToList():null;
 
     private static StandardCursorType HandleCursor(string h) => h switch { "r" => StandardCursorType.SizeWestEast, "b" => StandardCursorType.SizeNorthSouth, _ => StandardCursorType.BottomRightCorner };
 
@@ -129,10 +135,12 @@ public sealed partial class MainWindow
         _handle = handle;
         _routed = 'h';
         _stretchTo = null;
+        _kitStretch=InRoomObjects?null:KitSelected();_kitStretchTo=null;
     }
 
     private void StretchDragged(PixelPoint c)
     {
+        if(_kitStretch!=null){KitDrag(c);return;}
         if (_chosenItem is not { } it || SizesOf(it) is not { } s) return;
         var o = _ro.Get(_open.Id).Objects[it.Layer][it.Index];
         var now = CurrentSize(s, o);
@@ -151,6 +159,7 @@ public sealed partial class MainWindow
 
     private void StretchReleased()
     {
+        if(_kitStretch!=null){KitRelease();return;}
         var to = _stretchTo;
         _handle = null;
         if (_chosenItem is not { } it || to == null) { EndPreview(); return; }

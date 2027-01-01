@@ -89,7 +89,7 @@ internal static class ReportBug
         SettingsStore.Save();
         static string Names(InputBinding[] inputs) => string.Join(" + ", inputs.Where(b => !b.IsNone).Select(b => b.DisplayName));
         string key = Names(InputBindings.MarkInputs(keyboard: true)), pad = Names(InputBindings.MarkInputs(keyboard: false)), line = EngineTexts.PauseReport.Text;
-        string how = TouchPad.Touching ? EngineTexts.ReportFirstTouch.Format(line)
+        string how = TvRemote.InHand ? EngineTexts.ReportFirstRemote.Format(line) : TouchPad.Touching ? EngineTexts.ReportFirstTouch.Format(line)
             : key != "" && pad != "" ? EngineTexts.ReportFirstBoth.Format(key, pad, Names(InputBindings.MenuInputs(keyboard: false)), line)
             : key + pad != "" ? EngineTexts.ReportFirstOne.Format(key + pad, line) : EngineTexts.ReportFirstMenu.Format(line);
         UiScreens.Open(new ConfirmScreen(new Question(EngineTexts.ReportFirst, $"{EngineTexts.ReportFirstText}\n\n{EngineTexts.ReportFirstHow}\n{how}", Array.Empty<(string, string)>(), null, "OK")

@@ -1,0 +1,88 @@
+<!--
+  The launcher's new styles over Theme.axaml: what is more than a colour (the colours themselves: Views/EditorLook.cs). Square
+  buttons with an edge, green for the main one, gold for Test play, the chosen thing in the look's own light with a ring.
+-->
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Triforge.Editor.ThemeNew">
+  <Style Selector="TextBlock.title, TextBlock.head, TextBlock.cap">
+    <Setter Property="FontFamily" Value="{DynamicResource LookTitles}"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+  </Style>
+  <Style Selector="ToggleButton.tab">
+    <Setter Property="FontFamily" Value="{DynamicResource LookTitles}"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="Foreground" Value="{DynamicResource Section}"/>
+  </Style>
+
+  <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter, ToggleButton /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource LookEdge}"/>
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource LookEdgeHot}"/>
+  </Style>
+  <Style Selector="Button.wc /template/ ContentPresenter#PART_ContentPresenter, Button.onmap /template/ ContentPresenter#PART_ContentPresenter, Button.pick /template/ ContentPresenter#PART_ContentPresenter, Button.obj /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.pill /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="none"/>
+  </Style>
+
+  <!-- (a folding card's head: the card is its button) -->
+  <Style Selector="Expander /template/ ToggleButton /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="none"/>
+  </Style>
+
+  <!-- on: the look's own light, ringed -->
+  <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tab:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.bigtab:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.bigtab:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource LookChosen}"/>
+    <Setter Property="Foreground" Value="{DynamicResource GoldTxt}"/>
+    <Setter Property="BoxShadow" Value="{DynamicResource LookRing}"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource LookChosen}"/>
+    <Setter Property="Foreground" Value="{DynamicResource GoldTxt}"/>
+    <Setter Property="BoxShadow" Value="{DynamicResource LookRing}"/>
+  </Style>
+
+  <!-- the main button: green, as the launcher's -->
+  <Style Selector="Button.gold, Button.accent">
+    <Setter Property="Foreground" Value="#ffffff"/>
+  </Style>
+  <Style Selector="Button.gold /template/ ContentPresenter#PART_ContentPresenter, Button.accent /template/ ContentPresenter#PART_ContentPresenter, Button.gold:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.accent:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Offset="0" Color="#2b8a3a"/><GradientStop Offset="1" Color="#14501f"/></LinearGradientBrush>
+    </Setter>
+    <Setter Property="Foreground" Value="#ffffff"/>
+    <Setter Property="BoxShadow" Value="inset 0 0 0 1 #6ee260, inset 0 2 0 0 #28ffffff, inset 0 -3 0 0 #50000000"/>
+  </Style>
+  <Style Selector="Button.gold:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Offset="0" Color="#37a849"/><GradientStop Offset="1" Color="#1a6828"/></LinearGradientBrush>
+    </Setter>
+    <Setter Property="Foreground" Value="#ffffff"/>
+  </Style>
+  <!-- Test play: the launcher's Play -->
+  <Style Selector="Button.play">
+    <Setter Property="Foreground" Value="#2a1502"/>
+  </Style>
+  <Style Selector="Button.play /template/ ContentPresenter#PART_ContentPresenter, Button.play:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Offset="0" Color="#ffe27a"/><GradientStop Offset="0.55" Color="#e79a1e"/><GradientStop Offset="1" Color="#b86c10"/></LinearGradientBrush>
+    </Setter>
+    <Setter Property="Foreground" Value="#2a1502"/>
+    <Setter Property="BoxShadow" Value="inset 0 0 0 1 #fff0b0, inset 0 -3 0 0 #40000000"/>
+  </Style>
+  <Style Selector="Button.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Offset="0" Color="#fff0a8"/><GradientStop Offset="0.55" Color="#f6b03a"/><GradientStop Offset="1" Color="#cc7c18"/></LinearGradientBrush>
+    </Setter>
+    <Setter Property="Foreground" Value="#2a1502"/>
+  </Style>
+
+  <Style Selector="Border.island, Border.card">
+    <Setter Property="BoxShadow" Value="{DynamicResource LookEdge}"/>
+  </Style>
+  <Style Selector="MenuFlyoutPresenter, ContextMenu, FlyoutPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Gold}"/>
+    <Setter Property="BorderThickness" Value="2"/>
+    <Setter Property="CornerRadius" Value="0"/>
+  </Style>
+</Styles>

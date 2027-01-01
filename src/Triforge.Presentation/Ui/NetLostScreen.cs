@@ -33,16 +33,16 @@ internal sealed class NetLostScreen : UiScreen
     public override void Draw(UiPainter p)
     {
         bool lost = _net.State == NetState.Lost;
-        float S = p.S, pad = 30 * S, normal = p.LineHeight(UiTextSize.Normal), titleH = p.LineHeight(UiTextSize.Title), rowH = normal + 20 * S;
+        float S = p.S, pad = 30 * S, normal = p.LineHeight(UiTextSize.Normal), titleH = p.TitleHeight(UiTextSize.Title), rowH = normal + 20 * S;
         string title = (lost ? EngineTexts.NetLostTitle : EngineTexts.NetOverTitle).Text;
         float w = Math.Min(p.Width - 32 * S, Math.Max(660 * S, p.Measure(title, UiTextSize.Title).X + 2 * pad));
         var lines = p.Wrap(lost ? EngineTexts.NetLostText.Format(_net.HostName) : string.Join("\n", _net.Why), w - 2 * pad, UiTextSize.Normal);
         float h = 2 * pad + titleH + 14 * S + lines.Count * normal + (lost ? 12 * S + normal : 0) + 22 * S + rowH;
         var box = new Rectangle((int)((p.Width - w) / 2), (int)Math.Max(8 * S, (p.Height - h) / 2), (int)w, (int)h);
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.5f);
-        p.Panel(box);
+        p.Panel(box, lost ? UiMetal.Red : UiMetal.Copper);
         float y = box.Y + pad;
-        p.TextCentered(p.Ellipsis(title, w - 2 * pad, UiTextSize.Title), box.Center.X, y, UiTheme.Section, UiTextSize.Title);
+        p.Title(title, box, box.Center.X, y, w - 2 * pad, UiTextSize.Title, UiTheme.Section, middle: true);
         y += titleH + 14 * S;
         foreach (var l in lines)
         {
@@ -56,8 +56,7 @@ internal sealed class NetLostScreen : UiScreen
         }
         y += 22 * S;
         _home = new Rectangle((int)(box.X + pad), (int)y, (int)(w - 2 * pad), (int)rowH);
-        p.Fill(_home, UiTheme.Gold);
-        p.Ringed(_home);
-        p.TextCentered(p.Ellipsis(EngineTexts.NetHome.Text, _home.Width - 30 * S, UiTextSize.Normal), _home.Center.X, y + 10 * S, UiTheme.ChosenText);
+        p.Chosen(_home);
+        p.TextCentered(p.Ellipsis(EngineTexts.NetHome.Text, _home.Width - 30 * S, UiTextSize.Normal), _home.Center.X, y + 10 * S, UiTheme.ChosenInk);
     }
 }

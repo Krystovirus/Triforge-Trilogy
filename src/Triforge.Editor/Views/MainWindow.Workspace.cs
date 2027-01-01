@@ -12,7 +12,7 @@ public sealed partial class MainWindow
 {
     private DockPanel _workspaceRoot;
     private readonly DockPanel _toolDock = new() { Background = Ui.Island, Name = "WorkspaceDock" };
-    private readonly TextBlock _dockTitle = new() { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _dockTitle = new() { Classes = { "cap" }, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
     private readonly Border _dockGrip = new() { Width = 7, Background = Ui.Bg, Cursor = new Cursor(StandardCursorType.SizeWestEast) };
     private readonly Dictionary<ToggleButton, IBrush> _modeColors = new();
     internal readonly Button MoveTools = new() { Padding = new Thickness(7,3), MinHeight = 26, Classes = { "flat" } };
@@ -27,7 +27,7 @@ public sealed partial class MainWindow
         var tint = new SolidColorBrush(Color.Parse(color));
         _modeColors.Add(button, tint);
         var badge = new Border { Background = tint, CornerRadius = new CornerRadius(5), Padding = new Thickness(3),
-            Child = Ui.Icon((path,true), 16, Ui.GoldInk) };
+            Child = Ui.Icon((path,true), 16, Ui.Ink) };
         button.Padding = new Thickness(7,5);
         button.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6,
             Children = { badge, new TextBlock { Text = label, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center } } };
@@ -61,7 +61,7 @@ public sealed partial class MainWindow
         var current = new TextBlock { MinWidth = 44, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         current.Bind(TextBlock.TextProperty, _zoomText.GetObservable(TextBlock.TextProperty));
         nav.Children.Insert(3, current);
-        var toolbar = new DockPanel { Background = Ui.Island, Children = { Docked(nav,Dock.Right), _paintBar } };
+        var toolbar = new DockPanel { Background = Ui.Island, Children = { Docked(new MetalRule(),Dock.Bottom), Docked(nav,Dock.Right), _paintBar } };
         toolbar.SizeChanged += (_,e) =>
         {
             bool compact = e.NewSize.Width < 1480;
@@ -161,6 +161,12 @@ public sealed partial class MainWindow
         int preferred = _inspectorWidth == 0 ? (width < 1100 ? 320 : 350) : _inspectorWidth;
         _inspectDock.Width = Math.Min(preferred, Math.Max(320, width - 312 - 270));
         double available = width - (_inspectDock.IsVisible ? _inspectDock.Width : 0);
+        if(StampScratchDockVisible)
+        {
+            // Keep the map usable when both the tree and scratch are open.
+            _stampScratchSide.Width=Math.Min(_scratchDockWidth,Math.Max(235,available-(_toolDock.IsVisible?312:0)-270));
+            available-=_stampScratchSide.Width;
+        }
         _toolDock.Width = Math.Min(_dockWidth, Math.Max(312,available - 270));
     }
 
@@ -182,16 +188,16 @@ public sealed partial class MainWindow
     private void ArrangeDock()
     {
         bool right = _dockRight;
-        _toolDock.IsVisible = _paintHost.IsVisible;
+        _toolDock.IsVisible = _paintHost.IsVisible&&!_mapFocus&&!_hideSidePanel;
         DockPanel.SetDock(_toolDock, right ? Dock.Right : Dock.Left);
         DockPanel.SetDock(_dockGrip, right ? Dock.Left : Dock.Right);
         DockPanel.SetDock(_inspectDock, right ? Dock.Left : Dock.Right);
         DockPanel.SetDock(_inspectorGrip, right ? Dock.Right : Dock.Left);
         MoveTools.Content = right ? "← Dock left" : "Dock right →";
         var mode = BuildMode.IsChecked == true ? BuildMode : GenerateMode.IsChecked == true ? GenerateMode :
-            PaintMode.IsChecked == true ? PaintMode : StampMode;
+            PaintMode.IsChecked == true ? PaintMode : EventMode.IsChecked==true?EventMode:StampMode;
         _dockTitle.Text = mode == BuildMode ? "Construction" : mode == GenerateMode ? "Generators" :
-            mode == PaintMode ? "Brushes" : "Tiles & maps";
+            mode == PaintMode ? "Brushes" : mode==EventMode?"Events & maps":"Maps";
         _dockTitle.Foreground = _modeColors[mode];
         LimitDock();
     }

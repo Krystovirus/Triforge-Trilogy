@@ -62,10 +62,16 @@ public sealed partial class MainWindow
         var needs = await SpriteNeeds(RoomTypes());
         var list = now.Where(p => !before.Contains(p.Key)).ToList();
         list.AddRange(GraphicsProblems(needs));
+        foreach (var t in TilesetsWithoutPicture())
+        {
+            var maps = _project.Maps.Where(m => m.Tileset == t.Id).ToList();
+            list.Add(new("Tilesets", $"tileset:{t.Id}", "A tileset without its picture", $"{t.Name}: " + (maps.Count == 0 ? "no map has it" : string.Join(", ", maps.Take(4).Select(m => m.Name)) + ": the ground is shown in place of its tiles")
+                + " (Database, Tilesets, Re-import)", MapKind.Field, maps.FirstOrDefault()?.Id ?? -1));
+        }
         return list.OrderBy(p => kOrder.IndexOf(p.Group)).ThenBy(p => p.Title).ToList();
     }
 
-    private static readonly List<string> kOrder = new() { "Doors and exits", "Rooms", "Chests and keys", "Sprites", "Events", "Tables" };
+    private static readonly List<string> kOrder = new() { "Doors and exits", "Rooms", "Chests and keys", "Sprites", "Tilesets", "Events", "Tables" };
 
     private IEnumerable<int> MadeRooms() => _places.Rooms.Select(r => r.Id);
 

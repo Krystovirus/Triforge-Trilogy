@@ -36,4 +36,6 @@ var hook = new WeaponStroke
 
 `Choose` picks the next stroke, `ComboFrames` is how long the player has for it. `CanStrike` and `CanHit` are rules. `Started`, `Striking`, `Hit` and `Ended` run your code, and `Striking` can change the damage.
 
+With several players, each one has their own stroke, charge and combo. In your code, `Game.Link` is the Link who strikes.
+
 Companions can use the same weapons: `CompanionAttack.With(spear)`. See [Companions](Companions).

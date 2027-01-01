@@ -16,7 +16,7 @@ namespace Triforge.Editor.Views;
 public sealed partial class DatabaseWindow
 {
     private SpriteSetsModel _sets;
-    private readonly ListBox _setList = new() { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+    private readonly ListBox _setList = new() { FontSize = 13.5, Background = Ui.Deep };
     private readonly StackPanel _setCenter = new() { Spacing = 10 };
     private readonly StackPanel _setRight = new() { Spacing = 10 };
     private readonly List<int> _setRows = new();

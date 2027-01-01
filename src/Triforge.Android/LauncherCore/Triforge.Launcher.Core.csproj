@@ -19,6 +19,7 @@
     <Compile Include="..\..\Triforge.Game\SharedFolders.cs" Link="Model\SharedFolders.cs" />
     <Compile Include="..\..\Triforge.Game\SharedProfile.cs" Link="Model\SharedProfile.cs" />
     <Compile Include="..\..\Triforge.Game\Language.cs" Link="Model\Language.cs" />
+    <Compile Include="..\..\Triforge.Engine\Retro\RetroAccount.cs" Link="Model\RetroAccount.cs" />
     <Compile Include="..\..\Triforge.Game\ModsPerVersion.cs" Link="Model\ModsPerVersion.cs" />
     <Compile Include="..\..\Triforge.Launcher\Shell\**\*.cs" Exclude="..\..\Triforge.Launcher\Shell\Photino*.cs;..\..\Triforge.Launcher\Shell\GtkFiles.cs;..\..\Triforge.Launcher\Shell\LinuxDesktop.cs;..\..\Triforge.Launcher\Shell\SelfTest*.cs" LinkBase="Shell" />
     <EmbeddedResource Include="..\..\Triforge.Launcher\ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />

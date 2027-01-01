@@ -841,6 +841,21 @@ public sealed class ModFileData : ModValues
     public string SavedVersion => ModLoader.CoreFileData.Get<System.Collections.Generic.List<SaveMods.Used>>("Mods")
         ?.Find(u => string.Equals(u.Id, _modId, StringComparison.OrdinalIgnoreCase))?.Version;
 
+    /// <summary>
+    /// The game file was played without this mod since the mod last kept something in it: turned off for a while, or every mod was. To ask as
+    /// the file starts (<c>Game.Events.Game.FileStarted</c>). Always false for a file the mod kept nothing in.
+    /// </summary>
+    public bool WasPlayedWithout { get; private set; }
+
+    private const string SavedAs = "$savedAs";   // (in its file only: what the game file was as this was written)
+
+    /// <summary>
+    /// False in a game that is not this player's own: a replay watched, a game joined from this device. The mod plays its part in it as
+    /// everywhere (or the two would not be the same game any more); nothing of it is written here, and nothing of it is to be counted for
+    /// this player.
+    /// </summary>
+    public bool IsOwn => !Triforge.ZeldaGame.ZeldaRtl.ForeignGame;
+
     internal void Open(int file, bool newFile)
     {
         File = file;
@@ -849,12 +864,17 @@ public sealed class ModFileData : ModValues
             Values.Clear();
         else
             Read(PathOf(file));
+        WasPlayedWithout = Values.Remove(SavedAs, out var mark) && mark.ValueKind == JsonValueKind.String && mark.GetString() != SaveMods.Mark(file);
     }
 
     internal void Save(int file)
     {
-        if (file >= 1 && file <= 3 && !Triforge.ZeldaGame.ZeldaRtl.ForeignGame)   // (a replay, another player's game: not the player's)
-            Write(PathOf(file));
+        if (file is < 1 or > 3 || Triforge.ZeldaGame.ZeldaRtl.ForeignGame)   // (a replay, another player's game: not the player's)
+            return;
+        if (!IsEmpty)
+            Values[SavedAs] = JsonSerializer.SerializeToElement(SaveMods.Mark(file));
+        Write(PathOf(file));
+        Values.Remove(SavedAs);
     }
 
     /// <summary>

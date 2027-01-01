@@ -78,6 +78,9 @@ public class PixelGrid : Control
 
     /// <summary>The right button pressed is a press of its own (RPG Maker's: it takes what is under it), not a menu.</summary>
     public bool RightPicks { get; set; }
+    // A stationary right click is a menu; a right drag samples only when the map allows it.
+    private PixelPoint? _rightStart;
+    private Point _rightAt;
     /// <summary>The keys held at the mouse's last press or move (Alt: the pipette, Shift: a straight line...).</summary>
     public KeyModifiers Modifiers { get; private set; }
     /// <summary>The cell under the mouse (null: outside the picture).</summary>
@@ -155,6 +158,8 @@ public class PixelGrid : Control
     }
 
     /// <summary>The cell whose marks are chosen (framed white), or null.</summary>
+    private PixelPoint? _arrivalCell;
+    public PixelPoint? ArrivalCell {get=>_arrivalCell;set{_arrivalCell=value;InvalidateVisual();}}
     public PixelPoint? MarkedCell
     {
         get => _markedCell;
@@ -298,7 +303,7 @@ public class PixelGrid : Control
                     {
                         // the family's icon (24 x 24) in the mark, dark
                         double g = r.Width * 0.64, sc = g / 24;
-                        var ink = new SolidColorBrush(Color.Parse("#2a1820"));
+                        var ink = Views.Ui.Ink;
                         using (ctx.PushTransform(Matrix.CreateScale(sc, sc) * Matrix.CreateTranslation(r.X + (r.Width - g) / 2, r.Y + (r.Height - g) / 2)))
                             ctx.DrawGeometry(m.GlyphStroked ? null : ink, m.GlyphStroked ? new Pen(ink, 2.6 , lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round) : null, m.Glyph);
                         continue;
@@ -307,6 +312,13 @@ public class PixelGrid : Control
                     ctx.DrawText(text, new Point(r.X + (r.Width - text.Width) / 2, r.Y + (r.Height - text.Height) / 2));
                 }
             }
+        }
+        if(_arrivalCell is {} arrival)
+        {
+            double ec=16*_zoom;var frame=new Rect(arrival.X*ec,arrival.Y*ec,ec,ec);
+            var gold=new SolidColorBrush(Color.FromArgb(230,255,215,120));
+            ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(38,255,215,120)),new Pen(gold,Math.Max(1.5,ec*.09)),frame.Deflate(1));
+            double r=Math.Max(3,ec*.18);ctx.DrawEllipse(gold,new Pen(Brushes.Black,1),frame.Center,r,r);
         }
         if (_lift.X != 0 || _lift.Y != 0)
             foreach (var m in _markers.Where(m => m.Lifted))
@@ -326,7 +338,7 @@ public class PixelGrid : Control
                     if (m.Glyph != null)
                     {
                         double g = r.Width * 0.64, sc = g / 24;
-                        var ink = new SolidColorBrush(Color.Parse("#2a1820"));
+                        var ink = Views.Ui.Ink;
                         using (ctx.PushTransform(Matrix.CreateScale(sc, sc) * Matrix.CreateTranslation(r.X + (r.Width - g) / 2, r.Y + (r.Height - g) / 2)))
                             ctx.DrawGeometry(m.GlyphStroked ? null : ink, m.GlyphStroked ? new Pen(ink, 2.6, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round) : null, m.Glyph);
                     }
@@ -433,6 +445,10 @@ public class PixelGrid : Control
 
     private void Moved(PixelPoint? c)
     {
+        if (_rightStart is { } start && RightPicks && c is { } end && end != start)
+        {
+            _rightStart = null; _pressed = true; CellPressed?.Invoke(start, true);
+        }
         if (c == _hover) { InvalidateVisual(); return; }
         _lastPlaced=null;
         _hover = c;
@@ -444,7 +460,7 @@ public class PixelGrid : Control
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
-        if (_pressed || _panning) return;
+        if (_pressed || _panning || _rightStart != null) return;
         _hover = null;
         HoverChanged?.Invoke(null);
         InvalidateVisual();
@@ -500,12 +516,13 @@ public class PixelGrid : Control
                 InvalidateVisual();
                 return true;
             }
-            if (_pressed || _swallow || _panning) return true;
+            if (_pressed || _swallow || _panning || _rightStart != null) return true;
             bool pick = RightPicks || PaintDraft != null;
-            if (button == MouseButton.Right && !pick)
+            if (button == MouseButton.Right && PaintDraft == null)
             {
-                if (CellAt(p) is { } rc) { _hover = rc; ContextAt?.Invoke(rc, p); }
-                return false;
+                if (CellAt(p) is not { } rc) return false;
+                _rightStart = _hover = rc; _rightAt = p;
+                return true;
             }
             if (button != MouseButton.Left && !(button == MouseButton.Right && pick)) return false;
         }
@@ -541,6 +558,14 @@ public class PixelGrid : Control
             }
             InvalidateVisual();
             return;
+        }
+        if (_rightStart is { } start)
+        {
+            if (anyDown) return;
+            _rightStart = null;
+            if (RightPicks && c is { } end && end != start) { CellPressed?.Invoke(start,true); CellReleased?.Invoke(end); }
+            else ContextAt?.Invoke(start, _rightAt);
+            InvalidateVisual(); return;
         }
         if (_swallow) { if (!anyDown) _swallow = false; return; }
         if (!_pressed) return;

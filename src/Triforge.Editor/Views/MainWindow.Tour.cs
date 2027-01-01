@@ -30,7 +30,7 @@ public sealed partial class MainWindow
 
     private static string SettingsFile => Path.Combine(PlayerFiles, "LauncherData", "editor-settings.json");
 
-    private sealed class EditorSettings { public bool TourSeen { get; set; } public int InterfaceSize { get; set; } = 100; }
+    private sealed class EditorSettings { public bool TourSeen { get; set; } public int InterfaceSize { get; set; } = 100; public string Look { get; set; } public bool? Moving { get; set; } }
 
     private static EditorSettings ReadSettings()
     {
@@ -46,6 +46,37 @@ public sealed partial class MainWindow
 
     /// <summary>The interface's size as it was left (View > Interface size), before the first window opens.</summary>
     internal static void UseInterfaceSize() => UiSize.Choose(ReadSettings().InterfaceSize);
+
+    /// <summary>The look chosen in the editor (View > Look); null: the launcher's.</summary>
+    private static string ChosenLook => ReadSettings().Look;
+
+    /// <summary>The look as it was left, else the launcher's; its backgrounds moving as they were left, else as the launcher's do.</summary>
+    internal static void UseLook()
+    {
+        var s = ReadSettings();
+        EditorLook.Choose(s.Look ?? EditorLook.Launcher, s.Moving ?? EditorLook.LauncherMoves);
+    }
+
+    // shown while the mouse is over its line; nothing kept
+    private static void TryLook(string look) => EditorLook.Choose(look ?? EditorLook.Launcher, ReadSettings().Moving ?? EditorLook.LauncherMoves);
+
+    internal void ChooseLook(string look)
+    {
+        var s = ReadSettings();
+        s.Look = look;
+        WriteSettings(s);
+        UseLook();
+        _state.Text = $"Look: {EditorLook.All.First(a => a.Id == EditorLook.Now).Name}.";
+    }
+
+    internal void ChooseMoving(bool on)
+    {
+        var s = ReadSettings();
+        s.Moving = on;
+        WriteSettings(s);
+        UseLook();
+        _state.Text = EditorLook.Classic ? "Classic has no moving backgrounds." : on ? "The backgrounds move." : "The backgrounds stand still.";
+    }
 
     /// <summary>The interface's size chosen: every window at once, the map's zoom as it was.</summary>
     internal void SetInterfaceSize(int percent)
@@ -164,8 +195,8 @@ public sealed partial class MainWindow
         ("Drawing (the lower and upper layers)", new[]
         {
             ("B / P", "The pencil"), ("R / O / G / E", "Rectangle, ellipse, fill, eraser"), ("S / V / A", "Inspect a tile or object. Drag to select a region."),
-            ("Right-drag", "Sample tiles while drawing"), ("Shift + click", "A straight line"),
-            ("Right-click", "Open actions in a room or in Inspect"), ("Alt + click", "Use a room piece as the brush"),
+            ("Right-drag", "Take the tiles under the mouse as the brush"), ("Shift + click", "A straight line"),
+            ("Right-click", "The menu: what can be done on this tile"), ("Alt + click", "Use a room piece as the brush"),
         }),
         ("The events (F7)", new[]
         {
@@ -176,9 +207,9 @@ public sealed partial class MainWindow
         ("Seeing", new[]
         {
             ("F / Ctrl+0", "The whole map in the window"), ("+ / - / Ctrl+1...4", "Zoom"), ("Ctrl+G", "The grid"), ("Middle drag / Space + drag", "Move the view"), ("H", "Hide or show the marks"), ("K", "Where the doors lead (the links)"),
-            ("C", "An area's tile types / a room's walls and floors"), ("L", "A room's layers"), ("N", "The areas beside"), ("Ctrl + arrows", "The map beside, in that way"), ("Alt + Left", "Back to the map before"),
+            ("C", "An area's tile types / a room's walls and floors"), ("L", "A room's layers"), ("N", "The maps around, whole: click one to paint on it"), ("Ctrl + arrows", "The map beside, in that way"), ("Alt + Left", "Back to the map before"),
         }),
-        ("Windows", new[] { ("F4", "Show or hide the inspector"), ("M", "The map's details"), ("Ctrl+O", "Go to a map"), ("Tab", "A dungeon's floor plan (a room open)") }),
+        ("Windows", new[] { ("F4", "Show or hide the inspector"), ("M", "The map's details"), ("Ctrl+O", "Go to a map"), ("Tab", "Only the map, the panels hidden / in a dungeon's room: the Dungeon Overview") }),
         ("Everything", new[]
         {
             ("Ctrl+Z / Ctrl+Y", "Undo, redo (Ctrl+Shift+Z too)"), ("Ctrl+S / Ctrl+Shift+S", "Save, save as a new game data"), ("F9", "Test play: a new game, Link on his start tile"), ("F8", "The database"),

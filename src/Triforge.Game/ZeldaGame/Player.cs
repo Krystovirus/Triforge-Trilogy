@@ -4484,7 +4484,9 @@ public static partial class Player
             }
             interacting_with_liftable_tile_x1 = (byte)(interacting_with_liftable_tile_x2 >> 1);
         }
-        if (kGetBestAction_A[interacting_with_liftable_tile_x1] - link_item_gloves <= 0)
+        bool lifts = kGetBestAction_A[interacting_with_liftable_tile_x1] - link_item_gloves <= 0;
+        if (GameHost.Events.OnLifting(link_x_coord + kGetBestAction_X[dir], link_y_coord + kGetBestAction_Y[dir], interacting_with_liftable_tile_x1,
+                kGetBestAction_A[interacting_with_liftable_tile_x1], lifts))   // port: mods
             action = 1;
     getout:
         if ((tiledetect_chest & 1) != 0)
@@ -5201,7 +5203,9 @@ public static partial class Player
         ancilla_y_vel[k] = unchecked((byte)-8);
         Ancilla.Ancilla_MoveY(k);
 
-        Gravestone_ActAsBarrier(k);
+        bool byMod = ancilla_U[k] != 0;   // port: pushed by a mod (Ancilla.PushGrave), 0 for Link's
+        if (!byMod)
+            Gravestone_ActAsBarrier(k);
         ushort y_target = (ushort)(Get_ancilla_B(k) << 8 | Get_ancilla_A(k));
         ushort y_cur = Ancilla.Ancilla_GetY(k);
 
@@ -5210,7 +5214,8 @@ public static partial class Player
 
         ancilla_type[k] = 0;
         link_something_with_hookshot = 0;
-        bitmask_of_dragstate &= unchecked((byte)~4);
+        if (!byMod)
+            bitmask_of_dragstate &= unchecked((byte)~4);
         // BYTE(scratch_0) = door_debris_y byte at k, HIBYTE(scratch_0) = door_debris_x byte at k
         scratch_0 = (ushort)(Ram.g_ram[door_debris_y_offset + k] | (Ram.g_ram[door_debris_x_offset + k] << 8));
         big_rock_starting_address = scratch_0;

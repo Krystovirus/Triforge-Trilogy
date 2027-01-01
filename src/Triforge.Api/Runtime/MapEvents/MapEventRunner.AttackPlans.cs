@@ -8,8 +8,7 @@ namespace Triforge.Modding;
 internal sealed partial class MapEventRunner
 {
     private readonly Dictionary<Api.Sprite, EnemyPlanSession> _enemyPlans = new();
-    private static readonly uint[] PlanColors = { 0xffffa958, 0xffe78aff, 0xff6bcbff, 0xff9fe86e, 0xffede6ff };
-    private static ModImage _planDot, _planPixel;
+    private static readonly Dictionary<uint[],ModImage> PlanArt = new();
 
     private sealed class EnemyPlanSession : Behavior
     {
@@ -22,17 +21,31 @@ internal sealed partial class MapEventRunner
         public readonly ILook PreviousLook, OwnLook;
         public readonly Dictionary<EnemyAttackSimulation.Bullet, Api.Sprite> Native = new();
         public bool CanStep;
+        public readonly EnemyWalkPresentation ManeuverWalk;
+        public bool ManeuverWalking;
+        private bool _shield, _previousShield;
+        public void Shield(bool enabled)
+        {
+            if (enabled == _shield || !Actor.Exists) return;
+            if (enabled) { _previousShield = Actor.Invincible; Actor.Invincible = true; }
+            else Actor.Invincible = _previousShield;
+            _shield = enabled;
+        }
         public double PartX, PartY;
         public EnemyPlanSession(MapEventRunner runner, Api.Sprite actor, EnemyAttackPlan plan)
         {
             Runner = runner; Actor = actor; Simulation = new(plan); Map = runner._map; Floor = actor.Floor;
             Previous = actor.Behavior; PreviousActive = actor.ActiveBehavior ?? Behaviors.Original;
             PreviousLook = actor.Look;
+            if(plan.Phases.Any(p=>p.Kind==AttackPhaseKind.Maneuver || p.Kind==AttackPhaseKind.Melee && p.Melee==MeleePattern.Lunge))
+                ManeuverWalk=new EnemyWalkPresentation(actor);
             if (plan.ControlsActor && actor.ActiveLook == null) actor.Look = OwnLook = new EnemySkinLook(actor.GameType);
         }
         public override void Start(Actor actor) { if (!Simulation.Plan.ControlsActor) PreviousActive.Start(actor); }
         public override void Update(Actor actor)
         {
+            bool inRange = Actor.Floor == Game.Link.Floor && (Simulation.Plan.Range == 0 || Actor.DistanceTo(Game.Link) <= Simulation.Plan.Range);
+            Shield(inRange && Simulation.Shielded);
             if (Simulation.Plan.ControlsActor)
             {
                 Actor.VelocityX = Actor.VelocityY = 0;
@@ -43,6 +56,7 @@ internal sealed partial class MapEventRunner
         }
         public override void Stop(Actor actor)
         {
+            Shield(false);
             if (!Simulation.Plan.ControlsActor) PreviousActive.Stop(actor);
             Runner.StopEnemyPlan(Actor, false);
         }
@@ -66,6 +80,7 @@ internal sealed partial class MapEventRunner
     private void StopEnemyPlan(Api.Sprite actor, bool restore = true)
     {
         if (!_enemyPlans.Remove(actor, out var session)) return;
+        session.Shield(false);
         session.Simulation.Bullets.Clear();
         foreach (var shot in session.Native.Values) if (shot.Exists) shot.Remove();
         session.Native.Clear();
@@ -97,18 +112,22 @@ internal sealed partial class MapEventRunner
                 session.CanStep = false;
                 double facing = actor.Facing switch { Facing.Up => -90, Facing.Down => 90, Facing.Left => 180, _ => 0 };
                 sim.Advance(x, y, px, py, facing, runPhase);
-                if (runPhase && sim.Plan.ControlsActor)
+                session.Shield(runPhase && sim.Shielded);
+                session.ManeuverWalking = runPhase && (sim.MoveX!=0 || sim.MoveY!=0) && session.ManeuverWalk!=null;
+                if (runPhase && (sim.Plan.ControlsActor || sim.MoveX != 0 || sim.MoveY != 0))
                 {
                     // Projectile aim belongs to the shot; do not spin the enemy through four poses
                     // every time tracking or a spiral crosses a cardinal boundary.
-                    if (!sim.SequenceDone && sim.Current.Kind == AttackPhaseKind.Melee)
+                    if (sim.Plan.ControlsActor && !sim.SequenceDone && sim.Current.Kind == AttackPhaseKind.Melee)
                         actor.Facing = Math.Abs(Math.Cos(sim.Angle * Math.PI / 180)) >= Math.Abs(Math.Sin(sim.Angle * Math.PI / 180))
                             ? Math.Cos(sim.Angle * Math.PI / 180) >= 0 ? Facing.Right : Facing.Left
                             : Math.Sin(sim.Angle * Math.PI / 180) >= 0 ? Facing.Down : Facing.Up;
                     session.PartX += sim.MoveX; session.PartY += sim.MoveY;
                     int dx = (int)session.PartX, dy = (int)session.PartY;
                     session.PartX -= dx; session.PartY -= dy;
+                    int bx=actor.X,by=actor.Y;var parts=EnemyWalkPresentation.PartsOf(actor);
                     if (dx != 0 || dy != 0) actor.Push(dx, dy, intoPits: false);
+                    if(session.ManeuverWalking)session.ManeuverWalk.Observe(actor,bx,by,parts);
                     var center = actor.Center; sim.AlignOrigin(center.X, center.Y);
                 }
                 int room = Math.Max(0, 2048 - _enemyPlans.Values.Sum(p => p.Simulation.Bullets.Count) + sim.Emitted.Count);
@@ -155,43 +174,15 @@ internal sealed partial class MapEventRunner
         return true;
     }
 
-    private static void PlanLine(double x, double y, double xx, double yy, double width, uint color, double opacity)
-    {
-        _planPixel ??= new ModImage(1, 1, new[] { 0xffffffffu });
-        double dx = xx - x, dy = yy - y;
-        Game.Graphics.DrawWorld(_planPixel, 0, x, y - 0.5, new PictureStyle { PivotX = 0, PivotY = 0.5, ScaleX = Math.Max(0.1, Math.Sqrt(dx * dx + dy * dy)), ScaleY = width, Angle = Math.Atan2(dy, dx) * 180 / Math.PI, Tint = color, Opacity = opacity, Priority = 3, InFront = true });
-    }
-    private static void PlanDisc(double x, double y, double radius, uint color, double opacity)
-    {
-        _planDot ??= new ModImage(16, 16, Enumerable.Range(0, 256).Select(i => Math.Pow(i % 16 - 7.5, 2) + Math.Pow(i / 16 - 7.5, 2) <= 64 ? 0xffffffffu : 0).ToArray());
-        Game.Graphics.DrawWorld(_planDot, 0, x - 8, y - 8, new PictureStyle { Scale = radius / 8, Tint = color, Opacity = opacity, Priority = 3, InFront = true });
-    }
     private static void DrawAttackPlan(EnemyPlanSession session)
     {
-        var s = session.Simulation;
-        foreach (var b in s.Bullets.Where(b => !b.Native)) PlanDisc(b.X, b.Y - session.Actor.Z, b.Source.Radius, PlanColors[b.Source.Color], 1);
-        if (s.SequenceDone) return;
-        var p = s.Current;
-        if (p.Kind == AttackPhaseKind.Melee && (s.Telegraph || s.Active))
+        foreach (var stamp in AttackPixelArt.Sprites(session.Simulation))
         {
-            uint color = s.Telegraph ? 0xff62d8ff : 0xff7563ff;
-            if (p.Melee == MeleePattern.Slam) PlanDisc(s.X, s.Y, p.Reach, color, s.Telegraph ? 0.22 : 0.52);
-            else
-            {
-                double opacity = s.Telegraph ? 0.16 : 0.65;
-                PlanDisc(s.X, s.Y, p.Width / 2.0, color, opacity);
-                foreach (var t in s.BladeTips(s.Telegraph))
-                {
-                    PlanLine(s.X, s.Y, t.X, t.Y, p.Width, color, opacity);
-                    PlanDisc(t.X, t.Y, p.Width / 2.0, color, opacity);
-                }
-            }
-        }
-        else if (p.Kind == AttackPhaseKind.Projectiles && s.Telegraph)
-        {
-            PlanDisc(s.X, s.Y - session.Actor.Z, 9, PlanColors[p.Color], 0.3 + 0.2 * Math.Sin(s.Frame / 4.0));
-            double a = s.Angle * Math.PI / 180;
-            PlanLine(s.X, s.Y, s.X + Math.Cos(a) * 26, s.Y + Math.Sin(a) * 26, 2, PlanColors[p.Color], 0.7);
+            var pixels = AttackPixelArt.Pixels(stamp);
+            if (!PlanArt.TryGetValue(pixels, out var image))
+                PlanArt[pixels] = image = new ModImage(AttackPixelArt.Size, AttackPixelArt.Size, pixels);
+            Game.Graphics.DrawWorld(image, 0, Math.Round(stamp.X)-8, Math.Round(stamp.Y)-8-session.Actor.Z,
+                new PictureStyle { Scale = stamp.Scale, Priority = 3, InFront = true });
         }
     }
 

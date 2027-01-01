@@ -9,7 +9,7 @@ using Avalonia.Media;
 namespace Triforge.Editor.Views;
 
 /// <summary>
-/// The "Evening" look in code (the same colours as Theme.axaml) and the editor's icons: line drawings on a 24 x 24
+/// The look's colours in code (Classic's "Evening", the same as Theme.axaml's; EditorLook.cs changes them for the other styles) and the editor's icons: line drawings on a 24 x 24
 /// grid, drawn in the colour of the button they are in (honey's dark text when it is on).
 /// </summary>
 internal static class Ui
@@ -28,6 +28,16 @@ internal static class Ui
     public static readonly IBrush Muted = Brush("#b9a7b0");
     public static readonly IBrush Ok = Brush("#7fd18b");
     public static readonly IBrush Bad = Brush("#e7766f");
+    /// <summary>The dark back of a list or a picture; a soft cream, for small notes.</summary>
+    public static readonly IBrush Deep = Brush("#150d12"), Soft = Brush("#d9c9d0");
+    /// <summary>The chosen line's back, its text in <see cref="GoldInk"/>. (Gold is for lines and words, which are never dark on it.)</summary>
+    public static readonly LinearGradientBrush Chosen = new()
+    {
+        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+        GradientStops = { new GradientStop(Color.Parse("#f2c17d"), 0), new GradientStop(Color.Parse("#f2c17d"), 1) },
+    };
+    /// <summary>Dark in every look: on a bright colour (a badge, a mark on the map).</summary>
+    public static readonly IBrush Ink = Brush("#2a1820");
 
     public static IBrush Brush(string hex) => new SolidColorBrush(Color.Parse(hex));
 
@@ -92,7 +102,7 @@ internal static class Ui
     public static Control Badge((string Data, bool Stroked) icon, Color color, double size = 34) => new Border
     {
         Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.27), Background = new SolidColorBrush(color),
-        Child = new Viewbox { Width = size * 0.6, Height = size * 0.6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = Icon(icon, 24, Brush("#2a1820")) },
+        Child = new Viewbox { Width = size * 0.6, Height = size * 0.6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = Icon(icon, 24, Ink) },
     };
     public static readonly (string Data, bool Stroked) Triforce = ("M12 1l5.5 10h-11z M6.5 12l5.5 10H1z M17.5 12l5.5 10H12z", false);
 

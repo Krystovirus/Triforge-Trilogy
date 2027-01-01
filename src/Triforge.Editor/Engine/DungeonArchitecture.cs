@@ -8,7 +8,7 @@ namespace Triforge.Editor.Engine;
 internal static class DungeonArchitecture
 {
     internal static readonly string[] Styles=["Column gallery","Cloister","Stone vault","Switchback","Twin aisles",
-        "Spiral court","Long nave","Broken gallery","Crossroads"];
+        "Spiral court","Long nave","Broken gallery","Crossroads","Carved chambers"];
     internal readonly record struct Mass(int X,int Y,int W,int H)
     {
         internal bool Covers(int x,int y,int w,int h)=>x<X+W && x+w>X && y<Y+H && y+h>Y;
@@ -66,6 +66,7 @@ internal static class DungeonArchitecture
             7=>[new(0,0,20,28),new(44,0,20,28),new(0,40,28,24),new(36,40,28,24)],
             8=>[new(14,26,12,20),new(36,12,12,20),new(36,44,28,20),new(0,0,20,16)],
             9=>[new(0,0,20,28),new(36,0,28,28),new(0,36,28,28),new(36,36,28,28)],
+            10=>Carved(seed),
             _=>[]
         };
         var kept=new List<Mass>();
@@ -82,6 +83,20 @@ internal static class DungeonArchitecture
             kept.Add(b);
         }
         return kept.ToArray();
+    }
+    private static Mass[] Carved(int seed)
+    {
+        var r=new Random(seed^43891);
+        var blocks=new List<Mass>();
+        // Seeded asymmetrical shoulders; the middle remains freely passable. Ordinary
+        // native walls/ceilings, so every part remains editable after generation.
+        for(int q=0;q<4;q++)
+        {
+            if(r.Next(100)<18)continue;
+            int w=16+4*r.Next(3),h=16+4*r.Next(3);
+            blocks.Add(new(q%2==0?0:64-w,q<2?0:64-h,w,h));
+        }
+        return blocks.ToArray();
     }
     internal static void Dress(Level floor,int seed,int style,int decor)
     {

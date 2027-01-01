@@ -52,6 +52,29 @@ public sealed partial class DatabaseWindow
         if (_prizesBefore != null) _sprites.Prizes = _prizesBefore;
     }
 
+    // the page shown last: made again at each change on it, it stays where it was scrolled
+    private (Control Body, string Page, object Chosen, ScrollViewer[] Scrolls) _paged;
+
+    /// <summary>A page put in the window. The same page made again (something on it was clicked) keeps its place; another one, or what
+    /// shows another entry, starts at its top. <paramref name="scrolls"/>: the list of the entries first when the page has one beside them.</summary>
+    private void ShowPage(Control body, object chosen, ScrollViewer[] scrolls, [System.Runtime.CompilerServices.CallerMemberName] string page = null)
+    {
+        var was = _paged;
+        bool again = was.Body != null && ReferenceEquals(_main.Content, was.Body) && was.Page == page;
+        var at = scrolls.Select((s, i) => again && i < was.Scrolls.Length && (i == 0 && scrolls.Length > 1 || Equals(was.Chosen, chosen)) ? was.Scrolls[i].Offset : default).ToArray();
+        _main.Content = body;
+        _paged = (body, page, chosen, scrolls);
+        if (at.All(o => o == default)) return;
+        _main.UpdateLayout();   // (its height known: a place further down is taken)
+        for (int i = 0; i < scrolls.Length; i++) scrolls[i].Offset = at[i];
+    }
+
+    private void ShowPage(Control inside, [System.Runtime.CompilerServices.CallerMemberName] string page = null)
+    {
+        var scroll = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = inside } };
+        ShowPage(scroll, null, new[] { scroll }, page);
+    }
+
     // a list at the left, the one chosen at the right
     private void ListAndDetail(string title, string count, List<(string Name, string Sub, Control Picture, bool Changed)> rows, int chosen,
         Action<int> choose, Control detail, Control listAction = null, Action<TextBlock> selectedName = null, bool itemWorkspace = false, Action<TextBlock> selectedSubtitle = null)
@@ -92,12 +115,14 @@ public sealed partial class DatabaseWindow
             listAction.Margin = new Thickness(4, 0, 4, 8);
             left.Children.Add(Docked(listAction, Dock.Top));
         }
-        left.Children.Add(new ScrollViewer { Content = list, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+        var listScroll = new ScrollViewer { Content = list, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        left.Children.Add(listScroll);
         var body = new DockPanel();
         body.Children.Add(Docked(new Border { Width = itemWorkspace ? 232 : 438, BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, Dock.Left));
         var content = new Border { Padding = new Thickness(16, 14, 18, 18), Child = detail };
-        body.Children.Add(itemWorkspace ? (Control)content : new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
-        _main.Content = body;
+        var pageScroll = itemWorkspace ? null : new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        body.Children.Add(pageScroll ?? (Control)content);
+        ShowPage(body, chosen, pageScroll == null ? new[] { listScroll, new ScrollViewer() } : new[] { listScroll, pageScroll }, title);
     }
 
     private Control SpritePic(int id, double size = 32)

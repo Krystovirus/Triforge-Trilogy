@@ -194,16 +194,7 @@ public sealed partial class MainWindow
             var ts = w.Tilesets.First(t => t.Id == id);
             if (!string.IsNullOrWhiteSpace(name)) ts.Name = name.Trim();
             if (png == null) return;
-            int count = CutTiles(png).Count;
-            if (count == 0) throw new InvalidDataException("Not a picture of 16 x 16 tiles.");
-            int most = w.Maps.Where(m => m.Tileset == id).SelectMany(m => FieldTilesNow(m.Id).Cast<int>().Concat(UpperOf(FieldKey(m.Id)).Cast<int>()))
-                .Where(t => t >= BookMap.OwnBase && t < BookMap.KeptBase).Select(t => t - BookMap.OwnBase).DefaultIfEmpty(-1).Max();
-            if (most >= count) throw new InvalidDataException($"The new picture has {count} tiles: tile {most} is used on a map.");
-            (ts.Surfaces, ts.Picture) = (null, BookTileset.PictureOf(id));
-            var types = ts.Types ?? Array.Empty<int>();
-            Array.Resize(ref types, count);
-            ts.Types = types;
-            _tilesetSources[id] = png;
+            if (TakeTilesetAgain(id, png) is { } why) throw new InvalidDataException(why);
         });
         return id;
     }

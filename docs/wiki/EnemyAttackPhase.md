@@ -23,24 +23,31 @@ A phase of an [EnemyAttackPlan](EnemyAttackPlan). Times are frames, angles degre
 | `AttackAim Aim { get; set; }` | Where it is aimed. |
 | `int Angle { get; set; }` | Its angle, or what is added to its aim. |
 | `int Arc { get; set; }` | The arc of a fan or of a stroke. |
+| `AttackArt Art { get; set; }` |  |
 | `int Color { get; set; }` | Their color (0 to 4). |
 | `int Count { get; set; }` | The shots that leave together. |
 | `int Curve { get; set; }` | What they turn by. |
 | `int Damage { get; set; }` | The damage done (8: a heart). |
 | `int Duration { get; set; }` | The time it lasts. |
+| `AttackFlight Flight { get; set; }` |  |
 | `AttackFormation Formation { get; set; }` | How its shots leave. |
 | `int Frames { get; }` | All of its time. |
 | `int Interval { get; set; }` | The time between two volleys. |
 | `AttackPhaseKind Kind { get; set; }` | What it does. |
 | `int Life { get; set; }` | The time they live. |
+| `AttackManeuver Maneuver { get; set; }` |  |
 | `MeleePattern Melee { get; set; }` | How it strikes. |
 | `string Name { get; set; }` | Its name. |
+| `int OrbitRadius { get; set; }` |  |
+| `int OrbitSpeed { get; set; }` |  |
 | `int Radius { get; set; }` | Their size. |
 | `int Reach { get; set; }` | How far a strike reaches. |
 | `int Recovery { get; set; }` | The time the enemy rests after. |
 | `int Rotation { get; set; }` | What each volley turns by. |
+| `bool Shielded { get; set; }` |  |
 | `int Shot { get; set; }` | What is shot: -3 plain bullets, -1 a fireball, -2 a bone, else one of the game's ([ProjectileId](ProjectileId)). |
 | `int Speed { get; set; }` | The shots' speed (16: a pixel a frame). |
+| `int SpeedVariation { get; set; }` |  |
 | `int Travel { get; set; }` | How far a lunge goes. |
 | `int Width { get; set; }` | How wide a strike is. |
 | `int Windup { get; set; }` | The time it warns before. |
@@ -52,4 +59,4 @@ A phase of an [EnemyAttackPlan](EnemyAttackPlan). Times are frames, angles degre
 | `EnemyAttackPhase Copy()` | Another one, the same. |
 | `string Problem()` | Why it cannot be used; null: it can. |
 
-**Types used here:** [AttackAim](AttackAim), [AttackFormation](AttackFormation), [AttackPhaseKind](AttackPhaseKind), [MeleePattern](MeleePattern)
+**Types used here:** [AttackAim](AttackAim), [AttackArt](AttackArt), [AttackFlight](AttackFlight), [AttackFormation](AttackFormation), [AttackManeuver](AttackManeuver), [AttackPhaseKind](AttackPhaseKind), [MeleePattern](MeleePattern)

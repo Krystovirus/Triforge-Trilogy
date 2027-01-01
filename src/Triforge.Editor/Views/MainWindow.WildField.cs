@@ -38,7 +38,7 @@ public sealed partial class MainWindow
 
         private DecorBook.Mark ClearWild(DecorBook.Mark m)=>new(m.Under>=0?m.Under:Fallback,0,
             OnHill(m)?"auto:hill":"wild:soil",Biome:m.Biome,GroundSource:m.GroundSource,
-            Rise:m.Rise,HillBase:m.HillBase,Surface:m.Surface,Ramp:m.Ramp,Ivy:m.Ivy,RefineBase:m.RefineBase);
+            Rise:m.Rise,HillBase:m.HillBase,Surface:m.Surface,Ramp:m.Ramp,Ivy:m.Ivy,RefineBase:m.RefineBase,OpenHillEdge:m.OpenHillEdge);
 
         private void MakeWilderness(bool all)
         {
@@ -269,7 +269,7 @@ public sealed partial class MainWindow
                         var ground=Output.GetValueOrDefault(q)??_known.GetValueOrDefault(q);
                         int crown=Canopy[q]=Variant(HillPlant(piece,ground,j==h-2,j==h-1));
                         Output[q]=new(painted,y+h,"wild:tree",stamp,lower,crown,Biome:ground?.Biome??0,GroundSource:ground?.GroundSource??0,
-                            Rise:ground?.Rise??0,HillBase:ground?.HillBase??0,Ivy:ground?.Ivy??0,Surface:ground?.Surface??-1,RefineBase:ground?.RefineBase??0);
+                            Rise:ground?.Rise??0,HillBase:ground?.HillBase??0,Ivy:ground?.Ivy??0,Surface:ground?.Surface??-1,RefineBase:ground?.RefineBase??0,OpenHillEdge:ground?.OpenHillEdge??false);
                     }
                 }
             }
@@ -315,7 +315,7 @@ public sealed partial class MainWindow
                 var ground=Output.GetValueOrDefault(p)??_known.GetValueOrDefault(p);
                 int detail=Canopy[p]=Variant(HillPlant(Flora(type,Noise(x,y,salt+7)%6),ground,false,true));
                 Output[p]=new(id,0,"wild:plant",Under:lower,Detail:detail,Plant:type,Biome:ground?.Biome??0,GroundSource:ground?.GroundSource??0,
-                    Rise:ground?.Rise??0,HillBase:ground?.HillBase??0,Ivy:ground?.Ivy??0,Surface:ground?.Surface??-1,RefineBase:ground?.RefineBase??0);
+                    Rise:ground?.Rise??0,HillBase:ground?.HillBase??0,Ivy:ground?.Ivy??0,Surface:ground?.Surface??-1,RefineBase:ground?.RefineBase??0,OpenHillEdge:ground?.OpenHillEdge??false);
             }
         }
     }

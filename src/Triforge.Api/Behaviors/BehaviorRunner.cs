@@ -40,7 +40,12 @@ internal static class BehaviorRunner
             if (!Call(a, b, "Start", () => b.Start(a)))
                 return false;
         }
-        return Call(a, b, "Update", () => b.Update(a));
+        var walk = a is Sprite sprite ? MapEventRunner.Instance.NativeWalkOf(sprite) : null;
+        if (walk == null) return Call(a, b, "Update", () => b.Update(a));
+        int x=a.X,y=a.Y;var parts=a.PixelParts;
+        bool updated=Call(a,b,"Update",()=>b.Update(a));
+        if(updated&&a.Exists&&a.ActiveBehavior==b)walk.Observe(a,x,y,parts);
+        return updated;
     }
 
     private static void Stop(Actor a)

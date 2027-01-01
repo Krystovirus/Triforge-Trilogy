@@ -135,6 +135,45 @@ internal static partial class SelfTest
         var book = WorldBook.Beside(assets);
         Check("the project: its name, its tileset and its picture, the map's tile", book.Name == "Le Test" && book.Tilesets?.Count == 1 && File.Exists(Path.Combine(dir, "zelda3_tilesets", "1.png"))
             && book.Map(1)?.Tileset == 1 && book.Map(1).GetTiles()[3 * book.Map(1).Width + 3] == BookMap.OwnBase + 1);
+        // ---- its PNG drawn further, then taken again: the same number, its types, its map; Undo; the file chosen deleted before the save
+        string Beside(BookTileset t) => Path.Combine(dir, t.Picture);
+        var more = new uint[48 * 32];
+        for (int i = 0; i < more.Length; i++) more[i] = i < set.Length ? i % 48 is >= 16 and < 32 ? Rgb(250, 250, 40) : set[i] : Rgb(150, 60, 200);
+        string morePng = Path.Combine(pics, "more.png"); Png.Write(morePng, more, 48, 32);
+        string fewPng = Path.Combine(pics, "few.png"); Png.Write(fewPng, new uint[16 * 16].Select(_ => Rgb(1, 2, 3)).ToArray(), 16, 16);
+        string widePng = Path.Combine(pics, "wide.png"); Png.Write(widePng, new uint[96 * 16].Select(_ => Rgb(1, 2, 3)).ToArray(), 96, 16);
+        byte[] first = File.ReadAllBytes(Path.Combine(dir, "zelda3_tilesets", "1.png"));
+        void OnTilesets(Action<DatabaseWindow> act) { w.TestDatabaseWindow = win => { win.Show(); Settle(30); win.ShowCategory("Tilesets"); Settle(10); act(win); win.Accept(); Settle(); }; Pump(w.EditDatabase()); Settle(30); w.TestDatabaseWindow = null; }
+        BookTileset One() => w.World.Tilesets.First(t => t.Id == 1);
+        string asked = null;
+        OnTilesets(win =>
+        {
+            win.TestConfirm = q => { asked = q; return true; };
+            Pump(win.TestImportAgain(1, fewPng)); Settle(5);
+            Check("too few tiles for its map: said, nothing changed", asked?.Contains("uses tile 2") == true && One().Types.Length == 3, asked);
+            win.TestConfirm = q => { asked = q; return false; };
+            asked = null; Pump(win.TestImportAgain(1, morePng)); Settle(10);
+            Check("re-imported: the same tileset, six tiles, its deep water kept", asked == null && w.World.Tilesets.Count == 1 && One().Types.Length == 6 && One().Types[1] == 0x08 && One().Name == "tiles", $"{asked} {One().Types.Length}");
+            Snap(win, Path.Combine(folder, "phase6_reimport.png"));
+            asked = null; Pump(win.TestImportAgain(1, widePng)); Settle(5);
+            Check("another width: asked first", asked?.Contains("wide") == true && One().Types.Length == 6, asked);
+            asked = null; Pump(win.TestImportTileset(setPng)); Settle(10);
+            Check("the same name imported again: asked, another one when wanted", asked?.Contains("already") == true && w.World.Tilesets.Count == 2, $"{asked} {w.World.Tilesets.Count}");
+        });
+        uint Seen(int tile) => MainWindow.CutTiles(w.TilesetFile(One()))[tile][0];
+        Check("the map keeps it, with its new picture", w.World.Map(1).Tileset == 1 && Seen(1) == Rgb(250, 250, 40) && Seen(3) == Rgb(150, 60, 200), $"{Seen(1):X8}");
+        File.Delete(morePng);
+        Check("saved with the file chosen deleted", w.Save() && File.Exists(Beside(One())) && MainWindow.CutTiles(Beside(One())).Count == 6 && w.TilesetsWithoutPicture().Count == 0 && Directory.GetFiles(Path.Combine(dir, "zelda3_tilesets")).Length == 2, One().Picture);
+        Pump(w.UndoStep(true)); Settle(20);
+        Check("Undo: the picture before, though the save took it away", w.World.Tilesets.Count == 1 && One().Types.Length == 3 && Seen(1) == Rgb(40, 80, 220), $"{One().Picture} {Seen(1):X8}");
+        Check("saved: that picture back beside the game data", w.Save() && File.ReadAllBytes(Beside(One())).AsSpan().SequenceEqual(first) && Directory.GetFiles(Path.Combine(dir, "zelda3_tilesets")).Length == 1);
+        // ---- a project whose picture is lost (made with an older editor): said, then taken again
+        w.TestForgetTilesets(); File.Delete(Beside(One())); Settle(5);
+        var wrong = w.Problems(); Pump(wrong);
+        Check("its picture lost: Check my game says it", wrong.Result.Count(p => p.Group == "Tilesets" && p.Map == 1) == 1);
+        Check("and the save does", w.Save() && w.TestState.Contains("missing"), w.TestState);
+        OnTilesets(win => { Snap(win, Path.Combine(folder, "phase6_lost.png")); win.TestConfirm = q => { asked = q; return true; }; Pump(win.TestImportTileset(setPng)); Settle(10); });
+        Check("re-imported from its PNG: back on its map", w.World.Tilesets.Count == 1 && One().Types[1] == 0x08 && w.Save() && File.Exists(Beside(One())) && w.TilesetsWithoutPicture().Count == 0, One().Picture);
         Log($"phase6: {ok} OK, {failed} FAILED of {ok + failed}");
     }
 }

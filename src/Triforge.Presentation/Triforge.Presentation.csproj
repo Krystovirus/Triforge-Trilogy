@@ -10,6 +10,11 @@
     <ProjectReference Include="..\Triforge.Engine\Triforge.Engine.csproj" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
   </ItemGroup>
+  <!-- the menus' new look: the launcher's own small pictures (UiStyle) -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Triforge.Launcher\ui\img\night-*.png;..\Triforge.Launcher\ui\img\dark-*.png;..\Triforge.Launcher\ui\img\forest-*.png;..\Triforge.Launcher\ui\img\fr-*.png;..\Triforge.Launcher\ui\img\px-tri*.png"
+                      LogicalName="look/%(Filename)%(Extension)" />
+  </ItemGroup>
   <!-- The engine's layers above see this one's internals (one assembly before the split); the mods do not. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Triforge.Api" />

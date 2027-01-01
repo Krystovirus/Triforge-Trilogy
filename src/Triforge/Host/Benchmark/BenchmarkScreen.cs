@@ -50,7 +50,7 @@ internal sealed class BenchmarkScreen : UiScreen
             GameLog.Log($"[BENCH] the benchmark failed: {ex}");
             Close();
             if (_after == null)
-                BenchmarkMenu.Tell(EngineTexts.BenchFailed, EngineTexts.SpeedFailedText);
+                BenchmarkMenu.Tell(EngineTexts.BenchFailed, SpeedTestScreen.WhyFailed);
         }
     }
 

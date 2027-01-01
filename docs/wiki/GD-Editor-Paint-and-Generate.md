@@ -10,17 +10,33 @@ It is under the menus.
 
 | Button | What it opens |
 |---|---|
-| **Map Editor**, **World Overview** | The map open, or all your maps side by side ([below](#world-overview)) |
+| **Map**, **Events (F7)** | The map open, on its tiles or on its events |
+| **World Overview** | All your maps side by side ([below](#world-overview)) |
+| **Dungeon Overview** | The rooms and the floors of a dungeon: see [Maps](GD-Editor-Maps#the-dungeon-overview) |
+| **Campaign** | The switches, variables and common events of the whole project, and where they are used |
 | **Stamp** | The palette and its tools, tile by tile: see [Maps](GD-Editor-Maps) |
 | **Paint** | Brushes that draw a landscape. The key **T** opens it too |
 | **Build** | Houses, shops, castles, temples, bridges and tunnels |
+| **Place events** | The event layer, with pictures of what can be put on the map: see [Events](GD-Editor-Events#putting-things-on-the-map) |
 | **Generate** | A terrain, a village, a dungeon, a cave or a whole world, made from a number (the *seed*) and a few settings |
 
 They are made for the lower layer of **a map of your own**. On the game's own areas, **Paint** has only paths, lakes, cliffs,
 groves, meadows, shrubs and plain ground. In a room, **T** draws floors and furniture.
 
-**Side panel** and **Bar below**, at the right, choose where the brushes are: in a panel at the left, or in a bar under the map
-that leaves it more room.
+The settings of the brush chosen are in a bar over the map. **Side panel** and **Bar below**, at the right, choose where the brushes
+themselves are: in a panel at the left, or under the map. **Map focus** (Tab) hides every panel and leaves the map and its tools;
+**Panels** shows or hides them one by one. A panel's edge is dragged to give it more or less room.
+
+### Vanilla or Expanded
+
+**Tiles**, in the same row, says what you draw with. The choice is kept with the project, and Ctrl+Z takes it back.
+
+| Choice | What you draw with |
+|---|---|
+| **Vanilla** | The game's own tiles only. Some corners have no tile of their own: a seam can show there |
+| **Expanded** | The game's tiles, and the grounds, blends and buildings the editor makes from them |
+
+What is already on your maps stays as it is when you change. Most brushes work in both.
 
 Don't want these tools? **Tools › Paint and Generate workflows** turns them off; what they made stays.
 
@@ -31,10 +47,15 @@ Don't want these tools? **Tools › Paint and Generate workflows** turns them of
    shrubs, regions) or **Build**. **Find a brush…** searches them by name.
 3. Drag on the map. **Freehand**, **Rectangle** and **Ellipse** choose the shape. The map shows the result while you drag.
 
-- **Apply each stroke**, on, puts each stroke on the map when you let go. Off, you work on a draft: a drag adds, a drag with the
-  right button takes away, **Apply** (Enter) puts it on the map, **Cancel** (Escape) forgets it.
+- **Paint immediately**, on, puts each stroke on the map when you let go; **Done** ends. Off, you work on a draft: a drag adds, a
+  drag with the right button takes away, **Apply** (Enter) puts it on the map, **Cancel** (Escape) forgets it.
+- **[** and **]** make the brush thinner or wider. A path needs 3 tiles to have both its borders.
+- A lake or a cliff is not drawn over an event or Link's start: the map shows the squares in the way. **Clear obstructions** takes
+  away the trees and rocks under the brush; **Keep existing scenery** draws around them.
 - **Pin brush** keeps a brush in the bar below.
-- **Hills / ramps** makes hills on several levels, with ramps to climb them. A path drawn from one hill to another becomes a bridge.
+- **Hills / ramps** makes hills on several levels, with ramps to climb them, up to level 7. A path drawn from one hill to another becomes a bridge.
+  **Raise one level** and **Lower one level** change a hill without making it flat. A cliff stops at the map's edge or goes on past it:
+  **Continue cliff off map**, **Close cliff at map edge**.
 - **Crossings** makes a wooden bridge, or a tunnel through a hill: Link can walk through it, and over it.
 - **Biome** plants what grows in one kind of land, one thing at a time or all together: birches, cherry trees, giant mushrooms, crystals,
   swamp water, lava. Lava burns Link; the magenta spring poisons him: it takes his magic, then his hearts.
@@ -48,13 +69,15 @@ Choose **House**, **Shop**, **Hut**, **Castle**, **Temple** or **Block** (a grou
 - **Generate interiors** makes a furnished room for each floor, with its stairs and its door. **Open interior** goes in to change it.
 - **Add villagers and shops** puts people at home and outside, and things to sell in the shops.
 - **Clear site** takes away the trees and rocks in the way. Off, a building is refused where there is something.
-- **Pieces** builds with walls, roofs, doors and arches one at a time.
+- **Pieces** builds with walls, roofs, doors and arches one at a time. Choose a region to have its own: castle, village, Eastern Ruins,
+  Death Mountain, Lost Woods, desert, lake and wetlands, Zora Domain, Dark World. The pieces named **Smart** turn and join by themselves
+  as you draw. Balconies and cliff faces are only pictures: Link cannot climb them.
 - **Bridge** and **Tunnel** are the crossings of Paint.
 
 ## Generate
 
 Choose what to make: a window opens with its settings and a picture of the result. **Nothing changes in your project before you press the
-last button** (**Apply terrain**, **Create world**…), and one Ctrl+Z takes it all back.
+last button** (**Apply terrain**, **Create world**…), and one Ctrl+Z takes it all back. In **Vanilla**, **Wilderness** uses the game's own tiles only.
 
 | Choice | What it makes |
 |---|---|
@@ -67,7 +90,13 @@ last button** (**Apply terrain**, **Create world**…), and one Ctrl+Z takes it 
 | **Dungeon** | Floors, rooms, doors, keys and stairs. Draw the rooms yourself, or let it do so |
 | **Cave** | The same for a cave |
 
-A dungeon or a cave starts empty: no enemy, no treasure, no locked door until you ask for them.
+- **A dungeon** has some enemies, treasure, pits, spikes and moving traps from the start. Each has its slider: at zero, there is none.
+  The ways Link must take, the entrances and the stairs stay clear. Locked doors come only when you ask for them.
+- **A cave** has no enemy and no treasure until you ask for them.
+- **Cliffs** can go on past the edge of a map. **Mountain ridges**, in **Terrain**, makes the ridges more or less broken; at zero, the
+  hills are closed.
+- **No tunnel is made by itself**: put them where you want them, with **Build**.
+- A seed kept from an older version gives another place now. What is already made in your project does not change.
 
 ### A whole world
 
@@ -88,7 +117,23 @@ It shows your maps side by side, as they join each other, to check a world at a 
 
 - **Fit World** shows all of it; **Connections**, **Boundaries**, **Names**, **Entrances** and **Collision** choose what is written over it.
 - Click a map to see its neighbors and its warnings, such as a way out that leads nowhere. Double click it to edit it.
-- For a world made by **Generate**, you can draw across the borders of its maps.
+- For a world made by **Generate**, **Paint world** draws its land across the borders of its maps.
+
+### Draw on the whole world
+
+The tiles of your maps can be changed here, without opening each map.
+
+| Tool | Key | What it does |
+|---|---|---|
+| **Select** | V | Chooses a map and moves the view |
+| **Stamp** | B | Puts the tiles chosen on the lower layer |
+| **Erase** | E | Puts the map's own ground back. **[** and **]** change its size |
+| **Sample** | I | A drag takes a block of tiles of any map, to stamp it elsewhere |
+
+- **Choose tile / stamp…** opens the tiles of the whole game; **Map brush** takes the brush you had on the map.
+- **Selected map** stops at the edges of the map chosen. **All visible maps** draws across them.
+- A drag is one step: one Ctrl+Z takes it back on every map it touched.
+- A right click opens the map there, samples, stamps or erases once, or goes inside a house or a cave.
 
 ### Put your maps side by side
 
@@ -105,7 +150,8 @@ Without dragging: click a map, and under **Neighbors** choose the map on each of
 - **Map › Put maps side by side...**, or a right click on a map in the tree and **Put beside another map…**, brings you there.
 - The picture follows Link from one map to the next when both have 32 × 32 tiles or more and their shared sides are as long.
   Otherwise it closes and opens again between them. **Make them match**, under **Neighbors**, gives both the right size.
-- In the Map Editor, **Ctrl** and an arrow opens the map beside; its name is on the edge too.
+- With a map open, **Ctrl** and an arrow opens the map beside; its name is on the edge too. **N** shows the maps around it: see
+  [Views that help](GD-Editor-Maps#views-that-help).
 
 ## Good to know
 

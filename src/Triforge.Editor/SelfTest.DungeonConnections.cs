@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -103,6 +104,38 @@ internal static partial class SelfTest
             }
         }
         Check(book.Rooms.Count==21,"All 21 rooms saved in one dungeon");
+        if(Environment.GetCommandLineArgs().Contains("--dungeon-overview"))
+        {
+            var gateRoom=d.Levels[0].Id(d.Levels[0].Draft.Start);
+            Check(w.PlanShown,"Generated dungeon opens its dedicated overview");
+            Pump(w.DungeonOverviewDraw);Wait();Snap(w,P("floor-overview"));
+            var roofs=w.DungeonGates().Where(g=>g.Room==gateRoom).ToArray();
+            Check(roofs.Length==1&&roofs[0].Enter&&roofs[0].Leave,"Paired doorway links appear once, with return location");
+            var gate=roofs.Single();var entryNode=w.OpenNode;
+            Click(w.GetVisualDescendants().OfType<ToggleButton>().First(b=>b.Name=="DungeonAllFloors"));Pump(w.DungeonOverviewDraw);Wait();
+            Check(w.AtlasFloorCount==3&&w.AtlasRoomCount==21,"All 21 rooms visible across three floors simultaneously");
+            Snap(w,P("all-floors"));
+            Click(w.GetVisualDescendants().OfType<Button>().First(b=>b.Name=="DungeonExterior"));Pump(w.DungeonOverviewAction);Wait();
+            log($"Outside {w.OpenNode.Kind}/{w.OpenNode.Id} expected {d.Site.Map.Kind}/{d.Site.Map.Id}; arrival {w.MapGrid.ArrivalCell} expected {gate.ReturnAt}");
+            Check(w.OpenNode.Kind==d.Site.Map.Kind&&w.OpenNode.Id==d.Site.Map.Id&&w.MapGrid.ArrivalCell==gate.ReturnAt,"Exterior navigation lands on exact authored return tile");
+            Click(w.DungeonTab);Pump(w.DungeonOverviewAction);Pump(w.DungeonOverviewDraw);Wait();
+            Check(w.PlanShown&&w.PlanControl.Rooms.Any(r=>r.Id==gateRoom&&r.Exterior),"Exterior opens the linked dungeon with entrance marker");
+            Click(w.GetVisualDescendants().OfType<Button>().First(b=>b.Name=="DungeonEnter"));Pump(w.DungeonOverviewAction);Wait();
+            Check(w.OpenNode.Kind==entryNode.Kind&&w.OpenNode.Id==entryNode.Id&&w.MapGrid.ArrivalCell==gate.InsideAt,"Enter navigation reaches exact dungeon arrival");
+            Pump(w.TravelBack());Wait();Check(w.OpenNode.Kind==d.Site.Map.Kind&&w.OpenNode.Id==d.Site.Map.Id,"Back restores exterior navigation");
+            Check(w.BookModel.ToJson()==after&&w.TestRoomsJson==saved,"Overview navigation does not edit project data");
+            var nativeLink=w.DungeonGates().FirstOrDefault(g=>g.Outside.Kind==MapKind.Area&&g.Room<MapCatalog.RoomCount);
+            if(nativeLink!=null)
+            {
+                Pump(w.TravelGate(nativeLink,true));Wait();
+                Check(w.OpenNode.Kind==MapKind.Room&&w.OpenNode.Id==nativeLink.Room,"Native dungeon entrance also navigates correctly");
+                Click(w.DungeonTab);Pump(w.DungeonOverviewAction);Pump(w.DungeonOverviewDraw);Wait();
+                Check(w.PlanShown&&w.PlanControl.Rooms.Any(r=>r.Id==nativeLink.Room),"Native dungeon appears in overview");
+                Pump(w.TravelGate(nativeLink,false));Wait();
+                Check(w.OpenNode.Kind==nativeLink.Outside.Kind&&w.OpenNode.Id==nativeLink.Outside.Id&&w.MapGrid.ArrivalCell==nativeLink.ReturnAt,"Native exterior lands at the actual overworld entrance");
+            }
+            return;
+        }
         var all=book.Rooms.Select(r=>r.Id).ToHashSet();
         var edges=all.ToDictionary(id=>id,_=>new HashSet<int>());
         foreach(var level in d.Levels)

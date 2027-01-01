@@ -298,7 +298,7 @@ internal sealed class OptionsScreen : UiScreen
         if (TabsW() > avail) tabPad = Math.Max(4 * S, tabPad - (TabsW() - avail) / (2 * names.Length));
         int barH = (int)Math.Max(64 * S, p.LineHeight(tabSize) + 26 * S);
         p.Fill(new Rectangle(0, 0, W, barH), UiTheme.Bar);
-        p.Fill(new Rectangle(0, barH, W, Math.Max(1, (int)(2 * S))), UiTheme.Top * 0.6f);
+        p.Fill(new Rectangle(0, barH, W, Math.Max(1, (int)(2 * S))), UiStyle.Classic ? UiTheme.Top * 0.6f : UiTheme.GoldDark);
         float tx = 18 * S;
         if (logo)
             tx += p.Logo(tx, (barH - logoH) / 2, logoH) + 24 * S;
@@ -313,7 +313,7 @@ internal sealed class OptionsScreen : UiScreen
             bool on = i == _tab;
             if (on) p.Fill(r, UiTheme.TabOn);
             if (on && _onTabs) p.Fill(new Rectangle(r.X, r.Bottom - (int)(6 * S), r.Width, (int)(6 * S)), UiTheme.Gold);
-            p.Text(names[i], r.X + tabPad, (barH - m.Y) / 2, on ? Color.White : UiTheme.BarText, tabSize);
+            p.Text(names[i], r.X + tabPad, (barH - m.Y) / 2, on ? UiStyle.Classic ? Color.White : UiTheme.Section : UiTheme.BarText, tabSize);
             tx = r.Right;
         }
         p.Glyph("NextTab", tx + glyphGap, gy);
@@ -329,7 +329,15 @@ internal sealed class OptionsScreen : UiScreen
             help = new Rectangle(list.X, (int)bottom - helpH, (int)(W - 2 * M), helpH);
             list = new Rectangle(list.X, list.Y, help.Width, help.Y - gap - list.Y);
         }
-        p.Panel(help);
+        if (UiStyle.Classic)
+            p.Panel(help);
+        else
+        {
+            // (the list framed too, around its lines and its scroll bar: nothing moves from one style to the other)
+            int by = (int)(12 * S);
+            p.Panel(new Rectangle(list.X - by, list.Y - by, list.Width + by + (int)(29 * S), list.Height + 2 * by), UiMetal.Gold);
+            p.Panel(new Rectangle(help.X, help.Y - by, help.Width, help.Height + 2 * by), UiMetal.Blue);
+        }
 
         var grouped = GameSettings.Grouped(_tab);
         var items = grouped.Select(g => g.Setting).ToList();
@@ -389,7 +397,7 @@ internal sealed class OptionsScreen : UiScreen
                     float hy2 = ly + headH - p.LineHeight(UiTextSize.Large) - 8 * S;
                     float hw2 = p.Text(line.Head, list.X + 2 * S, hy2, UiTheme.Section, UiTextSize.Large);
                     float lx = list.X + 2 * S + hw2 + 18 * S, lyy = hy2 + p.LineHeight(UiTextSize.Large) / 2;
-                    p.Fill(new Rectangle((int)lx, (int)lyy, (int)(list.Right - lx), Math.Max(1, (int)(2 * S))), UiTheme.SectionLine);
+                    p.Rule(lx, lyy, (int)(list.Right - lx));
                 }
                 ly += LineH(l);
                 continue;
@@ -450,24 +458,25 @@ internal sealed class OptionsScreen : UiScreen
         _cards.Clear();
         var shown = Enumerable.Range(0, s.Choices.Length).Where(c => s.Has?.Invoke(c) != false).ToList();
         int gap = (int)(10 * S), w = (r.Width - gap * (shown.Count - 1)) / shown.Count;
+        bool large = shown.All(c => p.Measure(EngineTexts.Choice(s, c), UiTextSize.Large).X <= w - 16 * S);   // (the new style's titles: all in the same letters)
         for (int i = 0; i < shown.Count; i++)
         {
             int c = shown[i];
             var card = new Rectangle(r.X + i * (w + gap), r.Y, i == shown.Count - 1 ? r.Right - r.X - i * (w + gap) : w, r.Height);
             _cards.Add((card, c));
             bool on = c == s.Current;
-            p.Fill(card, on ? UiTheme.Gold : sel ? UiTheme.RowSel : UiTheme.Row);
-            if (on && sel) p.Ringed(card);
+            if (on) p.Chosen(card, ring: sel);
+            else p.Fill(card, sel && UiStyle.Classic ? UiTheme.RowSel : UiTheme.Row);
             string name = EngineTexts.Choice(s, c), word = EngineTexts.PresetWords[c];
-            var size = p.Measure(name, UiTextSize.Large).X <= card.Width - 16 * S ? UiTextSize.Large : UiTextSize.Normal;
+            var size = p.Measure(name, UiTextSize.Large).X <= card.Width - 16 * S && (UiStyle.Classic || large) ? UiTextSize.Large : UiTextSize.Normal;
             var small = p.Wrap(word, card.Width - 16 * S, UiTextSize.Small, 2);
             float h = p.LineHeight(size) + small.Count * p.LineHeight(UiTextSize.Small) + 2 * S;
             float y = card.Y + (card.Height - h) / 2;
-            p.TextCentered(p.Ellipsis(name, card.Width - 12 * S, size), card.Center.X, y, on ? UiTheme.ChosenText : UiTheme.Text, size);
+            p.TextCentered(p.Ellipsis(name, card.Width - 12 * S, size), card.Center.X, y, on ? UiTheme.ChosenInk : UiTheme.Text, size);
             y += p.LineHeight(size) + 2 * S;
             foreach (var line in small)
             {
-                p.TextCentered(line, card.Center.X, y, on ? UiTheme.ChosenText : UiTheme.Dim, UiTextSize.Small);
+                p.TextCentered(line, card.Center.X, y, on ? UiTheme.ChosenInk : UiTheme.Dim, UiTextSize.Small);
                 y += p.LineHeight(UiTextSize.Small);
             }
         }
@@ -478,8 +487,8 @@ internal sealed class OptionsScreen : UiScreen
     {
         float S = p.S;
         bool live = s.Available, sel = k == _row && !_onTabs;
-        p.Fill(r, sel ? UiTheme.RowSel : UiTheme.Row);
-        if (sel) p.Fill(new Rectangle(r.X, r.Y, Math.Max(2, (int)(4 * S)), r.Height), UiTheme.Gold);
+        if (sel) r = p.Raised(r);
+        p.Line(r, sel);
         var v = new Rectangle(r.X + (int)(r.Width * kNamePart), r.Y + inset, (int)(r.Width * (1 - kNamePart)) - inset, r.Height - 2 * inset);
         float cy = r.Y + r.Height / 2f;
         float textY = cy - p.LineHeight(UiTextSize.Normal) / 2;
@@ -491,7 +500,10 @@ internal sealed class OptionsScreen : UiScreen
             p.Fill(new Rectangle((int)cx, (int)(cy - 8 * S), Math.Max(1, (int)(2 * S)), (int)(8 * S)), UiTheme.SectionLine * 2f);
             p.Fill(new Rectangle((int)cx, (int)cy, (int)(8 * S), Math.Max(1, (int)(2 * S))), UiTheme.SectionLine * 2f);
         }
-        if (s.Changed)
+        bool mark = sel && !UiStyle.Classic;
+        if (mark)
+            labelX += p.Triforce(labelX - 12 * S, cy, Math.Min(27 * S, r.Height - 12 * S)) + 2 * S;
+        if (s.Changed && !mark)
         {
             // not as in the original game: a small gold square at the row's left
             int d = Math.Max(4, (int)(7 * S));

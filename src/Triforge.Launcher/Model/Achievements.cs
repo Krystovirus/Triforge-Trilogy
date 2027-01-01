@@ -98,6 +98,8 @@ public static class Achievements
     {
         if (source == "game")
             return "A Link to the Past";
+        if (source == RetroAchievements.Chosen)
+            return "RetroAchievements";
         return p.Mods.FirstOrDefault(m => string.Equals(m.Id, source, StringComparison.OrdinalIgnoreCase))?.Name
                ?? Library.Find(source)?.Name ?? source;
     }

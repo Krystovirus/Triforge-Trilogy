@@ -178,11 +178,11 @@ public static partial class Game
     /// <summary>The game's version (Triforge's own, major.minor.patch), as the launcher shows it.</summary>
     public static System.Version Version { get; } = OwnVersion();
 
-    // Triforge's version is the library's file version (the library's own version is the modding API's: ModApi).
+    // Triforge's version is the library's informational one, "1.14.0+commit" (its own version and its file's are the modding API's: ModApi).
     private static System.Version OwnVersion()
     {
-        var file = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyFileVersionAttribute>(typeof(Game).Assembly);
-        return System.Version.TryParse(file?.Version, out var v) ? new System.Version(v.Major, v.Minor, System.Math.Max(v.Build, 0)) : new System.Version(1, 0, 0);
+        var program = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Game).Assembly);
+        return System.Version.TryParse(program?.InformationalVersion.Split('+', '-')[0], out var v) ? new System.Version(v.Major, v.Minor, System.Math.Max(v.Build, 0)) : new System.Version(1, 0, 0);
     }
 
 

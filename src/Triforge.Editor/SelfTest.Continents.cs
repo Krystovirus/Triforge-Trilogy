@@ -52,6 +52,56 @@ internal static partial class SelfTest
                 $"{plan.Columns} × {plan.Rows}  ·  seed {plan.Seed}  ·  connected roads, varied terrain and dry clearings");
         }
         var trial=new MainWindow.ShapeWindow(w,studio:true);
+        if(Environment.GetCommandLineArgs().Contains("--shared-elevation"))
+        {
+            var style=new MainWindow.WorldGeography(Hills:100,MaxTier:7,Steepness:80,MountainRidges:100,OpenEdges:1,
+                TierSpacing:65,MinHill:13,RegionalPieces:0,Trees:0,Plants:0,Rocks:0);
+            var open=trial.PlanContinent(2,2,42173,25,40,landscape:style);
+            var smooth=trial.PlanContinent(2,2,42173,25,40,landscape:style with{MountainRidges=0});
+            Check(open.Rise.Cast<int>().Distinct().Count()>=4 && !open.Rise.Cast<int>().SequenceEqual(smooth.Rise.Cast<int>()),
+                "World ridge control changes the same multi-tier relief as Terrain");
+            Check(open.Road.All(p=>open.Rise[p.Y,p.X]==0&&!open.Water.Contains(p)),"World paths stay low and dry");
+            var closed=trial.PlanContinent(2,2,42173,25,40,landscape:style with{OpenEdges=0});
+            IEnumerable<PixelPoint> Perimeter(MainWindow.Continent c,int n)=>c.Cells(n).Where(p=>{
+                var q=c.Local(n,p);return q.X==0||q.Y==0||q.X==c.Wide(n)-1||q.Y==c.Tall(n)-1;});
+            Check(Enumerable.Range(0,4).All(n=>Perimeter(closed,n).All(p=>closed.Rise[p.Y,p.X]==0)),"Closed option divides fields at their borders");
+            Check(Enumerable.Range(0,4).Any(n=>Perimeter(open,n).Any(p=>open.Rise[p.Y,p.X]>0)),"Open option lets a continuous ridge cross a map boundary");
+            var draw=new MainWindow.ShapeWindow(w,studio:true,continent:open);
+            Pump(draw.DrawContinent(open,0,_=>{}));
+            Check(draw.Output.Values.Any(m=>m.Rise>=4)&&draw.Output.Values.Any(m=>m.Rise>1&&m.Surface>0),
+                "World uses the same sheer relief and collision renderer");
+            SavePng(Bitmaps.From(open.Overview()),Path.Combine(folder,"world-ridges.png"));
+            var (art,_)=draw.PreviewRegion(open,new MainWindow.Sheet(0,"",0,0,open.Wide(0),open.Tall(0)));
+            SavePng(Bitmaps.From(art),Path.Combine(folder,"world-cliffs.png"));
+            draw.CanvasMap.Bitmap?.Dispose();draw.Close();trial.Close();
+            launch=w.OpenContinent();Pause();d=w.WorldDialog;
+            d.Across.SelectedIndex=d.Down.SelectedIndex=0;d.Extent.SelectedIndex=0;d.Seed.Value=42173;
+            foreach(var (key,value) in new[]{("Sea",25d),("Hills",100d),("MaxTier",7d),("Steepness",80d),("MountainRidges",100d),("OpenEdges",1d),("TierSpacing",65d),("RegionalPieces",0d),("Trees",0d),("Plants",0d),("Rocks",0d)})
+                if(d.WorldLocks.TryGetValue(key,out var dial))dial.Dial.Value=value;
+            Pump(Task.Delay(800));
+            Check(d.Plan.Geography is {MountainRidges:100,Steepness:80,OpenEdges:1},"World UI exposes shared elevation controls");
+            Snap(d,Path.Combine(folder,"world-controls.png"));
+            Click(d.Generate);for(int i=0;i<700&&d.Busy;i++)Pause();if(d.Failure!=null)throw d.Failure;Pump(launch);Pause();
+            Check(w.DecorModel.Depth.Values.Any(v=>v.Values.Any(m=>m.Rise>0&&m.OpenHillEdge)),"Export writes open cliff continuation metadata on connected maps");
+            Check(w.Save(),"Generated world saves with shared ridge metadata");
+            return;
+        }
+        if(Environment.GetCommandLineArgs().Contains("--regional-generate"))
+        {
+            var regional=trial.PlanContinent(2,2,42173,30,40,landscape:new(Hills:0,Trees:0,Plants:0,Rocks:0,RegionalPieces:100));
+            var draw=new MainWindow.ShapeWindow(w,studio:true,continent:regional);
+            Pump(draw.DrawContinent(regional,0,_=>{}));
+            var parts=draw.Output.Where(k=>k.Value.Piece!=null).ToArray();
+            Check(parts.Length==0 && draw.Output.Values.All(m=>m.Crossing is not {Tunnel:true}),"Legacy regional density cannot generate landmarks or tunnels");
+            draw.Close();trial.Close();
+            launch=w.OpenContinent();Pause();d=w.WorldDialog;
+            d.Across.SelectedIndex=d.Down.SelectedIndex=0;d.Extent.SelectedIndex=0;d.Seed.Value=42173;
+            d.WorldLocks["Hills"].Dial.Value=0;Pump(Task.Delay(700));
+            Check(!d.WorldLocks.ContainsKey("RegionalPieces") && d.Plan.Geography.RegionalPieces==0,"World UI retires regional markers");
+            Click(d.Generate);for(int i=0;i<700&&d.Busy;i++)Pause();if(d.Failure!=null)throw d.Failure;Pump(launch);Pause();
+            Check(w.DecorModel.Depth.Values.All(v=>v.Values.All(m=>m.Piece==null && m.Crossing is not {Tunnel:true})),"World commit creates no landmark stamps or tunnels");
+            Check(w.Save(),"Save regional world");return;
+        }
         bool night=Environment.GetCommandLineArgs().Contains("--night-relief");
         if(night || Environment.GetCommandLineArgs().Contains("--relief"))
         {

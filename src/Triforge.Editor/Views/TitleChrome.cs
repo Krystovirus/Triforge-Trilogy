@@ -13,8 +13,8 @@ namespace Triforge.Editor.Views;
 /// </summary>
 internal static class TitleChrome
 {
-    private static readonly IBrush Ink = new SolidColorBrush(Color.Parse("#f7ece2"));
-    private static readonly IBrush Gold = new SolidColorBrush(Color.Parse("#24161f"));
+    private static readonly IBrush Ink = Ui.Cream, Gold = Ui.Head;
+    private const double FrameWidth = 9;
 
     /// <summary>No system title bar; <paramref name="bar"/> moves the window.</summary>
     public static void Use(Window w, Control bar)
@@ -98,7 +98,12 @@ internal static class TitleChrome
         DockPanel.SetDock(bar, Dock.Top);
         root.Children.Add(bar);
         if (old != null) root.Children.Add(old);
-        w.Content = root;
+        w.Content = new FrameBox(root, "main", FrameWidth);
+        if (!EditorLook.Classic)   // (as much room inside as without the frame)
+        {
+            if (!double.IsNaN(w.Width)) w.Width += 2 * FrameWidth;
+            if (!double.IsNaN(w.Height)) w.Height += 2 * FrameWidth;
+        }
         Use(w, bar);
     }
 }

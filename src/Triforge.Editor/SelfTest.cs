@@ -38,6 +38,7 @@ internal static partial class SelfTest
             AppBuilder.Configure<App>().UseSkia().WithInterFont()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
                 .SetupWithoutStarting();
+            EditorLook.Choose(LaunchArgs.Get("TF_LOOK") ?? "classic", false);
             if (assets == null || !File.Exists(assets))
                 assets = OwnData();
             if (assets == null) { Log("ERROR no game data (--assets)"); return 1; }
@@ -72,11 +73,22 @@ internal static partial class SelfTest
             }
             if (Environment.GetCommandLineArgs().Contains("--layers"))
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(assets), Modding.WorldBook.FileName), LayersWorld(Path.GetDirectoryName(assets)));
+            if (Environment.GetCommandLineArgs().Contains("--creator-feedback"))
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(assets), Modding.WorldBook.FileName), kOneField.Replace("KIND", "Game"));
             Log("data: " + assets);
             var sw = Stopwatch.StartNew();
             var w = new MainWindow(new GameDataChoice("A Link to the Past", "", assets)) { Width = 1400, Height = 860 };
             w.Show();
             Pump(w.Ready);
+            if (Environment.GetCommandLineArgs().Contains("--stamp-scratch")) { StampScratchTest(w,folder,Log); w.Close(); return 0; }
+            if (Environment.GetCommandLineArgs().Contains("--clipboard"))
+            {
+                ClipboardTests(w, folder, assets, Log);
+                w.Close();
+                return 0;
+            }
+            if (Environment.GetCommandLineArgs().Contains("--pagescroll")) { PageScroll(w, folder, Log); w.Close(); return 0; }
+            if (Environment.GetCommandLineArgs().Contains("--full-neighbors")) { FullNeighborTest(w,folder,assets,Log); w.Close(); return 0; }
             Log($"game up in {sw.ElapsedMilliseconds} ms");
             foreach (var root in w.Maps[0].Children)
             {
@@ -85,6 +97,25 @@ internal static partial class SelfTest
                 foreach (var c in root.Children.Take(4)) Log($"   {c.Name}" + (c.Children.Count > 0 ? $" ({string.Join(", ", c.Children.Take(6).Select(x => x.Name))})" : ""));
             }
             Snap(w, Path.Combine(folder, "win_start.png"));
+            if(Environment.GetCommandLineArgs().Contains("--interior-navigation"))
+            {
+                InteriorNavigationTest(w,folder,Log);w.Close();return 0;
+            }
+            if (Environment.GetCommandLineArgs().Contains("--creator-feedback"))
+            {
+                CreatorFeedbackTest(w, folder, assets, Log);
+                w.Close(); return 0;
+            }
+            if(Environment.GetCommandLineArgs().Contains("--stamp-event-object"))
+            {
+                StampEventObjectTest(w,folder,Log);
+                w.Close(); return 0;
+            }
+            if(Environment.GetCommandLineArgs().Contains("--overview-direct"))
+            {
+                OverviewDirectTest(w,folder,assets,Log);
+                w.Close(); return 0;
+            }
             if(Environment.GetCommandLineArgs().Contains("--world-field-cache"))
             {
                 WorldFieldCacheTest(w,Log);
@@ -288,6 +319,7 @@ internal static partial class SelfTest
             if (Environment.GetCommandLineArgs().Contains("--editorguide")) EditorGuideTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--enemyactions")) EnemyActionsTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--enemyplans")) EnemyAttackPlansTest(w, folder, Log);
+            if (Environment.GetCommandLineArgs().Contains("--enemywalking")) EnemyWalkingTest(folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--enemycombatlibrary")) EnemyCombatLibraryTest(w, folder, assets, Log);
             if (Environment.GetCommandLineArgs().Contains("--enemyintegration")) EnemyIntegrationTest(w, folder, assets, Log);
             if (Environment.GetCommandLineArgs().Contains("--spritepreviews")) SpritePreviewsTest(w, folder, Log);
@@ -302,6 +334,7 @@ internal static partial class SelfTest
             if (Environment.GetCommandLineArgs().Contains("--tools9")) Tools9(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--finish10")) Finish10(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--uisize")) UiSizes(w, folder, Log);
+            if (Environment.GetCommandLineArgs().Contains("--menus")) Menus(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--sheetnames")) SheetNames(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--fix11")) Fix11(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--bosses")) Bosses(w, folder, Log);
@@ -347,6 +380,7 @@ internal static partial class SelfTest
             w.SetGrid(true);
             Pump(Task.Delay(50));
             Snap(w, Path.Combine(folder, "win_zoom1_grid.png"));
+            if (Environment.GetCommandLineArgs().Contains("--map-ux")) MapUxTest(w,folder,Log);
             if (Environment.GetCommandLineArgs().Contains("--eventroutes")) EventRouteEditorTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--eventtransfers")) EventTransferEditorTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Any(a => a is "--placementtools" or "--placementtools-blank")) PlacementToolsTest(w, folder, Log);

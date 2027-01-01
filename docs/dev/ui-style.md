@@ -1,5 +1,8 @@
 # The Triforge look (every interface)
 
+> Since the new look ([new-look.md](new-look.md)) this page describes the **Classic** style, which the launcher and the game's menus still
+> have as an option, and the rules both styles follow (sizes, hints, how a value is changed). The GD Editor and the dev panel have only this one.
+
 Decided with the owner on 2026-11-14: every interface of Triforge (the launcher, the map editor, the game's engine
 menus, the dev panel) follows one reference picture exactly (the owner's 1.png: an options screen in flat warm browns).
 Colours measured on that picture.

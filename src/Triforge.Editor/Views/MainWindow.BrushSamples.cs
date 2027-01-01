@@ -16,11 +16,13 @@ public sealed partial class MainWindow
     {
         internal Task SamplesReady;
         internal Dictionary<string,Bitmap> Samples=new();
-        private static Image Swatch(Bitmap bitmap,bool compact)=>new()
+        private static Image Swatch(Bitmap bitmap,bool compact)
         {
-            Source=bitmap,Width=compact?34:68,Height=compact?26:42,
-            Stretch=Stretch.Uniform,HorizontalAlignment=HorizontalAlignment.Center
-        };
+            var image=new Image{Source=bitmap,Width=compact?34:68,Height=compact?26:42,
+                Stretch=Stretch.Uniform,HorizontalAlignment=HorizontalAlignment.Center};
+            RenderOptions.SetBitmapInterpolationMode(image,BitmapInterpolationMode.None);
+            return image;
+        }
 
         internal Control Chip(string name)
         {
@@ -31,7 +33,7 @@ public sealed partial class MainWindow
 
         private Control SampleRow(string name)
         {
-            var label=new TextBlock{Text=name,MaxWidth=182,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
+            var label=new TextBlock{Text=DisplayName(name),MaxWidth=182,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
             return name!=null && Samples.TryGetValue(name,out var sample)?Row(Swatch(sample,true),label):label;
         }
 
@@ -50,6 +52,7 @@ public sealed partial class MainWindow
                 if(_atlas.Squares==null)_atlas=await GameEngine.Squares(_w.LookArea);
                 if(_w.Shapes!=this)return;
                 static bool Regions(string name)=>NatureBrushes.ContainsKey(name) || name is "Wilderness" or "Biome brush" or "Blend biomes";
+                if(BuildWorkspace && !NativeBuild){_masonry??=await LoadMasonry();if(_w.Shapes==this)FillCatalog();}
                 foreach(var name in _quick.Keys.Union(_objects.Keys).OrderBy(n=>n=="Structures"?2:Regions(n)?1:0))
                 {
                     try
@@ -75,6 +78,7 @@ public sealed partial class MainWindow
                     }
                     catch(Exception e){System.Diagnostics.Debug.WriteLine($"Brush sample {name}: {e.Message}");}
                 }
+                FillNativeCatalog();
                 Material.ItemTemplate=new Avalonia.Controls.Templates.FuncDataTemplate<string>((name,_)=>SampleRow(name));
             }
             catch(Exception e){System.Diagnostics.Debug.WriteLine(e);}
@@ -88,8 +92,8 @@ public sealed partial class MainWindow
                 "Tile pattern" or "3 × 3 terrain"=>_w._brush,
                 _=>_objects.GetValueOrDefault(name)
             };
-            int cols=stamp==null?5:Math.Clamp(stamp.GetLength(1),3,8);
-            int rows=stamp==null?4:Math.Clamp(stamp.GetLength(0),2,8);
+            int cols=stamp==null?5:stamp.GetLength(1);
+            int rows=stamp==null?4:stamp.GetLength(0);
             uint[] house=null;
             if(name is "Wilderness" or "Biome brush")
             {

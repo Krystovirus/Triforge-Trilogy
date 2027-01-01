@@ -129,12 +129,12 @@ internal sealed class ChoiceListScreen : UiScreen
         {
             var r = new Rectangle(_list.X + pad, (int)(_list.Y + i * _step - _scroll), _list.Width - 2 * pad - bar, (int)_step);
             bool on = i == _at;
-            if (on) p.Fill(r, UiTheme.Gold);
-            var ink = on ? UiTheme.ChosenText : UiTheme.Text;
+            if (on) p.Chosen(r, ring: false);
+            var ink = on ? UiTheme.ChosenInk : UiTheme.Text;
             if (_choices[i].Value == _inUse)
             {
                 int d = Math.Max(4, (int)(8 * S));
-                p.Fill(new Rectangle(r.X + (int)(14 * S), r.Center.Y - d / 2, d, d), on ? UiTheme.ChosenText : UiTheme.Gold);
+                p.Fill(new Rectangle(r.X + (int)(14 * S), r.Center.Y - d / 2, d, d), on && UiStyle.Classic ? UiTheme.ChosenText : UiTheme.Gold);
             }
             p.Text(p.Ellipsis(_choices[i].Name, r.Width - left, UiTextSize.Normal), r.X + left - pad, r.Center.Y - p.LineHeight(UiTextSize.Normal) / 2, ink);
         }

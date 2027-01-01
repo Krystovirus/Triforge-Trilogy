@@ -140,7 +140,6 @@ public sealed partial class MainWindow
             double contrast=single?0:style.Contrast/100d,detail=single?0:style.Detail/100d;
             double hillScale=15*patch*(style.HillSize/100d);
             // Scale the elevation interval, not the amount of hilly land.
-            double tierGap=style.MaxTier<=3?.36:.72/(style.MaxTier-1);
             double hillLine=.65-(style.Hills-50)*(.008+.005*contrast);
             int w=a.Width,h=a.Height;
             double[,] z=a.HeightMap;
@@ -401,11 +400,22 @@ public sealed partial class MainWindow
                 else if(bias!=null)a.Soil[y,x]=WorldGeography.Choose(a.Soil[y,x],bias,z[y,x],m,r,false,0,0);
                 if(style.Hills>0 && !a.Water.Contains(p) && !a.Reserve.Contains(p) && r>hillLine && z[y,x]>.107)
                 {
-                    int tier=1;
-                    while(tier<style.MaxTier && r>hillLine+tierGap*tier*(style.TierSpacing/100d))tier++;
-                    a.Rise[y,x]=tier;
+                    a.Rise[y,x]=1;
                 }
             }
+            var elevated=new HashSet<PixelPoint>();
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(a.Rise[y,x]>0)elevated.Add(new(x,y));
+            if(style.OpenEdges==0)
+                for(int n=0;n<a.Hubs.Length;n++)
+                    foreach(var p in a.Cells(n))
+                    {
+                        var q=a.Local(n,p);
+                        if(q.X==0 || q.Y==0 || q.X==a.Wide(n)-1 || q.Y==a.Tall(n)-1)
+                        {elevated.Remove(p);a.Rise[p.Y,p.X]=0;}
+                    }
+            var relief=Relief(elevated,w,h,style.MaxTier,style.Steepness,style.MountainRidges,
+                hillScale,style.OpenEdges>0,out _,style.TierSpacing/100d);
+            foreach(var (p,tier) in relief)a.Rise[p.Y,p.X]=tier.Level;
             // Smooth isolated ledges and provide a clear walk up each tier.
             for(int pass=0;pass<style.Erosion;pass++)
             for(int y=1;y<h-1;y++)for(int x=1;x<w-1;x++)
@@ -452,7 +462,7 @@ public sealed partial class MainWindow
                     // A thin shelf may not have two adjacent tiles at exactly this
                     // elevation. Cut a two-lane landing into the higher ground instead
                     // of deleting the entire mountain for want of a level approach.
-                    if(style.MaxTier>3 && exits.Length==0 && part.Count>=style.MinHill && !outcrops.Contains(part[0]))
+                    if(exits.Length==0 && part.Count>=style.MinHill && !outcrops.Contains(part[0]))
                     {
                         int Run(PixelPoint p)=>FaceRows(level-a.Rise[p.Y+1,p.X]);
                         bool CanCut(PixelPoint p)
@@ -475,9 +485,18 @@ public sealed partial class MainWindow
                             .ThenByDescending(p=>Noise(p.X,p.Y,773)).ToArray();
                     }
                     if(outcrops.Contains(part[0]) && exits.Length==0)continue; // Decorative spires without room for a landing.
-                    if(exits.Length==0 || part.Count<style.MinHill && !outcrops.Contains(part[0]))
+                    if(part.Count<style.MinHill && !outcrops.Contains(part[0]))
                     {
                         foreach(var p in part)a.Rise[p.Y,p.X]=level-1;
+                        continue;
+                    }
+                    if(exits.Length==0)
+                    {
+                        // A mountain face can continue through a region,
+                        // or remain sheer until the author adds a ramp.
+                        // Ridges are not flattened merely to close a contour.
+                        if(style.OpenEdges==0 && style.MountainRidges==0)
+                            foreach(var p in part)a.Rise[p.Y,p.X]=level-1;
                         continue;
                     }
                     var chosen=new List<PixelPoint>();
@@ -485,7 +504,7 @@ public sealed partial class MainWindow
                     {
                         if(chosen.Any(q=>Math.Abs(q.X-exit.X)+Math.Abs(q.Y-exit.Y)<8))continue;
                         chosen.Add(exit);
-                        int runLength=style.MaxTier>3?FaceRows(level-a.Rise[exit.Y+1,exit.X]):2;
+                        int runLength=FaceRows(level-a.Rise[exit.Y+1,exit.X]);
                         for(int i=0;i<=1;i++)for(int j=-runLength;j<=1;j++)
                         {
                             var p=new PixelPoint(exit.X+i,exit.Y+j);

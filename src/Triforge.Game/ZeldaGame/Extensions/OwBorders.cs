@@ -8,7 +8,8 @@ namespace Triforge.ZeldaGame;
 /// Port customisation, the open world (<see cref="OpenWorld"/>): the ground mended where two areas do not meet. The
 /// game never shows two areas side by side, so some of its maps stop short at their border: a wood or a cliff cut in a
 /// straight line where the next area begins. The few tiles that make them meet are laid over the game's map, with its
-/// own tiles, before the mods' (which stay on top). Only the open world does it: off, the maps are the C's.
+/// own tiles, before the mods' (which stay on top). Only the open world does it: off, the maps are the C's. The HD world maps show
+/// every area beside the next, so they are always drawn mended (<see cref="MendMap"/>).
 /// <para>
 /// Only the game's own ground is mended (<see cref="s_game"/>): a map changed in the editor stays as it was made.
 /// </para>
@@ -26,16 +27,16 @@ public static class OwBorders
         (208, 87, new ushort[] { 0x34 }),
         (221, 87, new ushort[] { 0x303, 0xd3, 0xc4 }),
         (221, 88, new ushort[] { 0xc5, 0xd5, 0xc4 }),
-        (211, 89, new ushort[] { 0xc4, 0x106, 0x165, 0x166 }),
+        (211, 89, new ushort[] { 0x105, 0x106, 0x165, 0x166 }),
         (221, 89, new ushort[] { 0xc5, 0xd5, 0xc4 }),
         (210, 90, new ushort[] { 0x105, 0x106, 0xc6, 0xc6, 0x171, 0x166 }),
         (220, 90, new ushort[] { 0x106, 0xc6, 0xd5, 0xc4 }),
         (186, 91, new ushort[] { 0x34 }),
-        (190, 91, new ushort[] { 0xc4, 0x106, 0x165, 0x165, 0x165, 0x166 }),
+        (190, 91, new ushort[] { 0x105, 0x106, 0x165, 0x165, 0x165, 0x166 }),
         (209, 91, new ushort[] { 0x105, 0x106, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0x165, 0x165, 0x165, 0x165, 0x107, 0xc6, 0xd5, 0xc4 }),
         (186, 92, new ushort[] { 0x34 }),
         (189, 92, new ushort[] { 0xc4, 0xc4, 0xc5, 0xc6, 0xc6, 0xc6, 0x171, 0x166 }),
-        (208, 92, new ushort[] { 0xc4, 0x106, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xd5 }),
+        (208, 92, new ushort[] { 0x105, 0x106, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xd5 }),
         (189, 93, new ushort[] { 0xc4, 0x106, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0x171, 0x166 }),
         (207, 93, new ushort[] { 0x105, 0x106, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6 }),
         (189, 94, new ushort[] { 0xcf, 0xd0, 0xd1, 0xd1, 0xd1, 0xd2, 0xc6, 0xc6, 0xc6, 0x165, 0x165, 0x165, 0x165, 0x165, 0x165, 0x165, 0x165, 0x165, 0x165, 0x107, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6, 0xc6 }),
@@ -758,11 +759,12 @@ public static class OwBorders
 
     /// <summary>
     /// A part of an area's map (<paramref name="part"/>, its top left corner at (left, top) of the area) as the HD world maps
-    /// draw it: mended, the castle as from inside it and the pyramid as from outside, with the river in the sky's place.
+    /// draw it, with Open world on or off: mended, the castle as from inside it and the pyramid as from outside,
+    /// with the river in the sky's place.
     /// </summary>
     public static void MendMap(int area, int[,] game, int left, int top, int[,] part)
     {
-        if (!OpenWorld.Chosen || !IsKnownMap)
+        if (!IsKnownMap)
             return;
         int high = part.GetLength(0), wide = part.GetLength(1);
         uint sum = 17;

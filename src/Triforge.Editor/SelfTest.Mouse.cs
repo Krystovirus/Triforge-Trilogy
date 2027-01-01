@@ -95,7 +95,9 @@ internal static partial class SelfTest
         Check("middle button with the pencil: nothing painted", Diff(tA, Tiles()) == 0);
         tA = Tiles(); j0 = w.JournalCount;
         Click(new PixelPoint(25, 3), MouseButton.Right);
-        Check("right click in the lower layer: the tile under it taken (RPG Maker's), nothing painted", Diff(tA, Tiles()) == 0 && w.JournalCount == j0 && w.Brush.Length == 1 && w.Brush[0, 0] == tA[3, 25]);
+        Check("right click in lower layer opens actions without sampling or painting", Diff(tA, Tiles()) == 0 && w.JournalCount == j0 && w.LastMenu.Contains("Sample this tile (brush)"));
+        w.TestMenuClick("Sample this tile"); Settle();
+        Check("explicit sample picks tile without painting", w.Brush.Length==1 && w.Brush[0,0]==tA[3,25]);
 
         // the shapes, the fill, the eraser
         w.ChooseTiles(0, new PixelRect(1, 0, 1, 1)); w.SetTool(PaintTool.Rectangle); tA = Tiles();
@@ -137,8 +139,12 @@ internal static partial class SelfTest
         int spr = Sprites();
         Click(sc);
         Check("the sprite brush on a thing: chosen, nothing put", Sprites() == spr && w.SelectedEvents == 1);
+        Check("selecting an occupied sprite disarms placement", w.Tool==PaintTool.Select && w.Placing==null);
+        Click(sc, MouseButton.Left, KeyModifiers.Alt);
         Click(new PixelPoint(22, 26));
-        Check("the sprite brush on the ground: one put", Sprites() == spr + 1);
+        Check("the sprite brush on the ground: one put, then select", Sprites() == spr + 1 && w.Tool==PaintTool.Select && w.Placing==null);
+        Click(new PixelPoint(23,26));
+        Check("next empty click does not clone the sprite", Sprites()==spr+1);
 
         // the double click, the menu of a thing
         string opened = null;

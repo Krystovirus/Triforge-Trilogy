@@ -28,6 +28,8 @@ internal sealed class WorldBook
     public const int MaxSize = 256;
 
     public int Version { get; set; } = 1;
+    /// <summary>Authoring preference only. Existing expanded tiles are retained when enabled.</summary>
+    public bool VanillaTilesOnly { get; set; }
     /// <summary>What the project began as.</summary>
     public ProjectKind Kind { get; set; } = ProjectKind.Game;
     /// <summary>The project's name (its simple title screen shows it).</summary>
@@ -48,13 +50,20 @@ internal sealed class WorldBook
 
     /// <summary>The game's own areas' upper layers (RPG Maker's upper layer: tiles drawn over Link), drawn by the engine.</summary>
     public List<BookUpper> AreaUppers { get; set; }
+    /// <summary>Native ground cells carrying another area's appearance; reference IDs only, no image data.</summary>
+    public List<BookUpper> AreaLooks { get; set; }
     /// <summary>The tiles that, put in an upper layer, stop Link (the others: he passes under them, RPG Maker's star).</summary>
     public List<int> UpperSolid { get; set; }
 
-    public bool IsEmpty => Maps.Count == 0 && Folders.Count == 0 && Start == null && Name == null && !Scenes && (AreaUppers == null || AreaUppers.Count == 0);
+    public bool IsEmpty => !VanillaTilesOnly && Maps.Count == 0 && Folders.Count == 0 && Start == null && Name == null && !Scenes && (AreaUppers == null || AreaUppers.Count == 0) && (AreaLooks == null || AreaLooks.Count == 0);
+
+    /// <summary>A project of the launcher's, or one that has maps of its own: not a game data where only a preference or a few tiles were kept.</summary>
+    [JsonIgnore] public bool IsProject => Name != null || Maps.Count > 0 || Folders.Count > 0 || Start != null || Scenes;
 
     /// <summary>A game area's upper layer (null when it has none).</summary>
     public BookUpper AreaUpper(int area) => AreaUppers?.FirstOrDefault(u => u.Area == area);
+    /// <summary>A game area's tiles that keep another area's look (null when it has none).</summary>
+    public BookUpper AreaLook(int area) => AreaLooks?.FirstOrDefault(u => u.Area == area);
 
     private static readonly JsonSerializerOptions kJson = new()
     {
@@ -160,6 +169,7 @@ internal sealed class WorldBook
                 if (ts.Surfaces != null) sets[ts.Id] = (SurfaceRecipe.Image(ts.Surfaces), ts.Types ?? Array.Empty<int>());
                 else if (ts.Picture is { Length: > 0 } p && File.Exists(Path.Combine(folder, p)))
                     sets[ts.Id] = (BlendArt.Is(p) ? BlendArt.Image(File.ReadAllBytes(Path.Combine(folder, p))) : ModImage.Load(Path.Combine(folder, p), 16, 16), ts.Types ?? Array.Empty<int>());
+                else Game.Log.Warning("World", $"Tileset {ts.Id} ({ts.Name}): its picture {ts.Picture} is not beside the game data. The maps show their ground in place of its tiles; in the GD Editor: Database, Tilesets, Re-import.");
             }
             catch (Exception e) { Game.Log.Error("World", $"Tileset {ts.Id} ({ts.Name}): " + e.Message); }
         foreach (var m in book.Maps)
@@ -186,6 +196,20 @@ internal sealed class WorldBook
         try { OpenBorders.Load(book,MapEventRunner.Instance.Book,terrain); }
         catch (Exception e) { Game.Log.Error("World", "The maps' open borders: " + e.Message); }
 #endif
+        // Native ground keeps its real map16 IDs and behavior. Only its graphics/palette context changes.
+        foreach (var u in book.AreaLooks ?? new())
+            try
+            {
+                if (u.Area is < 0 or >= 128 || u.Size is not (32 or 64)) throw new InvalidDataException("Invalid native appearance area.");
+                int a = u.Area;
+                foreach (var (x, y, t) in UpperCells(u.Tiles, u.Size, u.Size))
+                {
+                    if (t < BookMap.KeptBase || BookMap.KeptLook(t) >= 128) throw new InvalidDataException("Invalid native appearance reference.");
+                    Game.World.Tiles.SetLook(null, (a & 7) * 512 + x * 16, ((a & 0x3f) >> 3) * 512 + y * 16,
+                        16, 16, (AreaId)BookMap.KeptLook(t), a >= 0x40);
+                }
+            }
+            catch (Exception e) { Game.Log.Error("World", $"Area {u.Area:X2}'s source appearances: " + e.Message); }
         // the game's own areas' upper layers
         foreach (var u in book.AreaUppers ?? new())
             try
@@ -264,6 +288,7 @@ internal sealed class WorldBook
     }
 
     private static readonly Dictionary<int, BookMap> s_maps = new();
+    internal static BookMap StampField(int id) => s_maps.GetValueOrDefault(id);
     private static string s_in;
     private static bool s_fell;
 
@@ -350,6 +375,8 @@ internal sealed class BookTileset
 
     public const string Folder = "zelda3_tilesets";
     public static string PictureOf(int id) => $"{Folder}/{id}.png";
+    /// <summary>Its picture taken again (the n-th one): a name of its own, for Undo to find each.</summary>
+    public static string PictureOf(int id, int n) => $"{Folder}/{id}-{n}.png";
     /// <summary>What the painting tools blended for a map, kept without the game's pictures.</summary>
     public static string BlendOf(int map, int id) => $"{Folder}/blend-{map}-{id}{BlendArt.Extension}";
 }

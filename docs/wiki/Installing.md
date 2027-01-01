@@ -17,7 +17,7 @@ Download: [the latest release](https://github.com/Lejiww/Triforge/releases/lates
 | Linux (x64), one file to start, nothing to install | `Triforge-<version>-linux-x64.AppImage` | A system of 2022 or later (Ubuntu 22.04, Debian 12, Fedora 36, Arch...). The file brings the rest. |
 | SteamOS (Steam Deck) | `Triforge-<version>-linux-x64.flatpak`, or `Triforge-<version>-linux-x64.AppImage` | Nothing: SteamOS has Flatpak, and starts an AppImage as it is. |
 | Linux (x64), without Flatpak | `Triforge-<version>-linux-x64.tar.gz` | A recent system (Ubuntu 24.04, Debian 13, Fedora 39 or later), with WebKitGTK (`libwebkit2gtk-4.1-0`) and `libnotify4` for the launcher's window, and OpenSSL 3. Most desktops have them; the newest Arch has OpenSSL 4 only: take the AppImage there. |
-| Linux on a 64-bit ARM processor | `Triforge-<version>-linux-arm64.flatpak` | On trial. Flatpak. The file brings the rest. See [On a Linux ARM device](#on-a-linux-arm-device). |
+| Linux on a 64-bit ARM processor | `Triforge-<version>-only-for-arm64-linux.flatpak` | On trial. Flatpak. The file brings the rest. See [On a Linux ARM device](#on-a-linux-arm-device). |
 | macOS, Apple silicon (M1 and later) | `Triforge-<version>-osx-arm64.tar.gz` | macOS 14 or later. |
 | macOS, Intel | `Triforge-<version>-osx-x64.tar.gz` | macOS 14 or later. |
 | Android 8 or later | `Triforge-<version>-android.apk` | A 64-bit phone or tablet. See [On Android](#on-android). |
@@ -71,10 +71,10 @@ tar -xzf Triforge-<version>-linux-x64.tar.gz
 For a computer or a handheld whose **Linux** runs on a 64-bit ARM processor (`uname -m` says `aarch64`). A player installed it and plays with it on a
 Retroid Pocket 6 with ArmadaOS. It is still on trial: no other device was tried. On Android, take the `.apk` instead.
 
-Open `Triforge-<version>-linux-arm64.flatpak` with the software center, or type:
+Open `Triforge-<version>-only-for-arm64-linux.flatpak` with the software center, or type:
 
 ```sh
-flatpak install --user Triforge-<version>-linux-arm64.flatpak
+flatpak install --user Triforge-<version>-only-for-arm64-linux.flatpak
 ```
 
 It brings everything the launcher needs. It takes the place of the archive of Triforge 1.11.0, which did not open on a handheld without

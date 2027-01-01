@@ -1625,7 +1625,7 @@ public static partial class Messaging
         {
             var (x, y) = GameHost.InModWorld?.GameMapPoint() is var (gx, gy, _) ? (gx, gy)
                 : (byte)overworld_screen_index >= 0x80 ? (link_x_coord_spexit, link_y_coord_spexit) : (Partners.X(i), Partners.Y(i));
-            at[i] = WorldMap_PointOf(x, y, out int mx, out int my) ? (mx, my) : (short.MinValue, 0);
+            at[i] = WorldMap_PointOf(x, y, out int mx, out int my) ? Partners.MarkAt(i, mx, my) : (short.MinValue, 0);
         }
         int off = at.IndexOf((short.MinValue, 0));   // (they are all on the same screen of the world, or nearly)
         if (off >= 0)
@@ -2297,7 +2297,7 @@ public static partial class Messaging
         {
             int room = Partners.RoomOf(i);
             var (x, y) = room == RoomStore.Here ? (hereX, hereY) : DungeonMap_CellOf(room);
-            at[i] = (dungmap_var3 + x - hereX + ((Partners.X(i) & 0x1e0) - (link_x_coord & 0x1e0) >> 5), dungmap_var5 + y - hereY + ((Partners.Y(i) & 0x1e0) - (link_y_coord & 0x1e0) >> 5));
+            at[i] = Partners.MarkAt(i, dungmap_var3 + x - hereX + ((Partners.X(i) & 0x1e0) - (link_x_coord & 0x1e0) >> 5), dungmap_var5 + y - hereY + ((Partners.Y(i) & 0x1e0) - (link_y_coord & 0x1e0) >> 5));
         }
         Partners.MoveApart(at, 7);
         for (int i = at.Length - 1; i >= 0; i--)

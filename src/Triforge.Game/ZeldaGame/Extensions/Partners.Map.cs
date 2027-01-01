@@ -8,6 +8,9 @@ public static partial class Partners
     /// <summary>The room that Link is in: the place's, or in a mod's big room the part of it under his feet.</summary>
     public static int RoomOf(int player) => DungBigRoom.PartUnder(X(player) + 8, Y(player) + 12) is >= 0 and var part ? part : RoomStore.Here;
 
+    /// <summary>That Link's mark on a map: nowhere on it for one who watches another, whose mark is there.</summary>
+    public static (float X, float Y) MarkAt(int player, float x, float y) => IsSpectator(player) && !LooksAround(player) ? (-9999 - 100 * player, 0) : (x, y);
+
     /// <summary>Marks that would hide one another on a map, moved apart until each is seen, around where they are.</summary>
     /// <param name="least">how far from one another they are to be</param>
     public static void MoveApart(Span<(float X, float Y)> marks, float least)

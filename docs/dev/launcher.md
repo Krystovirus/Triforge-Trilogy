@@ -80,6 +80,9 @@ never references the engine and talks to the game only through files and the gam
   and game files stay as they are. The game is then started with `--bug-log <file> --only-replay`: it opens the replay at once and ends with it.
 - **The title screen filmed behind the page** gives way to the player: Play stops it (`GameInstall.StopFilming`), one game
   runs at a time in a folder.
+- Its look: `ui/new.css` over `app.css`, all of it under `html.new`, or Classic, `app.css` alone ([new-look.md](new-look.md)). The classes of
+  `<html>` are set by `Assets.Page` at the start, then by `applyLook` in `ui/app.js`. The player is asked for it once (`askLook`), and the game is
+  told (`--menu-style`, `--moving-menus`). The home page's moving scene: `ui/scene.js`, from `title-scene.bin` beside the game data.
 - The page is given whole to the web view (`LoadRawString`: index.html with app.css and app.js in it, all inside the
   program); its logo and font come through the bridge (`asset`), mods' pictures inline in the state. WebView2 never
   follows a custom scheme's address for the page itself (`app://` stays about:blank): no such address is used.
@@ -119,7 +122,7 @@ never references the engine and talks to the game only through files and the gam
    (GetBackBufferData: 20 to 30 ms at 3440x1440). The launcher plays the clip on a canvas: behind Play,
    behind a profile's top; a still on its cards; the picture chosen in its page (profile.json's cover). Nothing of the
    game is shipped: only the player's own pictures, on their computer.
-6. **Achievements** (done) — the game writes the achievements it knows (its own set and the loaded mods') to
+6. **Achievements** (done; those of retroachievements.org in their place for a profile that chooses them: docs/dev/retroachievements.md) — the game writes the achievements it knows (its own set and the loaded mods') to
    the profile's saves\achievements.json as it runs and as it closes; the launcher crosses it with each game file's
    unlocks: a profile's Achievements tab (by source, earned / to earn, the clean ★, the secrets as ???). There is no
    Saves page: it only repeated what each profile's page shows (its game files, its copies, "Back up").

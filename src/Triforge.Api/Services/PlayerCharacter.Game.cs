@@ -287,9 +287,11 @@ public sealed partial class PlayerCharacter
     /// <summary>He is a bunny at once, as he is in the Dark World without the Moon Pearl, and until something ends it.</summary>
     public void ForceBunny() => ZeldaGame.Overworld.ForceBunnyStatus();
     /// <summary>The item Link is using now (<see cref="ItemId.None"/>: none; the shovel is the flute's place).</summary>
-    public ItemId ItemInUse => link_item_in_hand != 0 || link_position_mode != 0 ? kItemInHand[Math.Min((int)current_item_active, 21)] : ItemId.None;
+    public ItemId ItemInUse => link_item_in_hand != 0 || link_position_mode != 0 ? ItemOf(current_item_active) : ItemId.None;
 
-    // current_item_active (Player's item switch: 1 bombs, 2 boomerang, 3 bow, 4 hammer...) as the items' ids
+    // current_item_y and current_item_active (Player's item switch: 1 bombs, 2 boomerang, 3 bow, 4 hammer...: not the item
+    // menu's numbers) as the items' ids
+    internal static ItemId ItemOf(int number) => kItemInHand[Math.Clamp(number, 0, kItemInHand.Length - 1)];
     private static readonly ItemId[] kItemInHand =
     {
         ItemId.None, ItemId.Bombs, ItemId.Boomerang, ItemId.Bow, ItemId.Hammer, ItemId.FireRod, ItemId.IceRod, ItemId.BugNet,

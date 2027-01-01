@@ -186,7 +186,7 @@ public sealed partial class MainWindow
                         bool baseCell=j==h-1 && (!forest || i is 1 or 2);
                         int id=baseCell?Variant(Pixels(m.Tile),1):m.Tile;
                         int crown=Canopy[q]=Variant(piece);
-                        Output[q]=new(id,y+h,"wild:tree",stamp,m.Tile,crown,Plant:forest?23:19,Biome:m.Biome,ClassicDark:m.ClassicDark,GroundSource:m.GroundSource,Rise:m.Rise,HillBase:m.HillBase,Ramp:m.Ramp,Ivy:m.Ivy,Surface:m.Surface,RefineBase:m.RefineBase);
+                        Output[q]=new(id,y+h,"wild:tree",stamp,m.Tile,crown,Plant:forest?23:19,Biome:m.Biome,ClassicDark:m.ClassicDark,GroundSource:m.GroundSource,Rise:m.Rise,HillBase:m.HillBase,Ramp:m.Ramp,Ivy:m.Ivy,Surface:m.Surface,RefineBase:m.RefineBase,OpenHillEdge:m.OpenHillEdge);
                         occupied.Add(q);
                         if(baseCell){spacing.Accept(q,true);if(forest)spacing.TreeBase(q);}
                     }
@@ -212,7 +212,7 @@ public sealed partial class MainWindow
                 int kind=Generating?(Patch(p,salt+5)*.75+Noise(p.X,p.Y,91)*.000025<.5?21:22):brush;
                 var m=Mark(p);
                 int detail=Canopy[p]=Variant(SpectralFlower(kind,Noise(p.X,p.Y,salt+11)%6));
-                Output[p]=new(m.Tile,0,"wild:plant",Under:m.Tile,Detail:detail,Plant:ClassicDark?kind==21?5:6:kind,Biome:m.Biome,ClassicDark:m.ClassicDark,GroundSource:m.GroundSource,Rise:m.Rise,HillBase:m.HillBase,Ramp:m.Ramp,Ivy:m.Ivy,Surface:m.Surface,RefineBase:m.RefineBase);
+                Output[p]=new(m.Tile,0,"wild:plant",Under:m.Tile,Detail:detail,Plant:ClassicDark?kind==21?5:6:kind,Biome:m.Biome,ClassicDark:m.ClassicDark,GroundSource:m.GroundSource,Rise:m.Rise,HillBase:m.HillBase,Ramp:m.Ramp,Ivy:m.Ivy,Surface:m.Surface,RefineBase:m.RefineBase,OpenHillEdge:m.OpenHillEdge);
             }
         }
 

@@ -93,7 +93,7 @@ internal sealed class DungeonMapScreen : ModScreen
             {
                 // every player where they are, a spot of their color
                 var links = GamePlayers.Instance.Links;
-                var at = links.Select(l => (X: (float)Across(ox + (Gx(l.RoomNumber) - minX) * cell + (l.X & 0x1ff) * cell / 512, 1), Y: (float)(oy + (Gy(l.RoomNumber) - minY) * cell + (l.Y & 0x1ff) * cell / 512))).ToArray();
+                var at = links.Select((l, i) => Partners.MarkAt(i, Across(ox + (Gx(l.RoomNumber) - minX) * cell + (l.X & 0x1ff) * cell / 512, 1), (oy + (Gy(l.RoomNumber) - minY) * cell + (l.Y & 0x1ff) * cell / 512))).ToArray();
                 Partners.MoveApart(at, 7);
                 for (int i = at.Length - 1; i >= 0; i--)
                     c.DrawImage(PartnerPictures.Spot(links[i].Color), 0, (int)at[i].X - 3, (int)at[i].Y - 3);

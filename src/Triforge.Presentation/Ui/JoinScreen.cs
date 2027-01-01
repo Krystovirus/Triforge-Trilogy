@@ -109,7 +109,7 @@ internal sealed class JoinScreen : UiScreen
         h = Math.Max(h, 260 * S);
         var box = new Rectangle((int)((p.Width - w) / 2), (int)Math.Max(8 * S, (p.Height - h) / 2), (int)w, (int)h);
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.6f);
-        p.Panel(box);
+        p.Panel(box, UiMetal.Blue);
         float x = box.X + pad, y = box.Y + pad;
         foreach (var l in heads)
         {
@@ -131,12 +131,12 @@ internal sealed class JoinScreen : UiScreen
             var r = new Rectangle((int)x, (int)y, (int)inner, (int)rowH);
             _rects.Add(r);
             bool on = i == cursor;
-            p.Fill(r, on ? UiTheme.Gold : UiTheme.Row);
-            if (on) p.Ringed(r);
+            if (on) p.Chosen(r);
+            else p.Fill(r, UiTheme.Row);
             string under = g.Full ? EngineTexts.PlayersFull.Text : EngineTexts.NetPlayers.Format(g.Players);
             if (g.Version != NetParty.Version) under += "   ·   " + EngineTexts.NetOtherVersion.Format(g.Version);
-            p.Text(p.Ellipsis(EngineTexts.NetGame.Format(g.Name), inner - 40 * S, UiTextSize.Normal), r.X + 20 * S, r.Y + 10 * S, on ? UiTheme.ChosenText : UiTheme.Text);
-            p.Text(p.Ellipsis(under, inner - 40 * S, UiTextSize.Small), r.X + 20 * S, r.Y + 12 * S + normal, on ? UiTheme.ChosenText : UiTheme.Dim, UiTextSize.Small);
+            p.Text(p.Ellipsis(EngineTexts.NetGame.Format(g.Name), inner - 40 * S, UiTextSize.Normal), r.X + 20 * S, r.Y + 10 * S, on ? UiTheme.ChosenInk : UiTheme.Text);
+            p.Text(p.Ellipsis(under, inner - 40 * S, UiTextSize.Small), r.X + 20 * S, r.Y + 12 * S + normal, on ? UiTheme.ChosenInk : UiTheme.Dim, UiTextSize.Small);
             y += rowH + gap;
         }
         if (rows > 0)
@@ -153,8 +153,7 @@ internal sealed class JoinScreen : UiScreen
         {
             _name = new Rectangle((int)x, (int)(y + 10 * S), (int)inner, (int)(normal + 16 * S));
             bool on = cursor >= rows;
-            p.Fill(_name, on ? UiTheme.RowSel : UiTheme.Row);
-            if (on) p.Ringed(_name);
+            p.RingedLine(_name, on);
             float ty = _name.Y + 8 * S, nameW = p.Measure(EngineTexts.NetMyName.Text, UiTextSize.Normal).X;
             p.Text(EngineTexts.NetMyName, _name.X + 20 * S, ty, UiTheme.Text);
             p.TextRight(p.Ellipsis(_net.MyName, inner - nameW - 90 * S, UiTextSize.Normal) + "   >", _name.Right - 20 * S, ty, UiTheme.Dim);
@@ -163,9 +162,8 @@ internal sealed class JoinScreen : UiScreen
         if (state == NetState.Refused)
         {
             _back = new Rectangle((int)x, (int)(y + 8 * S), (int)inner, (int)(normal + 18 * S));
-            p.Fill(_back, UiTheme.Gold);
-            p.Ringed(_back);
-            p.TextCentered(EngineTexts.HintBack, _back.Center.X, _back.Y + 9 * S, UiTheme.ChosenText);
+            p.Chosen(_back);
+            p.TextCentered(EngineTexts.HintBack, _back.Center.X, _back.Y + 9 * S, UiTheme.ChosenInk);
         }
         var hints = rows > 0 ? new[] { (EngineTexts.KeysUpDown.Text, EngineTexts.HintChoose.Text), (EngineTexts.KeysConfirm.Text, EngineTexts.HintSelect.Text), (EngineTexts.KeysBack.Text, EngineTexts.HintBack.Text) }
             : Listing ? new[] { (EngineTexts.KeysConfirm.Text, EngineTexts.HintSelect.Text), (EngineTexts.KeysBack.Text, EngineTexts.HintBack.Text) } : new[] { (EngineTexts.KeysBack.Text, EngineTexts.HintBack.Text) };

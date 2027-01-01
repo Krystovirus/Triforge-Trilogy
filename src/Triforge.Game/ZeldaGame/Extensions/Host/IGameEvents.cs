@@ -14,6 +14,11 @@ public interface IGameEvents
     void OnGroundDug(int x, int y);
     /// <summary>A peg was driven in, its middle at world x, y.</summary>
     void OnPegPounded(int x, int y);
+    /// <summary>
+    /// Link takes hold of a thing at world x, y (kind: 0 a sign, 1 a light rock, 2 a bush, 3 a dark bush, 4 a dark rock, 5 a big light rock, 6 a big
+    /// dark rock; in a room the pots of the same weights), which takes gloves (0 none, 1, 2). Can he? <paramref name="can"/>: by the game's rule.
+    /// </summary>
+    bool OnLifting(int x, int y, int kind, int gloves, bool can);
     /// <summary>A room's torch was lit or went out, its top left at world x, y.</summary>
     void OnTorchChanged(int x, int y, bool lit);
     /// <summary>Link running ran into something (RepelDash).</summary>

@@ -14,6 +14,7 @@ running game into map packs.
 ## Layout (I Wanna Maker's, with RPG Maker's simplicity), in the launcher's look
 The overhaul decided with the owner on 2026-11-16 (mockups validated: the map almost the whole window, one column on
 the right, things shown as pictures, events changed in place, test from here). Done step by step (Steps, below).
+In "Classic" it is as described here; the other looks are in [gd-editor-look.md](gd-editor-look.md).
 The launcher's "Evening" (Theme.axaml, the same tokens in code: Views/Ui.cs): its colours (plum night, honey gold,
 cream), its fonts (Fraunces for titles, Nunito for text, in Assets/Fonts with their licences), rounded islands with no
 lines between them, the main button and a tool chosen honey with dark text, Test here green. Fluent's controls take
@@ -117,6 +118,8 @@ Each map drawn is kept. Every version the game plays draws (checked: USA, France
   screen; the lists, menus and tips follow (`Popup.InheritsTransform`, Theme.axaml). A size of the window (`Bounds` of a `Window`, a place of the
   mouse in it) is divided by `UiSize.Scale` before it is used inside. The map keeps its own zoom, so its pixels stay even (`MapZoom`). Self test
   `--uisize` (pictures at each size, the map's tile under the mouse, the tour, a list and the menus).
+- **The right click's menus whole** (`WholeMenus`): Avalonia never makes a menu opened at the mouse bigger after its first layout, and the shortcuts' column has its width at the second
+  one only; it is made at once when a menu opens. `--menus` with the other tests; `--menucheck <folder> --assets <dat>`, started by `tools/run-hidden.ps1`: the real windows (menus.txt, menu_*.png).
 - The view: the **wheel** zooms where the mouse is (0.25× to 8×), the **middle button** or **Space + left** moves the
   map, **Fit** (F, Ctrl+0) the whole map in the window, + / - , Ctrl+1..8 a zoom; the map in the middle of the view when
   it is smaller; the grid drawn from 6 pixels a cell.
@@ -948,7 +951,8 @@ parameter kinds: Follower, Equipment.
   `zelda3_database/own_N.png`; the actor's Look set as the game prepares it). Put on the maps from the Place panel.
 - **Tilesets** (DatabaseWindow.Tilesets.cs, MainWindow.Tilesets.cs): a PNG of 16 x 16 tiles in free colours, each
   tile given a type (the game's tile attributes, TileTypes.Offered). WorldBook.Tilesets, the picture in
-  `zelda3_tilesets/N.png` (copied on Save); a project map takes one in its properties (BookMap.Tileset). Its tiles are
+  `zelda3_tilesets/N.png` (a copy kept at the import, `KeepTileset`, written on Save; taken again: `N-2.png`, `TakeTilesetAgain`, so that Undo
+  finds the one before; a picture lost is said by the save, Check my game and the game's log); a project map takes one in its properties (BookMap.Tileset). Its tiles are
   the palette's first family; painted, they are `BookMap.OwnBase + n` in the work and BookMap.Own in the file (the
   game's tile under them: the map's ground). The game draws them with TileRegistry.SetPicture and their types.
   The painting tools' own tiles are kept as `blend-MAP-SET.tfblend` there (Triforge.Modding.BlendArt): what each tile
@@ -1026,6 +1030,24 @@ The chipset (Engine/Chipset.cs): the look's objects packed whole by kind, 8 wide
     graphics only within 64 pixels (OwnGraphics.Inherit: the fighter shield drew a face with the fake sword's).
     A sprite counts as seen in any of the five pictures (one appears a few frames after its map).
 
+## The workspace and the map tools of pull request #176
+
+- **The window**: MainWindow.WorkspacePanels.cs (Map focus, Panels, the dock under the map in Paint and Generate), MainWindow.StampWorkshop.cs (the tile
+  library under the map: the one palette moved there, never a second one; at most 55 % of the room left by the bars, 160 points kept for the map),
+  MainWindow.ContextRibbon.cs (the brush's settings in a bar), MainWindow.AuthoringStyle.cs (Vanilla / Expanded, kept in the project:
+  `VanillaTilesOnly`; what is on the maps is not changed).
+- **Placing**: MainWindow.QuickPlacement.cs (the window of pictures, Place here / spawn; once, unless `_repeatPlacement`).
+- **Brushes**: MainWindow.StampScratch.cs (the scratch canvas, its own undo), MainWindow.TileLibrary.cs (every place's tiles), MainWindow.ContextBrush.cs (one
+  brush with its source's look, for the neighbors and the World Overview), MainWindow.ConstructionKit.cs (pieces that stretch: ordinary tiles, their
+  owner and the ground under them kept by the editor), MainWindow.NativePrefabs.cs, RegionalPieces.cs, CastleWall.cs, SmartRegions.cs (the pieces of Build),
+  MainWindow.NativeSeams.cs (Vanilla's corners), MainWindow.ClearBrush.cs (Clear obstructions), MainWindow.BrushFeedback.cs (the preview and the
+  squares in the way).
+- **Clipboard**: MainWindow.Clipboard.cs and MainWindow.PortableTiles.cs; the format and its limits: src/Triforge.Editor/Clipboard.md. Numbers only, no picture.
+- **Going around**: MainWindow.InteriorNavigation.cs (Enter, Exit to), MainWindow.OverviewTiles.cs (tiles drawn on the World Overview, one undo step for all the maps).
+- **Dungeons**: Engine/DungeonSilhouette.cs (the rooms' shapes), Engine/DungeonEncounters.cs (the rooms' themes, enemies and traps).
+- **In the game** (Triforge.Api): Runtime/MapEvents/EventTileStamp.cs and MainWindow.StampEventObject.cs (the command Change map area with object, `stamp`),
+  Runtime/MapEvents/AttackPixelArt.cs (the attacks' pictures, drawn by the code), Graphics/EnemyWalkPresentation.cs (the steps of an enemy an event leads).
+
 ## The example project (GD Editor 2, phase 8, `--example8`)
 
 "The Lost Gem", made from the empty project by the editor's own tools in SelfTest.Example8.cs (a tileset drawn there,
@@ -1054,6 +1076,16 @@ story's beginning, zoom 1 with the grid and no events, a room in Place and in Ma
 inside it, seen, F1, plain words in a room's Map tab, a map, a card and a test timed, a room's piece's card, the
 dungeons' rooms named by what they are about: finish10_room_names.txt; 10 checks). `--dumpsprites`: each sprite's first picture as the game draws it (spr/<kind>_<id>.png, spr/names.txt: kind, name, health).
 Several in one run: `--paint` saves as a new game data at its end, so the tests after it save into that one.
+
+The map tools' tests (pull request #176). Alone: `--clipboard` (two windows, the clipboard's text, what is refused, undo), `--creator-feedback`
+(tiles copied with their look, Vanilla / Expanded, the tile library, the neighbors' edges), `--map-ux` (right click, right drag, a thing placed once,
+Repeat, the library under the map), `--stamp-scratch`, `--stamp-event-object` (an object made, its event command), `--full-neighbors`, `--overview-direct`
+(tiles drawn on the World Overview across maps), `--interior-navigation` (Enter, Exit to, back), `--enemyplans`, `--enemycombatlibrary`, `--enemywalking`
+(an enemy led by an event walks with its own pictures), `--pagescroll` (a database page made again by a click keeps its place; another page starts at its top).
+With `--brushfield`: `--construction-kit`, `--video-feedback` (buildings' previews and footprints), `--native-smart` (Vanilla's landscape and banks),
+`--mountain-sculpt` (levels raised and lowered, cliffs open or closed at the edge), `--structures` (with `--native-prefabs`, `--smart-regions` or `--wall-kit`: that
+part), `--continents` (with `--shared-elevation`: hills that go on from a map to the next), `--caves`, `--chambers`, `--keys`, `--drawdungeon` (with `--connections
+--dungeon-overview`: the Dungeon Overview).
 
 ## Steps
 1. Done: the start (game data), the map tree of every map, each map drawn by the game, the tiles at the left,

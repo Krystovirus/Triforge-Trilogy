@@ -201,7 +201,7 @@ public sealed partial class DatabaseWindow
                 new TextBlock { Text = "His moves' timing and how many pictures they have are the game's own.", Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap },
             },
         };
-        _main.Content = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = page } };
+        ShowPage(page);
     }
 
     // Link's speeds: the game's speed settings (kSpeedMod), straight and diagonal; the diagonal follows the straight one

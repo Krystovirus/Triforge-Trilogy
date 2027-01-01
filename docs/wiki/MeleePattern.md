@@ -15,3 +15,5 @@ How a melee phase strikes.
 | `Thrust` | 1 | Straight ahead. |
 | `Lunge` | 2 | The enemy jumps forward with it. |
 | `Slam` | 3 | All around, on the ground. |
+| `Bite` | 4 |  |
+| `Claw` | 5 |  |

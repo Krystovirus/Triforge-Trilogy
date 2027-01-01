@@ -30,7 +30,7 @@ public static partial class Partners
         Turn(who[0]);
         s_own[Here] ??= new byte[kSize];
         Copy(s_own[Here], toGame: false);
-        var own = Array.ConvertAll(who, i => (s_own[i], s_buttons[i], s_down[i], s_stats[i]));
+        var own = Array.ConvertAll(who, i => (s_own[i], s_buttons[i], s_down[i], s_stats[i], s_spectators[i]));
         for (int k = 0; k < kWeapons; k++)
         {
             int at = Array.IndexOf(who, s_owner[k]);
@@ -39,7 +39,10 @@ public static partial class Partners
             s_owner[k] = (byte)Math.Max(at, 0);
         }
         for (int i = 0; i < Most; i++)
-            (s_own[i], s_buttons[i], s_down[i], s_stats[i]) = i < own.Length ? own[i] : (null, 0, 0, default);
+        {
+            (s_own[i], s_buttons[i], s_down[i], s_stats[i], s_spectators[i]) = i < own.Length ? own[i] : (null, 0, 0, default, default);
+            s_spectators[i].Follows = Math.Max(Array.IndexOf(who, s_spectators[i].Follows), 0);
+        }
         (s_count, Here, s_passes) = (who.Length, 0, false);
         s_place = Place();
         TakeCamera();
@@ -58,14 +61,19 @@ public static partial class Partners
     /// <summary>One more Link comes in, where he stands in his own memory.</summary>
     internal static void LetIn(byte[] own)
     {
-        Play(s_count + 1);
+        Play(s_count + 1, asks: false);
         own.CopyTo(s_own[s_count - 1], 0);
+        if (Of(s_count - 1, 0xF36D) == 0 && Of(s_count - 1, 0x4B) == 12)   // (he was a spectator there)
+            Watch(s_count - 1);
         s_place = Place();
     }
 
     /// <summary>He stands or walks, and does nothing else: another may come to him, or he may go.</summary>
     internal static bool IsReady(int link) => link >= 0 && link < Count && CanCome && !IsDown(link) && Health(link) != 0
         && Of(link, 0x5D) is 0 or 0x17 && Of(link, 0x4D) == 0 && Of(link, 0x46) == 0 && Of(link, 0x6C) == 0 && Of(link, 0x3A) == 0 && Of(link, 0x308) == 0;
+
+    /// <summary>He may go to another one: he stands free, or he only watches.</summary>
+    internal static bool MayGo(int link) => link >= 0 && link < Count && IsSpectator(link) ? CanCome : IsReady(link);
 
     /// <summary>That Link beside another one of this game, as if he had come in with him: his hearts, his magic and his item stay his own.</summary>
     internal static void Beside(int link, int other)
@@ -81,6 +89,11 @@ public static partial class Partners
         for (int k = 0; k < kKept.Length; k++)
             kept[k].CopyTo(g_ram, kKept[k].From);
         countdown_for_blink = 0x90;
+        if (IsSpectator(link))
+        {
+            (s_spectators[link].Follows, s_spectators[link].Looks) = (other, false);
+            Hide();
+        }
         if (link == home || !Apart)
             TakeCamera();
         Turn(home);

@@ -23,8 +23,10 @@ The gravestones Link can move (Game.World.Graves): the game's fifteen, or a list
 | Member | What it does |
 |---|---|
 | `void Add(Grave grave)` | One stone more. |
+| `bool Push(int x, int y)` | The stone at a place of this area (world pixels, anywhere on its 32 x 32) is pushed aside, from wherever Link is and whatever its [Grave.Kind](Grave) asks of him, with what comes of it: its sound, the hole under it. False: no stone stands there (any more), or another one is still moving. Not in a mod's area larger than the game's. |
 | `void Remove(int x, int y)` | The stone whose top left is at (x, y) taken away. |
 | `void Reset()` | The game's stones back. |
 | `void Set(IEnumerable<Grave> graves)` | The stones Link can move, instead of the game's. |
+| `bool Stands(int x, int y)` | The stone whose top left is at (x, y), in this area, has not been pushed aside. |
 
 **Types used here:** [Grave](Grave)

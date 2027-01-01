@@ -136,6 +136,8 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public void OnLinkRecoil(int k) { }
     public byte DamageFromFall(byte game) => game;
     public bool FairyRevives(int bottle) => true;
+    public int GetsUp(int player, bool comes, int hearts) => hearts;
+    public void DrawSpectator(int player, int x, int y, int points) { }
     public void OnShieldStopped(int k) { }
     public void DrawPartner(int player, int x, int y, ushort[] tiles) { }
     public void DrawPartnerMark(int player, int x, int y, bool small) { }
@@ -263,6 +265,7 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public void OnTerrainBroken(int kind, int x, int y) { }
     public void OnGroundDug(int x, int y) { }
     public void OnPegPounded(int x, int y) { }
+    public bool OnLifting(int x, int y, int kind, int gloves, bool can) => can;
     public void OnTorchChanged(int x, int y, bool lit) { }
     public void OnBonk() { }
     public void OnStateLoaded(string file) { }

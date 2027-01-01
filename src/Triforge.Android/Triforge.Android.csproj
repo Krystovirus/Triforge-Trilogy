@@ -46,6 +46,12 @@
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" ExcludeAssets="all" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <!-- RetroAchievements' library (rcheevos, MIT), one for each processor: tools/retro/natives.py -->
+    <AndroidNativeLibrary Include="..\Triforge\Retro\native\android-arm64\libtriforge_retro.so" Abi="arm64-v8a" Condition="'$(RuntimeIdentifier)' != 'android-arm'" />
+    <AndroidNativeLibrary Include="..\Triforge\Retro\native\android-x64\libtriforge_retro.so" Abi="x86_64" Condition="'$(RuntimeIdentifier)' != 'android-arm'" />
+    <AndroidNativeLibrary Include="..\Triforge\Retro\native\android-arm\libtriforge_retro.so" Abi="armeabi-v7a" Condition="'$(RuntimeIdentifier)' == 'android-arm'" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- (built once, by the outer build: the builds of each processor run side by side and would write the same files) -->
     <MonoGameContentReference Condition="'$(_OuterIntermediateOutputPath)' == ''" Include="..\Triforge\Content\Content.mgcb" Link="Content\Content.mgcb" />
     <!-- files the game opens as files: put in the app's folder at its first start (AppFiles) -->

@@ -63,7 +63,7 @@ public interface IHostServices
     /// </summary>
     HudSpot HudPicturePlace(int x, int y, int width, int height, string of);
 
-    /// <summary>The game's HUD is left out of the picture: it is shown beside it (the panel of a second screen, of a phone held upright).</summary>
+    /// <summary>The game's HUD is left out of the picture: it is shown beside it (the panel of a second screen, of a phone held upright), or the player wants it only when it changes.</summary>
     bool HudAway => false;
 }
 

@@ -57,6 +57,14 @@ msgid "{0} updates"
 msgstr "{0} 项更新"
 
 #. the launcher
+msgid "{0} point"
+msgstr ""
+
+#. the launcher; RetroAchievements: what an achievement gives
+msgid "{0} points"
+msgstr ""
+
+#. the launcher
 msgid "{0} download"
 msgstr "{0} 次下载"
 
@@ -920,7 +928,7 @@ msgstr "浏览"
 msgid "Settings"
 msgstr "设置"
 
-#. the launcher
+#. the launcher; a player who is out and looks around: what A does ({0}: the name of a player)
 msgid "Back to {0}"
 msgstr "返回 {0}"
 
@@ -1340,10 +1348,6 @@ msgstr "游戏存档"
 msgid "✓ Saved"
 msgstr "✓ 已保存"
 
-#. the launcher; the pause menu; the achievements' title; the card when a game file opens with achievements already done; the options, tab GAME FILE, "Achievements"
-msgid "Achievements"
-msgstr "成就"
-
 #. the launcher
 msgid "See all"
 msgstr "查看全部"
@@ -1364,9 +1368,17 @@ msgstr "封面"
 msgid "Backups"
 msgstr "备份"
 
+#. the launcher; the pause menu; the achievements' title; the card when a game file opens with achievements already done; the options, tab GAME FILE, "Achievements"
+msgid "Achievements"
+msgstr "成就"
+
 #. the launcher
 msgid "None yet: play this profile."
 msgstr "暂无：游玩此配置即可。"
+
+#. the launcher
+msgid "Or play for RetroAchievements"
+msgstr ""
 
 #. the launcher
 msgid "Last copy {0}"
@@ -1541,6 +1553,10 @@ msgid "Never played"
 msgstr "尚未游玩"
 
 #. the launcher
+msgid "RetroAchievements {0} / {1}"
+msgstr ""
+
+#. the launcher
 msgid "{0} / {1} achievements"
 msgstr "成就 {0} / {1}"
 
@@ -1639,6 +1655,174 @@ msgstr "★ 未读取即时存档或使用快进"
 #. the launcher
 msgid "The original game"
 msgstr "原版游戏"
+
+#. the launcher
+msgid "Whose achievements this profile has"
+msgstr ""
+
+#. the launcher
+msgid "Triforge's achievements"
+msgstr ""
+
+#. the launcher
+msgid "The game's and its mods'. Kept in this profile: no account, no Internet."
+msgstr ""
+
+#. the launcher
+msgid "Those of retroachievements.org, earned on your account there."
+msgstr ""
+
+#. the launcher
+msgid "This profile has no game yet."
+msgstr ""
+
+#. the launcher
+msgid "Choose the game it plays first."
+msgstr ""
+
+#. the launcher
+msgid "Choose the game…"
+msgstr ""
+
+#. the launcher
+msgid "Not for a game made in the GD Editor."
+msgstr ""
+
+#. the launcher
+msgid "RetroAchievements knows the original game, not this one."
+msgstr ""
+
+#. the launcher
+msgid "None for this version of the game."
+msgstr ""
+
+#. the launcher
+msgid "RetroAchievements has no achievements for it. The American version has them; your game files stay."
+msgstr ""
+
+#. the launcher
+msgid "Play the American version"
+msgstr ""
+
+#. the launcher
+msgid "Add the American version…"
+msgstr ""
+
+#. the launcher
+msgid "Log in again."
+msgstr ""
+
+#. the launcher
+msgid "Log in to see them and to earn them."
+msgstr ""
+
+#. the launcher
+msgid "RetroAchievements no longer knows this computer."
+msgstr ""
+
+#. the launcher
+msgid "An account on retroachievements.org is free. It is used by every profile that chooses RetroAchievements."
+msgstr ""
+
+#. the launcher
+msgid "Log in…"
+msgstr ""
+
+#. the launcher
+msgid "Create an account"
+msgstr ""
+
+#. the launcher
+msgid "The list could not be read."
+msgstr ""
+
+#. the launcher
+msgid "The list is not read yet."
+msgstr ""
+
+#. the launcher
+msgid "Read it"
+msgstr ""
+
+#. the launcher
+msgid "My page"
+msgstr ""
+
+#. the launcher
+msgid "Log out"
+msgstr ""
+
+#. the launcher
+msgid "Count them with mods"
+msgstr ""
+
+#. the launcher
+msgid "They count with your mods on."
+msgstr ""
+
+#. the launcher
+msgid "This profile has mods: nothing is counted."
+msgstr ""
+
+#. the launcher
+msgid "A mod that changes how the game works can make some impossible to earn."
+msgstr ""
+
+#. the launcher
+msgid "They are made for the game without any."
+msgstr ""
+
+#. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
+msgid "On"
+msgstr "开启"
+
+#. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
+msgid "Off"
+msgstr "关闭"
+
+#. the launcher
+msgid "Reading your RetroAchievements…"
+msgstr ""
+
+#. the launcher
+msgid "In casual mode: save states are allowed"
+msgstr ""
+
+#. the launcher
+msgid "This game on retroachievements.org"
+msgstr ""
+
+#. the launcher
+msgid "{0} of {1} points"
+msgstr ""
+
+#. the launcher
+msgid "Your RetroAchievements account"
+msgstr ""
+
+#. the launcher
+msgid "Log in"
+msgstr ""
+
+#. the launcher
+msgid "Password"
+msgstr ""
+
+#. the launcher
+msgid "Your password goes to retroachievements.org and is not kept here."
+msgstr ""
+
+#. the launcher
+msgid "No account yet? Create one, it is free."
+msgstr ""
+
+#. the launcher
+msgid "Logging in…"
+msgstr ""
+
+#. the launcher
+msgid "Welcome, {0}!"
+msgstr ""
 
 #. the launcher
 msgid "Search my mods"
@@ -2016,13 +2200,33 @@ msgstr "你在另一台电脑上玩到 {0}。该游戏的 {1} 尚未同步到此
 msgid "Wait for your cloud drive to finish. If you play now, you may lose that game."
 msgstr "请等待云盘同步完成。如果现在游玩，可能会丢失这次游戏进度。"
 
-#. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
-msgid "On"
-msgstr "开启"
+#. the launcher; the options, tab VIDEO, "Menu style"
+msgid "Night sky"
+msgstr ""
 
-#. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
-msgid "Off"
-msgstr "关闭"
+#. the launcher; the players' map: a page; the options, tab VIDEO, "Menu style"
+msgid "Dark World"
+msgstr ""
+
+#. the launcher; the options, tab VIDEO, "Menu style"
+msgid "Forest"
+msgstr ""
+
+#. the launcher; the options, tab VIDEO, "Menu style"; the options, tab VIDEO, "Graphics style"
+msgid "Classic"
+msgstr ""
+
+#. the launcher; the options, tab VIDEO, "Menu letters"
+msgid "Triforge"
+msgstr ""
+
+#. the launcher; the options, tab VIDEO, "Menu letters"
+msgid "Plain"
+msgstr ""
+
+#. the launcher; the options, tab VIDEO, "Menu letters"
+msgid "The game's"
+msgstr ""
 
 #. the launcher; the options: the header of a group
 msgid "Playing"
@@ -2031,6 +2235,18 @@ msgstr "游玩"
 #. the launcher
 msgid "The launcher"
 msgstr "启动器"
+
+#. the launcher; the game
+msgid "Look"
+msgstr ""
+
+#. the launcher
+msgid "RetroAchievements"
+msgstr ""
+
+#. the launcher
+msgid "Each profile chooses its achievements, Triforge's or these, on its Achievements tab."
+msgstr ""
 
 #. the launcher
 msgid "The launcher, and the menus Triforge adds to the game."
@@ -2117,6 +2333,42 @@ msgid "No animation in the launcher."
 msgstr "启动器中没有动画。"
 
 #. the launcher
+msgid "Style"
+msgstr ""
+
+#. the launcher
+msgid "The launcher's. The game's menus have their own, in its options."
+msgstr ""
+
+#. the launcher; the options, tab VIDEO, "Moving backgrounds"
+msgid "Moving backgrounds"
+msgstr ""
+
+#. the launcher
+msgid "Behind the home page and in the cards. Off is lighter for a weak computer."
+msgstr ""
+
+#. the launcher
+msgid "Letters"
+msgstr ""
+
+#. the launcher
+msgid "The game's are read from your own ROM, once you have added it."
+msgstr ""
+
+#. the launcher
+msgid "Your account on retroachievements.org."
+msgstr ""
+
+#. the launcher
+msgid "Log in again"
+msgstr ""
+
+#. the launcher
+msgid "Not logged in"
+msgstr ""
+
+#. the launcher
 msgid "From the file you added."
 msgstr "来自你添加的文件。"
 
@@ -2147,6 +2399,14 @@ msgstr "尚未公布更新版本。"
 #. the launcher
 msgid "Other licenses"
 msgstr "第三方许可证"
+
+#. the launcher
+msgid "Which look would you like?"
+msgstr ""
+
+#. the launcher
+msgid "For the launcher and the menus in the game. You can change it later in the settings of each."
+msgstr ""
 
 #. the launcher; what a player plays with
 msgid "Touch screen"
@@ -2315,6 +2575,18 @@ msgstr "移除“{0}”？"
 #. the launcher
 msgid "It can be added again from its ROM.{0}"
 msgstr "可通过其 ROM 再次添加。{0}"
+
+#. the launcher
+msgid "From the next time this profile is played."
+msgstr ""
+
+#. the launcher
+msgid "Log out of RetroAchievements?"
+msgstr ""
+
+#. the launcher
+msgid "What you earned stays on your account."
+msgstr ""
 
 #. the launcher
 msgid "{0} {1} needs a newer Triforge"
@@ -3133,12 +3405,20 @@ msgid "The last profile"
 msgstr "上次使用的配置"
 
 #. the launcher
+msgid "Each profile chooses its achievements, Triforge's or these, on its Achievements page."
+msgstr ""
+
+#. the launcher
 msgid "Kept for each profile"
 msgstr "每个配置保留的备份数"
 
 #. the launcher
 msgid "No animation in the launcher"
 msgstr "关闭启动器动画"
+
+#. the launcher
+msgid "In the cards. Off is lighter for a weak device"
+msgstr ""
 
 #. the launcher
 msgid "Another folder…"
@@ -3155,6 +3435,10 @@ msgstr "你的配置文件夹"
 #. the launcher
 msgid "Back in the app…"
 msgstr "返回应用…"
+
+#. the launcher
+msgid "Your account on retroachievements.org"
+msgstr ""
 
 #. the launcher
 msgid "No newer version announced"
@@ -3417,6 +3701,10 @@ msgid "There is no translation in this file."
 msgstr "此文件中没有翻译。"
 
 #. the launcher
+msgid "Unknown look: {0}"
+msgstr ""
+
+#. the launcher
 msgid "This mod is not in the library."
 msgstr "库中没有此模组。"
 
@@ -3571,6 +3859,30 @@ msgstr "此回放已不再处于等待状态。"
 #. the launcher
 msgid "{0} {1} could not be installed."
 msgstr "无法安装 {0} {1}。"
+
+#. the launcher
+msgid "RetroAchievements answered something Triforge does not understand."
+msgstr ""
+
+#. the launcher
+msgid "RetroAchievements is busy. Try again in a moment."
+msgstr ""
+
+#. the launcher
+msgid "RetroAchievements cannot be reached. Look at your Internet connection, then try again."
+msgstr ""
+
+#. the launcher
+msgid "Write your RetroAchievements name and your password."
+msgstr ""
+
+#. the launcher
+msgid "This name and this password do not go together."
+msgstr ""
+
+#. the launcher
+msgid "RetroAchievements refused this account."
+msgstr ""
 
 #. the launcher
 msgid "Your A Link to the Past ROM"
@@ -4596,6 +4908,66 @@ msgstr "此存档已关闭成就（选项→新存档）。"
 msgid "Earned clean: no state loaded, no faster game, no debug mode"
 msgstr "无辅助完成：未载入即时存档、未加速、未启用调试模式"
 
+#. RetroAchievements: the card as the game starts
+msgid "{0} of {1} achievements earned"
+msgstr ""
+
+#. RetroAchievements: the card of an achievement unlocked
+msgid "Achievement unlocked: {0} points"
+msgstr ""
+
+#. RetroAchievements: the card when none is left
+msgid "All the achievements earned!"
+msgstr ""
+
+#. RetroAchievements: the card when an achievement cannot be sent
+msgid "No connection. Keep playing: it is sent when it is back."
+msgstr ""
+
+#. RetroAchievements: the card when what waited is sent
+msgid "Connection back: everything is sent"
+msgstr ""
+
+#. RetroAchievements: how it goes
+msgid "Connecting..."
+msgstr ""
+
+#. RetroAchievements: how it goes
+msgid "None for this version of the game. The American one has them."
+msgstr ""
+
+#. RetroAchievements: how it goes
+msgid "Log in again: the launcher, this profile, Achievements."
+msgstr ""
+
+#. RetroAchievements: how it goes
+msgid "No connection. It tries again by itself."
+msgstr ""
+
+#. RetroAchievements: how it goes
+msgid "Not counted: this profile has mods."
+msgstr ""
+
+#. RetroAchievements: how it goes
+msgid "Not counted: this game was changed in the GD Editor."
+msgstr ""
+
+#. RetroAchievements: how it goes
+msgid "It could not start on this device."
+msgstr ""
+
+#. RetroAchievements: how it goes
+msgid "Not counted for now: this is not your own game, or the debug mode is on."
+msgstr ""
+
+#. RetroAchievements: the option Achievements, why it cannot be used
+msgid "This profile has RetroAchievements in their place. Choose again in the launcher, on its Achievements tab."
+msgstr ""
+
+#. RetroAchievements: whose they are ({0}: the player's name there)
+msgid "Casual mode, as {0}"
+msgstr ""
+
 #. the achievements: one unlocked ({0}: the day)
 msgid "Earned {0}"
 msgstr "已于 {0} 解锁"
@@ -4779,6 +5151,10 @@ msgstr "{0} 手柄"
 #. what a player plays with; the buttons (options, Controls, Change buttons)
 msgid "Keyboard"
 msgstr "键盘"
+
+#. what a player plays with: a TV's remote
+msgid "Remote"
+msgstr ""
 
 #. what a player plays with
 msgid "Keyboard, left side"
@@ -4972,10 +5348,6 @@ msgstr "迷宫"
 msgid "Light World"
 msgstr ""
 
-#. the players' map: a page
-msgid "Dark World"
-msgstr ""
-
 #. the players' map: a player in a house or a cave
 msgid "Indoors"
 msgstr ""
@@ -4990,6 +5362,30 @@ msgstr ""
 
 #. who's playing: a line with the other players' names: this player's Link is taken to the one chosen, wherever they are
 msgid "Go to a player"
+msgstr ""
+
+#. over the view of a player who is out of the game and watches the others
+msgid "Spectator"
+msgstr ""
+
+#. over the view of a player who is out ({0}: the name of the one they see, or "Player 2")
+msgid "You watch {0}"
+msgstr ""
+
+#. over the view of a player who is out, when they move the view by themselves
+msgid "You look around"
+msgstr ""
+
+#. a player who is out: what L and R do (the view goes to another one)
+msgid "Another player"
+msgstr ""
+
+#. a player who is out: what the cross does; the game
+msgid "Look around"
+msgstr ""
+
+#. a player who is out: what Y does (a sign for the others)
+msgid "Show this place"
 msgstr ""
 
 #. over the game: the player chosen was busy for too long ({0}: their name)
@@ -5304,6 +5700,18 @@ msgstr "游玩时按下 {0} 标记此刻；也可在暂停菜单中选择“{1}�
 msgid "In the pause menu, choose '{0}'."
 msgstr "在暂停菜单中选择“{0}”。"
 
+#. told once, the first time a game is played, on a TV ({0}: the pause menu's line)
+msgid "Press Menu on the remote, then choose '{0}'."
+msgstr ""
+
+#. said on a TV when a game begins and there is only its remote
+msgid "Connect a controller to play"
+msgstr ""
+
+#. said on a TV when a game begins and there is only its remote
+msgid "The remote works in the menus, but it has no buttons for the sword and the items. Connect a controller to the TV, by Bluetooth or with a cable: you can play at once."
+msgstr ""
+
 #. told once, the first time a game is played, on a touch screen ({0}: the pause menu's line)
 msgid "Touch the menu at the top right of the screen, then choose '{0}'."
 msgstr "触碰屏幕右上角的菜单，然后选择“{0}”。"
@@ -5404,6 +5812,10 @@ msgstr "无法运行速度测试"
 msgid "Your game is as it was. The reason is in zelda_debug.log."
 msgstr "你的游戏已恢复原样。原因记录在 zelda_debug.log 中。"
 
+#. the speed test and the benchmark, on Android
+msgid "Your game is as it was. The reason is in the game's log: \"Save the game's log\", in the launcher's Settings."
+msgstr ""
+
 #. the speed test: the picture quality tried; the options, tab VIDEO, "Picture quality"
 msgid "Fast"
 msgstr "性能优先"
@@ -5435,6 +5847,10 @@ msgstr "速度过慢"
 #. the speed test: a result ({0}: in a word, {1}: pictures a second, {2}: how many long pauses)
 msgid "{0}: {1} of 60 pictures a second at worst, {2} long pauses"
 msgstr "{0}：最低帧率为 {1}/60 帧/秒，长时间停顿 {2} 次"
+
+#. the speed test: a result with one long pause ({0}: in a word, {1}: pictures a second)
+msgid "{0}: {1} of 60 pictures a second at worst, 1 long pause"
+msgstr ""
 
 #. the speed test: a result, a picture quality that was not tried ({0}: the lighter one that was too slow)
 msgid "Too slow, as {0} is already"
@@ -5951,6 +6367,10 @@ msgstr "Parallel Worlds 始终如此。"
 #. the options' help: HUD layout, that Parallel Worlds does not take from there
 msgid "Parallel Worlds has its own."
 msgstr "Parallel Worlds 自带独立布局。"
+
+#. the options' help: Menu letters
+msgid "Not with the Classic menu style."
+msgstr ""
 
 #. the options' help: Wide camera
 msgid "Works only with a wide or taller screen."
@@ -7820,6 +8240,26 @@ msgstr "敌人按主机原版方式显示"
 msgid "With a wide or taller screen, the enemies wake up and move only once they are where the original 4:3 picture would show them, for those who know the game's timing by heart. Some then appear inside the picture instead of walking in from its edge."
 msgstr "屏幕较宽或较高时，敌人只有进入原始 4:3 画面范围后才会苏醒并移动，适合熟悉游戏时机的玩家。因此，有些敌人会直接出现在画面内，而不是从画面边缘走进来。"
 
+#. the options, tab VIDEO, "Show the HUD"
+msgid "Show the HUD"
+msgstr ""
+
+#. the options, tab VIDEO, "Show the HUD"
+msgid "The hearts, the magic, the item and the counters. \"When it changes\" shows them for a few seconds when Link is hurt or healed, or when he gets or uses something, then leaves the picture to the game. \"After the item menu\" shows them only for a few seconds once that menu is closed: open it and close it to see them. Both also spare a screen that keeps the trace of what never moves."
+msgstr ""
+
+#. the options, tab VIDEO, "Show the HUD"; the options, tab HD EFFECTS, "Place names"; the options, tab TOUCH, "Buttons on the screen"
+msgid "Always"
+msgstr "始终"
+
+#. the options, tab VIDEO, "Show the HUD"
+msgid "When it changes"
+msgstr ""
+
+#. the options, tab VIDEO, "Show the HUD"
+msgid "After the item menu"
+msgstr ""
+
 #. the options, tab VIDEO, "HUD layout"
 msgid "HUD layout"
 msgstr "HUD 布局"
@@ -7904,6 +8344,26 @@ msgstr "显示游玩时间"
 msgid "The time played on the game file, as the FPS are shown. It stops while the game is paused. A plus after it: the game file was begun before its time was counted. Title puts it in the window title and Screen in the top right corner."
 msgstr "游戏存档的游玩时间，显示方式与 FPS 相同。游戏暂停时计时停止。时间后带有加号表示该存档在开始统计游玩时间之前就已创建。“标题”会将时间显示在窗口标题栏中，“屏幕”则会将其显示在右上角。"
 
+#. the options, tab VIDEO, "Menu style"
+msgid "Menu style"
+msgstr ""
+
+#. the options, tab VIDEO, "Menu style"
+msgid "How the engine's menus look: the pause menu, the options, the achievements and the mods' pages. Night sky, Dark World and Forest each have their own frames and backgrounds. Classic: flat browns."
+msgstr ""
+
+#. the options, tab VIDEO, "Moving backgrounds"
+msgid "What lies behind the menus drifts slowly: clouds, or the light between leaves. Off: it stands still, a little less work for a weak device."
+msgstr ""
+
+#. the options, tab VIDEO, "Menu letters"
+msgid "Menu letters"
+msgstr ""
+
+#. the options, tab VIDEO, "Menu letters"
+msgid "The letters of the engine's menus. Triforge: pixel capitals for the titles, plain letters for the rest. Plain: nothing but plain letters. The game's: those of your own copy of the game, read from it as it runs. A text they have no letters for is in plain ones."
+msgstr ""
+
 #. the options, tab VIDEO, "Menu text size"
 msgid "Menu text size"
 msgstr "菜单字号"
@@ -7971,10 +8431,6 @@ msgstr "在羊皮纸地图上写出卡卡利科村、海拉鲁城堡、海利亚
 #. the options, tab HD EFFECTS, "Place names"
 msgid "On parchment"
 msgstr "仅在羊皮纸地图显示"
-
-#. the options, tab HD EFFECTS, "Place names"; the options, tab TOUCH, "Buttons on the screen"; the options, tab VIDEO, "Lower screen"
-msgid "Always"
-msgstr "始终"
 
 #. the options, tab HD EFFECTS, "HD zoom effects"
 msgid "HD zoom effects"
@@ -9377,8 +9833,8 @@ msgid "Buttons on the screen"
 msgstr "虚拟按键"
 
 #. the options, tab TOUCH, "Buttons on the screen"
-msgid "The Super Nintendo's buttons drawn over the game. Auto hides them while a controller is connected. With Never, the system's Back opens the pause menu."
-msgstr "在游戏画面上显示虚拟按键。“自动”会在连接手柄时隐藏按键。“从不”模式可用系统返回键打开暂停菜单。"
+msgid "The Super Nintendo's buttons drawn over the game. Auto hides them on a TV, and while a controller is connected. With Never, the system's Back opens the pause menu."
+msgstr ""
 
 #. the options, tab TOUCH, "Buttons on the screen"; the options, tab VIDEO, "Lower screen"
 msgid "Never"
@@ -10097,10 +10553,6 @@ msgid "Not explored yet"
 msgstr ""
 
 #. the game
-msgid "Look around"
-msgstr ""
-
-#. the game
 msgid "The whole land"
 msgstr ""
 
@@ -10162,10 +10614,6 @@ msgstr ""
 
 #. the game
 msgid "Or press L and R together while playing. Smoothly follows Link. Screen by screen stays still until he walks off the edge, and plays in 4:3."
-msgstr ""
-
-#. the game
-msgid "Look"
 msgstr ""
 
 #. the game
@@ -10450,10 +10898,6 @@ msgstr ""
 
 #. the options, tab VIDEO, "Graphics style"
 msgid "Graphics style"
-msgstr ""
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "Classic"
 msgstr ""
 
 #. the options, tab VIDEO, "Graphics style"

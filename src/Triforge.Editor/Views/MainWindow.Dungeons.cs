@@ -18,20 +18,28 @@ public sealed partial class MainWindow
     internal static List<DungeonDraft.Patrol> NativePatrols(MapProperties props,RoomEvents roomEvents)
     {
         SpriteId[] allowed=[SpriteId.Rat,SpriteId.Rope,SpriteId.Keese,SpriteId.BlueSwordSoldier,
-            SpriteId.GreenSwordSoldier,SpriteId.GreenSpearSoldier,SpriteId.GreenStalfos,SpriteId.Stalfos];
+            SpriteId.GreenSwordSoldier,SpriteId.GreenSpearSoldier,SpriteId.GreenStalfos,SpriteId.Stalfos,SpriteId.HardhatBeetle,
+            SpriteId.Kodongo,SpriteId.Terrorpin,SpriteId.ChainChomp,SpriteId.Pokey,SpriteId.BlueBari,SpriteId.RedBari,
+            SpriteId.MiniHelmasaur,SpriteId.Sluggula,SpriteId.Popo,SpriteId.Popo2,SpriteId.GreenEyegore,SpriteId.RedEyegore,
+            SpriteId.Gibdo,SpriteId.Poe,SpriteId.Wizzrobe,SpriteId.Pengator,SpriteId.BlueArcher,SpriteId.RedSpearSoldier,
+            SpriteId.BallAndChainTrooper,SpriteId.Geldman,SpriteId.Leever];
         var safe=allowed.Select(t=>(byte)t).ToHashSet();
         var seen=new Dictionary<byte,HashSet<byte>>();
+        var traps=new Dictionary<byte,HashSet<byte>>();
+        var trapTypes=new[]{SpriteId.BigSpike,SpriteId.SpikeBlock,SpriteId.RollerDownFirst,SpriteId.RollerUpFirst,
+            SpriteId.RollerRightFirst,SpriteId.RollerLeftFirst,SpriteId.FireBarClockwise,SpriteId.FireBarCounterClockwise,SpriteId.Beamos}.Select(t=>(byte)t).ToHashSet();
         for(int room=0;room<MapCatalog.RoomCount;room++)
         {
             byte bank=props.Header(room)[3];
             foreach(var s in roomEvents.Sprites(room))
-                if(s.B0<32 && s.B1<32 && safe.Contains(s.Type))
+                if(s.B0<32 && s.B1<32 && (safe.Contains(s.Type)||trapTypes.Contains(s.Type)))
                 {
-                    if(!seen.TryGetValue(bank,out var types))seen[bank]=types=new();
+                    var catalog=safe.Contains(s.Type)?seen:traps;
+                    if(!catalog.TryGetValue(bank,out var types))catalog[bank]=types=new();
                     types.Add(s.Type);
                 }
         }
-        return seen.OrderBy(k=>k.Key).Select(k=>new DungeonDraft.Patrol(k.Key,k.Value.Order().ToArray())).ToList();
+        return seen.Keys.Concat(traps.Keys).Distinct().Order().Select(k=>new DungeonDraft.Patrol(k,seen.GetValueOrDefault(k)?.Order().ToArray()??[],traps.GetValueOrDefault(k)?.Order().ToArray()??[])).ToList();
     }
     internal void StartDungeonSketch()
     {
@@ -135,6 +143,8 @@ public sealed partial class MainWindow
                 if(level.Ways.TryGetValue(p,out int to))line.TravelHigh[1]=to>>8;
                 _places.Rooms.Add(line);
                 line.Relief=room.Relief;
+                line.PitsHurt=room.PitsHurt;
+                if(room.PitsHurt)_tables.SetPitsHurt(id,true);
                 if(overlay!=null)_places.SetOverlay(id,overlay);
                 _ro.PutExtra(id,room.Shape.Clone());
                 _props.PutExtra(id,(byte[])room.Header.Clone());

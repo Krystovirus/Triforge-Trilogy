@@ -37,9 +37,9 @@ public sealed partial class MainWindow
         {
             CreateHills.IsChecked=Studio;
             AutoLinks.IsChecked=AutoFalls.IsChecked=Studio;
-            ToolTip.SetTip(AutoLinks,"Link the paths with bridges and tunnels. The generator can span existing rivers and hills without erasing them.");
+            ToolTip.SetTip(AutoLinks,"Link paths using bridges, ramps and trails. Use Build to place tunnels manually.");
             ToolTip.SetTip(AutoFalls,"Place animated falls where a ledge meets a pool or drops to a lower shelf.");
-            ToolTip.SetTip(SpanSaved,"Allow crossings over existing hills and water. Their ground stays intact. Use Remove crossing to lift the deck or tunnel.");
+            ToolTip.SetTip(SpanSaved,"Allow bridges over existing hills and water. Their ground stays intact. Use Remove crossing to lift a deck.");
             ToolTip.SetTip(CreateHills,"Generate hills with walkable ramps. Turn off to stop adding new hills and cliffs.");
             ToolTip.SetTip(OverwriteHeight,"Replace saved hills, cliffs and ramps. Turn off Create hills to flatten them.");
             ToolTip.SetTip(OverwriteTerrain,"Replace painted paths, water, biome floors and generated scenery. Hand-placed objects and crossings stay protected.");

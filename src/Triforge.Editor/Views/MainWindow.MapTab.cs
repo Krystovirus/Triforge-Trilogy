@@ -70,7 +70,7 @@ public sealed partial class MainWindow
             for (int i = 0; i < 4; i++)
             {
                 bool on = i == 0 || large;
-                var sq = new Border { CornerRadius = new CornerRadius(6), Background = on ? Ui.Gold : Ui.Island, BorderBrush = on ? Ui.Gold : Ui.Line, BorderThickness = new Thickness(2), Cursor = new Cursor(StandardCursorType.Hand) };
+                var sq = new Border { CornerRadius = new CornerRadius(6), Background = on ? Ui.Chosen : Ui.Island, BorderBrush = on ? Ui.Gold : Ui.Line, BorderThickness = new Thickness(2), Cursor = new Cursor(StandardCursorType.Hand) };
                 Grid.SetColumn(sq, i % 2); Grid.SetRow(sq, i / 2);
                 ToolTip.SetTip(sq, i == 0 ? "One screen (512 x 512)" : "2 x 2 screens (1024 x 1024): the areas at its right and under it become part of it");
                 bool want = i != 0;

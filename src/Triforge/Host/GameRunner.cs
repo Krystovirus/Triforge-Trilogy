@@ -93,9 +93,11 @@ public sealed class GameRunner
             Profiler.End("mods after frame", pt);
             Engine.Play.Replay.AfterFrame();
             Lan?.AfterFrame();
+            Presentation.Ui.HudPlaces.Watch();
         }
         Engine.Settings.GameFileWatch.AfterFrame();   // the game file played: its options
         Engine.Achievements.AchievementBook.AfterFrame();   // and its achievements
+        Retro.RetroPlay.AfterFrame();
         long pb = Profiler.Begin();
         BugLog.After(inputs);
         Profiler.End("bug log", pb);
@@ -176,5 +178,6 @@ public sealed class GameRunner
     {
         lock (_audio.Lock)
             ZeldaRtl.Reset(true);
+        Retro.RetroPlay.Reset();
     }
 }

@@ -29,9 +29,10 @@ public static class EffectPreviews
     /// <param name="Y">The same, down the scene.</param>
     /// <param name="Closer">How much closer than the whole scene (1: all its width).</param>
     /// <param name="Hud">The setting is one of the game's HUD: it is in the picture.</param>
+    /// <param name="Rests">The setting is when the HUD shows: out of the picture unless it always does.</param>
     /// <param name="Names">The setting is the map's names: the map they show on.</param>
     /// <param name="Live">Only the scene drawn live shows it, not the picture the player's game took.</param>
-    internal sealed record View(Kind Scene, float X = 0.5f, float Y = 0.5f, float Closer = 1f, bool Hud = false, bool Names = false, bool Live = false)
+    internal sealed record View(Kind Scene, float X = 0.5f, float Y = 0.5f, float Closer = 1f, bool Hud = false, bool Names = false, bool Live = false, bool Rests = false)
     {
         /// <summary>Nothing to show without its scene.</summary>
         public bool NeedsScene => Live || Scene.Where == null;
@@ -72,7 +73,7 @@ public static class EffectPreviews
         ["UhdRelief"] = new(Lights, 0.5f, 0.55f, 2), ["DioramaFocus"] = new(Lights),
         ["EnhCloudShadows"] = new(Outdoors), ["EnhAtmosphere"] = new(Woods), ["NoSpriteLimits"] = new(Crowd, 0.5f, 0.7f, 1.3f),
         ["Filter"] = new(Outdoors, 0.5f, 0.55f, 3, Live: true), ["ScreenEffect"] = new(Outdoors, 0.5f, 0.55f, 3, Live: true),
-        ["HudStyle"] = new(Hud, Hud: true), ["HudSize"] = new(Hud, Y: 0, Hud: true), ["HudAtEdges"] = new(Hud, Y: 0, Hud: true),
+        ["HudShown"] = new(Hud, Y: 0, Hud: true, Rests: true), ["HudStyle"] = new(Hud, Y: 0, Hud: true), ["HudSize"] = new(Hud, Y: 0, Hud: true), ["HudAtEdges"] = new(Hud, Y: 0, Hud: true),
         ["LargeNumbers"] = new(Hud, 0.45f, 0, 2.6f, Hud: true), ["HeartColor"] = new(Hud, 0.76f, 0, 2.6f, Hud: true),
         ["EnhDarkMiasma"] = new(DarkWorld), ["EnhShadows"] = new(Sand, 0.515f, 0.53f, 3),
         ["WorldMap"] = new(Map), ["MapNames"] = new(Map, Names: true), ["EnhancedMode7"] = new(Story, 0.5f, 0.35f, 2),

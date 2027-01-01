@@ -55,6 +55,7 @@ public sealed class ProbeMod : Mod
         ProbeControls.Start(ctx);
         ProbeStates.Start(ctx);
         ProbeBreak.Start(ctx);
+        ProbeLift.Start(ctx);
         ProbeUnder.Start(ctx);
         ProbeLights.Start(ctx);
         ProbeFiles.Start(ctx);
@@ -688,6 +689,17 @@ public sealed class ProbeMod : Mod
                     ctx.Log($"places f{placeF}: {string.Join(",", Triforge.Engine.Play.ExploredPlaces.All.Select(i => i.ToString("x2")))}");
             });
         }
+        // PFALLSBY=Select: who presses that button falls (several players on several devices: the same everywhere, by the buttons)
+        if (Enum.TryParse<Buttons>(Game.Launch.Get("PFALLSBY"), out var fallsBy))
+        {
+            var downs = new HashSet<LinkPlayer>();
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                foreach (var p in Game.Players.Links)
+                    if ((p.Held & fallsBy) == 0) downs.Remove(p);
+                    else if (downs.Add(p) && !p.IsDown) p.Do(link => link.Damage(200));
+            });
+        }
         // PSTATEAT=N: a save state (slot 9) at frame N, for ZeldaDiff --state (the reference from there)
         if (Game.Launch.Get("PSTATEAT") is string pst)
         {
@@ -1109,7 +1121,7 @@ public sealed class ProbeMod : Mod
             Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header.CopyTo(d.Header, 0);
             d.Layout = RoomLayout.OneRoom; d.Floor1 = 1; d.Floor2 = 14;
             d.Doors[2].Add(new RoomDoor(Facing.Down, 7, 0x00)); d.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.ExitToOverworld));
-            for (int k = 0; k < 10; k++) { d.Objects[2].Add(RoomObject.Chest(18 + k % 5 * 6, 40 + k / 5 * 7)); d.Chests.Add(new RoomChest(ReceiptId.TwentyRupees)); }
+            for (int k = 0; k < 10; k++) { d.Objects[2].Add(RoomObject.Chest(18 + k % 5 * 6, 40 + k / 5 * 7)); d.Chests.Add(new RoomChest(Game.Launch.Get("PCHESTITEM") is { Length: > 0 } inside ? (ReceiptId)Convert.ToInt32(inside, 16) : ReceiptId.TwentyRupees)); }   // (PCHESTITEM=hex: the chests' item)
             Game.World.Rooms[(RoomId)0x2111].Set(d);
             Game.World.Entrances.AddLike(EntranceId.DesertPalaceMain, (RoomId)0x2111);
             p = "room:2111";
@@ -1124,7 +1136,7 @@ public sealed class ProbeMod : Mod
                 if (f == 0) { Game.Link.X = Game.World.Rooms[(RoomId)0x2111].WorldX((18 + k % 5 * 6) * 8); Game.Link.Y = Game.World.Rooms[(RoomId)0x2111].WorldY((42 + k / 5 * 7) * 8 + 2); }
                 if (f >= 30 && f < 36) e.Held |= Buttons.Up;
                 if (f >= 40 && f < 43) e.Held |= Buttons.A;
-                if (f == 149) ctx.Log($"chest {k}: rupees {Game.Link.Rupees} module {(int)Game.World.Module:x}");
+                if (f == 149) ctx.Log($"chest {k}: rupees {Game.Link.Rupees} hearts {Game.Link.Health}/{Game.Link.MaxHealth} pieces {Game.Link.HeartPieces} module {(int)Game.World.Module:x}");
             });
         }
         // PROBE=chestat:RRRR:X:Y: once Link walks in room RRRR (hex), he is put below its chest object at tile (X, Y)
@@ -2471,6 +2483,29 @@ public sealed class ProbeMod : Mod
                 }
             });
         }
+        // PHEALTH=log|up|down|all: each change of Link's health as Game.Events.Player.HealthChanging tells it, and with up (what heals him), down (what
+        // hurts him) or all, refused; PHEALAT=F:N,F:N: N eighths of a heart given at frame F (Game.Link.Heal; set N: his health set to N).
+        if (Game.Launch.Get("PHEALTH") is { Length: > 0 } health)
+        {
+            long now = 0;
+            Game.Events.Frame.Ended.Subscribe(_ => now++);
+            Game.Events.Player.HealthChanging.Subscribe(e =>
+            {
+                if (health == "all" || health == (e.IsHealing ? "up" : "down")) e.Cancel = true;
+                ctx.Log($"health {now}: player {Game.Players.Current.Number}, {e.Health} {e.Change:+0;-0}{(e.FillsAll ? " all" : "")}{(e.IsByMod ? " by a mod" : "")}{(e.NewHearts > 0 ? $" new {e.NewHearts}" : "")}{(e.IsWaitedFor ? " waited for" : "")}{(e.Cancel ? " refused" : "")}");
+            });
+        }
+        if (Game.Launch.Get("PHEALAT") is { Length: > 0 } healAt)
+        {
+            var gifts = healAt.Split(',').Select(g => g.Split(':')).ToDictionary(g => int.Parse(g[0]), g => g[1]);
+            int now = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!gifts.TryGetValue(++now, out var gift)) return;
+                if (gift.StartsWith("set ")) Game.Link.Health = int.Parse(gift[4..]);
+                else Game.Link.Heal(int.Parse(gift));
+            });
+        }
         // PMENU=KEY: at frame 300 the options opened on the line KEY (e.g. WorldMap: its live preview), kept open.
         if (Game.Launch.Get("PMENU") is { Length: > 0 } menuKey)
         {
@@ -3127,6 +3162,26 @@ public sealed class ProbeMod : Mod
                         px[y * sh.Width + x] = sh.GetPixel(x, y) != 0 ? 0xff00ff00 : 0;
                 Game.Graphics.Link.ApplyItemColors(new ModImage(sh.Width, sh.Height, px));
                 ctx.Log("item colors applied");
+            });
+        }
+        // PROBE=itemkeep: the sword alone taken out of the items' sheet, as a mod that draws its own weapon does; then the boots and the bow
+        // received (PSHEET=0: nothing taken out, to compare): both keep their own pictures and colors.
+        if (p == "itemkeep")
+        {
+            int at = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!Game.World.IsPlaying) return;
+                at++;
+                if (at == 20 && Game.Launch.Get("PSHEET") != "0")
+                {
+                    var sh = Game.Graphics.Link.ItemColorSheet(5);
+                    var px = sh.GetPixels();
+                    for (int i = 0; i < 12 * sh.Width; i++) px[i] = 0;
+                    Game.Graphics.Link.ApplyItemColors(new ModImage(sh.Width, sh.Height, px));
+                }
+                if (at == 60) ctx.Log("boots: " + Game.Link.Receive(ReceiptId.PegasusBoots));
+                if (at == 400) ctx.Log("bow: " + Game.Link.Receive(ReceiptId.Bow));
             });
         }
         // PROBE=backdrop: outdoors, the game's ground hidden and a tiled gradient sky behind everything (half speed).
@@ -6304,6 +6359,9 @@ public sealed class ProbeMod : Mod
         {
             int hr = _pendingRoom, ht = -1;   // (the room of PROBE=room:)
             Game.Events.World.RoomEntered.Subscribe(e => { if ((int)e.Room.Id == hr && ht < 0) ht = 0; });
+            // (PPALACE=hex: the dungeon the room is of, cur_palace_index_x2; the entrance made for the trial is like the Desert Palace's)
+            if (Game.Launch.Get("PPALACE") is { Length: > 0 } heartOf)
+                Game.Events.World.RoomEntered.Subscribe(e => { if ((int)e.Room.Id == hr) Game.Memory.cur_palace_index_x2 = Convert.ToUInt16(heartOf, 16); });
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
                 if (ht < 0 || ht > 900) return;
@@ -6329,7 +6387,7 @@ public sealed class ProbeMod : Mod
                     int prize = -1;
                     for (int i = 0; i < 10; i++)
                         if (Game.Memory.ancilla_type[i] == 0x29) prize = i;
-                    ctx.Log($"heart t{ht}: imm {Game.Memory.flag_is_link_immobilized} state {Game.Memory.link_player_handler_state} pose {Game.Memory.link_pose_for_item} mod {Game.Memory.main_module_index}.{Game.Memory.submodule_index} prize {prize} link {Game.Link.X:x},{Game.Link.Y:x} sprites " + string.Join(" ", Enumerable.Range(0, 16).Where(i => Game.Memory.sprite_state[i] != 0).Select(i => $"{Game.Memory.sprite_type[i]:x2}/{Game.Memory.sprite_state[i]}p{Game.Memory.sprite_oam_flags[i] >> 1 & 7}@{Triforge.ZeldaGame.Sprite.Sprite_GetX(i):x},{Triforge.ZeldaGame.Sprite.Sprite_GetY(i):x},z{Game.Memory.sprite_z[i]},fl{Game.Memory.sprite_floor[i]}")) + $" floor {Game.Memory.link_is_on_lower_level}"
+                    ctx.Log($"heart t{ht}: capacity {Game.Memory.link_health_capacity:x} hp {Game.Memory.link_health_current:x} imm {Game.Memory.flag_is_link_immobilized} state {Game.Memory.link_player_handler_state} pose {Game.Memory.link_pose_for_item} mod {Game.Memory.main_module_index}.{Game.Memory.submodule_index} prize {prize} link {Game.Link.X:x},{Game.Link.Y:x} sprites " + string.Join(" ", Enumerable.Range(0, 16).Where(i => Game.Memory.sprite_state[i] != 0).Select(i => $"{Game.Memory.sprite_type[i]:x2}/{Game.Memory.sprite_state[i]}p{Game.Memory.sprite_oam_flags[i] >> 1 & 7}@{Triforge.ZeldaGame.Sprite.Sprite_GetX(i):x},{Triforge.ZeldaGame.Sprite.Sprite_GetY(i):x},z{Game.Memory.sprite_z[i]},fl{Game.Memory.sprite_floor[i]}")) + $" floor {Game.Memory.link_is_on_lower_level}"
                         + (prize >= 0 ? $" at {Triforge.ZeldaGame.Ancilla.Ancilla_GetX(prize):x},{Triforge.ZeldaGame.Ancilla.Ancilla_GetY(prize):x} z {Game.Memory.ancilla_z[prize]}" : ""));
                     if (prize >= 0 && Game.Memory.ancilla_z[prize] == 0 && Game.Memory.flag_is_link_immobilized == 0 && ht % 100 == 0)
                     {

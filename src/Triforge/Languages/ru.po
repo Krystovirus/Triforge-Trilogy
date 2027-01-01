@@ -57,6 +57,14 @@ msgid "{0} updates"
 msgstr "обновлений: {0}"
 
 #. the launcher
+msgid "{0} point"
+msgstr "{0} очко"
+
+#. the launcher; RetroAchievements: what an achievement gives
+msgid "{0} points"
+msgstr "очков: {0}"
+
+#. the launcher
 msgid "{0} download"
 msgstr "{0} загрузка"
 
@@ -920,7 +928,7 @@ msgstr "Каталог"
 msgid "Settings"
 msgstr "Настройки"
 
-#. the launcher
+#. the launcher; a player who is out and looks around: what A does ({0}: the name of a player)
 msgid "Back to {0}"
 msgstr "Назад: {0}"
 
@@ -1340,10 +1348,6 @@ msgstr "Сохранения"
 msgid "✓ Saved"
 msgstr "✓ Сохранено"
 
-#. the launcher; the pause menu; the achievements' title; the card when a game file opens with achievements already done; the options, tab GAME FILE, "Achievements"
-msgid "Achievements"
-msgstr "Достижения"
-
 #. the launcher
 msgid "See all"
 msgstr "Показать все"
@@ -1364,9 +1368,17 @@ msgstr "Картинка"
 msgid "Backups"
 msgstr "Резервные копии"
 
+#. the launcher; the pause menu; the achievements' title; the card when a game file opens with achievements already done; the options, tab GAME FILE, "Achievements"
+msgid "Achievements"
+msgstr "Достижения"
+
 #. the launcher
 msgid "None yet: play this profile."
 msgstr "Пока ничего: поиграйте."
+
+#. the launcher
+msgid "Or play for RetroAchievements"
+msgstr "Или играйте за RetroAchievements"
 
 #. the launcher
 msgid "Last copy {0}"
@@ -1541,6 +1553,10 @@ msgid "Never played"
 msgstr "Ещё не запускался"
 
 #. the launcher
+msgid "RetroAchievements {0} / {1}"
+msgstr "RetroAchievements {0} / {1}"
+
+#. the launcher
 msgid "{0} / {1} achievements"
 msgstr "Достижения: {0} / {1}"
 
@@ -1639,6 +1655,174 @@ msgstr "★ получено без быстрых сохранений и ту�
 #. the launcher
 msgid "The original game"
 msgstr "Оригинальная игра"
+
+#. the launcher
+msgid "Whose achievements this profile has"
+msgstr "Чьи достижения у этого профиля"
+
+#. the launcher
+msgid "Triforge's achievements"
+msgstr "Достижения Triforge"
+
+#. the launcher
+msgid "The game's and its mods'. Kept in this profile: no account, no Internet."
+msgstr "Самой игры и её модов. Хранятся в этом профиле: без аккаунта и интернета."
+
+#. the launcher
+msgid "Those of retroachievements.org, earned on your account there."
+msgstr "С сайта retroachievements.org, засчитываются вашему аккаунту там."
+
+#. the launcher
+msgid "This profile has no game yet."
+msgstr "У этого профиля пока нет игры."
+
+#. the launcher
+msgid "Choose the game it plays first."
+msgstr "Сначала выберите, во что он играет."
+
+#. the launcher
+msgid "Choose the game…"
+msgstr "Выбрать игру…"
+
+#. the launcher
+msgid "Not for a game made in the GD Editor."
+msgstr "Не для игры, сделанной в GD Editor."
+
+#. the launcher
+msgid "RetroAchievements knows the original game, not this one."
+msgstr "RetroAchievements знает оригинальную игру, а не эту."
+
+#. the launcher
+msgid "None for this version of the game."
+msgstr "Для этой версии игры их нет."
+
+#. the launcher
+msgid "RetroAchievements has no achievements for it. The American version has them; your game files stay."
+msgstr "На RetroAchievements для неё нет достижений. Они есть у американской версии; ваши сохранения останутся."
+
+#. the launcher
+msgid "Play the American version"
+msgstr "Играть в американскую версию"
+
+#. the launcher
+msgid "Add the American version…"
+msgstr "Добавить американскую версию…"
+
+#. the launcher
+msgid "Log in again."
+msgstr "Войдите снова."
+
+#. the launcher
+msgid "Log in to see them and to earn them."
+msgstr "Войдите, чтобы видеть их и получать."
+
+#. the launcher
+msgid "RetroAchievements no longer knows this computer."
+msgstr "RetroAchievements больше не узнаёт этот компьютер."
+
+#. the launcher
+msgid "An account on retroachievements.org is free. It is used by every profile that chooses RetroAchievements."
+msgstr "Аккаунт на retroachievements.org бесплатный. Он один для всех профилей, где выбраны RetroAchievements."
+
+#. the launcher
+msgid "Log in…"
+msgstr "Войти…"
+
+#. the launcher
+msgid "Create an account"
+msgstr "Создать аккаунт"
+
+#. the launcher
+msgid "The list could not be read."
+msgstr "Не удалось загрузить список."
+
+#. the launcher
+msgid "The list is not read yet."
+msgstr "Список ещё не загружен."
+
+#. the launcher
+msgid "Read it"
+msgstr "Загрузить"
+
+#. the launcher
+msgid "My page"
+msgstr "Моя страница"
+
+#. the launcher
+msgid "Log out"
+msgstr "Выйти"
+
+#. the launcher
+msgid "Count them with mods"
+msgstr "Засчитывать с модами"
+
+#. the launcher
+msgid "They count with your mods on."
+msgstr "Засчитываются и с включёнными модами."
+
+#. the launcher
+msgid "This profile has mods: nothing is counted."
+msgstr "В этом профиле есть моды: ничего не засчитывается."
+
+#. the launcher
+msgid "A mod that changes how the game works can make some impossible to earn."
+msgstr "Мод, который меняет саму игру, может сделать некоторые из них недостижимыми."
+
+#. the launcher
+msgid "They are made for the game without any."
+msgstr "Они рассчитаны на игру без модов."
+
+#. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
+msgid "On"
+msgstr "Вкл."
+
+#. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
+msgid "Off"
+msgstr "Выкл."
+
+#. the launcher
+msgid "Reading your RetroAchievements…"
+msgstr "Загружаем ваши RetroAchievements…"
+
+#. the launcher
+msgid "In casual mode: save states are allowed"
+msgstr "В обычном режиме: быстрые сохранения разрешены"
+
+#. the launcher
+msgid "This game on retroachievements.org"
+msgstr "Эта игра на retroachievements.org"
+
+#. the launcher
+msgid "{0} of {1} points"
+msgstr "{0} из {1} очков"
+
+#. the launcher
+msgid "Your RetroAchievements account"
+msgstr "Ваш аккаунт RetroAchievements"
+
+#. the launcher
+msgid "Log in"
+msgstr "Войти"
+
+#. the launcher
+msgid "Password"
+msgstr "Пароль"
+
+#. the launcher
+msgid "Your password goes to retroachievements.org and is not kept here."
+msgstr "Пароль отправляется на retroachievements.org и здесь не хранится."
+
+#. the launcher
+msgid "No account yet? Create one, it is free."
+msgstr "Ещё нет аккаунта? Создайте, это бесплатно."
+
+#. the launcher
+msgid "Logging in…"
+msgstr "Входим…"
+
+#. the launcher
+msgid "Welcome, {0}!"
+msgstr "Добро пожаловать, {0}!"
 
 #. the launcher
 msgid "Search my mods"
@@ -2016,13 +2200,33 @@ msgstr "Последняя игра на другом компьютере: {0}.
 msgid "Wait for your cloud drive to finish. If you play now, you may lose that game."
 msgstr "Дождитесь, пока облачный диск закончит. Если играть сейчас, та игра может пропасть."
 
-#. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
-msgid "On"
-msgstr "Вкл."
+#. the launcher; the options, tab VIDEO, "Menu style"
+msgid "Night sky"
+msgstr "Ночное небо"
 
-#. the launcher; the game; the options' switches; the options, tab GAME FILE, "Items on L and R"; the options, tab GAME FILE, "Hold L or R to choose"
-msgid "Off"
-msgstr "Выкл."
+#. the launcher; the players' map: a page; the options, tab VIDEO, "Menu style"
+msgid "Dark World"
+msgstr "Тёмный мир"
+
+#. the launcher; the options, tab VIDEO, "Menu style"
+msgid "Forest"
+msgstr "Лес"
+
+#. the launcher; the options, tab VIDEO, "Menu style"; the options, tab VIDEO, "Graphics style"
+msgid "Classic"
+msgstr "Classic"
+
+#. the launcher; the options, tab VIDEO, "Menu letters"
+msgid "Triforge"
+msgstr "Triforge"
+
+#. the launcher; the options, tab VIDEO, "Menu letters"
+msgid "Plain"
+msgstr "Простые"
+
+#. the launcher; the options, tab VIDEO, "Menu letters"
+msgid "The game's"
+msgstr "Как в игре"
 
 #. the launcher; the options: the header of a group
 msgid "Playing"
@@ -2031,6 +2235,18 @@ msgstr "Игра"
 #. the launcher
 msgid "The launcher"
 msgstr "Лаунчер"
+
+#. the launcher; the game
+msgid "Look"
+msgstr "Вид"
+
+#. the launcher
+msgid "RetroAchievements"
+msgstr "RetroAchievements"
+
+#. the launcher
+msgid "Each profile chooses its achievements, Triforge's or these, on its Achievements tab."
+msgstr "Каждый профиль выбирает свои достижения, Triforge или эти, на вкладке «Достижения»."
 
 #. the launcher
 msgid "The launcher, and the menus Triforge adds to the game."
@@ -2117,6 +2333,42 @@ msgid "No animation in the launcher."
 msgstr "Без анимации в лаунчере."
 
 #. the launcher
+msgid "Style"
+msgstr "Стиль"
+
+#. the launcher
+msgid "The launcher's. The game's menus have their own, in its options."
+msgstr "Стиль лаунчера. У меню самой игры он свой, в её настройках."
+
+#. the launcher; the options, tab VIDEO, "Moving backgrounds"
+msgid "Moving backgrounds"
+msgstr "Подвижный фон"
+
+#. the launcher
+msgid "Behind the home page and in the cards. Off is lighter for a weak computer."
+msgstr "На главной странице и в карточках. Если выключить, слабому компьютеру будет легче."
+
+#. the launcher
+msgid "Letters"
+msgstr "Шрифт"
+
+#. the launcher
+msgid "The game's are read from your own ROM, once you have added it."
+msgstr "Шрифт игры берётся из вашего ROM, когда вы его добавите."
+
+#. the launcher
+msgid "Your account on retroachievements.org."
+msgstr "Ваш аккаунт на retroachievements.org."
+
+#. the launcher
+msgid "Log in again"
+msgstr "Войти снова"
+
+#. the launcher
+msgid "Not logged in"
+msgstr "Вход не выполнен"
+
+#. the launcher
 msgid "From the file you added."
 msgstr "Из добавленного вами файла."
 
@@ -2147,6 +2399,14 @@ msgstr "Новых версий нет."
 #. the launcher
 msgid "Other licenses"
 msgstr "Другие лицензии"
+
+#. the launcher
+msgid "Which look would you like?"
+msgstr "Какое оформление вам больше нравится?"
+
+#. the launcher
+msgid "For the launcher and the menus in the game. You can change it later in the settings of each."
+msgstr "Для лаунчера и меню в игре. Потом его можно поменять в настройках каждого."
 
 #. the launcher; what a player plays with
 msgid "Touch screen"
@@ -2315,6 +2575,18 @@ msgstr "Убрать “{0}”?"
 #. the launcher
 msgid "It can be added again from its ROM.{0}"
 msgstr "Данные можно снова создать из ROM.{0}"
+
+#. the launcher
+msgid "From the next time this profile is played."
+msgstr "Со следующего запуска этого профиля."
+
+#. the launcher
+msgid "Log out of RetroAchievements?"
+msgstr "Выйти из RetroAchievements?"
+
+#. the launcher
+msgid "What you earned stays on your account."
+msgstr "Всё, что вы получили, останется в аккаунте."
 
 #. the launcher
 msgid "{0} {1} needs a newer Triforge"
@@ -3133,12 +3405,20 @@ msgid "The last profile"
 msgstr "Последний профиль"
 
 #. the launcher
+msgid "Each profile chooses its achievements, Triforge's or these, on its Achievements page."
+msgstr "Каждый профиль выбирает свои достижения, Triforge или эти, на странице «Достижения»."
+
+#. the launcher
 msgid "Kept for each profile"
 msgstr "Хранится для каждого профиля"
 
 #. the launcher
 msgid "No animation in the launcher"
 msgstr "Без анимации в лаунчере"
+
+#. the launcher
+msgid "In the cards. Off is lighter for a weak device"
+msgstr "В карточках. Если выключить, слабому устройству будет легче"
 
 #. the launcher
 msgid "Another folder…"
@@ -3155,6 +3435,10 @@ msgstr "Папка ваших профилей"
 #. the launcher
 msgid "Back in the app…"
 msgstr "Вернуть в приложение…"
+
+#. the launcher
+msgid "Your account on retroachievements.org"
+msgstr "Ваш аккаунт на retroachievements.org"
 
 #. the launcher
 msgid "No newer version announced"
@@ -3417,6 +3701,10 @@ msgid "There is no translation in this file."
 msgstr "В этом файле нет перевода."
 
 #. the launcher
+msgid "Unknown look: {0}"
+msgstr "Неизвестное оформление: {0}"
+
+#. the launcher
 msgid "This mod is not in the library."
 msgstr "Этого мода нет в библиотеке."
 
@@ -3571,6 +3859,30 @@ msgstr "Этот повтор больше не ожидает открытия.
 #. the launcher
 msgid "{0} {1} could not be installed."
 msgstr "Не удалось установить {0} {1}."
+
+#. the launcher
+msgid "RetroAchievements answered something Triforge does not understand."
+msgstr "RetroAchievements прислал ответ, который Triforge не понимает."
+
+#. the launcher
+msgid "RetroAchievements is busy. Try again in a moment."
+msgstr "RetroAchievements перегружен. Попробуйте чуть позже."
+
+#. the launcher
+msgid "RetroAchievements cannot be reached. Look at your Internet connection, then try again."
+msgstr "Нет связи с RetroAchievements. Проверьте интернет и попробуйте ещё раз."
+
+#. the launcher
+msgid "Write your RetroAchievements name and your password."
+msgstr "Введите имя на RetroAchievements и пароль."
+
+#. the launcher
+msgid "This name and this password do not go together."
+msgstr "Имя и пароль не подходят друг к другу."
+
+#. the launcher
+msgid "RetroAchievements refused this account."
+msgstr "RetroAchievements не принял этот аккаунт."
 
 #. the launcher
 msgid "Your A Link to the Past ROM"
@@ -4596,6 +4908,66 @@ msgstr "Для этого сохранения достижения выключ
 msgid "Earned clean: no state loaded, no faster game, no debug mode"
 msgstr "Получено честно: без загрузки состояний, ускорения и режима отладки"
 
+#. RetroAchievements: the card as the game starts
+msgid "{0} of {1} achievements earned"
+msgstr "Получено достижений: {0} из {1}"
+
+#. RetroAchievements: the card of an achievement unlocked
+msgid "Achievement unlocked: {0} points"
+msgstr "Достижение открыто, очков: {0}"
+
+#. RetroAchievements: the card when none is left
+msgid "All the achievements earned!"
+msgstr "Все достижения получены!"
+
+#. RetroAchievements: the card when an achievement cannot be sent
+msgid "No connection. Keep playing: it is sent when it is back."
+msgstr "Нет связи. Играйте дальше: всё отправится, когда она появится."
+
+#. RetroAchievements: the card when what waited is sent
+msgid "Connection back: everything is sent"
+msgstr "Связь восстановлена: всё отправлено"
+
+#. RetroAchievements: how it goes
+msgid "Connecting..."
+msgstr "Подключаемся..."
+
+#. RetroAchievements: how it goes
+msgid "None for this version of the game. The American one has them."
+msgstr "Для этой версии игры их нет. Они есть у американской."
+
+#. RetroAchievements: how it goes
+msgid "Log in again: the launcher, this profile, Achievements."
+msgstr "Войдите снова: лаунчер, этот профиль, «Достижения»."
+
+#. RetroAchievements: how it goes
+msgid "No connection. It tries again by itself."
+msgstr "Нет связи. Попытка повторится сама."
+
+#. RetroAchievements: how it goes
+msgid "Not counted: this profile has mods."
+msgstr "Не засчитывается: в этом профиле есть моды."
+
+#. RetroAchievements: how it goes
+msgid "Not counted: this game was changed in the GD Editor."
+msgstr "Не засчитывается: эта игра изменена в GD Editor."
+
+#. RetroAchievements: how it goes
+msgid "It could not start on this device."
+msgstr "Не удалось запустить на этом устройстве."
+
+#. RetroAchievements: how it goes
+msgid "Not counted for now: this is not your own game, or the debug mode is on."
+msgstr "Сейчас не засчитывается: это не ваша игра или включён режим отладки."
+
+#. RetroAchievements: the option Achievements, why it cannot be used
+msgid "This profile has RetroAchievements in their place. Choose again in the launcher, on its Achievements tab."
+msgstr "В этом профиле вместо них RetroAchievements. Выбор меняется в лаунчере, на вкладке «Достижения»."
+
+#. RetroAchievements: whose they are ({0}: the player's name there)
+msgid "Casual mode, as {0}"
+msgstr "Обычный режим, аккаунт {0}"
+
 #. the achievements: one unlocked ({0}: the day)
 msgid "Earned {0}"
 msgstr "Получено {0}"
@@ -4779,6 +5151,10 @@ msgstr "Геймпад {0}"
 #. what a player plays with; the buttons (options, Controls, Change buttons)
 msgid "Keyboard"
 msgstr "Клавиатура"
+
+#. what a player plays with: a TV's remote
+msgid "Remote"
+msgstr "Пульт"
 
 #. what a player plays with
 msgid "Keyboard, left side"
@@ -4972,10 +5348,6 @@ msgstr "Подземелье"
 msgid "Light World"
 msgstr "Светлый мир"
 
-#. the players' map: a page
-msgid "Dark World"
-msgstr "Тёмный мир"
-
 #. the players' map: a player in a house or a cave
 msgid "Indoors"
 msgstr "В помещении"
@@ -4991,6 +5363,30 @@ msgstr "Перейти к игроку"
 #. who's playing: a line with the other players' names: this player's Link is taken to the one chosen, wherever they are
 msgid "Go to a player"
 msgstr "Перейти к игроку"
+
+#. over the view of a player who is out of the game and watches the others
+msgid "Spectator"
+msgstr "Зритель"
+
+#. over the view of a player who is out ({0}: the name of the one they see, or "Player 2")
+msgid "You watch {0}"
+msgstr "Вы смотрите за: {0}"
+
+#. over the view of a player who is out, when they move the view by themselves
+msgid "You look around"
+msgstr "Вы осматриваетесь"
+
+#. a player who is out: what L and R do (the view goes to another one)
+msgid "Another player"
+msgstr "Другой игрок"
+
+#. a player who is out: what the cross does; the game
+msgid "Look around"
+msgstr "Осмотреться"
+
+#. a player who is out: what Y does (a sign for the others)
+msgid "Show this place"
+msgstr "Показать это место"
 
 #. over the game: the player chosen was busy for too long ({0}: their name)
 msgid "{0} cannot be reached just now"
@@ -5304,6 +5700,18 @@ msgstr "Во время игры нажмите {0} либо в меню пау�
 msgid "In the pause menu, choose '{0}'."
 msgstr "В меню паузы выберите «{0}»."
 
+#. told once, the first time a game is played, on a TV ({0}: the pause menu's line)
+msgid "Press Menu on the remote, then choose '{0}'."
+msgstr "Нажмите Menu на пульте и выберите «{0}»."
+
+#. said on a TV when a game begins and there is only its remote
+msgid "Connect a controller to play"
+msgstr "Для игры подключите геймпад"
+
+#. said on a TV when a game begins and there is only its remote
+msgid "The remote works in the menus, but it has no buttons for the sword and the items. Connect a controller to the TV, by Bluetooth or with a cable: you can play at once."
+msgstr "В меню пульт работает, но на нём нет кнопок для меча и предметов. Подключите к телевизору геймпад по Bluetooth или кабелем, и сразу можно играть."
+
 #. told once, the first time a game is played, on a touch screen ({0}: the pause menu's line)
 msgid "Touch the menu at the top right of the screen, then choose '{0}'."
 msgstr "Коснитесь меню справа вверху экрана и выберите «{0}»."
@@ -5404,6 +5812,10 @@ msgstr "Тест скорости не запустился"
 msgid "Your game is as it was. The reason is in zelda_debug.log."
 msgstr "Ваша игра осталась как была. Причина указана в zelda_debug.log."
 
+#. the speed test and the benchmark, on Android
+msgid "Your game is as it was. The reason is in the game's log: \"Save the game's log\", in the launcher's Settings."
+msgstr "Ваша игра осталась как была. Причина записана в журнале игры: «Сохранить журнал игры» в настройках лаунчера."
+
 #. the speed test: the picture quality tried; the options, tab VIDEO, "Picture quality"
 msgid "Fast"
 msgstr "Быстро"
@@ -5435,6 +5847,10 @@ msgstr "Слишком медленно"
 #. the speed test: a result ({0}: in a word, {1}: pictures a second, {2}: how many long pauses)
 msgid "{0}: {1} of 60 pictures a second at worst, {2} long pauses"
 msgstr "{0}: в худшем случае {1} из 60 кадров в секунду, долгих пауз: {2}"
+
+#. the speed test: a result with one long pause ({0}: in a word, {1}: pictures a second)
+msgid "{0}: {1} of 60 pictures a second at worst, 1 long pause"
+msgstr "{0}: в худшем случае {1} из 60 кадров в секунду, одна долгая пауза"
 
 #. the speed test: a result, a picture quality that was not tried ({0}: the lighter one that was too slow)
 msgid "Too slow, as {0} is already"
@@ -5951,6 +6367,10 @@ msgstr "В Parallel Worlds эта функция всегда включена."
 #. the options' help: HUD layout, that Parallel Worlds does not take from there
 msgid "Parallel Worlds has its own."
 msgstr "У Parallel Worlds он свой."
+
+#. the options' help: Menu letters
+msgid "Not with the Classic menu style."
+msgstr "Не действует со стилем меню Classic."
 
 #. the options' help: Wide camera
 msgid "Works only with a wide or taller screen."
@@ -7820,6 +8240,26 @@ msgstr "Враги как на консоли"
 msgid "With a wide or taller screen, the enemies wake up and move only once they are where the original 4:3 picture would show them, for those who know the game's timing by heart. Some then appear inside the picture instead of walking in from its edge."
 msgstr "С широким или высоким экраном враги просыпаются и двигаются, только когда попадают в границы оригинальной картинки 4:3. Для тех, кто помнит игру наизусть. Некоторые враги тогда появляются прямо в кадре, а не выходят из-за края."
 
+#. the options, tab VIDEO, "Show the HUD"
+msgid "Show the HUD"
+msgstr "Показывать HUD"
+
+#. the options, tab VIDEO, "Show the HUD"
+msgid "The hearts, the magic, the item and the counters. \"When it changes\" shows them for a few seconds when Link is hurt or healed, or when he gets or uses something, then leaves the picture to the game. \"After the item menu\" shows them only for a few seconds once that menu is closed: open it and close it to see them. Both also spare a screen that keeps the trace of what never moves."
+msgstr "Сердца, магия, предмет и счётчики. «При изменении» показывает их на несколько секунд, когда Линка ранят или лечат, когда он что-то получает или тратит, а потом освобождает картинку. «После меню предметов» показывает их на несколько секунд только после закрытия этого меню: откройте и закройте его, чтобы их увидеть. Оба варианта берегут экран, на котором остаются следы от неподвижной картинки."
+
+#. the options, tab VIDEO, "Show the HUD"; the options, tab HD EFFECTS, "Place names"; the options, tab TOUCH, "Buttons on the screen"
+msgid "Always"
+msgstr "Всегда"
+
+#. the options, tab VIDEO, "Show the HUD"
+msgid "When it changes"
+msgstr "При изменении"
+
+#. the options, tab VIDEO, "Show the HUD"
+msgid "After the item menu"
+msgstr "После меню предметов"
+
 #. the options, tab VIDEO, "HUD layout"
 msgid "HUD layout"
 msgstr "Расположение HUD"
@@ -7904,6 +8344,26 @@ msgstr "Показывать время игры"
 msgid "The time played on the game file, as the FPS are shown. It stops while the game is paused. A plus after it: the game file was begun before its time was counted. Title puts it in the window title and Screen in the top right corner."
 msgstr "Сколько сыграно в этом сохранении, рядом с FPS. На паузе время не идёт. Плюс означает, что сохранение начато до появления счётчика. «Заголовок» — в заголовке окна, «Экран» — в правом верхнем углу."
 
+#. the options, tab VIDEO, "Menu style"
+msgid "Menu style"
+msgstr "Стиль меню"
+
+#. the options, tab VIDEO, "Menu style"
+msgid "How the engine's menus look: the pause menu, the options, the achievements and the mods' pages. Night sky, Dark World and Forest each have their own frames and backgrounds. Classic: flat browns."
+msgstr "Как выглядят меню движка: меню паузы, настройки, достижения и страницы модов. У «Ночного неба», «Тёмного мира» и «Леса» свои рамки и фон. Classic: ровные коричневые тона."
+
+#. the options, tab VIDEO, "Moving backgrounds"
+msgid "What lies behind the menus drifts slowly: clouds, or the light between leaves. Off: it stands still, a little less work for a weak device."
+msgstr "Фон за меню медленно плывёт: облака или свет между листьями. Если выключить, он стоит на месте, и слабому устройству чуть легче."
+
+#. the options, tab VIDEO, "Menu letters"
+msgid "Menu letters"
+msgstr "Шрифт меню"
+
+#. the options, tab VIDEO, "Menu letters"
+msgid "The letters of the engine's menus. Triforge: pixel capitals for the titles, plain letters for the rest. Plain: nothing but plain letters. The game's: those of your own copy of the game, read from it as it runs. A text they have no letters for is in plain ones."
+msgstr "Шрифт меню движка. Triforge: пиксельные заглавные буквы в заголовках, обычный шрифт в остальном. «Простые»: везде обычный шрифт. «Как в игре»: буквы из вашей копии игры, которые читаются из неё на ходу. Если в них нет нужных букв, текст написан обычным шрифтом."
+
 #. the options, tab VIDEO, "Menu text size"
 msgid "Menu text size"
 msgstr "Размер текста меню"
@@ -7971,10 +8431,6 @@ msgstr "Названия мест (деревня Какарико, замок �
 #. the options, tab HD EFFECTS, "Place names"
 msgid "On parchment"
 msgstr "На пергаменте"
-
-#. the options, tab HD EFFECTS, "Place names"; the options, tab TOUCH, "Buttons on the screen"; the options, tab VIDEO, "Lower screen"
-msgid "Always"
-msgstr "Всегда"
 
 #. the options, tab HD EFFECTS, "HD zoom effects"
 msgid "HD zoom effects"
@@ -9377,8 +9833,8 @@ msgid "Buttons on the screen"
 msgstr "Кнопки на экране"
 
 #. the options, tab TOUCH, "Buttons on the screen"
-msgid "The Super Nintendo's buttons drawn over the game. Auto hides them while a controller is connected. With Never, the system's Back opens the pause menu."
-msgstr "Кнопки Super Nintendo поверх игры. «Авто» прячет их, пока подключён геймпад. С «Никогда» меню паузы открывает системная кнопка «Назад»."
+msgid "The Super Nintendo's buttons drawn over the game. Auto hides them on a TV, and while a controller is connected. With Never, the system's Back opens the pause menu."
+msgstr "Кнопки Super Nintendo поверх игры. «Авто» прячет их на телевизоре и пока подключён геймпад. Если выбрано «Никогда», системная кнопка «Назад» открывает меню паузы."
 
 #. the options, tab TOUCH, "Buttons on the screen"; the options, tab VIDEO, "Lower screen"
 msgid "Never"
@@ -10097,10 +10553,6 @@ msgid "Not explored yet"
 msgstr "Ещё не исследовано"
 
 #. the game
-msgid "Look around"
-msgstr "Осмотреться"
-
-#. the game
 msgid "The whole land"
 msgstr "Вся земля"
 
@@ -10163,10 +10615,6 @@ msgstr "По экранам"
 #. the game
 msgid "Or press L and R together while playing. Smoothly follows Link. Screen by screen stays still until he walks off the edge, and plays in 4:3."
 msgstr "Или нажмите L и R вместе во время игры. «Плавно» следует за Линком. «По экранам» картинка стоит, пока он не выйдет за край, и игра идёт в 4:3."
-
-#. the game
-msgid "Look"
-msgstr "Вид"
 
 #. the game
 msgid "Zelda 3"
@@ -10451,10 +10899,6 @@ msgstr "Игра в 3D как маленький макет, который хо
 #. the options, tab VIDEO, "Graphics style"
 msgid "Graphics style"
 msgstr "Стиль графики"
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "Classic"
-msgstr "Classic"
 
 #. the options, tab VIDEO, "Graphics style"
 msgid "Modern"

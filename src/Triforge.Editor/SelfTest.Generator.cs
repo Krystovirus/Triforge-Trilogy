@@ -21,7 +21,14 @@ internal static partial class SelfTest
         var original=(int[,])w.OpenTiles.Clone();
         var unedited=w.DecorModel.ToJson();
         Image("tools");
-        w.OpenGenerator();var d=w.Shapes;
+        if(Environment.GetCommandLineArgs().Contains("--regional-generate"))
+        {
+            w.GenerateMode.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump(w.WorkspaceSwitch);Wait();
+            Check(!w.GeneratorButtons.ContainsKey("Castle"),"Castle is retired from Generate gallery");
+            w.GeneratorButtons["Terrain"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Wait();
+        }
+        else w.OpenGenerator();
+        var d=w.Shapes;
         void Ready()
         {
             Pump(d.Pending);
@@ -31,8 +38,27 @@ internal static partial class SelfTest
         HashSet<PixelPoint> Water()=>Find(m=>m.Terrain is "auto:lake" or "dark:pool");
         HashSet<PixelPoint> Paths()=>Find(m=>m.Terrain=="auto:path");
         HashSet<PixelPoint> Plants()=>Find(m=>m.Terrain is "wild:tree" or "wild:plant" && m.Plant is not (9 or 19 or 26));
-        Ready();Image("generator");
-        Check(d.Studio && d.Sliders.Count==27 && d.Locks.Count==7,"All controls available in the editor");
+        if(Environment.GetCommandLineArgs().Contains("--regional-wilderness"))
+        {
+            w.FinishGenerator(false);Wait();
+            var action=w.ShapePaint("Wilderness");Wait();d=w.Shapes;Pump(d.Pending);
+            d.Climate.SelectedIndex=5;
+            d.GenerateLand.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump(d.Pending);Wait();
+            Check(d.Output.Count>0 && d.Output.Values.All(m=>m.Piece==null && m.Crossing is not {Tunnel:true}),"Wilderness has no generated landmarks or tunnels");
+            d.Close();Pump(action);return;
+        }
+        if(Environment.GetCommandLineArgs().Contains("--regional-generate"))
+        {
+            Ready();
+            for(int i=0;i<12;i++)
+            {
+                d.Climate.SelectedIndex=i;Ready();
+                Check(d.Output.Count>0 && d.Output.Values.All(m=>m.Piece==null && m.Crossing is not {Tunnel:true}),"Natural terrain only for climate "+i);
+            }
+            Image("natural-terrain");return;
+        }
+        Ready();Check(d.Output.Values.All(m=>m.Piece==null && m.Crossing is not {Tunnel:true}),"Terrain has no automatic regional pieces or tunnels");Image("generator");
+        Check(d.Studio && d.Sliders.Count==29 && d.Locks.Count==7,"All controls available in the editor");
         Check(d.ApplyButton.IsEnabled && d.Output.Count>0,"First preview");
         Check(original.Cast<int>().SequenceEqual(w.OpenTiles.Cast<int>()) && w.DecorModel.ToJson()==unedited,"Preview does not edit the map");
         d.Sliders["Rivers"].Value=45;d.Sliders["Hill frequency"].Value=61;d.Sliders["Cliffs"].Value=0;

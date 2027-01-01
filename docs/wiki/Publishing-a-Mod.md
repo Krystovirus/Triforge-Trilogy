@@ -109,9 +109,10 @@ the file if it is not the one the catalogue names, then installs it.
 > `CREDITS.txt` of the package. The full list is in the catalogue's
 > [CONTRIBUTING.md](https://github.com/Lejiww/Triforge-mods/blob/main/CONTRIBUTING.md).
 
-> **Warning:** **Your source code must be open, on GitHub.** Each mod and each new version is accepted only with the link of its public
-> repository (in its `Website`, or in the pull request), an open license, and a tag or a commit for the very version proposed. It is
-> compiled again and compared with your package. No telemetry, nothing hidden, nothing harmful.
+> **Warning:** **Your source code must be open, on your own GitHub account, under the MIT license as Triforge is.** Each mod and each new
+> version is accepted only with the link of its public repository (in its `Website`, or in the pull request), and a tag or a commit for the
+> very version proposed. What others made keeps its own free license, in `CREDITS.txt`. The source is compiled again and compared with your
+> package. No telemetry, nothing hidden, nothing harmful. There is no exception.
 
 You need a GitHub account.
 

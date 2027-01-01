@@ -80,11 +80,13 @@ public sealed partial class DatabaseWindow
             Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(4, 0, 0, 10),
             Children = { new TextBlock { Text = "Drops", Classes = { "title" }, FontSize = 19 }, new TextBlock { Text = "7 packs shared by the enemies, bushes, digging", Foreground = Ui.Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Bottom } },
         }, Dock.Top));
-        left.Children.Add(new ScrollViewer { Content = list, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+        var listScroll = new ScrollViewer { Content = list, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        left.Children.Add(listScroll);
         var body = new DockPanel();
         body.Children.Add(Docked(new Border { Width = 438, BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 1, 0), Child = left }, Dock.Left));
-        body.Children.Add(new ScrollViewer { Content = new Border { Padding = new Thickness(16, 14, 18, 18), Child = _pack == 7 ? SecretsDetail() : _pack == 8 ? DigDetail() : PackDetail() } });
-        _main.Content = body;
+        var pageScroll = new ScrollViewer { Content = new Border { Padding = new Thickness(16, 14, 18, 18), Child = _pack == 7 ? SecretsDetail() : _pack == 8 ? DigDetail() : PackDetail() } };
+        body.Children.Add(pageScroll);
+        ShowPage(body, _pack, new[] { listScroll, pageScroll });
     }
 
     private Control PackDetail()
@@ -454,7 +456,7 @@ public sealed partial class DatabaseWindow
                 DetailCard("Where it starts", "the story's step and the place", story),
             },
         };
-        _main.Content = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = page } };
+        ShowPage(page);
     }
 
     // a starting point's name: its room's (kStartingPoint_rooms)

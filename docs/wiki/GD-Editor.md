@@ -6,7 +6,7 @@
 
 The GD Editor ("Game Data Editor") changes the game itself: its maps, rooms, dungeons, people, texts, items, music
 and sounds. What you make with it is played in Triforge like the original game, and you write no code. It is made
-like RPG Maker 2003: the chipset at the top left, the map tree under it, the map on the right, three layers (lower,
+like RPG Maker 2003: the map in the middle, the map tree at its left, the chipset under it, three layers (lower,
 upper, events) and one button to test.
 
 The editor's menus, buttons and labels are in English. They are written here exactly as the editor shows them.
@@ -60,13 +60,18 @@ what was added since, and leaves it out when it saves.
 | Part | Where | What it holds |
 |---|---|---|
 | Menus | Top | **File**, **Edit**, **View**, **Mode**, **Map**, **Tools**, **Game**, **Help**: every command of the editor |
-| Row of buttons | Under the menus | **Map Editor** and **World Overview**; **Stamp**, **Paint**, **Build** and **Generate**: how you work on the map. **Stamp** is the palette described here; the others have [their own page](GD-Editor-Paint-and-Generate) |
+| Tabs | Under the menus | **Map**, **Events (F7)**, **World Overview**, **Dungeon Overview**, **Campaign**; **Guide** at the right: lessons on each tool, some to practice on your own map |
+| Row of buttons | Under the tabs | **Stamp**, **Paint**, **Build**, **Place events** and **Generate**: how you work on the map. **Stamp** is the palette described here; the others have [their own page](GD-Editor-Paint-and-Generate). Then **Tiles: Vanilla / Expanded**, **Map focus** and **Panels** |
 | Toolbar | Under that row | Save, undo, redo; the three layers; zoom 1× to 4×; the drawing tools and the grid; **Database**; **Resources**; **Test play** at the right |
-| Chipset | Top left | The tiles to paint with. A *chipset* is the set of tiles a map is painted from. In the event layer it lists the things to put on the map instead |
-| Map tree | Bottom left | The game's maps and your own, in folders; **+ New map** under it |
-| Map | Right | The map open, drawn by the game's own code |
+| Brush bar | Under the toolbar | The settings of the tool or the brush chosen |
+| Chipset | Bottom | **Stamp assets**: the tiles to paint with. A *chipset* is the set of tiles a map is painted from. In the event layer it gives way to the list of the map's events, at the top left |
+| Map tree | Left | The game's maps and your own, in folders; **+ New map** under it |
+| Map | Middle | The map open, drawn by the game's own code |
 | Status bar | Bottom | The map's name, the tile under the mouse, the layer, the brush, the moment of the story shown, the sprites' count, what a click does here, the zoom |
 | Inspector | A window of its own | The settings of what is chosen, or the map's details |
+
+**More room for the map.** **Map focus** (Tab, outside a dungeon) hides the panels, and brings them back. **Panels** shows or hides them one by one.
+Drag the edge of a panel to change its size. **Help › Reset workspace layout** puts everything back in its place.
 
 ### The menus
 
@@ -74,12 +79,12 @@ what was added since, and leaves it out when it saves.
 |---|---|
 | **File** | Save, Save as a new game data..., Go back to an earlier save..., Share my game..., Export this map..., Export its events..., Import a map or events..., Save the map as a picture..., Quit |
 | **Edit** | Undo, Redo, Cut, Copy, Paste, Duplicate, Delete, Select all, Properties of what is chosen..., Keep the tiles chosen as my object..., Find on the maps... |
-| **View** | Grid; Events on the tile layers; Links: where each door leads; The maps beside, named on the edges; Areas beside; After its event; The mirror's places; Tile types (what Link meets); A room's upper and lower floors; Hide the room's layer 1 / 2 / 3; Floor plan of the dungeon; World map (X)...; Story: Beginning / Middle / End; Zoom in; Zoom out; The whole map; **Interface size** (below); Inspector |
+| **View** | Grid; Events on the tile layers; Links: where each door leads; The maps beside, named on the edges; Full neighboring maps; After its event; The mirror's places; Tile types (what Link meets); A room's upper and lower floors; Hide the room's layer 1 / 2 / 3; Floor plan of the dungeon; World map (X)...; Story: Beginning / Middle / End; Zoom in; Zoom out; The whole map; **Interface size** (below); Inspector |
 | **Mode** | Lower layer, Upper layer, Events; Select, Pencil, Rectangle, Ellipse, Fill, Terrain brush, Blend surfaces, Eraser; the upper layer's passage |
-| **Map** | Go to a map..., Map properties..., Map details (rooms beside, shape, room left)..., New map..., Draw dungeon…, Build dungeon facades…, Build cave entrances…, Generate cave…, New folder, Shift map..., The map above / below / on the left / on the right, Back to the map before |
+| **Map** | Go to a map..., Map properties..., Map details (rooms beside, shape, room left)..., New map..., Draw dungeon…, Build dungeon facades…, Build cave entrances…, Generate cave…, New folder, Shift map..., Put maps side by side..., The map above / below / on the left / on the right, Back to the map before |
 | **Tools** | Paint and Generate workflows (on or off), Database..., Resources..., Game texts..., Switches..., Variables..., Common events..., Check my game..., What I changed... |
 | **Game** | Test play |
-| **Help** | Keys..., Guided tour |
+| **Help** | Editor guide..., Keys..., Guided edit..., Guided tour, Reset workspace layout |
 
 **Texts too small on your screen?** **View › Interface size** makes everything bigger, from 100 % to 300 %: the texts, the buttons,
 the menus, every window. It changes at once and is kept for the next time. Only the sizes your screen has room for are in the list. The

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using static Triforge.ZeldaGame.Ram;
 
 using Triforge.Modding;
@@ -30,6 +31,19 @@ internal static class SaveMods
 
     /// <summary>The game saves the file played: the running mods are written with it.</summary>
     internal static void Record() => ModLoader.CoreFileData.Set("Mods", Running());
+
+    /// <summary>
+    /// The game file as it lies in the save memory: written with a mod's data of it, another one the next time means that the game saved it
+    /// without that mod. Without the player's name and the sum, written again when the game data of another language is played.
+    /// </summary>
+    internal static string Mark(int file)
+    {
+        if (file is < 1 or > 3)
+            return "";
+        var saved = Triforge.ZeldaGame.ZeldaRtl.Env.sram.AsSpan((file - 1) * 0x500, 0x4fe).ToArray();
+        Array.Clear(saved, Triforge.ZeldaGame.LoadGfx.kSrmOffs_Name, 12);
+        return Convert.ToHexString(SHA256.HashData(saved))[..16];
+    }
 
     /// <summary>File 1-3 against the running mods; null when it was never saved with this record (or holds no save).</summary>
     internal static Report Check(int file)

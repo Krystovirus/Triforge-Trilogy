@@ -552,9 +552,8 @@ internal static class BenchmarkMaker
         for (int i = first; i < Sections.Count && x + Wide(i) <= row.X + room; i++)
         {
             var r = new Rectangle((int)x, row.Y, (int)Wide(i), row.Height);
-            p.Fill(r, i == Chosen ? UiTheme.RowSel : UiTheme.Row);
-            if (focused && i == Chosen)
-                p.Ringed(r);
+            if (focused && i == Chosen) p.RingedLine(r, true);
+            else p.Fill(r, i == Chosen ? UiTheme.RowSel : UiTheme.Row);
             p.Fill(new Rectangle((int)(x + 10 * S), (int)(row.Center.Y - 5 * S), (int)(10 * S), (int)(10 * S)), s_colors[i % 2]);
             p.Text(p.Ellipsis(Text(i), 220 * S, UiTextSize.Small), x + 26 * S, y, i == Chosen ? UiTheme.Text : UiTheme.Dim, UiTextSize.Small);
             hit.Add((r, i));

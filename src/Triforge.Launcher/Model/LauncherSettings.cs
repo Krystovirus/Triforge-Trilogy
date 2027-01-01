@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -22,6 +23,49 @@ public sealed class LauncherSettings
     public string StartPage { get; set; } = "home";
     /// <summary>No animation, no transition (comfort).</summary>
     public bool ReduceMotion { get; set; }
+    /// <summary>The launcher's look (docs/dev/new-look.md): "night", "dark", "forest", or "classic", the one it had before.</summary>
+    public string Style { get; set; } = "classic";
+    /// <summary>The new look's backgrounds move (the cards', the home page's scene); null: they do but on a phone or a TV, until
+    /// the page finds this device too slow for it (app.js: tooSlow).</summary>
+    public bool? Moving { get; set; }
+    /// <summary>The new look's letters: "triforge" (its own pixel capitals for the titles), "plain", "game" (those of the player's ROM, PlayerLetters).</summary>
+    public string Letters { get; set; } = "triforge";
+
+    /// <summary>The look answered to the first start's question, one of <see cref="Looks"/>: the launcher's then, and the game's menus' in the
+    /// profiles whose options say nothing else (the game's --menu-style). Null: not answered yet.</summary>
+    public string LookAnswered { get; set; }
+
+    /// <summary>The version of Triforge the question was answered in: each one asks it again, once, at its first start.</summary>
+    public string LookVersion { get; set; }
+
+    /// <summary>The question on the look is still to be asked in this version: of a new player once the ROM is added, of the others at a start.</summary>
+    internal bool AsksLook => (LookAnswered == null || LookVersion != News.OwnVersion) && LaunchArgs.Get("TF_SHOT") == null;
+
+    /// <summary>Whether the backgrounds move, chosen or not.</summary>
+    internal bool Moves => Moving ?? !OperatingSystem.IsAndroid();
+
+    /// <summary>The question's answer.</summary>
+    internal void AnswerLook(string look, bool moving)
+    {
+        if (!Looks.Contains(look))
+            throw new InvalidOperationException($"Unknown look: {look}");
+        Style = LookAnswered = look;
+        LookVersion = News.OwnVersion;
+        if (moving != Moves)
+            Moving = moving;
+        Save();
+    }
+
+    /// <summary>The game told of that answer, among its arguments.</summary>
+    internal static void TellGame(List<string> args)
+    {
+        if (Current.LookAnswered is { } look)
+            args.AddRange(new[] { "--menu-style", look, "--moving-menus", Current.Moves ? "on" : "off" });
+    }
+
+    // The page's classes for them (ui/new.css); the game's letters are asked for by the page, once it is there.
+    internal string Look => Style == "classic" ? "" : "new " + Style + (Letters == "plain" ? " plain" : "") + (Moves ? " moves" : "");
+
     /// <summary>The language chosen ("es"), "en" for English; null: the system's when there is one (Languages).</summary>
     public string Language { get; set; }
     /// <summary>The time of the last crash report the player was told of (CrashReports).</summary>
@@ -70,6 +114,7 @@ public sealed class LauncherSettings
     }
 
     public static readonly string[] WhilePlayingChoices = { "minimize", "stay", "close" };
+    public static readonly string[] Looks = { "night", "dark", "forest", "classic" };
     public static readonly string[] StartPages = { "home", "profile", "profiles" };
     public static readonly int[] CopiesChoices = { 5, 10, 20, 50 };
 
@@ -97,6 +142,10 @@ public sealed class LauncherSettings
             s.StartPage = "home";
         if (!CopiesChoices.Contains(s.CopiesKept))
             s.CopiesKept = 20;
+        if (!Looks.Contains(s.Style))
+            s.Style = "classic";
+        if (!Looks.Contains(s.LookAnswered))
+            s.LookAnswered = null;
         return s;
     }
 

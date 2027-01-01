@@ -62,8 +62,8 @@ internal static partial class SelfTest
             if(d.OpenRegions!=1){isolated++;Image("gap-"+i);}
         }
         log($"Access 24 maps, {isolated} disconnected, {bridges} bridges, {tunnels} tunnels, {falls} falls, {all} combined");
-        Check(bridges>0 && tunnels>0 && falls>0,"All mechanisms appear naturally");
-        Check(isolated==0,"All 24 reference fields remain connected after scenery");
+        Check(bridges>0 && tunnels==0 && falls>0,"Bridges and falls remain; no automatic tunnels");
+        Check(isolated==0,"All 24 reference fields are connected without automatic tunnels");
         d.AutoLinks.IsChecked=d.AutoFalls.IsChecked=false;Ready();
         Check(d.Output.Values.All(m=>m.Cascade==null && m.Crossing==null),"Switch off structures");
         Close();
@@ -84,8 +84,8 @@ internal static partial class SelfTest
         d.SpanSaved.IsChecked=true;Ready();Image("cross-country");
         Spans();
         Check(d.Output.Values.Any(m=>m.Crossing is {Tunnel:false,Vertical:false} && m.Terrain=="auto:lake"),"River crossing");
-        Check(d.Output.Values.Any(m=>m.Crossing is {Tunnel:true,Vertical:false} && m.Rise>0),"Tunnel through ridge");
-        Check(d.Output.Values.Where(m=>m.Crossing!=null).All(m=>m.Crossing.Y==7),"Both lanes align with the centre of the saved road");
+        Check(d.Output.Values.All(m=>m.Crossing is not {Tunnel:true}),"Saved ridge is not pierced by automatic tunnels");
+        Check(d.Output.Values.Any(m=>m.Crossing is {Tunnel:false,Vertical:false,Y:7} && m.Terrain=="auto:lake"),"River bridge aligns with the saved road; additional bridges can reconnect land");
         Check(d.Output.Values.Any(m=>m.Cascade!=null && m.Terrain=="auto:lake"),"Waterfall into the pool");
         var result=d.Output.Where(k=>k.Value.Crossing!=null || k.Value.Cascade!=null).ToDictionary(k=>k.Key,k=>(k.Value.Crossing,k.Value.Cascade));
         d.ShowSlopes.IsChecked=true;Ready();d.ShowSlopes.IsChecked=false;Ready();
@@ -111,26 +111,5 @@ internal static partial class SelfTest
         again.Show();Pump(again.Ready);Pump(again.Open(again.OpenNode));Wait();
         Check(again.DecorModel.ToJson()==placed && Same(again.OpenUpper,art),"Reopen crossings and falls");
         again.Close();
-        var roofs=result.Where(k=>k.Value.Crossing is {Tunnel:true}).Select(k=>k.Key).ToArray();
-        w.TestKey(Avalonia.Input.Key.T);Wait();d=w.Shapes;
-        d.Material.SelectedItem="Blend biomes";d.Shape.SelectedIndex=1;
-        w.MapGrid.TestPress(new(15,3),false);w.MapGrid.TestDrag(new(27,14));Ready();
-        Image("live-tunnel-biome");
-        var roof=roofs.Where(p=>p.X>=18 && p.X<=23).ToArray();
-        Check(roof.Length==18 && roof.All(p=>d.Output.TryGetValue(p,out var m) && m.Biome==2 && m.Rise>0 &&
-            m.Crossing is {Tunnel:true} && m.Crossing with {Art=result[p].Crossing.Art}==result[p].Crossing),
-            "Live mountain blend covers all three lanes of generated tunnel");
-        Check(Same(art,w.OpenUpper) && w.DecorModel.ToJson()==placed,"Live blend leaves saved tunnel alone");
-        w.MapGrid.TestRelease(new(27,14));Ready();Click(d.ApplyButton);Pump(w.PaintCommit);Wait();
-        var blended=w.DecorModel.ToJson();
-        Check(blended!=placed && roof.All(p=>w.OpenTiles[p.Y,p.X]!=lower[p.Y,p.X]),"Apply generated tunnel biome");
-        Pump(w.UndoStep(true));Wait();
-        Check(w.DecorModel.ToJson()==placed && Same(art,w.OpenUpper),"Undo restores original generated tunnel");
-        Pump(w.UndoStep(false));Wait();
-        Check(w.DecorModel.ToJson()==blended && w.Save(),"Redo and save tunnel biome");
-        var reopened=new MainWindow(new GameDataChoice("Test","",assets)){Width=1400,Height=860};
-        reopened.Show();Pump(reopened.Ready);Pump(reopened.Open(reopened.OpenNode));Wait();
-        Check(reopened.DecorModel.ToJson()==blended && Same(reopened.OpenUpper,w.OpenUpper),"Reopen recolored tunnel with both mouths");
-        reopened.Close();
     }
 }

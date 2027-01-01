@@ -176,7 +176,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     private void Bottom(int pixels, bool typing)
     {
         _room = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"document.documentElement.style.setProperty('--sb','{pixels / Resources!.DisplayMetrics!.Density:0.#}px');document.documentElement.classList.toggle('typing',{(typing ? "true" : "false")});");
+            $"(h=>{{if(h){{h.style.setProperty('--sb','{pixels / Resources!.DisplayMetrics!.Density:0.#}px');h.classList.toggle('typing',{(typing ? "true" : "false")})}}}})(document.documentElement);");   // (no page yet as the app opens)
         _web?.EvaluateJavascript(_room, null);
     }
 

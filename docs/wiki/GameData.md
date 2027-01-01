@@ -18,6 +18,7 @@ The game's data, open to mods. Two kinds: [GameData.Assets](GameData): the 165 b
 | `GameData.GameAssets Assets { get; }` | The blocks of zelda3_assets.dat. |
 | `string AssetsFile { get; }` | The game data played: its zelda3_assets.dat (full path). |
 | `JsonDefinitions Definitions { get; }` | The mods' content described in JSON (their Data/*.json files). |
+| `string Fingerprint { get; }` | A print of the game data played: the same everywhere for the same one, another as soon as anything in it was changed (another version of the game, the GD Editor). Sixteen characters. |
 | `string Folder { get; }` | The folder of the game data played (where its project's files lie beside it). |
 | `GameData.GameTables Tables { get; }` | The tables of the game's code (static arrays named k...). |
 

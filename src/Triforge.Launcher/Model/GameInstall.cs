@@ -65,7 +65,8 @@ public static class GameInstall
         string data = GameData.DataOf(e);
         if (data == null) { problem = "This game data could not be read."; return null; }
         var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false };
-        foreach (string arg in new[] { "--launcher", "--assets", data, "--name", e.Shown, "--id", e.Sha1 })
+        foreach (string arg in new[] { "--launcher", "--assets", data, "--name", e.Shown, "--id", e.Sha1,
+                     "--look", LauncherSettings.Current.Style, "--moving", LauncherSettings.Current is { Moves: true, ReduceMotion: false } ? "1" : "0", "--letters", LauncherSettings.Current.Letters })
             psi.ArgumentList.Add(arg);
         try { return Process.Start(psi); }
         catch (Exception ex) { problem = "The GD Editor could not start: " + ex.Message; return null; }
@@ -79,14 +80,14 @@ public static class GameInstall
     /// </summary>
     public static bool FilmTitle(GameData.Entry e, Action<double> progress, Func<bool> wanted = null)
     {
-        if (e.IsNes || Folder == null || !GameSystem.Current.FilmsTitles || File.Exists(e.TitleClipPath))
+        if (Folder == null || !GameSystem.Current.FilmsTitles || !e.LacksTitle)
             return File.Exists(e.TitleClipPath);
         string work = Path.Combine(ProfileStore.LauncherFolder, "title-clip");
         var psi = new ProcessStartInfo(Path.Combine(Folder, ExeName))
         {
             WorkingDirectory = Folder, UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true,
         };
-        foreach (string arg in new[] { "--profile", work, "--assets", e.DataPath, "--TF_NOAUDIO=1", "--TF_TITLECLIP=" + e.TitleClipPath })
+        foreach (string arg in new[] { "--profile", work, "--assets", e.DataPath, "--TF_NOAUDIO=1", "--TF_TITLECLIP=" + e.TitleClipPath, "--TF_TITLESCENE=" + e.TitleScenePath })
             psi.ArgumentList.Add(arg);
         try
         {
@@ -185,6 +186,9 @@ public static class GameInstall
                 args.AddRange(["--first-quest", remakeOf]);
             if (Languages.Current is { } language)
                 args.AddRange(new[] { "--language", language.File });
+            LauncherSettings.TellGame(args);
+            if (replay == null)
+                RetroAchievements.TellGame(args, profile);
             if (replay != null)
                 args.AddRange(new[] { "--bug-log", replay, "--only-replay" });
             else if (ProfileStore.IsShared)

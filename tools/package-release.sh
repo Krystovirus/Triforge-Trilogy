@@ -173,7 +173,7 @@ if [ $FLATPAK = 1 ]; then
   bash tools/release/flatpak.sh "$OUT/stage/linux-x64/Triforge" "$V" "$OUT/Triforge-$V-linux-x64.flatpak" "${SIGNED[@]}" || { echo "flatpak: failed"; exit 1; }
 fi
 if [ $FLATPAK_ARM = 1 ]; then
-  bash tools/release/flatpak.sh "$OUT/stage/linux-arm64/Triforge" "$V" "$OUT/Triforge-$V-linux-arm64.flatpak" "${SIGNED[@]}" || { echo "flatpak-arm64: failed"; exit 1; }
+  bash tools/release/flatpak.sh "$OUT/stage/linux-arm64/Triforge" "$V" "$OUT/Triforge-$V-only-for-arm64-linux.flatpak" "${SIGNED[@]}" || { echo "flatpak-arm64: failed"; exit 1; }
 fi
 if [ $APPIMAGE = 1 ]; then
   bash tools/release/appimage.sh "$OUT/stage/linux-x64/Triforge" "$V" "$OUT/Triforge-$V-linux-x64.AppImage" || { echo "appimage: failed"; exit 1; }

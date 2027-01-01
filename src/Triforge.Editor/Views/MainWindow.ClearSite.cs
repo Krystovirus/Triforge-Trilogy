@@ -73,11 +73,11 @@ public sealed partial class MainWindow
         }
 
         private bool PrepareSite(PixelPoint p,SiteWork work,Dictionary<(PixelPoint,bool),List<PixelPoint>> parts,
-            int[,] upper,HashSet<PixelPoint> blocked,bool approach)
+            int[,] upper,HashSet<PixelPoint> blocked,bool approach,bool replaceBrush=false)
         {
             var map=_w.Painted;
             var at=_known.GetValueOrDefault(p);
-            if(at?.Piece!=null)return false;
+            if(blocked.Contains(p) || at?.Design!=null || at?.Crossing!=null || at?.Cascade!=null || at?.Piece!=null)return false;
             int above=upper[p.Y,p.X];
             if(above>=0 && !work.Tops.ContainsKey(p) && above!=at?.Crown && above!=at?.Detail)
             {
@@ -87,12 +87,12 @@ public sealed partial class MainWindow
                     {
                         int id=upper[q.Y,q.X];
                         var below=_known.GetValueOrDefault(q);
-                        if(blocked.Contains(q) || below?.Design!=null || !NativeDecoration(id))return false;
+                        if(blocked.Contains(q) || below?.Design!=null || below?.Crossing!=null || below?.Cascade!=null || below?.Piece!=null || !replaceBrush && !NativeDecoration(id))return false;
                         work.Tops[q]=below?.Detail>=0?below.Detail:below?.Crown??-1;
                     }
                 }
                 // Only standalone scenery can be lifted without a group.
-                else if(SinglePlant(above))work.Tops[p]=-1;
+                else if(SinglePlant(above) || replaceBrush)work.Tops[p]=-1;
                 else return false;
             }
             if(work.Floors.ContainsKey(p))return true;
@@ -122,7 +122,7 @@ public sealed partial class MainWindow
                     floor=ClearWild(m);
                 }
                 else if(m.Terrain is "blend:decor" or "auto:path" ||
-                        m.Terrain==null && (SinglePlant(m.Tile) || grouped && NativeDecoration(m.Tile)))
+                        m.Terrain==null && (SinglePlant(m.Tile) || grouped && (NativeDecoration(m.Tile) || replaceBrush && m.Stamp!=null && m.Under>=0)))
                 {
                     if(m.Rise>0)return false;
                     int id=m.Under>=0 && OpenSoil(m.Under)?m.Under:LocalFloor(q);

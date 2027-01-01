@@ -148,7 +148,7 @@ public sealed partial class MainWindow
         if (!int.TryParse(key[(key.IndexOf(':') + 1)..], System.Globalization.NumberStyles.HexNumber, null, out int id)) return null;
         if (_drawn.TryGetValue((room ? MapKind.Room : MapKind.Area, id), out var known)) return known.Picture;
         var mp = room ? await GameEngine.Room(id, _props.Header(id), _ro.Get(id))
-            : await GameEngine.Area(id, _work.TryGetValue(id, out var tiles) ? (int[,])tiles.Clone() : null);
+            : await GameEngine.Area(id, _work.TryGetValue(id, out var tiles) ? (int[,])tiles.Clone() : LoadTiles(id));
         return mp?.Picture;
     }
 }

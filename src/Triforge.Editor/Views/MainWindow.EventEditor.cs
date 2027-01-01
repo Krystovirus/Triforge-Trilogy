@@ -347,7 +347,7 @@ public sealed partial class MainWindow
             int n = large ? 63 : 31;
             var pick = EventWindow.Action("Choose on the area...", async () =>
             {
-                var mp = _drawn.TryGetValue((MapKind.Area, area), out var known) ? known : await GameEngine.Area(area, _work.TryGetValue(area, out var tiles) ? (int[,])tiles.Clone() : null);
+                var mp = _drawn.TryGetValue((MapKind.Area, area), out var known) ? known : await GameEngine.Area(area, _work.TryGetValue(area, out var tiles) ? (int[,])tiles.Clone() : LoadTiles(area));
                 var pw = new PlacePickWindow($"Where Link comes out - {MapCatalog.AreaName(area)}", mp.Picture, 16, new PixelPoint(tx, ty + 1));
                 await pw.ShowDialog(w);
                 if (pw.Chosen is { } c) { Place(area, c.X, Math.Max(0, c.Y - 1)); w.Rebuild(); }

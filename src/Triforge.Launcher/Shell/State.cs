@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -58,7 +59,7 @@ internal static class State
         catch (IOException) { }
         return new
         {
-            whilePlaying = s.WhilePlaying, copyBeforeGame = s.CopyBeforeGame, copiesKept = s.CopiesKept, startPage = s.StartPage, reduceMotion = s.ReduceMotion,
+            whilePlaying = s.WhilePlaying, copyBeforeGame = s.CopyBeforeGame, copiesKept = s.CopiesKept, startPage = s.StartPage, reduceMotion = s.ReduceMotion, style = s.Style, moving = s.Moves, scene = GameData.TitleScene != null, movingChosen = s.Moving != null, letters = s.Letters, asksLook = s.AsksLook,
             copiesChoices = LauncherSettings.CopiesChoices,
             version = News.OwnVersion, trial = News.Trial, updated = ProgramUpdate.JustDone, updateTold = LauncherSettings.Current.UpdateTold,
             system = GameSystem.Current.Name, tv = GameSystem.Current.IsTv,
@@ -68,6 +69,10 @@ internal static class State
             gameFolder = GameInstall.Folder, profilesFolder = ProfileStore.ProfilesFolder,
             profilesShared = ProfileStore.IsShared, profilesMissing = ProfileStore.IsMissing, profilesComing = ProfileStore.Coming,
             deletedCount = count, deletedBytes = bytes,
+            // the RetroAchievements account of this computer, or the name to log in again with
+            retro = RetroAchievements.Account is { } a ? new { name = a.Name, points = a.Points, picture = RetroAchievements.Portrait(a), pictureAt = a.Picture, page = Links.RetroPlayer + Uri.EscapeDataString(a.User) } : null,
+            retroAgain = RetroAchievements.Account == null ? Triforge.Retro.RetroAccount.Last(RetroAchievements.Folder)?.User : null,
+            retroSite = Links.Retro, retroNew = Links.RetroNew,
         };
     }
 
@@ -126,16 +131,43 @@ internal static class State
         }).ToArray(),
         moments = Moments.Of(p).Select(c => new { scene = c.Scene, at = c.At, still = Moments.Still(c) }).ToArray(),
         cover = Moments.Cover(p)?.Scene,
-        achievement = Achievements.Of(p) is var ach && ach.Where(e => e.At != null).OrderByDescending(e => e.At).FirstOrDefault() is { } last
+        achievement = AchievementsOf(p) is var ach && ach.Where(e => e.At != null).OrderByDescending(e => e.At).FirstOrDefault() is { } last
             ? new { name = last.Name, description = last.Description, at = last.At, source = Achievements.SourceName(p, last.Source), done = ach.Count(e => e.At != null), total = ach.Count }
             : null,
         achievements = new
         {
             done = ach.Count(e => e.At != null), total = ach.Count,
-            recent = ach.Where(e => e.At != null).OrderByDescending(e => e.At).Take(3).Select(e => new { name = e.Name, at = e.At }).ToArray(),
+            recent = ach.Where(e => e.At != null).OrderByDescending(e => e.At).Take(3).Select(e => new { name = e.Name, at = e.At == default(DateTime) ? null : e.At }).ToArray(),
         },
+        // RetroAchievements in the place of Triforge's own: how it goes (RetroAchievements.StateOf); null: Triforge's
+        retro = p.Achievements != RetroAchievements.Chosen ? null : RetroOf(p),
         copies = Backups.Of(p).Select(c => new { name = Path.GetFileName(c.Path), at = c.At, bytes = c.Bytes }).ToArray(),
     };
+
+    private static object RetroOf(Profile p)
+    {
+        var set = RetroAchievements.Kept(RetroAchievements.PrintOf(p));
+        return new
+        {
+            state = RetroAchievements.StateOf(p, set), game = set?.Title, page = set is { Game: > 0 } ? Links.RetroGame + set.Game : null,
+            withMods = p.RetroWithMods == true, mods = p.Mods.Count(m => !m.Off),
+        };
+    }
+
+    /// <summary>A profile's achievements, whichever it has (RetroAchievements: as the site and the game last said; one whose day is not known has the first of all days).</summary>
+    internal static List<Achievements.Entry> AchievementsOf(Profile p)
+    {
+        if (p.Achievements != RetroAchievements.Chosen)
+            return Achievements.Of(p);
+        string print = RetroAchievements.PrintOf(p);
+        if (RetroAchievements.Kept(print) is not { } set || RetroAchievements.Account == null)
+            return new();
+        var earned = RetroAchievements.Earned(print, set);
+        return set.Items.Select(i => new Achievements.Entry
+        {
+            Id = i.Id.ToString(), Source = RetroAchievements.Chosen, Name = i.Name, Description = i.Description, At = earned.TryGetValue(i.Id, out var at) ? at ?? default(DateTime) : null,
+        }).ToList();
+    }
 
     private static string Picture(string path, bool inline)
     {

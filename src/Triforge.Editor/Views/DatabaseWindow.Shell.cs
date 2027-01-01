@@ -112,7 +112,7 @@ public sealed partial class DatabaseWindow
             if (c.Section != section)
             {
                 section = c.Section;
-                var h = new TextBlock { Text = section.ToUpperInvariant(), FontSize = 11, Foreground = Ui.Muted, FontWeight = FontWeight.Bold, Margin = new Thickness(10, 14, 0, 4) };
+                var h = new TextBlock { Text = section.ToUpperInvariant(), Classes = { "cap" }, FontSize = 11, Foreground = Ui.Muted, FontWeight = FontWeight.Bold, Margin = new Thickness(10, 14, 0, 4) };
                 _rail.Children.Add(h);
                 if (section == "Advanced") _advancedOnly.Add(h);
             }
@@ -125,8 +125,9 @@ public sealed partial class DatabaseWindow
         var body = new DockPanel();
         body.Children.Add(Docked(rail, Dock.Left));
         body.Children.Add(_main);
-        var root = new DockPanel { Background = Ui.Bg };
-        root.Children.Add(Docked(new Border { Background = Ui.Head, Child = head }, Dock.Top));
+        var root = new DockPanel { Background = Brushes.Transparent };
+        root.Children.Add(Docked(new MetalRule(), Dock.Top));
+        root.Children.Insert(0, Docked(new Border { Background = Ui.Head, Child = head }, Dock.Top));
         root.Children.Add(body);
         _previewTimer.Tick += (_, _) => PreviewTick();
         SetAdvanced(false);
@@ -207,7 +208,7 @@ public sealed partial class DatabaseWindow
         _cat = name;
         foreach (var (k, b) in _railItems)
         {
-            b.Background = k == name ? Ui.Gold : Brushes.Transparent;
+            b.Background = k == name ? Ui.Chosen : Brushes.Transparent;
             if (b.Child is StackPanel sp && sp.Children.LastOrDefault() is TextBlock t) { t.Foreground = k == name ? Ui.GoldInk : Ui.Cream; t.FontWeight = k == name ? FontWeight.ExtraBold : FontWeight.Normal; }
         }
         _previewTimer.Stop();

@@ -27,7 +27,7 @@ internal sealed class ModMenuScreen : UiScreen
     private readonly List<(int line, Rectangle rect)> _hit = new();
     private readonly Dictionary<int, Rectangle> _values = new();   // where a line's value is
     private readonly BarDrag _bars = new();
-    private bool _listOpen;
+    private ChoiceListScreen _list;   // the choices of the chosen line, open over it
     private Rectangle _listRect;
 
     public override bool KeepsSound => _menu.KeepsSound;
@@ -196,8 +196,8 @@ internal sealed class ModMenuScreen : UiScreen
         Safe(l.Label, () => now = Math.Clamp(l.GetInt(), 0, l.Choices.Length - 1));
         var screen = new ChoiceListScreen(() => _values.GetValueOrDefault(line), l.Choices.Select((c, i) => (i, c)), now,
             v => { if (v != now) Safe(l.Label, () => l.SetInt(v)); });
-        _listOpen = true;
-        screen.Closed += () => _listOpen = false;
+        _list = screen;
+        screen.Closed += () => _list = null;
         UiScreens.Open(screen);
     }
 
@@ -317,24 +317,40 @@ internal sealed class ModMenuScreen : UiScreen
         if (lines.Count == 0)
             p.Text(EngineTexts.ModMenuEmpty, list.X + pad, list.Y + pad, UiTheme.Faint);
 
-        // Help of the selected line.
         if (_sel >= 0)
-        {
-            var l = lines[_sel];
-            float hx = help.X + 24 * S, hy = help.Y + 20 * S, hw = help.Width - 44 * S;
-            p.Text(p.Ellipsis(l.Label, hw, UiTextSize.Large), hx, hy, UiTheme.Gold, UiTextSize.Large);
-            hy += p.LineHeight(UiTextSize.Large) + 10 * S;
-            if (!string.IsNullOrEmpty(l.Help))
-                p.Paragraph(l.Help, hx, hy, hw, UiTheme.Text, UiTextSize.Normal, (int)((help.Bottom - hy - 20 * S) / p.LineHeight(UiTextSize.Normal)));
-        }
+            DrawHelp(p, lines[_sel], help);
 
         var hints = new List<(string, string)> { (EngineTexts.KeysUpDown, EngineTexts.HintChoose) };
-        if (_listOpen)
+        if (_list != null)
             hints.Add((EngineTexts.KeysConfirm, EngineTexts.HintSelect));
         else if (_sel >= 0 && Keys(lines[_sel]) is { } keys)
             hints.Add(keys);
         hints.Add((EngineTexts.KeysBack, EngineTexts.HintBack));
         p.Hints(M, p.Height - 42 * S, hints.ToArray());
+    }
+
+    // The help of the chosen line: what it is, then what the choice in use does. While its list is open, only that of the choice the
+    // player is on. Too long for the panel: in smaller letters.
+    private void DrawHelp(UiPainter p, ModMenu.Line l, Rectangle help)
+    {
+        float S = p.S, x = help.X + 24 * S, y = help.Y + 20 * S, w = help.Width - 44 * S;
+        int at = _list?.At ?? 0;
+        if (_list == null && l.ChoiceHelp != null)
+            Safe(l.Label, () => at = Math.Clamp(l.GetInt(), 0, l.Choices.Length - 1));
+        string own = l.ChoiceHelp?[at] is { Length: > 0 } said ? said : null, first = _list != null && own != null ? "" : l.Help ?? "";
+        p.Text(p.Ellipsis(l.Label, w, UiTextSize.Large), x, y, UiTheme.Gold, UiTextSize.Large);
+        y += p.LineHeight(UiTextSize.Large) + 10 * S;
+        float room = help.Bottom - y - 20 * S;
+        float Tall(UiTextSize z) => (first.Length == 0 ? 0 : p.Wrap(first, w, z).Count * p.LineHeight(z) + 14 * S) + (own == null ? 0 : p.LineHeight(UiTextSize.Normal) + 4 * S + p.Wrap(own, w, z).Count * p.LineHeight(z));
+        var size = Tall(UiTextSize.Normal) > room ? UiTextSize.Small : UiTextSize.Normal;
+        int Fit() => Math.Max(1, (int)((help.Bottom - y - 20 * S) / p.LineHeight(size)));
+        if (first.Length != 0)
+            y += p.Paragraph(first, x, y, w, UiTheme.Text, size, Fit()) + 14 * S;
+        if (own == null || y + p.LineHeight(UiTextSize.Normal) + p.LineHeight(size) > help.Bottom - 12 * S)
+            return;
+        p.Text(p.Ellipsis(l.Choices[at], w, UiTextSize.Normal), x, y, UiTheme.Section);
+        y += p.LineHeight(UiTextSize.Normal) + 4 * S;
+        p.Paragraph(own, x, y, w, UiTheme.Text, size, Fit());
     }
 
     // What changes a line: left and right, or what opens its list, its page.
@@ -355,8 +371,9 @@ internal sealed class ModMenuScreen : UiScreen
         switch (l.Kind)
         {
             case ModMenu.Kind.Header:
-                p.Text(l.Label, r.X + 4 * S, r.Y + 8 * S, UiTheme.Teal, UiTextSize.Large);
-                p.Fill(new Rectangle(r.X + (int)(4 * S), r.Bottom - (int)(5 * S), r.Width - (int)(8 * S), 1), UiTheme.PanelLine);
+                p.Text(l.Label, r.X + 4 * S, r.Y + 8 * S, UiStyle.Classic ? UiTheme.Teal : UiTheme.Section, UiTextSize.Large);
+                if (UiStyle.Classic) p.Fill(new Rectangle(r.X + (int)(4 * S), r.Bottom - (int)(5 * S), r.Width - (int)(8 * S), 1), UiTheme.PanelLine);
+                else p.Rule(r.X + 4 * S, r.Bottom - 5 * S, r.Width - 8 * S);
                 return;
             case ModMenu.Kind.Text:
                 p.Paragraph(Read(l.Value), r.X + 10 * S, r.Y + 4 * S, r.Width - 20 * S, UiTheme.Text);
@@ -371,12 +388,14 @@ internal sealed class ModMenuScreen : UiScreen
         }
 
         _hit.Add((i, Rectangle.Intersect(r, _listRect)));
-        if (sel)
+        if (sel && !UiStyle.Classic)
+            p.Chosen(new Rectangle(r.X, r.Y + (int)(2 * S), r.Width, r.Height - (int)(4 * S)));
+        else if (sel)
         {
             p.Fill(r, UiTheme.Selection);
             p.Fill(new Rectangle(r.X, r.Y, (int)(3 * S), r.Height), UiTheme.Gold);
         }
-        var labelCol = !on ? UiTheme.Faint : sel ? UiTheme.Gold : UiTheme.Text;
+        var labelCol = !on ? UiTheme.Faint : sel ? UiStyle.Classic ? UiTheme.Gold : UiTheme.ChosenInk : UiTheme.Text;
         // (a long name goes as far as what the line shows on the right)
         float nameW = l.Kind == ModMenu.Kind.Toggle ? r.Width - 220 * S : l.Kind is ModMenu.Kind.Button or ModMenu.Kind.Submenu ? r.Width - 160 * S : r.Width * 0.5f;
         p.Text(p.Ellipsis(l.Label, nameW, UiTextSize.Normal), r.X + 18 * S, ty, labelCol);

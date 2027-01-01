@@ -16,6 +16,7 @@ label { display: block; margin-top: 18px; font-weight: 600; }
 input#code { width: 6.5em; margin-top: 8px; padding: 10px; font: 600 26px/1 ui-monospace, monospace; letter-spacing: .2em; text-align: center; color: inherit; background: #120d07; border: 2px solid #5c452a; border-radius: 0; }
 button { width: 100%; margin-top: 20px; padding: 15px 12px; font: 600 18px/1.2 system-ui, sans-serif; color: #231503; background: #f2a52b; border: 0; cursor: pointer; }
 button:disabled { opacity: .45; }
+#log { margin-top: 14px; padding: 11px 12px; font-size: 15px; color: #c9b594; background: none; border: 2px solid #5c452a; }
 button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #file { display: none; }
 #bar { height: 14px; margin-top: 20px; background: #120d07; border: 1px solid #5c452a; }
@@ -35,6 +36,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 <input id="file" type="file" {{multiple}}>
 <div id="bar" hidden><i></i></div>
 <div id="say" role="status" aria-live="polite"></div>
+<button id="log" hidden>{{log}}</button>
 </main>
 <script>
 const T = {{texts}}, endings = {{endings}};
@@ -46,11 +48,16 @@ async function check() {
   tell('');
   const typed = code.value;
   if (!/^\d{4}$/.test(typed)) return;
-  let ok;
-  try { ok = (await fetch('/code', { headers: { 'X-Code': typed } })).ok; } catch (e) { return tell(T.gone, true); }
+  let ok, log;
+  try {
+    const answer = await fetch('/code', { headers: { 'X-Code': typed } });
+    ok = answer.ok;
+    log = ok && await answer.text() === 'log';
+  } catch (e) { return tell(T.gone, true); }
   if (typed !== code.value) return;
   $('ask').hidden = ok;
   go.disabled = !ok;
+  $('log').hidden = !log;
   if (!ok) { tell(T.wrong, true); code.select(); }
 }
 code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, ''); check(); });
@@ -58,6 +65,18 @@ const asked = location.search.slice(1);
 if (/^\d{4}$/.test(asked)) { code.value = asked; $('ask').hidden = true; history.replaceState(null, '', '/'); }
 check();
 go.addEventListener('click', () => { tell(''); file.value = ''; file.click(); });
+// (the game's log, for who reports a bug: a TV has no screen of files it could be taken from)
+$('log').addEventListener('click', async () => {
+  tell('');
+  try {
+    const answer = await fetch('/log', { headers: { 'X-Code': code.value } });
+    if (!answer.ok) throw 0;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await answer.blob());
+    a.download = 'zelda_debug.txt';
+    a.click();
+  } catch (e) { tell(T.gone, true); }
+});
 const send = (f, left) => new Promise((done, failed) => {
   const x = new XMLHttpRequest();
   x.open('POST', '/file?name=' + encodeURIComponent(f.name) + '&left=' + left);

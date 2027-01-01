@@ -192,6 +192,10 @@ internal sealed partial class DungeonDraft
         internal ReceiptId? Key {get;init;}
         internal ReceiptId[] ExtraLoot {get;init;}=[];
         internal string Architecture {get;init;}
+        internal bool PitsHurt {get;init;}
+        internal int PitCount {get;init;}
+        internal int SpikeCount {get;init;}
+        internal int TrapCount {get;init;}
         internal IEnumerable<ReceiptId> Loot
         {
             get
@@ -202,8 +206,8 @@ internal sealed partial class DungeonDraft
             }
         }
     }
-    internal sealed record Patrol(byte Sheet,byte[] Types);
-    internal sealed record Settings(int Seed,int Decor,int Enemies,int Treasure,int Loot,int Style);
+    internal sealed record Patrol(byte Sheet,byte[] Types,byte[] Traps=null);
+    internal sealed record Settings(int Seed,int Decor,int Enemies,int Treasure,int Loot,int Style,int Carving=0,int Pits=0,int Spikes=0,int Traps=0,int Patterns=0,string Theme=null);
     internal Purpose Role(int p)=>Roles.GetValueOrDefault(p);
     internal Dictionary<int,Chamber> Furnish(Settings settings,byte floor,byte[] header,
         List<Patrol> patrols,Func<int,int> doorSlot,HashSet<int> stairs=null)
@@ -215,7 +219,7 @@ internal sealed partial class DungeonDraft
         foreach(int p in Rooms.OrderBy(p=>p))
         {
             int key=unchecked(settings.Seed*17123+p*93827+Variation*38671);
-            var rng=new Random(key);var decor=new Random(key^32711);var enemies=new Random(key^97531);
+            var rng=new Random(key);var decor=new Random(key^32711);var enemies=new Random(key^97531);var hazards=new Random(key^51317);
             var shape=new RoomShape{FloorByte=floor,LayoutByte=7<<2};
             var h=(byte[])header.Clone();
             var sides=Sides(p);
@@ -227,8 +231,15 @@ internal sealed partial class DungeonDraft
             bool treasure=Role(p)==Purpose.Treasure || !entry && Role(p)==Purpose.Auto &&
                 (p==far && settings.Treasure>0 || lootRoll<settings.Treasure);
             bool patrol=Role(p)==Purpose.Guard || !entry && Role(p)==Purpose.Auto && enemyRoll<settings.Enemies;
+            if(!entry && Role(p)!=Purpose.Rest && stairs?.Contains(p)!=true && !Styles.ContainsKey(p)
+                && settings.Patterns>=2 && settings.Carving>0 && hazards.Next(100)<settings.Carving)
+            {
+                rooms[p]=PatternRoom(p,settings,key,shape,h,patrols,treasure,patrol,p==far,rng);
+                continue;
+            }
             int layout=Styles.GetValueOrDefault(p,settings.Style);
             if(entry || settings.Decor<=0)layout=0;
+            else if(layout==0 && settings.Carving>0 && hazards.Next(100)<settings.Carving)layout=10;
             else layout=DungeonArchitecture.Choose(layout,key,p,sides);
             int style=layout==0?0:layout-1;
             var masses=DungeonArchitecture.Plan(layout,key,sides,stairs?.Contains(p)==true);
@@ -325,21 +336,74 @@ internal sealed partial class DungeonDraft
                 prize=settings.Loot switch {1=>ReceiptId.TwentyRupees,2=>ReceiptId.ThreeBombs,3=>ReceiptId.TenArrows,
                     _=>p==far?ReceiptId.FiftyRupees:supplies[rng.Next(supplies.Length)]};
             }
-            if(patrol && patrols.Count!=0)
+            // Independent, deterministic hazard pass. Keep all door approaches,
+            // the center crossing, both key-chest positions, and stair access safe.
+            bool challenge=!entry && Role(p)!=Purpose.Rest && stairs?.Contains(p)!=true;
+            int pitCount=0,spikeCount=0,trapCount=0;
+            bool SafeZone(int x,int y,int w,int h)
             {
-                var pool=patrols[enemies.Next(patrols.Count)];
+                if(x<10 || y<10 || x+w>54 || y+h>54)return false;
+                if(x<36 && x+w>27 || y<36 && y+h>27)return false;
+                if(x<37 && x+w>19 && y<26 && y+h>17)return false;
+                if(barriers.Any(m=>m.Covers(x-2,y-2,w+4,h+4)))return false;
+                // Small objects and pots have a safe buffer around their anchor.
+                return !pieces.Any(o=>o.X>=x-4 && o.X<x+w+2 && o.Y>=y-4 && o.Y<y+h+2);
+            }
+            bool Hazard(int id,int size)
+            {
+                var cells=(from y in Enumerable.Range(0,11) from x in Enumerable.Range(0,11)
+                           select (x:10+x*4,y:10+y*4))
+                    .Where(c=>SafeZone(c.x,c.y,size,size)).OrderBy(_=>hazards.Next()).ToArray();
+                if(cells.Length==0)return false;
+                var c=cells[0];
+                if(id==0xa4){int n=size-4;pieces.Add(RoomObjectBytes.Make(1,id,c.x,c.y,n>>2,n&3));}
+                else pieces.Add(RoomObjectBytes.Make(1,id,c.x,c.y,size/4-1,size/4-1));
+                barriers.Add(new(c.x-2,c.y-2,size+4,size+4));
+                return true;
+            }
+            if(challenge)
+            {
+                if(hazards.Next(100)<settings.Pits && (Hazard(0xa4,8)||Hazard(0xa4,4)))pitCount++;
+                if(hazards.Next(100)<settings.Pits/3 && Hazard(0xa4,4))pitCount++;
+                if(hazards.Next(100)<settings.Spikes && Hazard(0xdf,4))spikeCount++;
+                if(hazards.Next(100)<settings.Spikes/2 && Hazard(0xdf,4))spikeCount++;
+            }
+            bool trap=challenge && hazards.Next(100)<settings.Traps;
+            var eligible=patrols.Where(g=>!patrol || g.Types.Length>0).ToArray();
+            if(trap && eligible.Any(g=>g.Traps is {Length:>0}))
+                eligible=eligible.Where(g=>g.Traps is {Length:>0}).ToArray();
+            if((patrol || trap) && eligible.Length!=0)
+            {
+                var pool=eligible[enemies.Next(eligible.Length)];
                 h[3]=pool.Sheet;
                 (int x,int y)[] sites=[(18,12),(12,18),(18,18),(13,13),(9,16),(22,15)];
                 if(layout>=4)
                     sites=[..sites,(15,14),(16,17),(14,16),(17,15),(15,19),(16,12),(13,11),(20,17)];
                 int limit=Math.Min(sites.Length,1+settings.Enemies/25);
                 // Keep guards clear of both arrival tiles in a stair chamber.
-                foreach(var (x,y) in sites.Where(s=>stairs?.Contains(p)!=true || s.x<18 || s.y>16)
+                foreach(var (x,y) in sites.Where(s=>patrol && pool.Types.Length>0 && (stairs?.Contains(p)!=true || s.x<18 || s.y>16))
                     .Where(s=>!barriers.Any(m=>m.Covers(s.x*2-1,s.y*2-1,4,4)))
                     .OrderBy(_=>enemies.Next()).Take(enemies.Next(1,limit+1)))
                     guards.Add(new RmSprite((byte)y,(byte)x,pool.Types[enemies.Next(pool.Types.Length)]));
+                if(trap && pool.Traps is {Length:>0})
+                {
+                    var trapSites=sites.Where(s=>!guards.Any(g=>Math.Abs(g.X-s.x)+Math.Abs(g.Y-s.y)<3))
+                        .Where(s=>s.x is >=10 and <=22 && s.y is >=11 and <=21 &&
+                            !barriers.Any(m=>m.Covers(s.x*2-1,s.y*2-1,4,4)))
+                        .Where(s=>!pieces.Any(o=>Math.Abs(o.X-s.x*2)<4 && Math.Abs(o.Y-s.y*2)<4))
+                        .OrderBy(_=>hazards.Next()).ToArray();
+                    foreach(var (x,y) in trapSites)
+                    {
+                        if(guards.Any(g=>Math.Abs(g.X-x)+Math.Abs(g.Y-y)<3))continue;
+                        guards.Add(new RmSprite((byte)y,(byte)x,pool.Traps[hazards.Next(pool.Traps.Length)]));trapCount++;
+                        if(trapCount>=1+(settings.Traps>=85?1:0))break;
+                    }
+                }
             }
-            rooms[p]=new(name,shape,h,guards,prize){Architecture=layout>=4?DungeonArchitecture.Styles[layout-1]:null};
+            if(challenge && !treasure && !patrol && (pitCount+spikeCount+trapCount)>0)
+                name=pitCount>0?"Pit chamber":spikeCount>0?"Spike hall":"Trap room";
+            rooms[p]=new(name,shape,h,guards,prize){Architecture=layout>=4?DungeonArchitecture.Styles[layout-1]:null,
+                PitsHurt=pitCount>0,PitCount=pitCount,SpikeCount=spikeCount,TrapCount=trapCount};
         }
         return rooms;
     }

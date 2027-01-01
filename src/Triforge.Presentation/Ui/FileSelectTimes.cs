@@ -15,6 +15,9 @@ internal static class FileSelectTimes
     private static readonly Stopwatch s_read = new();
     private static bool s_installed;
 
+    /// <summary>A mod writes a line under that file's name (Game.Story.FileChapter): the time goes under it.</summary>
+    internal static Func<int, bool> HasLine { get; set; }
+
     /// <summary>At start: drawn over the game's picture.</summary>
     public static void Install()
     {
@@ -45,8 +48,9 @@ internal static class FileSelectTimes
         {
             if (s_text[f] == null)
                 continue;
-            // under the name: the game draws file f's row at y 72 + 32 (f - 1), its name from x 75
-            var at = p.GamePoint(76, 86 + 32 * (f - 1));
+            // under the name: the game draws file f's row at y 72 + 32 (f - 1), its name from x 75; a mod's line there is 8 high, from 85
+            bool line = HasLine?.Invoke(f) == true;
+            var at = p.GamePoint(line ? 80 : 76, (line ? 93 : 86) + 32 * (f - 1));
             p.Text(s_text[f], at.X, at.Y, UiTheme.Dim, UiTextSize.Small);
         }
     }

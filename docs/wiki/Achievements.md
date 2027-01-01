@@ -1,5 +1,8 @@
 # Achievements
 
+This page is about Triforge's own achievements. A profile may play for those of retroachievements.org in their place: see
+[RetroAchievements](RetroAchievements).
+
 An achievement is a goal the game notices by itself while you play: an item found, a dungeon won, a boss beaten without being hurt. The game only reads what happens; achievements never change how it plays.
 
 ## What there is

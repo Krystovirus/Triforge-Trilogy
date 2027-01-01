@@ -47,7 +47,7 @@ internal static partial class SelfTest
         // the right button: a block of the map taken as the brush
         grid.TestPress(new PixelPoint(10, 10), true); grid.TestDrag(new PixelPoint(12, 11)); grid.TestRelease(new PixelPoint(12, 11)); Settle();
         Check(w.Brush.GetLength(1) == 3 && w.Brush.GetLength(0) == 2 && w.Brush[0, 0] == w.OpenTiles[10, 10], "the right button dragged takes a 3 x 2 block of the map");
-        Check(w.MapGrid.RightPicks, "the right button takes (no menu) in a layer of tiles");
+        Check(w.MapGrid.RightPicks, "right-drag samples in a layer of tiles");
 
         // Select in the lower layer: tiles, never the events
         var sprite = w.OpenEvents.FirstOrDefault(e => e.Kind == EventKind.Sprite);
@@ -104,7 +104,7 @@ internal static partial class SelfTest
             var c = new PixelPoint(sprite.X, sprite.Y);
             grid.TestPress(c, false); grid.TestRelease(c); Settle();
             Check(w.ChosenEventTitle == sprite.Title, $"a click chooses the event ({w.ChosenEventTitle})");
-            grid.TestButton(MouseButton.Right, c); Settle();
+            grid.TestButton(MouseButton.Right, c); grid.TestUp(c); Settle();
             Check(w.LastMenu.Any(m => m.StartsWith("Open: ")) && w.LastMenu.Contains("Cut") && w.LastMenu.Contains("Delete"), "its right-button menu: open it, cut, copy, delete...");
             Check(w.LastMenu.Contains("Quick event") && w.LastMenu.Contains("Test play") && w.LastMenu.Any(m => m.StartsWith("Set Link's start")), "the menu as RPG Maker's: quick event, Link's start, test play");
             Snap(w, P("events_chosen"));
@@ -117,7 +117,7 @@ internal static partial class SelfTest
             Check(w.OpenEvents.Any(e => e.Title == sprite.Title && e.X == sprite.X && e.Y == sprite.Y), "Undo puts it back");
         }
         var empty = FreeCell(w, 24, 8);
-        grid.TestButton(MouseButton.Right, empty); Settle();
+        grid.TestButton(MouseButton.Right, empty); grid.TestUp(empty); Settle();
         Check(w.LastMenu.Contains("New event…") && !w.LastMenu.Any(m => m.StartsWith("Open: ")), "on an empty tile the menu offers a new event");
         Check(w.MapGrid.ShowGrid, "the event layer shows the grid");
         // a thing of the palette put by a click

@@ -2,6 +2,39 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.45
+
+- **Link's health, before it changes.** `Game.Events.Player.HealthChanging`, up or down, whoever changes it: a hit, a fall, a heart, a potion, a fairy, a new container, or a mod by any way it has.
+  `Change` can be changed, `Cancel` keeps his health as it was. `IsHealing`, `IsByMod`, `FillsAll`, `NewHearts` and `IsWaitedFor` say what it is.
+- **Players who watch.** With several players in one file, `Game.Events.Player.GettingUp` comes as one of them is about to stand among the others, after their last heart or as they come into the game:
+  `StaysOut` and they are out. They watch the others until the end: L and R go to another player, the cross looks around the whole room or area, Y shows a place to everybody. `LinkPlayer.IsSpectator`,
+  `Watched`, `Watch()` (out at once) and `GetUp(health)` (standing again).
+- `Game.Players.StayTogether`: on several devices, the players take the same doors together, as around one screen. For a rule whose figures must be the same for all.
+- `Game.Players.HaveViews`: each player of this device has a view of their own.
+- **What was played with what.** `Game.Mods.Fingerprints`: each mod that runs, its version and a print of its code. `Game.Data.Fingerprint`: the same for the game data.
+- `ModFileData.WasPlayedWithout`: the game file was saved without the mod since it last kept something there. `ModFileData.IsOwn`: false in a replay and in a game joined on another device.
+- `ModMenu.Choice` also takes what each choice does, `(value, name, help)`: it shows beside the list as the player goes through it, then under the line's own help for the one in use.
+- `Game.Story.StartAgain()`: Link begins again from his starting point, as after a fall, without one: nothing is saved nor counted. For a mod that changes where the story is as a file begins.
+  What the game's own achievements ask for and that such a change gave is not won by it.
+- `UiPainter.Larger(times, draw)`: what is drawn there is so many times larger, its letters drawn at that size.
+- **The end of a dungeon, in a scene.** `Cutscene.Victory(frames)`: its tune, the hearts and the magic filled up, the turn with the sword, the sword held up, wherever Link is, all the players' Links with
+  him. When the game plays its own just then, that one is it. The steps that follow can open a page over it.
+- `Game.Sound.PlayMusicAfter(track)`: a track that starts by itself once the one heard has ended, under a page too. What follows a tune that is played once.
+- **Each player their own weapons and moves.** With several players, a mod's weapon (`ModWeapon`), its charge and its combo, and a move of a mod's (`LinkMove`) are of the Link whose player asked for them:
+  before, only the first player had them, and one blow was everybody's. The cards of the perks and the companions' order button answer to any of the players. Nothing to change in a mod.
+- **Lift things from anywhere.** `Game.World.Lift(x, y)` takes a bush, a rock, a big rock, a sign or a pot off the ground and gives a `LiftedThing`: `MoveTo`, `Throw`, `ThrowAt`, `Drop`, `GiveToLink`. `CanLift` asks before.
+- `Game.Events.Player.Lifting`: Link takes hold of something; `CanLift` can be changed for this one thing, whatever gloves he wears.
+- `Game.World.Graves.Push(x, y)` slides a gravestone aside from anywhere, `Stands` tells whether it is still in its place.
+- `ToolWork.SuperBombWalls`: a tool opens the Pyramid's crack without a Super Bomb. `ToolUse.AlreadyDone`: what was so before (a torch that burns, a peg driven in, earth dug up).
+- **Fixed.** A mod's bomb did not open the hidden caves outdoors. Tools lit and put out torches of a room's other floor. `Dig` in the digging game gave none of its prizes. With several blocks of the
+  Cane of Somaria, a switch came up when one of two blocks on it went away. "Soft shadows" drew a shadow under what gives light itself: fireballs, fire bars, antifairies, sparks.
+- **Attack plans: looks, flights and moves.** A phase of an `EnemyAttackPlan` has pictures of its own (`Art`: slash, bite, claw, fire, ice...), its shots fly straight, turn toward Link, come back or zigzag
+  (`Flight`), or turn around the enemy (`AttackFormation.Orbit`, `OrbitRadius`, `OrbitSpeed`). `AttackPhaseKind.Maneuver` moves the enemy for a moment (`Maneuver`, `SpeedVariation`) and gives it back to its own way
+  of fighting; `Shielded` keeps it from harm meanwhile. `MeleePattern.Bite` and `Claw`. An enemy that a plan or an event drives shows its own walking pictures, the way it goes.
+- The event command `stamp` changes a part of the map for good (`EventTileStamp`).
+- A guide: [What items do](wiki/What-Items-Do.md).
+- Corrected: `Player.ItemUsing` and `ItemMenuClosed` told another item than the one on Y for most of them. `Game.Version` gave the API's number, not Triforge's.
+
 ## 14.44
 
 - **Players anywhere in the world.** Each player of a file may be in a place of their own: another area, another dungeon, the other world. `Game.Players.Links` holds those who are where `Current` is, and

@@ -215,7 +215,7 @@ public sealed partial class DatabaseWindow
                 new TextBlock { Text = "Played with this game data, the game lays its HUD out so (in the overworld and in the rooms; the menus keep theirs).", Foreground = Ui.Muted, FontSize = 12.5, TextWrapping = TextWrapping.Wrap },
             },
         };
-        _main.Content = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = page } };
+        ShowPage(page);
     }
 
     // ---------------------------------------------------------------- Menus & title
@@ -410,7 +410,7 @@ public sealed partial class DatabaseWindow
                 DetailCard("Their sheets", "4 colours a pixel, shown here in greys", wrap),
             },
         };
-        _main.Content = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = page } };
+        ShowPage(page);
     }
 
     // ---- the self test's hands

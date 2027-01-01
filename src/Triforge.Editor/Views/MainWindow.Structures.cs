@@ -29,7 +29,9 @@ public sealed partial class MainWindow
         internal readonly ComboBox Storeys=Options("1 storey","2 storeys","3 storeys");
         internal readonly ComboBox RoofChoice=Options("Roof · local mix","Roof · red","Roof · blue","Roof · timber");
         internal readonly ComboBox EntryChoice=Options("Entrance · centre","Entrance · left","Entrance · right");
-        internal readonly CheckBox ClearSite=new(){Content="Clear site",IsChecked=false};
+        internal readonly CheckBox ResizeFootprint=new(){Content="Resize footprint",IsChecked=false};
+        private const int ResizeKind=-3;
+        internal readonly CheckBox ClearSite=new(){Name="ClearBrushObstructions",Content="Clear obstructions",IsChecked=false};
         private StackPanel _townPanel;
         private string _structureStatus;
         private readonly List<Lot> _plots=new();
@@ -50,18 +52,19 @@ public sealed partial class MainWindow
         private StackPanel StructureTools()
         {
             HouseTool.SelectionChanged+=(_,_)=>{
-                if(HouseTool.SelectedIndex>=13){_size.Value=1;Shape.SelectedIndex=HouseTool.SelectedIndex is 15 or 16 or 17 or 21?1:0;}
+                if(HouseTool.SelectedIndex>=13){_size.Value=IsWallNetwork(HouseTool.SelectedIndex)?5:1;Shape.SelectedIndex=(HouseTool.SelectedIndex is 15 or 16 or 17 or 21 || IsRegionalArea(HouseTool.SelectedIndex) || IsSmartPiece(HouseTool.SelectedIndex))?1:0;}
                 Settings();
             };
             FinishChoice.SelectionChanged+=(_,_)=>Settings();
-            ClearSite.IsCheckedChanged+=(_,_)=>{if(Building)Refresh();};
-            ToolTip.SetTip(ClearSite,"Clear whole trees, brush and rocks from the lot and doorway. Turn off to keep existing scenery.");
+            ResizeFootprint.IsCheckedChanged+=(_,_)=>Settings();
+            ClearSite.IsCheckedChanged+=(_,_)=>{KeepGround.IsEnabled=ClearSite.IsChecked==true;Refresh();};
+            ToolTip.SetTip(ClearSite,"Clear complete scenery footprints to make room for the brush. Actors, starts, linked buildings and crossings stay protected.");
             MakeHomes.IsCheckedChanged+=(_,_)=>{ResidentOption();if(Building)Refresh();};
             People.IsCheckedChanged+=(_,_)=>{if(Building)Refresh();};
             ToolTip.SetTip(MakeHomes,"Make a furnished room per floor, linked stairs, and a return to each doorstep.");
             ToolTip.SetTip(Dedication,"Decor and atmosphere for newly furnished temples. No hostiles or traps.");
             Dedication.MaxDropDownHeight=300;
-            return _townPanel=new StackPanel {Spacing=6,Children={HouseTool,Storeys,FinishChoice,RoofChoice,EntryChoice,ClearSite,MakeHomes,Dedication,People,HomeControls()}};
+            return _townPanel=new StackPanel {Spacing=6,Children={HouseTool,ResizeFootprint,Storeys,FinishChoice,RoofChoice,EntryChoice,MakeHomes,Dedication,People,HomeControls()}};
         }
         private void StructureSettings()
         {
@@ -69,9 +72,10 @@ public sealed partial class MainWindow
             _townPanel.IsVisible=Building;
             if(!Building)return;
             int k=HouseTool.SelectedIndex;
+            ResizeFootprint.IsVisible=BuildWorkspace && k==5;
             ShowHomeControls();
             Dedication.IsVisible=k==3;
-            Storeys.IsVisible=k is not (6 or 7 or 9 or 10 or 11 or 12);
+            Storeys.IsVisible=k is not (6 or 7 or 9 or 10 or 11 or 12) && !(k==5 && ResizeFootprint.IsChecked==true);
             ClearSite.IsVisible=k is not (6 or 7 or 9 or 10 or 11 or 12);
             MakeHomes.IsVisible=k is 0 or 1 or 2 or 3 or 4 or 8;
             People.IsVisible=MakeHomes.IsVisible || k==9;
@@ -80,14 +84,16 @@ public sealed partial class MainWindow
             RoofChoice.IsVisible=k==12 || k is 0 or 1 or 4 && FinishChoice.SelectedIndex is not (1 or 2);
             EntryChoice.IsVisible=k is 0 or 1 or 8;
             if(k>=13)Storeys.IsVisible=ClearSite.IsVisible=FinishChoice.IsVisible=false;
+            if(IsWallNetwork(k)){_dimensions.IsVisible=_size.IsVisible=true;_dimensions.Text=$"Wall width: {(int)_size.Value} tiles";}
             _density.IsVisible=_amount.IsVisible=_shuffle.IsVisible=_protect.IsVisible=false;
             _note.Text=k switch {
                 25=>"Place the two walkable doorstep tiles just below a door.",
                 18=>"Place a two-tile door below a roof to fit its eaves. Doors are decorative.",
                 22=>"Place the village arch over a path. Allow six tiles across and two high. The centre stays open.",
+                >=26 when RegionPart(k) is { } r=>IsSmartPiece(k)?SmartHint(r):r.Mode=="wallnet"?"Paint a full-depth native-scale wall; use [ and ] for width. Rectangle draws a thick perimeter; right-drag through it to make a gate.":r.Mode=="path" || r.Mode=="fill"?"Paint a continuous walkable surface; right-drag erases.":r.Mode=="strip"?"Drag a line or rectangle to repeat this section; right-drag lifts complete pieces.":"Click to stamp a complete native-art section. Drag to repeat; right-drag removes the entire footprint.",
                 >=13=>"Click or drag to build. Right-drag removes pieces. Open arches and paving are walkable. Doors are decorative.",
                 4=>"Draw a neighbourhood. Houses and shops face clear lanes. Height sets the tallest house.",
-                5=>"Pick a height, then touch a building. Its entrance and footprint stay in place.",
+                5=>ResizeFootprint.IsChecked==true?"Drag a new width and depth over one building. Its doorstep and linked room stay put.":"Pick a height, then touch a building. Its entrance and footprint stay in place.",
                 6=>"Touch a building to remove it and reveal its original ground.",
                 7=>"Choose a finish, then draw over buildings to restyle them in place.",
                 8=>"Click for a woodland hut or drag for a wider lodge. Extra floors grow above the door.",
@@ -117,8 +123,11 @@ public sealed partial class MainWindow
                 if(!Inline)Close();return;
             }
             if(record)_townUndo.Push(_plots.ToArray());
-            _plots.Add(new(_regionErase?(HouseTool.SelectedIndex>=13?99:6):HouseTool.SelectedIndex,Storeys.SelectedIndex+1,
-                RoofChoice.SelectedIndex,EntryChoice.SelectedIndex,FinishChoice.SelectedIndex,new(_mask),_lotId??Guid.NewGuid().ToString("N")));
+            var stroke=new HashSet<PixelPoint>(_mask);
+            if(!_regionErase && IsWallNetwork(HouseTool.SelectedIndex) && Shape.SelectedIndex==1)
+                stroke=CastleWallRing(stroke,(int)_size.Value);
+            _plots.Add(new(_regionErase?(HouseTool.SelectedIndex>=13?ErasePiece:6):BuildWorkspace && HouseTool.SelectedIndex==5 && ResizeFootprint.IsChecked==true?ResizeKind:HouseTool.SelectedIndex,Storeys.SelectedIndex+1,
+                RoofChoice.SelectedIndex,EntryChoice.SelectedIndex,FinishChoice.SelectedIndex,stroke,_lotId??Guid.NewGuid().ToString("N")));
             _mask.Clear();
         }
         private void ClearStructures()
@@ -242,7 +251,8 @@ public sealed partial class MainWindow
                     bool replacing=_known.GetValueOrDefault(p)?.Design!=null;
                     if(ClearSite.IsChecked==true && !replacing)
                     {
-                        if(!PrepareSite(p,site,natural,upper,blocked,p.Y==h.Front+1))return false;
+                        if(!PrepareSite(p,site,natural,upper,blocked,p.Y==h.Front+1,replaceBrush:true))return Reject("A protected object or terrain feature occupies the site.");
+                        ClearToPlainGround(site);
                         m=site.Floors.GetValueOrDefault(p,m);
                     }
                     if(m.Stamp!=null)return false;
@@ -266,14 +276,15 @@ public sealed partial class MainWindow
                 int kind=b.Kind==8?0:b.Kind;missed=0;
                 int Finish(int k,int x,int y)
                 {
-                    if(b.Kind==8)return 2;
+                    if(b.Kind==8)return BuildWorkspace?0:2;
                     if(b.Finish!=9)return b.Finish;
                     int pick=Fleck(x,y,81)%4;
                     return k switch {1=>pick==0?3:4,2=>pick==0?6:pick==1?5:8,3=>pick==0?6:pick==1?5:7,_=>pick};
                 }
-                if(kind is 5 or 6 or 7 or 9 or 11 or 12)
+                if(kind is ResizeKind or 5 or 6 or 7 or 9 or 11 or 12)
                 {
                     var touched=present.Values.Where(h=>h.Cells().Any(b.Area.Contains)).ToArray();
+                    if(kind==ResizeKind && touched.Length!=1){missed++;continue;}
                     foreach(var h in touched)
                     {
                         if(kind is 9 or 11){connect.Add(h.Id);if(kind==11)populate.Add(h.Id);continue;}
@@ -286,6 +297,13 @@ public sealed partial class MainWindow
                         present.Remove(h.Id);occupied.ExceptWith(Reserve(h));
                         if(kind==6)continue;
                         var replacement=kind==7?h with {Finish=Finish(h.Kind,h.X,h.Front)}:h with {Floors=b.Floors};
+                        if(kind==ResizeKind)
+                        {
+                            var rect=LotBounds(b.Area,true);
+                            int minWidth=h.Kind==2?12:h.Kind==3?8:6,minDepth=h.Kind==2?7:h.Kind==3?6:4;
+                            replacement=h with {Width=Math.Max(minWidth,rect.Width),Depth=Math.Max(minDepth,rect.Height)};
+                            replacement=replacement with {X=h.X+h.Entry-replacement.Entry};
+                        }
                         if(!Place(replacement))
                         {present[h.Id]=h;occupied.UnionWith(Reserve(h));missed++;}
                     }
@@ -323,6 +341,7 @@ public sealed partial class MainWindow
                 else
                 {
                     int w=kind==2?12:kind==3?8:6,d=kind==2?7:kind==3?6:4;
+                    if(BuildWorkspace && b.Area.Count==1)d=NativePrefabDepth(kind,b.Kind==8?3:Roof(r.X,r.Y));
                     int span=Math.Max(r.Width,w),depth=Math.Max(r.Height,d);
                     bool click=b.Area.Count==1;
                     int left=click?r.X-w/2:r.X;
@@ -370,7 +389,7 @@ public sealed partial class MainWindow
                 // Narrow houses use the normal corners, both door panels
                 // and an uninterrupted roof. Omit only the two window bays.
                 if(h.Width==4)art=art with {Width=6};
-                var pixels=DrawBuilding(art);
+                var pixels=BuildWorkspace?DrawPrefab(art):DrawBuilding(art);
                 DressStructure(pixels,art,h.Finish);
                 if(h.Width==4)
                 {

@@ -55,7 +55,7 @@ public sealed partial class MainWindow
         shape.Blocks = r.Blocks.Select(b => (ushort)b).ToList();
         shape.Torches = r.Torches.Select(t => (ushort)t).ToList();
         _ro.PutExtra(r.Id, shape);
-        if(r.PitsHurt)_tables.SetPitsHurt(r.Id,true);
+        _tables.SetPitsHurt(r.Id,r.PitsHurt);
         byte[] spr = Convert.FromHexString(r.Sprites ?? "00FF"), sec = Convert.FromHexString(r.Secrets ?? "FFFF");
         var sprites = new List<RmSprite>();
         for (int p = 1; p + 2 < spr.Length && spr[p] != 0xff; p += 3) sprites.Add(new RmSprite(spr[p], spr[p + 1], spr[p + 2]));
@@ -102,6 +102,7 @@ public sealed partial class MainWindow
     {
         foreach (int r in _ro.Extras.ToList())
         {
+            _tables.SetPitsHurt(r,false);
             _ro.DropExtra(r); _rm.DropExtra(r); _props.PutExtra(r, null);
             _drawn.Remove((MapKind.Room, r)); _thumbs.Remove((MapKind.Room, r));
         }

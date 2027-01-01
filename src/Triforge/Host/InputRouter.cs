@@ -250,6 +250,9 @@ public sealed class InputRouter
     public int GameButtons(int scripted)
     {
         int inputs = _inputState;
+        // (a TV's remote has one button, OK, that is Start: where a name is written it takes the letter, as A, and the word at their end says it is done)
+        if (Presentation.Input.TvRemote.InHand && Ram.main_module_index == 4 && (inputs & JoypadButtons.Start) != 0)
+            inputs = inputs & ~JoypadButtons.Start | JoypadButtons.A;
         if ((_inputState & 0xf0) != 0)
             _gamepadButtons = 0;
         inputs |= _gamepadButtons;

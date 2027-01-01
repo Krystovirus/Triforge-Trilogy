@@ -29,3 +29,4 @@ What a [Tool](Tool) can do. Put together as you like: `ToolWork.Pegs | ToolWork.
 | `Switches` | 4096 | Crystal switches turn. |
 | `Enemies` | 8192 | Enemies are hit, as [Tool.HitsAs](Tool) says. |
 | `Collect` | 16384 | Rupees, hearts, keys and other things that lie there are Link's at once. |
+| `SuperBombWalls` | 32768 | Opens what only a Super Bomb does in the game (the Pyramid's crack), with no Super Bomb there. |

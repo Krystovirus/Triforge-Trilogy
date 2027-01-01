@@ -354,6 +354,8 @@ internal sealed class Bridge
                 return ModsBridge.Next();
             case "asset":
                 return Assets.Read(Str(a, "name")) ?? throw new InvalidOperationException("No such picture.");
+            case "letters":
+                return GameLetters.Read();
             case "ready":
                 FilmMissingTitles();
                 ReadCatalogue();
@@ -486,12 +488,18 @@ internal sealed class Bridge
                     case "copiesKept": s.CopiesKept = v!.GetValue<int>(); break;
                     case "startPage": s.StartPage = v!.GetValue<string>(); break;
                     case "reduceMotion": s.ReduceMotion = v!.GetValue<bool>(); break;
+                    case "style": s.Style = v!.GetValue<string>(); break;
+                    case "moving": s.Moving = v!.GetValue<bool>(); break;
+                    case "letters": s.Letters = v!.GetValue<string>(); break;
                     case "updateTold": s.UpdateTold = v!.GetValue<string>(); break;
                     default: throw new InvalidOperationException($"Unknown setting: {key}");
                 }
                 s.Save();
                 return State.Of(_playing, true);
             }
+            case "look.answer":   // (the first start's question)
+                LauncherSettings.Current.AnswerLook(Str(a, "look"), a["moving"]!.GetValue<bool>());
+                return State.Of(_playing, true);
             // ------------------------------------------------------------ the profiles' folder (a cloud drive's, shared by the player's computers)
             case "profiles.may":
                 return GameSystem.Current.MayUseFolders;
@@ -559,6 +567,8 @@ internal sealed class Bridge
                     Directory.Delete(deleted, true);
                 return State.Of(_playing, true);
             }
+            case "title.scene":   // (the home page's, null while there is none)
+                return GameData.TitleScene is { } scene ? HomeScene.Read(scene) : null;
             case "clip":
             {
                 var p = ProfileOf(a);
@@ -571,6 +581,47 @@ internal sealed class Bridge
                 p.Cover = Str(a, "scene");
                 p.Save();
                 return State.Of(_playing, true);
+            }
+            // ------------------------------------------------------------ RetroAchievements
+            case "retro.choose":
+            {
+                var p = ProfileOf(a);
+                p.Achievements = Str(a, "which") == RetroAchievements.Chosen ? RetroAchievements.Chosen : null;
+                p.Save();
+                return State.Of(_playing, true);
+            }
+            case "retro.withMods":
+            {
+                var p = ProfileOf(a);
+                p.RetroWithMods = a["on"]!.GetValue<bool>() ? true : null;
+                p.Save();
+                return State.Of(_playing, true);
+            }
+            case "retro.login":
+                RetroAchievements.LogIn(Str(a, "user"), Str(a, "password"));
+                return State.Of(_playing, true);
+            case "retro.logout":
+                RetroAchievements.LogOut();
+                return State.Of(_playing, true);
+            case "retro.refresh":
+                RetroAchievements.Refresh(ProfileOf(a), a["now"]?.GetValue<bool>() == true);
+                return State.Of(_playing, true);
+            case "retro.pictures":
+                return RetroAchievements.Pictures((a["urls"] as JsonArray ?? []).Take(24).Select(u => u?.GetValue<string>()).ToArray());
+            case "achievements" when ProfileOf(a) is { Achievements: RetroAchievements.Chosen } p:
+            {
+                string print = RetroAchievements.PrintOf(p);
+                var set = RetroAchievements.Kept(print);
+                var earned = RetroAchievements.Earned(print, set);
+                return new
+                {
+                    retro = true, points = set?.Items.Sum(i => i.Points) ?? 0, pointsDone = set?.Items.Where(i => earned.ContainsKey(i.Id)).Sum(i => i.Points) ?? 0,
+                    list = (set?.Items ?? []).Select(i => new
+                    {
+                        id = i.Id, name = i.Name, description = i.Description, points = i.Points, rarity = i.Rarity, done = earned.ContainsKey(i.Id),
+                        at = earned.GetValueOrDefault(i.Id), badge = earned.ContainsKey(i.Id) ? i.Badge : i.Locked ?? i.Badge,
+                    }).ToArray(),
+                };
             }
             case "achievements":
             {
@@ -828,7 +879,7 @@ internal sealed class Bridge
             }
             case "log.save":
             {
-                string log = Path.Combine(PlayerFolder.For(GameInstall.Folder), "zelda_debug.log");
+                string log = SentFiles.LogFile;
                 if (!File.Exists(log))
                     throw new InvalidOperationException("The game has not written a log yet.");
                 string to = _window.SaveFile(Language.Say("Save the game's log"), "zelda_debug.txt", (Language.Say("Text"), new[] { "*.txt" }));
@@ -881,7 +932,7 @@ internal sealed class Bridge
     /// </summary>
     private void FilmMissingTitles()
     {
-        var missing = GameData.All().Where(e => !File.Exists(e.TitleClipPath) && File.Exists(e.DataPath)).ToList();
+        var missing = GameData.All().Where(e => e.LacksTitle && File.Exists(e.DataPath)).ToList();
         if (missing.Count == 0 || _filming)
             return;
         _filming = true;

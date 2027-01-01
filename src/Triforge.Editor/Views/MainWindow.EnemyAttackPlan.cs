@@ -73,7 +73,7 @@ internal sealed class EnemyAttackPlanEditor : Grid
         ColumnDefinitions = new ColumnDefinitions("240,330,*");
         RowDefinitions = new RowDefinitions("Auto,*"); RowSpacing = 12;
         var settings = new Grid { ColumnDefinitions = new ColumnDefinitions("1.3*,1.7*,110,220,140"), ColumnSpacing = 12 };
-        var header = new Border { Background = new SolidColorBrush(Color.Parse("#2c1c27")), Padding = new Thickness(10), Child = settings };
+        var header = new Border { Background = Ui.Island, Padding = new Thickness(10), Child = settings };
         Grid.SetColumnSpan(header, 3); Children.Add(header);
         void Setting(int column, Control control) { Grid.SetColumn(control, column); settings.Children.Add(control); }
         _name = new TextBox { Name = "AttackPlanName", Text = Plan.Name };
@@ -84,11 +84,11 @@ internal sealed class EnemyAttackPlanEditor : Grid
         if (!definition) Setting(1, Field("Enemy", _window.Choice(targets, numbers[0], v => numbers[0] = v)));
         var repeats = _window.Number(plan.Loops, 0, 99, v => { Plan.Loops = v; Changed(); }); repeats.Name = "AttackPlanLoops";
         Setting(2, Field("Cycles (0 = repeat)", repeats));
-        var take = new CheckBox { Name = "AttackPlanControlsActor", Content = "Control enemy movement", IsChecked = plan.ControlsActor };
+        var take = new CheckBox { Name = "AttackPlanControlsActor", Content = "Replace native AI", IsChecked = plan.ControlsActor };
         var movementHint = new TextBlock { Name = "AttackPlanMovementHint", FontSize = 11, TextWrapping = TextWrapping.Wrap };
         void MovementHint() => movementHint.Text = take.IsChecked == true
-            ? "Holds the enemy in place except for lunges. Its normal AI is paused."
-            : "Keeps the enemy's normal movement, animations and attacks.";
+            ? "Pauses native AI; authored maneuvers and lunges move the enemy."
+            : "Keeps normal movement, native animations and attacks; adds scripted maneuvers.";
         MovementHint();
         take.IsCheckedChanged += (_, _) => { Plan.ControlsActor = take.IsChecked == true; MovementHint(); Changed(); };
         var wait = new CheckBox { Name = "AttackPlanWait", Content = "Wait for plan to finish", IsChecked = numbers[1] != 0 };
@@ -117,6 +117,7 @@ internal sealed class EnemyAttackPlanEditor : Grid
             Button("+ Bullets", "AttackAddBullets", () => Add(AttackPhaseKind.Projectiles)),
             Button("+ Melee", "AttackAddMelee", () => Add(AttackPhaseKind.Melee)),
             Button("+ Rest", "AttackAddRest", () => Add(AttackPhaseKind.Rest)),
+            Button("+ Tactic", "AttackAddManeuver", () => Add(AttackPhaseKind.Maneuver)),
         } });
         commands.Children.Add(new WrapPanel { Children =
         {
@@ -131,7 +132,7 @@ internal sealed class EnemyAttackPlanEditor : Grid
         Grid.SetColumn(middle, 1); Grid.SetRow(middle, 1); Children.Add(middle);
         var right = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), RowSpacing = 8 };
         Grid.SetColumn(right, 2); Grid.SetRow(right, 1); Children.Add(right);
-        right.Children.Add(new StackPanel { Spacing = 5, Children = { EventWindow.Head("Rehearse the attack"), EventWindow.Note("Drag the green target to test locked aim and dodging. Gold is the warning; red is an active melee hit area.") } });
+        right.Children.Add(new StackPanel { Spacing = 5, Children = { EventWindow.Head("Rehearse the attack"), EventWindow.Note("Drag the green target to test locked aim and dodging. Gold pixel sparks warn before animated attacks; ice sparks mark a shield.") } });
         Grid.SetRow(_preview, 1); right.Children.Add(_preview);
         var playback = new StackPanel { Spacing = 8 };
         Grid.SetRow(playback, 2); right.Children.Add(playback);
@@ -142,9 +143,13 @@ internal sealed class EnemyAttackPlanEditor : Grid
         var only = new CheckBox { Name = "AttackSelectedPhaseOnly", Content = "Rehearse only the selected phase" };
         only.IsCheckedChanged += (_, _) => { _onlyPhase = only.IsChecked == true; Changed(); };
         playback.Children.Add(only);
+        var zoom = new Slider { Name = "AttackPlanZoom", Minimum = .75, Maximum = 3, Value = _preview.Zoom, Width = 100 };
+        zoom.PropertyChanged += (_, e) => { if (e.Property == RangeBase.ValueProperty) { _preview.Zoom = zoom.Value; _preview.InvalidateVisual(); } };
+        playback.Children.Add(new WrapPanel { Children = { EventWindow.Note("Preview zoom"), zoom } });
+
         _scrub.PropertyChanged += (_, e) => { if (!_scrubbing && e.Property == RangeBase.ValueProperty) { _preview.Playing = false; _preview.Seek((int)_scrub.Value); } };
         playback.Children.Add(_scrub); playback.Children.Add(_status); playback.Children.Add(_error);
-        playback.Children.Add(EventWindow.Note("Rehearsal shares the attack clock and hit geometry with the game. It omits map walls and native AI. Native projectiles show launch paths; use Test play for their full behavior."));
+        playback.Children.Add(EventWindow.Note("Rehearsal shares the attack clock and hit geometry with the game. It omits map walls and native AI. Native projectiles show representative sprites; use Test play for their full behavior."));
         _preview.Updated = UpdateStatus;
         Changed(); BuildFields();
     }
@@ -161,6 +166,7 @@ internal sealed class EnemyAttackPlanEditor : Grid
         var phase = kind switch
         {
             AttackPhaseKind.Melee => EnemyAttackPlan.Preset(2).Phases[0].Copy(),
+            AttackPhaseKind.Maneuver => new EnemyAttackPhase { Name = "Rush", Kind = kind, Windup = 12, Duration = 24, Recovery = 30, Speed = 32, SpeedVariation = 12 },
             AttackPhaseKind.Rest => new EnemyAttackPhase { Name = "Recovery", Kind = kind, Windup = 0, Duration = 60, Recovery = 0 },
             _ => new EnemyAttackPhase { Name = "Bullet ring" },
         };
@@ -218,39 +224,52 @@ internal sealed class EnemyAttackPlanEditor : Grid
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 8 }; g.Children.Add(a); Grid.SetColumn(b, 1); g.Children.Add(b); _fields.Children.Add(g);
         }
-        Choice("Phase type", "AttackPhaseKind", new[] { "Projectile formation", "Melee attack", "Rest / recovery" }, (int)p.Kind, v => p.Kind = (AttackPhaseKind)v, true);
+        Choice("Phase type", "AttackPhaseKind", new[] { "Projectile formation", "Melee attack", "Rest / recovery", "Movement / tactic" }, (int)p.Kind, v => p.Kind = (AttackPhaseKind)v, true);
         if (p.Kind != AttackPhaseKind.Rest)
             Pair(Number("Wind-up (frames)", "AttackWindup", p.Windup, 0, 600, v => p.Windup = v), Number("Recovery (frames)", "AttackRecovery", p.Recovery, 0, 600, v => p.Recovery = v));
         _fields.Children.Add(Number(p.Kind == AttackPhaseKind.Rest ? "Rest duration (frames)" : "Active duration (frames)", "AttackDuration", p.Duration, 1, 1800, v => p.Duration = v));
         if (p.Kind == AttackPhaseKind.Rest) return;
+        var shield = new CheckBox { Name = "AttackShielded", Content = "Shield during active phase", IsChecked = p.Shielded };
+        shield.IsCheckedChanged += (_, _) => { p.Shielded = shield.IsChecked == true; Changed(); };
+        _fields.Children.Add(shield);
+        if (p.Kind == AttackPhaseKind.Maneuver)
+        {
+            Choice("Tactic", "AttackManeuver", new[] { "Rush Link", "Flank", "Retreat", "Circle Link", "Burst in facing direction" }, (int)p.Maneuver, v => p.Maneuver = (AttackManeuver)v);
+            Pair(Number("Added speed (16 = 1 px/frame)", "AttackSpeed", p.Speed, 1, 127, v => p.Speed = v), Number("Random extra speed", "AttackSpeedVariation", p.SpeedVariation, 0, 126, v => p.SpeedVariation = v));
+            _fields.Children.Add(EventWindow.Note("When native AI is retained the maneuver adds movement without replacing its normal attacks or animation. Each cycle varies the burst speed."));
+            return;
+        }
+        if (p.Kind == AttackPhaseKind.Melee || p.Shot == -3) Choice("Pixel FX", "AttackArt", Enum.GetNames<AttackArt>(), (int)p.Art, v => p.Art = (AttackArt)v);
         Choice("Aim", "AttackAim", new[] { "Lock player at wind-up", "Track the player", "Enemy facing", "Fixed direction", "Lead Link (predict movement)" }, (int)p.Aim, v => p.Aim = (AttackAim)v);
         if (p.Aim == AttackAim.LeadPlayer)
             _fields.Children.Add(EventWindow.Note("Uses the API's ShootAhead prediction to aim where Link is going. Move the target during replay to try it. Native shots with their own steering may change direction after launch."));
         _fields.Children.Add(Number("Angle / offset (degrees; 0 = right)", "AttackAngle", p.Angle, -360, 360, v => p.Angle = v));
         if (p.Kind == AttackPhaseKind.Melee)
         {
-            Choice("Melee pattern", "AttackMelee", new[] { "Sweeping slash", "Forward thrust", "Lunge", "Circular slam" }, (int)p.Melee, v => p.Melee = (MeleePattern)v, true);
+            Choice("Melee pattern", "AttackMelee", new[] { "Sweeping slash", "Forward thrust", "Lunge", "Circular slam", "Bite", "Claw swipe" }, (int)p.Melee, v => p.Melee = (MeleePattern)v, true);
             Pair(Number("Reach (pixels)", "AttackReach", p.Reach, 8, 160, v => p.Reach = v), Number("Hit width (pixels)", "AttackWidth", p.Width, 2, 64, v => p.Width = v));
-            if (p.Melee == MeleePattern.Sweep) _fields.Children.Add(Number("Sweep arc (degrees)", "AttackArc", p.Arc, 0, 360, v => p.Arc = v));
+            if (p.Melee is MeleePattern.Sweep or MeleePattern.Claw) _fields.Children.Add(Number("Sweep arc (degrees)", "AttackArc", p.Arc, 0, 360, v => p.Arc = v));
             if (p.Melee == MeleePattern.Lunge) _fields.Children.Add(Number("Lunge travel (pixels)", "AttackTravel", p.Travel, 0, 192, v => p.Travel = v));
             _fields.Children.Add(Number("Damage (8 = one heart)", "AttackDamage", p.Damage, 0, 64, v => p.Damage = v));
-            _fields.Children.Add(EventWindow.Note("The warning shows the attack area before it can hurt. A melee phase hits once. Lock player at wind-up leaves room to dodge."));
+            _fields.Children.Add(EventWindow.Note("Pixel sparks warn about the direction before it can hurt. A melee phase hits once. Lock player at wind-up leaves room to dodge."));
             return;
         }
         var shots = new[] { (-3, "Planned bullets (dense formations)") }.Concat(EventCombat.Shots.Select(s => (s.Id, s.Name)));
-        var shot = _window.Choice(shots, p.Shot, v => { p.Shot = v; if (v != -3) p.Count = Math.Min(16, p.Count); Changed(); BuildFields(); }); shot.Name = "AttackProjectile";
+        var shot = _window.Choice(shots, p.Shot, v => { p.Shot = v; if (v != -3) { p.Count = Math.Min(16, p.Count); if (p.Formation == AttackFormation.Orbit) p.Formation = AttackFormation.Ring; } Changed(); BuildFields(); }); shot.Name = "AttackProjectile";
         _fields.Children.Add(Field("Projectile", shot));
-        Choice("Formation", "AttackFormation", new[] { "Stream", "Fan", "Ring", "Spiral arms" }, (int)p.Formation, v => { p.Formation = (AttackFormation)v; if (v == 3 && p.Rotation == 0) p.Rotation = 15; }, true);
+        Choice("Formation", "AttackFormation", new[] { "Stream", "Fan", "Ring", "Spiral arms", "Orbit around enemy" }, (int)p.Formation, v => { p.Formation = (AttackFormation)v; if (v == 3 && p.Rotation == 0) p.Rotation = 15; if (v == 4) p.Shot = -3; }, true);
         Pair(Number("Shots / arms", "AttackCount", p.Count, 1, p.Shot == -3 ? 64 : 16, v => p.Count = v), Number("Volley interval", "AttackInterval", p.Interval, 1, 600, v => p.Interval = v));
+        if (p.Formation == AttackFormation.Orbit) Pair(Number("Orbit radius", "AttackOrbitRadius", p.OrbitRadius, 8, 160, v => p.OrbitRadius = v), Number("Degrees per frame", "AttackOrbitSpeed", p.OrbitSpeed, -20, 20, v => p.OrbitSpeed = v));
         if (p.Formation == AttackFormation.Fan) _fields.Children.Add(Number("Fan width (degrees)", "AttackArc", p.Arc, 0, 360, v => p.Arc = v));
         Pair(Number("Rotate per volley", "AttackRotation", p.Rotation, -360, 360, v => p.Rotation = v), Number("Speed (16 = 1 px/frame)", "AttackSpeed", p.Speed, 1, 127, v => p.Speed = v));
         _fields.Children.Add(Number("Bullet lifetime (frames)", "AttackLife", p.Life, 1, 900, v => p.Life = v));
         if (p.Shot == -3)
         {
             Pair(Number("Hit radius (pixels)", "AttackRadius", p.Radius, 1, 12, v => p.Radius = v), Number("Damage (8 = one heart)", "AttackDamage", p.Damage, 0, 64, v => p.Damage = v));
+            if (p.Formation != AttackFormation.Orbit) Choice("Flight behavior", "AttackFlight", new[] { "Straight / curved", "Homing", "Returning", "Zigzag" }, (int)p.Flight, v => p.Flight = (AttackFlight)v);
             Choice("Bullet color", "AttackColor", new[] { "Blue", "Pink", "Gold", "Green", "White" }, p.Color, v => p.Color = v);
             Pair(Number("Acceleration / frame", "AttackAcceleration", p.Acceleration, -8, 8, v => p.Acceleration = v), Number("Curve ° / frame", "AttackCurve", p.Curve, -12, 12, v => p.Curve = v));
-            _fields.Children.Add(EventWindow.Note("Planned bullets use their shown circle as the hit area and pass through scenery. 512 per enemy / 2,048 across the map. Damage 0 makes a harmless rehearsal."));
+            _fields.Children.Add(EventWindow.Note("Planned projectiles use their configured hit radius and pass through scenery. 512 per enemy / 2,048 across the map. Damage 0 makes a harmless rehearsal."));
         }
         else _fields.Children.Add(EventWindow.Note("Native shots keep their own damage, collision and motion after launch. The preview shows launch paths. Available sprite slots limit native volleys."));
     }

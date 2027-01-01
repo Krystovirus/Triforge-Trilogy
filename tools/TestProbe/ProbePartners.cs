@@ -12,11 +12,82 @@ namespace Probe;
 /// (the game's number: 1 bombs, 2 boomerang, 3 bow, 4 hammer, 5 and 6 rods); PPARTNERSEEN=N: the game goes on with that player (its camera, its HUD), PPARTNERZOOM=Z: its camera that near (0.5: twice as far),
 /// PPARTNERON=switch or lock: player 2 on the room's floor switch, or before its first door with a small lock (with a key).
 /// PPARTNERDO="FRAME:WHAT:...;...": done at that frame (Do says what can be).
+/// PPARTNERWEAPON=1: a weapon, a roll and a companion of a mod's own, for each of them (Weapon); PPARTNERPERK=N: and three cards at frame N.
 /// PPARTNERGONE="FROM-TO": the last player leaves the game between those frames.
 /// PPARTNERHEARTS="2:N;..." eighths of a heart; PPARTNEREVERY=N: their places logged every N frames. PPARTNERPUT="2:DX:DY;..." (:FACING, 0 up 2 down 4 left 6 right): where each is put, from the first one; PPARTNERHURT=1: they may hurt each other.
 /// </summary>
 internal static class ProbePartners
 {
+    // PPARTNERWEAPON=1: a mod's weapon on B (two strokes, a third charged), a roll on L (each player's, asked by code) and a companion told what to do with R:
+    // whose stroke, whose roll and which order, at each change.
+    private static void Weapon(ModContext ctx)
+    {
+        var w = ctx.AddWeapon("blade", "Blade");
+        w.Strokes.Add(WeaponStroke.Thrust(reach: 40));
+        w.Strokes.Add(WeaponStroke.Slash(reach: 34, degrees: 220));
+        w.Charged = WeaponStroke.Spin(reach: 36, turns: 2);
+        w.Equip();
+        w.Hit = (swing, foe) => ctx.Log($"weapon: player {Partners.Here + 1} hits {foe.Type} at {foe.X},{foe.Y}");
+        var roll = ctx.AddMove("roll");
+        roll.Started = m => m.Steer(3, always: true);
+        roll.Moving = m => { if (m.Frame == 16) m.End(); };
+        var friend = ctx.AddCompanion("friend", "Friend");
+        Game.Companions.OrderButton = Buttons.R;
+        int cards = int.TryParse(Game.Launch.Get("PPARTNERPERK"), out int c) ? c : -1;   // (three cards at that frame)
+        PerkSet gifts = null;
+        if (cards >= 0)
+        {
+            gifts = ctx.AddPerkSet("gifts", "Gifts");
+            foreach (string id in new[] { "one", "two", "three" })
+                gifts.Perks.Add(ctx.AddPerk(id, id));
+        }
+        int perks = 0;
+        string said = "";
+        CompanionOrder order = null;
+        var held = new int[Partners.Most];
+        Game.Events.Frame.Starting.Subscribe(_ =>
+        {
+            for (int i = 0; i < Partners.Count; i++)
+            {
+                int now = i == 0 ? (int)Game.Controls.Held : Partners.Held(i), pressed = now & ~held[i];
+                held[i] = now;
+                if ((pressed & (int)Buttons.L) == 0)
+                    continue;
+                int home = Partners.Turn(i);
+                try { ctx.Log($"roll: asked by player {i + 1}: {roll.Start()}"); }
+                finally { Partners.Turn(home); }
+            }
+        });
+        Game.Events.Frame.Ended.Subscribe(f =>
+        {
+            if (!friend.IsWithLink && Game.World.IsPlaying)
+                friend.Join();
+            if (friend.Order != order)
+                ctx.Log($"companion: f{f.Frame} order {(order = friend.Order)?.Id}");
+            if (f.Frame == cards)
+            {
+                gifts.Start();
+                gifts.Offer();
+                ctx.Log($"perks: f{f.Frame} the cards");
+            }
+            if (gifts != null && gifts.Owned.Count != perks)
+                ctx.Log($"perks: f{f.Frame} {perks = gifts.Owned.Count} taken");
+            string now = "";
+            int home = Partners.Here;
+            try
+            {
+                for (int i = 0; i < Partners.Count; i++)
+                {
+                    Partners.Turn(i);
+                    now += $" P{i + 1}:{(w.Swing is { } s ? s.Stroke == w.Charged ? "charged" : "stroke" + s.Index : "-")}{(w.Charge > 0 ? w.Charge >= 1 ? " full" : " charging" : "")}{(roll.IsRunning ? " rolls" : "")}";
+                }
+            }
+            finally { Partners.Turn(home); }
+            if (now != said)
+                ctx.Log($"weapon: f{f.Frame}{said = now}");
+        });
+    }
+
     public static void Start(ModContext ctx)
     {
         int seen = 1;
@@ -27,6 +98,8 @@ internal static class ProbePartners
             seen = Game.Players.Links.Count;
             ctx.Log("players here: " + string.Join(", ", Game.Players.Links.Select(l => $"\"{l.Name}\"")));
         });
+        if (Game.Launch.Get("PPARTNERWEAPON") == "1")
+            Weapon(ctx);
         if (!int.TryParse(Game.Launch.Get("PPARTNERS"), out int players))
             return;
         var keys = (Game.Launch.Get("PPARTNERKEYS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).Select(s =>
@@ -126,7 +199,7 @@ internal static class ProbePartners
             }
             if (frame % every == 0)
                 ctx.Log($"partners {frame}: " + string.Join(" | ", Enumerable.Range(0, Partners.Count).Select(i =>
-                    $"{i + 1} at {Partners.X(i):X4},{Partners.Y(i):X4} state {Partners.Of(i, 0x5D):X} hearts {Partners.Of(i, 0xF36D):X} item {Partners.Of(i, 0x202)} held {Partners.Of(i, 0x2E4):X}.{Partners.Of(i, 0xF0):X}.{Partners.Of(i, 0xB7B):X} lifts {Partners.Of(i, 0x308):X2}{Partners.Of(i, 0x309):X2}{Partners.Of(i, 0x30A):X2}")) + $" here {Partners.Here + 1} module {Game.Memory.main_module_index:X}.{Game.Memory.submodule_index:X}"
+                    $"{i + 1}{(Partners.IsSpectator(i) ? $" watches {Partners.Watched(i) + 1}{(Partners.LooksAround(i) ? " looks" : "")}" : Partners.IsDown(i) ? " lies" : "")} at {Partners.X(i):X4},{Partners.Y(i):X4} state {Partners.Of(i, 0x5D):X} hearts {Partners.Of(i, 0xF36D):X} item {Partners.Of(i, 0x202)} held {Partners.Of(i, 0x2E4):X}.{Partners.Of(i, 0xF0):X}.{Partners.Of(i, 0xB7B):X} lifts {Partners.Of(i, 0x308):X2}{Partners.Of(i, 0x309):X2}{Partners.Of(i, 0x30A):X2}")) + $" here {Partners.Here + 1} module {Game.Memory.main_module_index:X}.{Game.Memory.submodule_index:X}"
                     + $" room {Game.Memory.dungeon_room_index:X} foes {string.Join(" ", Enumerable.Range(0, 16).Where(k => Ram.sprite_state[k] != 0).Select(k => $"{k}:{Ram.sprite_type[k]:X}/{Ram.sprite_state[k]:X} hp {Ram.sprite_health[k]:X} at {Ram.sprite_x_lo[k] | Ram.sprite_x_hi[k] << 8:X4},{Ram.sprite_y_lo[k] | Ram.sprite_y_hi[k] << 8:X4}"))}"
                     + $" weapons {string.Join(" ", Enumerable.Range(0, 10).Where(k => Ram.ancilla_type[k] != 0).Select(k => $"{k}:{Ram.ancilla_type[k]:X} at {Ram.ancilla_x_lo[k] | Ram.ancilla_x_hi[k] << 8:X4},{Ram.ancilla_y_lo[k] | Ram.ancilla_y_hi[k] << 8:X4}"))}");
             frame++;

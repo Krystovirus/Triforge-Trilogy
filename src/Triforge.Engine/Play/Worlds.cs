@@ -96,6 +96,9 @@ public static class Worlds
     /// <summary>The players may be in different places (a wish of the one who has the game).</summary>
     public static bool Allowed;
 
+    /// <summary>A rule of the game played (a mod's, the same on every device): whoever goes elsewhere takes everybody along, all the same.</summary>
+    public static bool KeepTogether;
+
     private static readonly List<World> s_all = new();
     private static World s_now;
     private static PortState.Aside s_free;   // room for a game, to be used again
@@ -109,6 +112,9 @@ public static class Worlds
 
     /// <summary>The number of a Link of the game in memory now, among all the players.</summary>
     public static int PlayerOf(int link) => Several && s_now != null && link < s_now.Who.Length ? s_now.Who[link] : Away != 0 ? Here().ElementAtOrDefault(link) : link;
+
+    /// <summary>The player, among all of them, whose Link the game's memory holds now (0 with one player).</summary>
+    public static int PlayerHere => Partners.On || Several || Away != 0 ? Math.Clamp(PlayerOf(Partners.Here), 0, Partners.Most - 1) : 0;
 
     /// <summary>What each frame did, for the tests.</summary>
     public static Action<string> Log;
@@ -235,8 +241,8 @@ public static class Worlds
         int leaver = Partners.Here;
         int him = w.Who[leaver];
         int[] go = Enumerable.Range(0, w.Who.Length).Where(i => GoWith(w.Who[i], him)).ToArray(), rest = Enumerable.Range(0, w.Who.Length).Except(go).ToArray();
-        if (rest.Length == 0)
-            return;   // (all who are here play on one device: together, as this frame has it)
+        if (rest.Length == 0 || KeepTogether || rest.All(Partners.IsSpectator))
+            return;   // (all who are here play on one device, or the others only watch: together, as this frame has it)
         int[] who = go.Select(i => w.Who[i]).ToArray();
         Log?.Invoke($"{s_frame}: player {him + 1} goes ({main_module_index:x2}.{submodule_index:x2}), {string.Join(",", rest.Select(i => w.Who[i] + 1))} stay");
         s_before = null;
@@ -347,11 +353,11 @@ public static class Worlds
     }
 
     /// <summary>That player stands free, as far as the game in memory says (one who is in another place: not known, so yes).</summary>
-    public static bool MayBeReady(int player)
+    public static bool MayBeReady(int player, bool goes = false)
     {
         for (int l = 0; l < Partners.Count; l++)
             if (PlayerOf(l) == player)
-                return Partners.IsReady(l);
+                return goes ? Partners.MayGo(l) : Partners.IsReady(l);
         return true;
     }
 
@@ -360,7 +366,7 @@ public static class Worlds
     {
         if (!Several)
         {
-            if (!Partners.IsReady(player) || !Partners.IsReady(to)) return false;
+            if (!Partners.MayGo(player) || !Partners.IsReady(to)) return false;
             Partners.Beside(player, to);
             return true;
         }
@@ -371,7 +377,7 @@ public static class Worlds
         TakeShared();
         Put(from);
         int link = Array.IndexOf(from.Who, player);
-        ready = Partners.IsReady(link);
+        ready = Partners.MayGo(link);
         byte[] own = Partners.OwnOf(link);
         Put(there);
         ready &= Partners.IsReady(Array.IndexOf(there.Who, to));

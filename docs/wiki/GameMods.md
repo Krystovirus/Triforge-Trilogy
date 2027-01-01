@@ -16,6 +16,7 @@ The mods running with this one, the mod itself included. A mod that builds on an
 | Member | What it does |
 |---|---|
 | `IReadOnlyList<Mod> All { get; }` | Every mod running, in the order they loaded. |
+| `IReadOnlyList<ModFingerprint> Fingerprints { get; }` | What runs now, mod by mod, with a print of its code: the same everywhere for the same file of the mod, another one as soon as its code is not the same. To keep with a score, a race, a challenge: what it was played with. The game data has its own ([GameData.Fingerprint](GameData)), and [Game.Version](Game) is the game's. `var mods = Game.Mods.Fingerprints; // List of (Id, Name, Version, Code) context.FileData.Set("PlayedWith", mods); // kept with the game file... bool same = mods.SequenceEqual(context.FileData.Get<List<ModFingerprint>>("PlayedWith")); // ...and compared another day` |
 
 **Methods**
 
@@ -30,4 +31,4 @@ The mods running with this one, the mod itself included. A mod that builds on an
 | `bool TryCall(string id, string name, params object[] given)` | The same for one that gives nothing back, or when that does not matter. |
 | `bool TryCall<T>(string id, string name, out T back, params object[] given)` | Calls one thing another mod offers, by its name. False: that mod does not run, or offers nothing of that name that takes this. `if (Game.Mods.TryCall("Towers", "FloorNow", out int floor)) context.Log($"on floor {floor}");` |
 
-**Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [HandlerOrder](HandlerOrder), [Mod](Mod), [ModOffer](ModOffer)
+**Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [HandlerOrder](HandlerOrder), [Mod](Mod), [ModFingerprint](ModFingerprint), [ModOffer](ModOffer)

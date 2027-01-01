@@ -139,9 +139,14 @@ internal sealed class ColorPickerScreen : UiScreen
         float w = Math.Min(p.Width - 40 * S, 760 * S), h = Math.Min(p.Height - 40 * S, 540 * S);
         var box = new Rectangle((int)((p.Width - w) / 2), (int)((p.Height - h) / 2), (int)w, (int)h);
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), new Color(0, 0, 0) * 0.55f);
-        p.Fill(box, new Color(14, 11, 30));
-        p.Frame(box, UiTheme.PanelLine, 1);
-        p.Fill(new Rectangle(box.X, box.Y, box.Width, (int)(3 * S)), UiTheme.Gold);
+        if (UiStyle.Classic)
+        {
+            p.Fill(box, new Color(14, 11, 30));
+            p.Frame(box, UiTheme.PanelLine, 1);
+            p.Fill(new Rectangle(box.X, box.Y, box.Width, (int)(3 * S)), UiTheme.Gold);
+        }
+        else
+            p.Panel(box, UiMetal.Copper);
 
         float x = box.X + pad, y = box.Y + pad;
         p.Text(_title, x, y, UiTheme.Gold, UiTextSize.Large);

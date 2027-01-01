@@ -81,12 +81,46 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The tiles of a work key as the game data has them (an area's from its tables, a project map's from the book).</summary>
-    private int[,] LoadTiles(int key) => IsFieldKey(key) ? BookTiles(key - FieldBase) : _maps.Tiles(key, MapCatalog.IsLarge(key));
+    private int[,] LoadTiles(int key)
+    {
+        if (IsFieldKey(key)) return BookTiles(key - FieldBase);
+        var tiles = _maps.Tiles(key, MapCatalog.IsLarge(key));
+        if (_project.AreaLook(key) is { } saved && saved.Size == tiles.GetLength(0))
+        {
+            var looks = BookUpper.Decode(saved.Tiles, tiles.Length);
+            for (int y = 0; y < tiles.GetLength(0); y++) for (int x = 0; x < tiles.GetLength(1); x++)
+            {
+                int t = looks[y * tiles.GetLength(1) + x];
+                if (t >= BookMap.KeptBase && BookMap.KeptLook(t) < 128 && BookMap.GameTile(t) == tiles[y, x]) tiles[y, x] = t;
+            }
+        }
+        return tiles;
+    }
+
+    private void SyncNativeLooks(int key, int[,] tiles)
+    {
+        if (key is < 0 or >= 128) return;
+        string coded = BookUpper.Encode(tiles.Cast<int>().Select(t => t >= BookMap.KeptBase ? t : -1).ToArray());
+        _project.AreaLooks?.RemoveAll(s => s.Area == key);
+        if (coded != null)
+        {
+            _project.AreaLooks ??= new();
+            _project.AreaLooks.Add(new BookUpper { Area = key, Size = tiles.GetLength(0), Tiles = coded });
+        }
+        if (_project.AreaLooks?.Count == 0) _project.AreaLooks = null;
+    }
 
     /// <summary>The tiles of a work key written where they are kept (an area: its tables; a project map: the book at the save).</summary>
     private void StoreTiles(int key, int[,] tiles)
     {
-        if (!IsFieldKey(key)) { _maps.SetTiles(key, MapCatalog.IsLarge(key), tiles); return; }
+        if (!IsFieldKey(key))
+        {
+            var raw = (int[,])tiles.Clone();
+            for (int y = 0; y < raw.GetLength(0); y++) for (int x = 0; x < raw.GetLength(1); x++) raw[y, x] = BookMap.GameTile(raw[y, x]);
+            _maps.SetTiles(key, MapCatalog.IsLarge(key), raw);
+            SyncNativeLooks(key, tiles);
+            return;
+        }
         _work[key] = tiles;
     }
 
@@ -95,6 +129,7 @@ public sealed partial class MainWindow
     {
         foreach (var (key, t) in _work)
         {
+            if (!IsFieldKey(key)) { SyncNativeLooks(key, t); continue; }
             if (!IsFieldKey(key) || _project.Map(key - FieldBase) is not { } m) continue;
             if (t.GetLength(0) != m.Height || t.GetLength(1) != m.Width) continue;
             var flat = new int[m.Width * m.Height];

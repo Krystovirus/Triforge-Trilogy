@@ -1037,22 +1037,20 @@ public static partial class ZeldaRtl
     /// <summary>The same made fast, with the other players' Links too: two devices that play together compare it at every frame.</summary>
     public static ulong MomentHash()
     {
-        static ulong Of(ReadOnlySpan<byte> data, ulong h)
-        {
-            foreach (ulong w in System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(data))
-                h = System.Numerics.BitOperations.RotateLeft((h ^ w) * 0x9E3779B97F4A7C15UL, 29);
-            return h;
-        }
         // (not the sprites' tiles waiting for the screen, 0x800-0xa9f: made again at every frame, read by none, and a picture drawn may put some away)
         // (nor the sounds asked for, 0x12c-0x12f: an achievement's is one device's own)
         // (nor the colors, and that they go to the screen, 0x15: each player keeps the hair, the clothes, the look they chose for Link, and the game reads none of them to play)
-        ulong h = Of(Env.ram.AsSpan(0, 0x10), 14695981039346656037UL) ^ BitConverter.ToUInt64(Env.ram, 0x10) & ~0xff0000000000UL;
-        h = Of(Env.ram.AsSpan(0x18, 0x128 - 0x18), h);
-        h = Of(Env.ram.AsSpan(0x130, 0x800 - 0x130), h ^ BitConverter.ToUInt32(Env.ram, 0x128));
-        h = Of(Env.ram.AsSpan(0xaa0, Ram.aux_palette_buffer_offset - 0xaa0), h);
-        h = Of(Env.ram.AsSpan(Ram.main_palette_buffer_offset + 0x200, Ram.mapbak_palette_offset - Ram.main_palette_buffer_offset - 0x200), h);
-        h = Of(Env.ram.AsSpan(Ram.mapbak_palette_offset + 0x200), h);
-        return Partners.Hash(Of(Env.sram, h));
+        var h = new MomentPrint();
+        h.Add(Env.ram.AsSpan(0, 0x14));
+        h.Add(BitConverter.ToUInt32(Env.ram, 0x14) & ~0xff00u);
+        h.Add(Env.ram.AsSpan(0x18, 0x12c - 0x18));
+        h.Add(Env.ram.AsSpan(0x130, 0x800 - 0x130));
+        h.Add(Env.ram.AsSpan(0xaa0, Ram.aux_palette_buffer_offset - 0xaa0));
+        h.Add(Env.ram.AsSpan(Ram.main_palette_buffer_offset + 0x200, Ram.mapbak_palette_offset - Ram.main_palette_buffer_offset - 0x200));
+        h.Add(Env.ram.AsSpan(Ram.mapbak_palette_offset + 0x200));
+        h.Add(Env.sram);
+        Partners.Print(ref h);
+        return h.Value;
     }
 
     /// <summary>How many times the game's state was put in place of another (a state loaded, a reset) since the start.</summary>

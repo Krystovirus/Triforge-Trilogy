@@ -185,7 +185,8 @@ internal sealed class HalfKeyboardScreen : UiScreen
             bool chosen = used && _chosen == of.Key, waits = chosen && _listening >= 0;
             if (used)
                 _spots.Add(new(r, of.Key, false));
-            p.Fill(r, chosen ? UiTheme.Gold : used ? UiTheme.KeyCap : UiTheme.Value);
+            if (chosen) p.Chosen(r, ring: false);
+            else p.Fill(r, used ? UiTheme.KeyCap : UiTheme.Value);
             p.Frame(r, used ? PlayerColors.Of(of.Color) : UiTheme.SectionLine, Math.Max(1, (int)((used ? 2.5f : 1) * S)));
             if (chosen)
                 p.Ringed(r);
@@ -199,8 +200,8 @@ internal sealed class HalfKeyboardScreen : UiScreen
             // the key's own name, and what it does under it, as large as the key has the room for
             float whatW = p.Measure(of.What, UiTextSize.Small).X, zoom = Math.Min(0.85f, room / Math.Max(1, whatW)), nameZoom = Math.Min(1, room / Math.Max(1, p.Measure(name, UiTextSize.Small).X));
             float both = small * (nameZoom + zoom), top = r.Center.Y - both / 2;
-            p.TextCentered(name, r.Center.X, top, chosen ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Small, nameZoom);
-            p.TextCentered(of.What, r.Center.X, top + small * nameZoom, chosen ? UiTheme.ChosenText : PlayerColors.Text(of.Color), UiTextSize.Small, zoom);
+            p.TextCentered(name, r.Center.X, top, chosen ? UiTheme.ChosenInk : UiTheme.Text, UiTextSize.Small, nameZoom);
+            p.TextCentered(of.What, r.Center.X, top + small * nameZoom, chosen ? UiTheme.ChosenInk : PlayerColors.Text(of.Color), UiTextSize.Small, zoom);
         }
         for (int row = 0; row < kRows.Length; row++)
             for (int i = 0; i < kRows[row].Places.Length; i++)
@@ -228,10 +229,9 @@ internal sealed class HalfKeyboardScreen : UiScreen
             var r = new Rectangle((int)bx, (int)y, (int)bw, (int)bh);
             bool on = _chosen == null && _onReset == reset;
             _spots.Add(new(r, null, reset));
-            p.Fill(r, on ? UiTheme.Gold : UiTheme.Row);
-            if (on)
-                p.Ringed(r);
-            p.TextCentered(text, r.Center.X, y + 8 * S, on ? UiTheme.ChosenText : UiTheme.Text);
+            if (on) p.Chosen(r);
+            else p.Fill(r, UiTheme.Row);
+            p.TextCentered(text, r.Center.X, y + 8 * S, on ? UiTheme.ChosenInk : UiTheme.Text);
             bx += bw + 12 * S;
         }
         y += bh + 14 * S;

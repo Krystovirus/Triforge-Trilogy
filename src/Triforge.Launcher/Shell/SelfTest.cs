@@ -27,6 +27,8 @@ internal static class SelfTest
         }
         try
         {
+            int page = System.Text.Encoding.UTF8.GetByteCount(Assets.Page()), phonePage = System.Text.Encoding.UTF8.GetByteCount(Assets.Page(phone: true));
+            Check($"the page is not too big for Windows' web view: {page / 1000} KB, a phone's {phonePage / 1000}", page is > 100_000 and <= Assets.MostOfPage && phonePage <= Assets.MostOfPage);
             // the game's data: a file that is not a ROM refused; the ROM given (--TF_ROM) read, its data the game's own
             bool refused = false;
             try { GameData.Add(File.ReadAllBytes(Path.Combine(GameInstall.Folder, "Triforge.deps.json")), null); }
@@ -45,6 +47,7 @@ internal static class SelfTest
                 if (File.Exists(ownDat))
                     Check("its data: the game's own zelda3_assets.dat, byte for byte", File.ReadAllBytes(e.DataPath).AsSpan().SequenceEqual(File.ReadAllBytes(ownDat)));
                 Check("the ROM listed", GameData.Find(e.Sha1) != null);
+                Check("its letters as fonts, for the launcher's own (GameLetters)", GameLetters.Read() != null);
                 Check("the USA data: its tables beside it (its name screen's bank)", File.Exists(Path.Combine(e.Folder, Triforge.RomData.GameDataBuilder.TablesFileName)));
             }
             if (GameData.Find(Triforge.RomData.RomVersions.UsaSha1) is { Edited: false } u && File.Exists(u.RomPath))

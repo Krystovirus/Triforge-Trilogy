@@ -147,9 +147,14 @@ internal sealed class LinkClothesScreen : UiScreen
         float w = Math.Min(p.Width - 40 * S, 860 * S), h = Math.Min(p.Height - 24 * S, 660 * S);
         var box = new Rectangle((int)((p.Width - w) / 2), (int)((p.Height - h) / 2), (int)w, (int)h);
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.55f);
-        p.Fill(box, UiTheme.Panel);
-        p.Frame(box, UiTheme.PanelLine, Math.Max(1, (int)(2 * S)));
-        p.Fill(new Rectangle(box.X, box.Y, box.Width, (int)(3 * S)), UiTheme.Gold);
+        if (UiStyle.Classic)
+        {
+            p.Fill(box, UiTheme.Panel);
+            p.Frame(box, UiTheme.PanelLine, Math.Max(1, (int)(2 * S)));
+            p.Fill(new Rectangle(box.X, box.Y, box.Width, (int)(3 * S)), UiTheme.Gold);
+        }
+        else
+            p.Panel(box, UiMetal.Copper);
 
         float x = box.X + pad, y = box.Y + 18 * S, inner = w - 2 * pad, gap = 12 * S;
         p.Text(EngineTexts.ClothesTitle, x, y, UiTheme.Gold, UiTextSize.Large);
@@ -203,14 +208,14 @@ internal sealed class LinkClothesScreen : UiScreen
     {
         float S = p.S;
         int chosen = LinkColors.Chosen(part, mail), c = chosen >= 0 ? chosen : LinkColors.Original(part, mail);
-        p.Fill(r, on ? UiTheme.Gold : UiTheme.Value);
-        if (on) p.Ringed(r);
+        if (on) p.Chosen(r);
+        else p.Fill(r, UiTheme.Value);
         int inset = (int)(8 * S);
         var swatch = new Rectangle(r.X + inset, r.Y + inset, (int)(44 * S), r.Height - 2 * inset);
         p.Fill(swatch, new Color(LinkHeads.Rgba(c)));
         p.Frame(swatch, UiTheme.PanelLine, 1);
         float tx = swatch.Right + 12 * S, room = r.Right - 10 * S - tx, ty = r.Center.Y - p.LineHeight(UiTextSize.Normal) / 2;
-        var ink = on ? UiTheme.ChosenText : UiTheme.Text;
+        var ink = on ? UiTheme.ChosenInk : UiTheme.Text;
         string said = chosen >= 0 ? LinkColors.Hex(c) : EngineTexts.ColorOriginal.Text;
         if (name.Length == 0)
         {

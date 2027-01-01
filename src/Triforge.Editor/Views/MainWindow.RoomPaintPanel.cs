@@ -14,6 +14,7 @@ public sealed partial class MainWindow
     {
         private readonly Dictionary<RoomTool,ToggleButton> _roomButtons=new();
         private readonly StackPanel _roomOptions=new(){Spacing=6};
+        private readonly WrapPanel _roomCommands=NewRibbon("RoomToolCommands");
         private readonly ToggleButton _roomCompare=new(){Name="RoomPaintCompare",Content="Original",IsEnabled=false};
         private readonly TextBlock _roomLabel=Head("Room paint");
         private readonly Dictionary<RoomTool,RoomPiece> _selectedProp=new();
@@ -79,18 +80,17 @@ public sealed partial class MainWindow
             if(_roomLegend.IsVisible)ShowRoomFrame();
             PaintBar=new Border{Background=Ui.Island,Child=controls};
 
-            var grid=new Grid {ColumnDefinitions=new("*,*,*"),RowDefinitions=new("Auto,Auto,Auto"),ColumnSpacing=4,RowSpacing=4};
+            var grid=new WrapPanel {ItemSpacing=4,LineSpacing=4};
             void Tool(RoomTool tool,string label,(string,bool) icon)
             {
                 var glyph=Ui.Icon(icon,19);
-                var b=new ToggleButton{Name="RoomPaint"+tool,HorizontalAlignment=HorizontalAlignment.Stretch,
+                var b=new ToggleButton{Name="RoomPaint"+tool,Width=88,Height=54,HorizontalAlignment=HorizontalAlignment.Stretch,
                     HorizontalContentAlignment=HorizontalAlignment.Center, Padding=new Thickness(2,6),
                     Content=new StackPanel{Spacing=3,Children={
                         new Border{Child=glyph,HorizontalAlignment=HorizontalAlignment.Center},
                         new TextBlock{Text=label,TextAlignment=TextAlignment.Center,FontSize=12}}}};
                 Avalonia.Automation.AutomationProperties.SetName(b,label);
                 b.Click+=(_,_)=>PickRoomTool(tool);
-                Grid.SetColumn(b,_roomButtons.Count%3);Grid.SetRow(b,_roomButtons.Count/3);
                 _roomButtons.Add(tool,b); grid.Children.Add(b);
             }
             Tool(RoomTool.Walls,"Walls",("M2 4H22V20H2ZM2 12H22M8 4V12M16 4V12M12 12V20",true));
@@ -109,14 +109,19 @@ public sealed partial class MainWindow
             _allRoomStyles.IsCheckedChanged+=(_,_)=>{if(PropTool)ShowPaintSwatches();};
             ToolTip.SetTip(_allRoomStyles,"Bring in furniture and decorations with their original graphics and colors.");
             var body=new StackPanel{Spacing=6,Margin=new Thickness(0,0,6,0),Children={
-                Head($"Room paint  ·  {_w.LayerName(_paintLayer)}"),grid,_roomLegend,_roomLabel,_help,_dimensions,_size,_roomOptions}};
+                Head($"Room paint  ·  {_w.LayerName(_paintLayer)}"),grid,_roomLegend,_roomLabel,_help,_roomOptions}};
             var cancel=ActionButton("Cancel",()=>_=_w.AskCancelDraft());
             cancel.Name="RoomPaintCancel";ApplyButton.Name="RoomPaintApply";
             ApplyButton.IsEnabled=false;ApplyButton.Classes.Add("gold");
             var actions=new Grid{ColumnDefinitions=new("*,1.4*"),ColumnSpacing=6};
             cancel.HorizontalAlignment=ApplyButton.HorizontalAlignment=HorizontalAlignment.Stretch;
             Grid.SetColumn(ApplyButton,1);actions.Children.Add(cancel);actions.Children.Add(ApplyButton);
-            var footer=new StackPanel{Spacing=6,Margin=new Thickness(0,8,0,0),Children={_count,actions}};
+            var footer=new StackPanel{Spacing=6,Margin=new Thickness(0,8,0,0),Children={_count}};
+            controls.Children.Add(actions);
+            var ribbon=NewRibbon("RoomContextRibbon");
+            var sizeFields=new StackPanel{Children={_dimensions,_size}};
+            AddSliderPair(ribbon,sizeFields,_dimensions,_size,146,"Brush size: [ and ]");
+            ribbon.Children.Add(_roomCommands);ContextBar=new Border{Background=Ui.Island,BorderBrush=Ui.Line,BorderThickness=new Thickness(0,1,0,1),Child=ribbon};
             PickRoomTool(RoomTool.Walls);
             return new Border { Padding=new Thickness(10),Background=Ui.Island,Child=new DockPanel {Children={
                 Docked(footer,Dock.Bottom),new ScrollViewer{Content=body,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}}}};
@@ -129,7 +134,7 @@ public sealed partial class MainWindow
             if(_dragging)return;
             _roomTool=tool;
             foreach(var pair in _roomButtons)pair.Value.IsChecked=pair.Key==tool;
-            _roomOptions.Children.Clear();
+            _roomOptions.Children.Clear();_roomCommands.Children.Clear();
             _findPiece.Text="";
             _roomLabel.Text=tool switch {
                 RoomTool.Walls=>"Build walls", RoomTool.Carve=>"Carve passages", RoomTool.Rails=>"Draw railings",
@@ -146,7 +151,7 @@ public sealed partial class MainWindow
             };
             if(tool==RoomTool.Pits)
             {
-                _roomOptions.Children.Add(_pitReturn);
+                _roomCommands.Children.Add(_pitReturn);
                 _roomOptions.Children.Add(Muted("Applies to all pits in this room. Turn it off to fall to the room set in Map properties → Stairs & hole."));
             }
             if(tool is RoomTool.Walls or RoomTool.Carve)
@@ -158,7 +163,7 @@ public sealed partial class MainWindow
                 var clear=ActionButton("Reset walls",()=>FillRock(false));
                 ToolTip.SetTip(clear,"Remove painted walls and close all cuts on this layer. Keep floors and decorations.");
                 clear.Name="RoomPaintClearWalls";
-                _roomOptions.Children.Add(Row(fill,clear));
+                _roomCommands.Children.Add(Row(fill,clear));
                 _roomOptions.Children.Add(Muted("Carve works on original and painted walls. The outer border, doors and occupied tiles stay protected."));
             }
             if(PropTool || tool==RoomTool.Floors)
@@ -166,7 +171,7 @@ public sealed partial class MainWindow
                 if(PropTool)
                 {
                     _roomOptions.Children.Add(_findPiece);
-                    _roomOptions.Children.Add(_allRoomStyles);
+                    _roomCommands.Children.Add(_allRoomStyles);
                 }
                 _roomOptions.Children.Add(_paintSwatches);
                 ShowPaintSwatches();

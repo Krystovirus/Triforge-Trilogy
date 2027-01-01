@@ -10,6 +10,9 @@ public sealed partial class GameData
     /// <summary>The game data played: its zelda3_assets.dat (full path).</summary>
     public string AssetsFile => Path.GetFullPath(GameFolders.AssetsFile);
 
+    /// <summary>A print of the game data played: the same everywhere for the same one, another as soon as anything in it was changed (another version of the game, the GD Editor). Sixteen characters.</summary>
+    public string Fingerprint => Triforge.Engine.Play.SessionFingerprint.DataHash();
+
     /// <summary>
     /// The player's own game file (a ROM) of one version, by its SHA-1 (40 letters and digits, of the file without a copier's
     /// header), as they gave it to the launcher; null when they have not. Only to be read: a mod that needs another

@@ -253,13 +253,14 @@ internal static partial class HudPlaces
     /// </summary>
     public static HudSpot PictureSpot(int x, int y, int width, int height, string of)
     {
+        bool rests = Rests && GameHost.Services.HudAway;   // (then what the mods put on it too)
         if (of != null && s_found.Find(f => f.Id == of) is { } found)
-            return SpotOf(found);
+            return rests ? HudSpot.None : SpotOf(found);
         var middle = new Point(x + width / 2, y + height / 2);
         if (PieceAt(middle, ofMod: false) is { } on)
-            return on.OfGame != null && !HudView.Editing && GameHost.Services.HudAway ? HudSpot.None : SpotOf(on);   // (that piece is on the panel)
+            return rests || on.OfGame != null && !HudView.Editing && GameHost.Services.HudAway ? HudSpot.None : SpotOf(on);   // (that piece is on the panel)
         // under the counters or the hearts; a picture lower down, or a wide one, is not of the HUD's (nor the item menu's, over it)
-        return middle.Y is >= 0 and < kUnderHud && width <= kWidest ? IsStyled ? Styled(new Rectangle(x, y, width, height), Size) : Spread(PartAt(middle.X, middle.Y)) : HudSpot.Usual;
+        return middle.Y is >= 0 and < kUnderHud && width <= kWidest ? rests ? HudSpot.None : IsStyled ? Styled(new Rectangle(x, y, width, height), Size) : Spread(PartAt(middle.X, middle.Y)) : HudSpot.Usual;
     }
 
     // The game's piece at that point, or the one a mod declared there (before the game's it may lie on).

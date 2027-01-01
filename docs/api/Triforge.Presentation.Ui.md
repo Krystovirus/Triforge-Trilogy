@@ -131,7 +131,7 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | | |
 |---|---|
 | `void Arrow(Vector2 c, int dir, float size, Color color)` | A small arrow head pointing left (-1) or right (+1), centerd at c. |
-| `void Background(float opacity = 1f)` | The theme's background over the whole window: gradient, sparkles drifting up (opacity: over the game). |
+| `void Background(float opacity = 1f)` | The theme's background over the whole window (opacity: over the game): the night sky, or one color in the Classic style. |
 | `void Check(Vector2 c, float r, Color disc, bool cross = false)` | A check mark in a disc (done), or a cross (failed). |
 | `void Circle(Vector2 c, float r, Color color)` | A crisp disc. |
 | `void Clip(Rectangle? r)` | From now on only what falls inside `r` is drawn (a scrolled panel); null: everywhere again. |
@@ -148,16 +148,17 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `float Hints(float x, float y, params (string, string)[] hints)` | Control hints along a line: pairs of a key and what it does. The engine's keys (`EngineTexts.Keys...`: confirm, back, the directions, the tabs, the pages) are drawn as the device the player used last presses them: the keyboard's keys, or the controller's own buttons (Xbox, PlayStation or Nintendo, through the player's bindings); any other key as a key cap. Returns the width used. |
 | `float HintsWidth(params (string, string)[] hints)` | The width `Hints` takes. |
 | `float Key(string key, float x, float y)` | A key or button name in a little box (control hints); returns its width. |
+| `void Larger(float times, Action draw)` | What `draw` draws, its texts and [UiPainter.S](#uipainter) with them, so many times as large: for a player's part of the window on a split screen, where everything is smaller and must still be read. |
 | `void Line(Vector2 a, Vector2 b, float width, Color c)` | A straight line from `a` to `b`, `width` pixels wide. |
 | `float LineHeight(UiTextSize size)` | The height of a line of text of that size, window pixels. |
 | `float Logo(float x, float y, float height)` | The logo with its height `height`, its top left at (x, y); returns its width. |
 | `Vector2 Measure(string text, UiTextSize size)` | The width and height of a text of that size as drawn, window pixels (null: an empty text). |
 | `float PadButton(string b, float x, float cy, bool draw = true)` | One of the Super Nintendo pad's buttons, its left at x, centred on cy: A (red), B (yellow), X (blue), Y (green) as round buttons with their letter, L and R as grey shoulder buttons, the cross (Cross, UpDown, LeftRight: the ways lit in gold), Start and Select. Returns its width. |
-| `void Panel(Rectangle r, Color? accent = null)` | A panel: dark rounded inside, a thin golden frame (brighter with an accent). |
+| `void Panel(Rectangle r, Color? accent = null)` | A panel: dark inside, a frame (of worked metal, a little outside the panel; a thin line in the Classic style). |
 | `float Paragraph(string text, float x, float y, float width, Color color, UiTextSize size = UiTextSize.Normal, int maxLines = 2147483647)` | Wrapped text in a column of the given width, at most maxLines lines; returns the height used. |
 | `Point Photo(string path, Rectangle dest, Rectangle? source = null, float alpha = 1f)` | A picture file (PNG / JPG) drawn in its true colors and smoothed (an illustration, a photo), not as pixel art: `source` is the part of the picture to show (null: all of it), stretched into `dest`. Loaded once per path. Returns the picture's size (0 x 0: none at that path). |
 | `void Pixels(int w, int h, uint[] rgba, Rectangle dest)` | Pixels (RGBA 0xAABBGGRR, alpha under 128 not drawn) of w x h, drawn enlarged into a rectangle (sharp pixels: as big as fits by a whole number, centered; the whole rectangle when it is smaller than the picture). The textures are reused from frame to frame. For soft colors: [UiPainter.Veil](#uipainter). |
-| `void Ringed(Rectangle r)` | The chosen thing's ring: white outside, dark inside (the Triforge look). |
+| `void Ringed(Rectangle r)` | The chosen thing's ring: gold, and a light around it (white outside, dark inside in the Classic style). |
 | `void Round(Rectangle r, Color c, float radius)` | A rounded rectangle filled with `c` (corners of radius `radius`). |
 | `void RoundFrame(Rectangle r, Color c, float radius)` | A rounded rectangle's frame (about 1.5 pixels at the UI's scale). |
 | `float Scale(UiTextSize size)` | How much a size's font is scaled when drawn (the design's scale times the size's own factor). |
@@ -234,49 +235,49 @@ Size of text: the help and details, the lists, the titles.
 public static class UiTheme
 ```
 
-The engine's HD look, the Triforge look (docs/dev/ui-style.md): flat warm browns, a gold tab bar, orange accents, Segoe UI (Content/Fonts) and the Triforge logo (Branding). Loaded once the graphics device exists; every HD screen (the mods' loading, the options, the pause menu, the mods' pages and HD screens) draws with it.
+The engine's HD look, the Triforge look (docs/dev/ui-style.md): its colors, letters (Content/Fonts) and logo (Branding). The colors are those of the style the player chose (`UiStyle`), set again when it changes: read them as a screen draws, never set them. Loaded once the graphics device exists; every HD screen (the mods' loading, the options, the pause menu, the mods' pages and HD screens) draws with it.
 
 **Fields**
 
 | | |
 |---|---|
-| `public static readonly Color ArrowInk` | The small arrows beside a value, in a row that is not the chosen one. |
-| `public static readonly Color Bad` | An error, a danger. |
-| `public static readonly Color Bar` | The options' tab bar. |
-| `public static readonly Color BarBack` | A bar's empty part (a gauge, a slider). |
-| `public static readonly Color BarText` | The name of a tab that is not the open one, on the tab bar. |
-| `public static readonly Color Bottom` | The background's bottom color (the gradient's). |
-| `public static readonly Color CaseOn` | The fill of the case that is on, in a row of cases (the chosen row's is gold). |
-| `public static readonly Color CaseOnText` | The text of the case that is on, in a row that is not the chosen one. |
-| `public static readonly Color ChosenText` | Text on the chosen thing's gold. |
-| `public static readonly Color Dim` | Dimmed text (help, what is off). |
-| `public static readonly Color Faint` | Faint text (what cannot be chosen). |
-| `public static readonly Color Gold` | The theme's gold: titles, the selection, what matters. |
-| `public static readonly Color GoldDark` | A darker gold (shadows, borders). |
-| `public static readonly Color GoldLight` | A selected line's text. |
-| `public static readonly Color HelpText` | The help panel's text. |
-| `public static readonly Color HelpTitle` | The help panel's title. |
-| `public static readonly Color KeyCap` | The fill of a key cap of the control hints. |
-| `public static readonly Color KeyCapLine` | The frame of a key cap of the control hints. |
-| `public static readonly Color NoteBar` | The small bar beside a note in the help panel. |
-| `public static readonly Color Ok` | Good, done, on. |
-| `public static readonly Color Panel` | A panel's see-through fill. |
-| `public static readonly Color PanelLine` | A panel's border. |
-| `public static readonly Color RingColor` | The outer ring around the chosen thing ([UiPainter.Ringed](#uipainter)). |
-| `public static readonly Color RingGap` | The dark ring just inside the outer one. |
-| `public static readonly Color Row` | A row's fill (the options' lines, the pause menu's, the loading screen's steps). |
-| `public static readonly Color RowSel` | The chosen row's fill. |
-| `public static readonly Color Scroll` | A scroll bar's thumb. |
-| `public static readonly Color ScrollTrack` | A scroll bar's track. |
-| `public static readonly Color Section` | A section's heading in a list, and the small badges' text. |
-| `public static readonly Color SectionLine` | The thin line beside a section's heading, and the separators of the help panel. |
-| `public static readonly Color Selection` | A selected line's see-through gold (premultiplied, as every color drawn). |
-| `public static readonly Color Switch` | A switch's track when it is on. |
-| `public static readonly Color SwitchOff` | A switch's track when it is off. |
-| `public static readonly Color TabOn` | The open tab's fill on the tab bar. |
-| `public static readonly Color Teal` | The theme's teal (a second accent). |
-| `public static readonly Color Text` | The text's color. |
-| `public static readonly Color Top` | The background's top color (the gradient's). |
-| `public static readonly Color Value` | The box of a row's value, and the empty part of the loading bar. |
-| `public static readonly Color Warn` | A warning. |
+| `public static Color ArrowInk` | The small arrows beside a value, in a row that is not the chosen one. |
+| `public static Color Bad` | An error, a danger. |
+| `public static Color Bar` | The options' tab bar. |
+| `public static Color BarBack` | A bar's empty part (a gauge, a slider). |
+| `public static Color BarText` | The name of a tab that is not the open one, on the tab bar. |
+| `public static Color Bottom` | The background's bottom color (the gradient's). |
+| `public static Color CaseOn` | The fill of the case that is on, in a row of cases (the chosen row's is gold). |
+| `public static Color CaseOnText` | The text of the case that is on, in a row that is not the chosen one. |
+| `public static Color ChosenText` | Text on the chosen thing's gold. |
+| `public static Color Dim` | Dimmed text (help, what is off). |
+| `public static Color Faint` | Faint text (what cannot be chosen). |
+| `public static Color Gold` | The theme's gold: titles, the selection, what matters. |
+| `public static Color GoldDark` | A darker gold (shadows, borders). |
+| `public static Color GoldLight` | A selected line's text. |
+| `public static Color HelpText` | The help panel's text. |
+| `public static Color HelpTitle` | The help panel's title. |
+| `public static Color KeyCap` | The fill of a key cap of the control hints. |
+| `public static Color KeyCapLine` | The frame of a key cap of the control hints. |
+| `public static Color NoteBar` | The small bar beside a note in the help panel. |
+| `public static Color Ok` | Good, done, on. |
+| `public static Color Panel` | A panel's see-through fill. |
+| `public static Color PanelLine` | A panel's border. |
+| `public static Color RingColor` | The outer ring around the chosen thing ([UiPainter.Ringed](#uipainter)). |
+| `public static Color RingGap` | The dark ring just inside the outer one. |
+| `public static Color Row` | A row's fill (the options' lines, the pause menu's, the loading screen's steps). |
+| `public static Color RowSel` | The chosen row's fill. |
+| `public static Color Scroll` | A scroll bar's thumb. |
+| `public static Color ScrollTrack` | A scroll bar's track. |
+| `public static Color Section` | A section's heading in a list, and the small badges' text. |
+| `public static Color SectionLine` | The thin line beside a section's heading, and the separators of the help panel. |
+| `public static Color Selection` | A selected line's see-through gold (premultiplied, as every color drawn). |
+| `public static Color Switch` | A switch's track when it is on. |
+| `public static Color SwitchOff` | A switch's track when it is off. |
+| `public static Color TabOn` | The open tab's fill on the tab bar. |
+| `public static Color Teal` | The theme's teal (a second accent). |
+| `public static Color Text` | The text's color. |
+| `public static Color Top` | The background's top color (the gradient's). |
+| `public static Color Value` | The box of a row's value, and the empty part of the loading bar. |
+| `public static Color Warn` | A warning. |
 

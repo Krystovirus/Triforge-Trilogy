@@ -150,7 +150,7 @@ internal static class GameSettings
         ("VIDEO", "The screen", new[] { "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "SwapScreens", "HudOnPanel", "FillScreen", "FpsLimit", "MotionSmoothing", "VSync" }),
         ("VIDEO", "How much you see", new[] { "ExtendedAspectRatio", "ExtendY", "WideCamera", "ConsoleEnemies" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "LinkHairColor", "LinkClothes" }),
-        ("VIDEO", "The HUD and the menus", new[] { "HudStyle", "HudSize", "LargeNumbers", "HeartColor", "HudAtEdges", "HudLayout", "MenuTextSize" }),
+        ("VIDEO", "The HUD and the menus", new[] { "HudShown", "HudStyle", "HudSize", "LargeNumbers", "HeartColor", "HudAtEdges", "HudLayout", "MenuStyle", "MovingMenus", "MenuLetters", "MenuTextSize" }),
         ("VIDEO", "Counters", new[] { "ShowPlayTime", "ShowFps", "ShowUps" }),
         ("HD EFFECTS", "The picture", new[] { "OriginalPictures", "World3D", "RoundFigures", "DayAndNight", "UhdRelief", "DioramaFocus" }),
         ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7", "FogOfWar" }),
@@ -348,6 +348,28 @@ internal static class GameSettings
         return s;
     }
 
+    // The letters of the menus: the new style's only (Classic has its own, always the same).
+    private static Setting MenuLetters()
+    {
+        var s = Pick("VIDEO", "MenuLetters", "Menu letters", new[] { "Triforge", "Plain", "The game's" }, new[] { Engine.Settings.MenuLetters.Triforge, Engine.Settings.MenuLetters.Plain, Engine.Settings.MenuLetters.Game },
+            () => G.Display.MenuLetters, v => G.Display.MenuLetters = v,
+            "The letters of the engine's menus. Triforge: pixel capitals for the titles, plain letters for the rest. Plain: nothing but plain letters. The game's: those of your own copy of the game, read from it as it runs. A text they have no letters for is in plain ones.");
+        s.IsDependent = true;
+        s.Applies = () => G.Display.MenuStyleNow != MenuStyle.Classic;
+        s.Needs = () => EngineTexts.OptionsNeedsNewMenus;
+        return s;
+    }
+
+    private static Setting MovingMenus()
+    {
+        var s = Toggle("VIDEO", "MovingMenus", "Moving backgrounds", () => G.Display.MovingMenusNow, v => G.Display.MovingMenus = v,
+            "What lies behind the menus drifts slowly: clouds, or the light between leaves. Off: it stands still, a little less work for a weak device.", original: -1);
+        s.IsDependent = true;
+        s.Applies = () => G.Display.MenuStyleNow != MenuStyle.Classic;
+        s.Needs = () => EngineTexts.OptionsNeedsNewMenus;
+        return s;
+    }
+
     private static Setting Pick<T>(string tab, string key, string label, string[] choices, T[] values, Func<T> get,
                                    Action<T> set, string help, int original = -1) => new Setting
     {
@@ -434,7 +456,7 @@ internal static class GameSettings
             "Once Link has the Book of Mudora, press A to read the ancient Hylian texts, whatever item he has equipped. It works just as if he used the book: the Desert Palace opens, and the tablets of Ether and Bombos give their magic if he has the Master Sword. In the original game, the book must be equipped."),
         FileOption("LeftHanded", "Left-handed Link", Features.kFeatures0_LeftHanded, o => o.LeftHanded, (o, v) => o.LeftHanded = v,
             "Link always holds his sword and items in his left hand, and his shield on his right arm. In the original game, he swaps hands when he faces right. With the sword held out to the right, his shield now blocks from below instead of from above."),
-        Kept(FileOption("Achievements", "Achievements", 0, o => o.Achievements, (o, v) => o.Achievements = v,
+        WithoutRetro(FileOption("Achievements", "Achievements", 0, o => o.Achievements, (o, v) => o.Achievements = v,
             "Achievements are unlocked as this game file is played: the game's own and those of the mods. Each game file has its own. Off, nothing is unlocked and nothing pops up. They are listed in the pause menu.")),
         new Setting
         {
@@ -509,6 +531,9 @@ internal static class GameSettings
             "With a wide or taller screen, the view stays inside the current area at its edges, so no black band shows. Link is then off center near the edges."),
         Toggle("VIDEO", "ConsoleEnemies", "Enemies as on the console", () => G.Display.ConsoleEnemies, v => G.Display.ConsoleEnemies = v,
             "With a wide or taller screen, the enemies wake up and move only once they are where the original 4:3 picture would show them, for those who know the game's timing by heart. Some then appear inside the picture instead of walking in from its edge."),
+        Pick("VIDEO", "HudShown", "Show the HUD", new[] { "Always", "When it changes", "After the item menu" }, new[] { HudShown.Always, HudShown.OnChange, HudShown.AfterItemMenu },
+            () => G.Display.HudShown, v => { G.Display.HudShown = v; HudPlaces.Redraw(); },
+            "The hearts, the magic, the item and the counters. \"When it changes\" shows them for a few seconds when Link is hurt or healed, or when he gets or uses something, then leaves the picture to the game. \"After the item menu\" shows them only for a few seconds once that menu is closed: open it and close it to see them. Both also spare a screen that keeps the trace of what never moves."),
         Pick("VIDEO", "HudStyle", "HUD layout", new[] { "Original", "Hearts on the left", "Counters at the bottom" }, new[] { HudStyle.Original, HudStyle.HeartsLeft, HudStyle.CountersBelow },
             () => G.Display.HudStyle, v => { G.Display.HudStyle = v; HudPlaces.Redraw(); },
             "\"Hearts on the left\" puts the hearts at the top left with the magic lying under them, the counters in the middle and the item at the right, as in A Link to the Past Redux. \"Counters at the bottom\" is the same with the counters at the bottom left, as in Parallel Worlds and in later Zelda games. What you moved yourself with Move the HUD stays where you put it."),
@@ -533,6 +558,11 @@ internal static class GameSettings
         Counter("ShowPlayTime", "Show play time",
             () => G.Display.ShowPlayTime, v => G.Display.ShowPlayTime = v,
             "The time played on the game file, as the FPS are shown. It stops while the game is paused. A plus after it: the game file was begun before its time was counted."),
+        Pick("VIDEO", "MenuStyle", "Menu style", new[] { "Night sky", "Dark World", "Forest", "Classic" }, new[] { MenuStyle.NightSky, MenuStyle.DarkWorld, MenuStyle.Forest, MenuStyle.Classic },
+            () => G.Display.MenuStyleNow, v => G.Display.MenuStyle = v,
+            "How the engine's menus look: the pause menu, the options, the achievements and the mods' pages. Night sky, Dark World and Forest each have their own frames and backgrounds. Classic: flat browns."),
+        MovingMenus(),
+        MenuLetters(),
         Pick("VIDEO", "MenuTextSize", "Menu text size", new[] { "Normal", "Large", "Larger" }, new[] { 100, 115, 130 },
             () => G.Display.MenuTextSize >= 130 ? 130 : G.Display.MenuTextSize >= 115 ? 115 : 100, v => G.Display.MenuTextSize = v,
             "The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. Larger reads better from a sofa or on a small screen. The game's own text keeps its size, and its display has an option of its own: HUD size."),
@@ -545,7 +575,7 @@ internal static class GameSettings
         // ---- TOUCH: the buttons over the game (a phone, a tablet) ----
         Pick("TOUCH", "TouchButtons", "Buttons on the screen", new[] { "Auto", "Always", "Never" },
             new[] { TouchButtons.Auto, TouchButtons.Always, TouchButtons.Never }, () => G.Touch.Buttons, v => G.Touch.Buttons = v,
-            "The Super Nintendo's buttons drawn over the game. Auto hides them while a controller is connected. With Never, the system's Back opens the pause menu."),
+            "The Super Nintendo's buttons drawn over the game. Auto hides them on a TV, and while a controller is connected. With Never, the system's Back opens the pause menu."),
         Percent("TOUCH", "TouchOpacity", "Opacity", kOpacities, () => Nearest(kOpacities, G.Touch.Opacity), v => G.Touch.Opacity = v,
             "How much the buttons hide the game under them: 10% lets almost everything through, 100% is solid."),
         Percent("TOUCH", "TouchSize", "Button size", kSizes, () => Nearest(kSizes, G.Touch.Size), v => G.Touch.Size = v,
@@ -955,6 +985,14 @@ internal static class GameSettings
     };
 
     // A choice the original game has no say in (not a way of playing): a reset to the original keeps it.
+    // Triforge's own achievements: at rest while the profile has RetroAchievements.
+    private static Setting WithoutRetro(Setting s)
+    {
+        s.Applies = () => !Retro.RetroPlay.Chosen;
+        s.Needs = () => EngineTexts.RetroInstead.Text;
+        return Kept(s);
+    }
+
     private static Setting Kept(Setting s)
     {
         s.Original = -1;

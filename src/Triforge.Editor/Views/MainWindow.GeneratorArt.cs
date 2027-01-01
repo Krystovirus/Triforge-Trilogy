@@ -127,7 +127,7 @@ public sealed partial class MainWindow
             var map=SourceMap;
             var spacing=new Spacing(this);
             var clear=plan.Ground.Keys.Where(p=>!_landings.Contains(p) && !plan.Water.Contains(p) && !plan.Paths.Contains(p) && !plan.RouteCells.Contains(p) &&
-                (!Output.TryGetValue(p,out var m) || Plateau(m) || m.Terrain=="wild:soil")).ToHashSet();
+                (!Output.TryGetValue(p,out var m) || m.Piece==null && (Plateau(m) || m.Terrain=="wild:soil"))).ToHashSet();
             var busy=new HashSet<PixelPoint>();
             var keepClear=new HashSet<PixelPoint>();
             int space=Dial("Spacing"),cluster=Dial("Clustering"),biome=FloraFamily(plan.PlantClimate);

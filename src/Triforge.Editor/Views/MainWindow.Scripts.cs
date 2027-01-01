@@ -275,7 +275,7 @@ public sealed partial class MainWindow
         Control inner;
         if (fill) { var d = new DockPanel(); DockPanel.SetDock(head, Dock.Top); d.Children.Add(head); d.Children.Add(content); inner = d; }
         else inner = new StackPanel { Children = { head, content } };
-        return new Border { Background = new SolidColorBrush(Color.Parse("#2c1c27")), CornerRadius = new CornerRadius(0), Padding = new Thickness(16, 12, 16, 14), Child = inner };
+        return new Border { Background = Ui.Island, CornerRadius = new CornerRadius(0), Padding = new Thickness(16, 12, 16, 14), Child = inner };
     }
 
     // RPG Maker's conditions: a tick and its value each (the value offered once ticked)
@@ -311,7 +311,7 @@ public sealed partial class MainWindow
     {
         var img = new Image { Name = "EventGraphicPreview", Width = 96, Height = 96, Stretch = Stretch.Uniform };
         RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.None);
-        var frame = new Border { Width = 112, Height = 112, CornerRadius = new CornerRadius(0), Background = new SolidColorBrush(Color.Parse("#150d12")), Child = img };
+        var frame = new Border { Width = 112, Height = 112, CornerRadius = new CornerRadius(0), Background = Ui.Deep, Child = img };
         var caption = new TextBlock { Name = "EventGraphicCaption", Classes = { "muted" }, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Width = 230, VerticalAlignment = VerticalAlignment.Center };
         _ = ShowSpritePreview(img, p, caption);
         var looks = new[] { (-1, "(none: an invisible event)") }.Concat(SpriteChoices.Select(c => (c.Type, c.Name))).ToList();
@@ -533,7 +533,7 @@ public sealed partial class MainWindow
     /// </summary>
     private Control CommandList(EventWindow w, List<EventCommand> cmds, ScriptEvent ev)
     {
-        var list = new ListBox { FontSize = 14, Background = new SolidColorBrush(Color.Parse("#150d12")), SelectionMode = SelectionMode.Multiple };
+        var list = new ListBox { FontSize = 14, Background = Ui.Deep, SelectionMode = SelectionMode.Multiple };
         ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         var undo = new Stack<List<EventCommand>>();
         var redo = new Stack<List<EventCommand>>();
@@ -575,7 +575,7 @@ public sealed partial class MainWindow
                 list.Items.Add(new ListBoxItem { Content = new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(EventCommands.Indent(cmds, i) * 18, 0, 0, 0) }, Foreground = new SolidColorBrush(Color.Parse(color)), Padding = new Thickness(8, 8), MinHeight = 32 });
             }
-            list.Items.Add(new ListBoxItem { Content = cmds.Count == 0 ? "+ Add the first command…" : "+ Add a command here…", Foreground = new SolidColorBrush(Color.Parse("#d9c9d0")), Padding = new Thickness(8, 10), MinHeight = 32 });
+            list.Items.Add(new ListBoxItem { Content = cmds.Count == 0 ? "+ Add the first command…" : "+ Add a command here…", Foreground = Ui.Soft, Padding = new Thickness(8, 10), MinHeight = 32 });
             list.SelectedIndex = Math.Clamp(select, 0, cmds.Count);
             doorRow = cmds.FindIndex(c => c.Op == "transfer");
             door.IsVisible = doorRow >= 0 && ev?.Pages.FirstOrDefault(p => p.Commands == cmds)?.Trigger == EventTrigger.Touch
@@ -978,6 +978,7 @@ public sealed partial class MainWindow
     private void CommandSettings(EventWindow w, EventCommand c, CommandKind k, ScriptEvent ev, bool fresh, List<int> n, System.Runtime.CompilerServices.StrongBox<string> tb, EventPage activePage = null)
     {
         var p = w.Page(c.Op switch { "route" => "Actor and path", "transfer" => "Destination", _ => k.Name });
+        if (c.Op == "stamp") { StampCommandSettings(w, p, ev, n, tb); return; }
         if (c.Op == "enemyanimation" || EventCues.IsCommand(c.Op))
         {
             var check = ActorCueSettings(w, p, c, ev, activePage, n, tb);
@@ -1301,7 +1302,7 @@ public sealed partial class MainWindow
         if (chosen < 0 && _book.Common.Count > 0) chosen = 0;
         var w = new EventWindow("Common events", "Commands any event can call, or that run on their own while a switch is on", win =>
         {
-            var list = new ListBox { FontSize = 13.5, Background = new SolidColorBrush(Color.Parse("#150d12")) };
+            var list = new ListBox { FontSize = 13.5, Background = Ui.Deep };
             foreach (var c in _book.Common) list.Items.Add(new ListBoxItem { Content = $"{c.Id:D3}: {c.Name}", Padding = new Thickness(8, 4) });
             list.SelectedIndex = chosen;
             list.SelectionChanged += (_, _) => { if (list.SelectedIndex >= 0 && list.SelectedIndex != chosen) { chosen = list.SelectedIndex; win.Rebuild(); } };

@@ -33,7 +33,7 @@ public sealed partial class MainWindow
         private Slider _worldStands,_worldCoverage,_worldWetlands,_worldShore,_worldBlend,_worldCleanup,_worldCliffs,_worldWeathering,_worldCrystals,_worldSpacing,_worldRoadWidth,_worldBranches;
         private Slider _lakes,_lakeSize,_flowers,_brushDensity,_bareGround,_clumping;
         private Slider _contrast,_detail,_young,_clearings;
-        private Slider _angle,_ridgeWidth,_temperature,_erosion;
+        private Slider _angle,_ridgeWidth,_temperature,_erosion,_steepness,_mountainRidges,_openEdges;
         private Slider _maxTier,_hillSize,_tierSpacing,_minHill,_rampCount,_vines,_trees,_plants,_verge,_treeGap,_clusters,_rocks;
         internal readonly ComboBox DarkCollection=new(){ItemsSource=new[]{"Classic · original game","Extended · custom biomes"},SelectedIndex=0};
         private readonly TextBlock _heightReport=FinePrint("");
@@ -53,7 +53,7 @@ public sealed partial class MainWindow
                 (int)_treeGap.Value,(int)_clusters.Value,(int)_rocks.Value,
                 _landform.SelectedIndex,(int)_angle.Value,(int)_ridgeWidth.Value,(int)_temperature.Value,(int)_erosion.Value,_falls.IsChecked==true,(int)_contrast.Value,(int)_detail.Value,DarkCollection.SelectedIndex==0,(int)_young.Value,(int)_clearings.Value,
                 (int)_lakes.Value,(int)_lakeSize.Value,(int)_flowers.Value,(int)_brushDensity.Value,(int)_bareGround.Value,(int)_clumping.Value,
-                (int)_worldCoverage.Value,(int)_worldWetlands.Value,(int)_worldShore.Value,(int)_worldBlend.Value,(int)_worldCleanup.Value,(int)_worldCliffs.Value,(int)_worldWeathering.Value,(int)_worldCrystals.Value,(int)_worldSpacing.Value,(int)_worldRoadWidth.Value,(int)_worldBranches.Value,(int)_worldStands.Value,_layoutLock,_sceneryLock);
+                (int)_worldCoverage.Value,(int)_worldWetlands.Value,(int)_worldShore.Value,(int)_worldBlend.Value,(int)_worldCleanup.Value,(int)_worldCliffs.Value,(int)_worldWeathering.Value,(int)_worldCrystals.Value,(int)_worldSpacing.Value,(int)_worldRoadWidth.Value,(int)_worldBranches.Value,(int)_worldStands.Value,_layoutLock,_sceneryLock,0,(int)_steepness.Value,(int)_mountainRidges.Value,(int)_openEdges.Value);
         }
 
         private Action _showPopulation;
@@ -154,8 +154,12 @@ public sealed partial class MainWindow
             terrain.Children.Add(FinePrint("Coverage sets how much open ground receives biome textures and scenery. Water, ramps and connections stay intact."));
             height.Children.Add(Section("Hills & terraces"));
             height.Children.Add(_heightReport);
-            _hills=Dial(height,"Hill coverage","Hills",50);
-            _maxTier=Dial(height,"Maximum tier","MaxTier",2,1,MaxHill,1,"");
+            _hills=Dial(height,"Hill frequency","Hills",50);
+            _maxTier=Dial(height,"Height (tiers)","MaxTier",2,1,MaxHill,1,"");
+            _steepness=Dial(height,"Steepness","Steepness",57);
+            _mountainRidges=Dial(height,"Mountain ridges","MountainRidges",60);
+            _openEdges=Dial(height,"Open cliff edges (1 = open)","OpenEdges",1,0,1,1,"");
+            ToolTip.SetTip(_openEdges,"Continue elevation across generated map boundaries. Zero closes each map with low ground at its borders.");
             _hillSize=Dial(height,"Hill size","HillSize",100,50,200,5);
             _tierSpacing=Dial(height,"Space between tiers","TierSpacing",100,50,150,5);
             _minHill=Dial(height,"Minimum plateau","MinHill",13,13,120,1," tiles");
@@ -163,10 +167,10 @@ public sealed partial class MainWindow
             _angle=Dial(height,"Range direction","Angle",0,0,180,5,"°");
             _ridgeWidth=Dial(height,"Ridge width","RidgeWidth",100,40,200,5);
             _erosion=Dial(height,"Erosion passes","Erosion",1,0,4,1,"");
-            height.Children.Add(FinePrint("Wider spacing gives fewer high peaks. Each terrace needs a safe ramp. Required passes stay in place."));
+            height.Children.Add(FinePrint("Same relief rules as Terrain generation. Ridges can stay sheer and continue across maps; road passes stay clear."));
             void EnableHeight()
             {
-                _maxTier.IsEnabled=_hillSize.IsEnabled=_minHill.IsEnabled=_hills.Value>0;
+                _maxTier.IsEnabled=_hillSize.IsEnabled=_minHill.IsEnabled=_steepness.IsEnabled=_mountainRidges.IsEnabled=_openEdges.IsEnabled=_hills.Value>0;
                 _tierSpacing.IsEnabled=_hills.Value>0 && _maxTier.Value>1;
             }
             _hills.ValueChanged+=(_,_)=>EnableHeight();

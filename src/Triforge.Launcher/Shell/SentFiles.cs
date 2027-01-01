@@ -124,16 +124,51 @@ internal static class SentFiles
             found = (s.LocalEndPoint as IPEndPoint)?.Address;
         }
         catch (SocketException) { }
-        if (found != null && IsHome(found))
-            return found;
+        return Choose(found, Networks());
+    }
+
+    /// <summary>One address of this device, and the network it has it on.</summary>
+    internal readonly record struct Network(string Name, string About, NetworkInterfaceType Type, bool WayOut, IPAddress Address);
+
+    private static List<Network> Networks()
+    {
+        var on = new List<Network>();
         try
         {
-            // (a VPN's, or no way out: the home network's, if there is one)
-            return NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up)
-                .SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(a => a.Address).FirstOrDefault(IsHome) ?? Real(found);
+            foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                // (Unknown: what Linux and Android say of some networks that work)
+                if (n.OperationalStatus is not (OperationalStatus.Up or OperationalStatus.Unknown) || n.NetworkInterfaceType == NetworkInterfaceType.Loopback)
+                    continue;
+                var ip = n.GetIPProperties();
+                bool way = false;
+                try { way = ip.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)); }
+                catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException or IOException or UnauthorizedAccessException) { }
+                on.AddRange(ip.UnicastAddresses.Select(a => new Network(n.Name, n.Description, n.NetworkInterfaceType, way, a.Address)));
+            }
         }
-        catch (NetworkInformationException) { return Real(found); }
+        catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException or NotImplementedException) { }
+        return on;
     }
+
+    /// <summary>
+    /// The address the others of the home reach this device at: the way out's, unless it is a VPN's (many have a home's address, 10.x, that
+    /// nobody else reaches: GitHub #88); then the home network's.
+    /// </summary>
+    internal static IPAddress Choose(IPAddress wayOut, IReadOnlyList<Network> networks)
+    {
+        if (wayOut != null && IsHome(wayOut) && !networks.Any(n => n.Address.Equals(wayOut) && IsVpn(n)))
+            return wayOut;
+        // (the one with a way out first: a computer also has networks of its own, for its virtual machines)
+        return networks.Where(n => IsHome(n.Address) && !IsVpn(n)).OrderByDescending(n => n.WayOut).Select(n => n.Address).FirstOrDefault() ?? Real(wayOut);
+    }
+
+    private static readonly string[] s_vpnNames = { "tun", "tap", "utun", "ppp", "wg", "ipsec", "tailscale", "zt", "nordlynx", "proton" };
+    private static readonly string[] s_vpnWords = { "vpn", "wireguard", "wintun", "tailscale", "zerotier", "tap-windows", "openvpn", "nordlynx" };
+
+    private static bool IsVpn(Network n) => n.Type is NetworkInterfaceType.Tunnel or NetworkInterfaceType.Ppp
+        || s_vpnNames.Any(v => n.Name.StartsWith(v, StringComparison.OrdinalIgnoreCase))
+        || s_vpnWords.Any(v => n.Name.Contains(v, StringComparison.OrdinalIgnoreCase) || n.About.Contains(v, StringComparison.OrdinalIgnoreCase));
 
     private static IPAddress Real(IPAddress a) => a == null || a.Equals(IPAddress.Any) || IPAddress.IsLoopback(a) ? null : a;
 
@@ -216,7 +251,7 @@ internal static class SentFiles
         }
         // (another site opened in a browser of the network cannot give that header: this answers no question of whether it may)
         bool known = Header(head, "X-Code") == Code && Volatile.Read(ref q.Wrong) < kWrong;
-        if (path is not ("/code" or "/file"))
+        if (path is not ("/code" or "/file" or "/log"))
         {
             await Say(stream, "404 Not Found", "text/plain", "");
             return false;
@@ -227,9 +262,15 @@ internal static class SentFiles
             await Say(stream, "403 Forbidden", "text/plain", Language.Say("This is not the code your TV shows."));
             return false;
         }
+        if (path == "/log")
+        {
+            string log = GameLog();
+            await Say(stream, log == null ? "404 Not Found" : "200 OK", "text/plain", log ?? "");
+            return false;
+        }
         if (path == "/code" || first[0] != "POST")
         {
-            await Say(stream, "200 OK", "text/plain", "");
+            await Say(stream, "200 OK", "text/plain", File.Exists(LogFile) ? "log" : "");
             return false;
         }
 
@@ -291,6 +332,19 @@ internal static class SentFiles
         }
     }
 
+    /// <summary>What the game wrote of its last run.</summary>
+    internal static string LogFile => Path.Combine(PlayerFolder.For(GameInstall.Folder), "zelda_debug.log");
+
+    private static string GameLog()
+    {
+        try
+        {
+            using var text = new StreamReader(new FileStream(LogFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+            return text.ReadToEnd();
+        }
+        catch (IOException) { return null; }
+    }
+
     private static async Task Say(Stream stream, string status, string type, string text)
     {
         byte[] body = Encoding.UTF8.GetBytes(text);
@@ -310,6 +364,7 @@ internal static class SentFiles
             .Replace("{{title}}", Safe(q.Title))
             .Replace("{{kinds}}", Safe(string.Join(" · ", q.Endings)))
             .Replace("{{codeLabel}}", Safe(Language.Say("The code your TV shows")))
+            .Replace("{{log}}", Safe(Language.Say("Save the game's log")))
             .Replace("{{choose}}", Safe(Language.Say("Choose the file…")))
             .Replace("{{multiple}}", q.Several ? "multiple" : "")
             .Replace("{{endings}}", JsonSerializer.Serialize(q.Endings))

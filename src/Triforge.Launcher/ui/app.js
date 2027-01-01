@@ -234,6 +234,18 @@ function clipOf(profile, scene) {
     }).catch(() => null));
   return CLIPS.get(key);
 }
+// Where the picture is in a clip's frame: without the black around a game that was not shown as wide as its window.
+function pictureIn(img) {
+  const w = img.naturalWidth, h = img.naturalHeight, c = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
+  c.drawImage(img, 0, 0);
+  const d = c.getImageData(0, 0, w, h).data;
+  let left = w, top = h, right = -1, bottom = -1;
+  for (let y = 0, at = 0; y < h; y++)
+    for (let x = 0; x < w; x++, at += 4)
+      if (d[at] + d[at + 1] + d[at + 2] > 60) { if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; bottom = y; }
+  const wide = right - left + 1, tall = bottom - top + 1;
+  return wide < w / 3 || tall < h / 3 ? [0, 0, w, h] : [left, top, wide, tall];   // (a dark place: all of it)
+}
 const playing = new Set();
 function mountClips(root = document) {
   const waits = [];
@@ -249,10 +261,16 @@ function mountClips(root = document) {
     if (!cv.isConnected) { playing.delete(cv); continue; }
     const { fps, imgs } = cv.clipData, n = imgs.length;
     if (!n) continue;
-    const calm = document.body.classList.contains('calm');
+    const root = document.documentElement.classList, calm = document.body.classList.contains('calm') || root.contains('playing');
     const i = calm ? 0 : Math.max(0, Math.floor((now - cv.t0) / 1000 * fps)) % n;   // to its end, then from its start again
     if (cv.last === i && cv.width) continue;
     cv.last = i;
+    if (root.contains('home-on') && cv.closest('.home .hero')) {   // (behind the whole page: at its own size, new.css enlarges it)
+      const [x, y, w, h] = cv.clipData.box ||= pictureIn(imgs[0]);
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      cv.getContext('2d').drawImage(imgs[i], -x, -y);
+      continue;
+    }
     const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const img = imgs[i], ctx = cv.getContext('2d');
@@ -324,6 +342,7 @@ function ask({ title, text = '', html = '', buttons = ['OK'], main = -1, danger 
     bg.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) done(+b.dataset.b); });
     document.addEventListener('keydown', key, true);
     document.body.appendChild(bg);
+    drifts(bg);
     release = modal(bg);
     const input = bg.querySelector('input[type=text]:not([readonly]),textarea:not([readonly])'); (input || bg.querySelector(`[data-b="${main}"]`) || bg.querySelector('button'))?.focus();
     if (input && input.select) input.select();
@@ -879,6 +898,7 @@ async function onbStart(args, profile = bareProfile()) {
   S.onbOpen = false;
   if (first) S.page = 'home';
   setState(state);
+  if (first) await askLook();   // (the very next thing: the player's look, before anything else is said)
   const shown = name || r.name;
   const put = (S.data.roms.find(x => x.sha1 === r.sha1) || {}).patch;
   await ask({ title: 'Ready to play', wide: true, buttons: ["Let's go"], main: 0,
@@ -902,6 +922,7 @@ async function patchAdded(r, profile, name, was) {
   if (first) S.page = 'home';
   if (S.page === 'profile' && S.profile === profile && !r.hack && !onPhone()) { S.ptab = 'patches'; place(`profile/${profile}/patches`); }
   setState(state);
+  if (first) await askLook();
   if (r.clash) return patchClash(profile, Object.assign(r.clash, { name: r.name }));
   const p = profileById(profile), its = p && p.patches.find(i => i.id === r.id);
   if (r.existed) { toast(T(`✓ “${r.name}” is on.`)); return true; }
@@ -910,12 +931,12 @@ async function patchAdded(r, profile, name, was) {
   return true;
 }
 Bridge.on((evt, data) => { if (evt === 'rom.progress') onbProgress(data.f, data.step); });
-Bridge.on((evt, data) => { if (evt === 'state' && data && data.profiles) { S.keepScroll = true; setState(data); } });   // (a title filmed behind the page)
+Bridge.on((evt, data) => { if (evt === 'state' && data && data.profiles) { S.keepScroll = true; setState(data); } });   // (the only one for it: the page stays where it was)
 
 // ------------------------------------------------------------------ the state and the pages
 const S = { data: null, lang: { code: 'en', own: false, choices: [], words: [] }, page: 'home', profile: null, ptab: 'overview', menuOpen: false, news: null, newsOpen: {}, update: null,
   catalog: null, catBusy: false, catSearch: '', catTag: '', catSort: 'new', modFrom: 'mods', trail: [],
-  ach: null, achFor: null, achSource: null, achShow: 'all',
+  ach: null, achFor: null, achSource: null, achShow: 'all', retroBusy: false, retroError: null,
   mods: null, modId: null, mod: null, modTab: 'overview', modFilter: 'all', modSearch: '', pmodSearch: '', dataMenu: false, moreOpen: false, onb: null,
   opt: null, optFor: null, optTab: null, optSel: null, optBusy: false, optError: null, optSaved: false };
 // the system the launcher runs on (windows, macos, linux, flatpak, android): a phone has no window nor GD Editor
@@ -984,6 +1005,7 @@ const MENU = [['home', 'Home', I.home], ['profiles', 'Profiles', I.profiles], ['
 
 function render() {
   if (barHeld) { renderAfter = true; return; }
+  applyLook();
   const app = document.getElementById('app');
   const scroll = document.querySelector('.main')?.scrollTop || 0;
   // the control that has the keyboard keeps it when the page is drawn again
@@ -1002,11 +1024,13 @@ function render() {
   app.querySelectorAll('button svg, [role=button] svg, nav svg').forEach(e => e.setAttribute('aria-hidden', 'true'));
   const main = document.querySelector('.main');
   if (main && (S.keepScroll || phone)) main.scrollTop = scroll;   // (a phone's page moves only when another opens: phShow)
+  drifts(app);
   mountClips(app);
   S.keepScroll = false;
   if (focused && !app.contains(document.activeElement)) refocus(focused);
   if (S.page === 'browse') loadCatIcons();
   if (S.page === 'mod') loadRemotePictures();
+  loadPics();
 }
 
 function page() {
@@ -1282,7 +1306,7 @@ function modsSummary(p) {
 
 function overview(p) {
   const A = p.achievements;
-  const recent = A.recent.map(a => `<div>${TRI(true)}<span>${esc(a.name)}</span><span class="muted">· ${when(a.at).replace(/ \d\d:\d\d$/, '')}</span></div>`).join('');
+  const recent = A.recent.map(a => `<div>${p.retro ? `<span class="cup">${CUP}</span>` : TRI(true)}<span>${esc(a.name)}</span>${a.at ? `<span class="muted">· ${when(a.at).replace(/ \d\d:\d\d$/, '')}</span>` : ''}</div>`).join('');
   const copies = p.copies;
   const pics = p.moments.length
     ? `<div class="covers">${p.moments.map(m => `<button class="cov ${m.scene === p.cover ? 'on' : ''}" data-act="cover" data-s="${esc(m.scene)}" title="${esc(SCENES[m.scene] || m.scene)}"><img src="${m.still}" alt=""><span>${esc(SCENES[m.scene] || m.scene)}</span></button>`).join('')}</div>`
@@ -1291,8 +1315,9 @@ function overview(p) {
       <div class="panel"><h3 class="sec" aria-level="2">Game files</h3><div class="pf-files">${fileCards(p)}</div></div>
       <div class="panel note"><h3 class="sec" aria-level="2">My notes <span class="saved" id="saved" style="margin-left:auto">✓ Saved</span></h3><textarea id="notes" aria-label="My notes" spellcheck="false" placeholder="Anything you want to remember: where you are, what's next, a seed to try...">${esc(p.notes)}</textarea></div>
     </div><div class="col">
-      <div class="panel"><h3 class="sec" aria-level="2">Achievements<button class="link" data-act="ptab" data-t="achievements" style="margin-left:auto">See all</button></h3>
-        ${A.total ? `<div class="pf-ach">${ring(A.done, A.total, 64)}<div class="pf-recent">${recent || '<div class="muted">None yet: play this profile.</div>'}</div></div>` : '<p class="muted" style="font-size:13px">None yet: play this profile.</p>'}</div>
+      <div class="panel"><h3 class="sec" aria-level="2">${p.retro ? 'RetroAchievements' : 'Achievements'}<button class="link" data-act="ptab" data-t="achievements" style="margin-left:auto">See all</button></h3>
+        ${p.retro && p.retro.state !== 'ok' ? `<p class="muted" style="font-size:13px">${retroWhy(p)[0]}</p>` : A.total ? `<div class="pf-ach">${ring(A.done, A.total, 64)}<div class="pf-recent">${recent || '<div class="muted">None yet: play this profile.</div>'}</div></div>` : '<p class="muted" style="font-size:13px">None yet: play this profile.</p>'}
+        ${p.retro ? '' : '<button class="link under rhint" data-act="ptab" data-t="achievements">Or play for RetroAchievements</button>'}</div>
       <div class="panel"><h3 class="sec" aria-level="2">Mods<button class="link" data-act="ptab" data-t="mods" style="margin-left:auto">Manage</button></h3>${modsSummary(p)}</div>
       <div class="panel"><h3 class="sec" aria-level="2">Picture</h3>${pics}</div>
       <div class="panel pf-bk"><div style="flex:1"><h3 class="sec" aria-level="2" style="margin:0">Backups</h3><div class="muted" style="font-size:12.5px">${copies.length ? `Last copy ${when(copies[0].at)} · ${plural(copies.length, 'copy', 'copies')} kept` : 'No copy yet.'}</div></div>
@@ -1393,7 +1418,7 @@ function profile(p) {
   const mods = p.mods, on = mods.filter(m => !m.off).length, updates = mods.filter(m => m.update).length;
   const A = p.achievements;
   const chips = [p.frames > 0 ? T(`⏱ ${time(p.frames)} played`) : null, playedAt(p) ? T(`Last played ${when(playedAt(p))}`) : 'Never played',
-    A.total ? T(`${A.done} / ${A.total} achievements`) : null].filter(Boolean);
+    A.total ? p.retro ? `RetroAchievements ${A.done} / ${A.total}` : T(`${A.done} / ${A.total} achievements`) : null].filter(Boolean);
   const tab = ['mods', 'patches', 'achievements', 'options'].includes(S.ptab) ? S.ptab : 'overview';
   const tabBtn = (t, label, count, gold) => `<button role="tab" aria-selected="${tab === t}" data-act="ptab" data-t="${t}" class="${tab === t ? 'on' : ''}">${label}${count != null ? ` <span class="count ${gold ? 'up' : ''}">${count}</span>` : ''}</button>`;
   const more = S.moreOpen ? `<div class="menu pf-menu right">
@@ -1413,7 +1438,7 @@ function profile(p) {
 }
 
 // ---- achievements (the game's own and the mods', each profile's game files)
-const TRI = (on) => `<svg class="tri" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 1 29.5 17.5h-19L20 1Z" fill="${on ? '#f2c17d' : '#ffffff26'}"/><path d="M10.5 18 20 34.5H1L10.5 18Zm19 0L39 34.5H20L29.5 18Z" fill="${on ? '#d4935a' : '#ffffff1a'}"/></svg>`;
+const TRI = (on) => document.documentElement.classList.contains('new') ? `<span class="tri px${on ? '' : ' off'}" aria-hidden="true"></span>` : `<svg class="tri" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 1 29.5 17.5h-19L20 1Z" fill="${on ? '#f2c17d' : '#ffffff26'}"/><path d="M10.5 18 20 34.5H1L10.5 18Zm19 0L39 34.5H20L29.5 18Z" fill="${on ? '#d4935a' : '#ffffff1a'}"/></svg>`;
 function ring(done, total, size = 52) {
   const p = total ? Math.round(done / total * 100) : 0;
   return `<div class="ring" style="--p:${p};width:${size}px;height:${size}px"><span>${p}%</span></div>`;
@@ -1422,6 +1447,7 @@ async function loadAch(id) {
   if (!id) return;
   S.achFor = id; S.ach = null;
   try { S.ach = await Bridge.call('achievements', { profile: id }); } catch (e) { S.ach = { error: e.message }; }
+  if (profileById(id)?.retro) loadRetro(id);
   if (S.page === 'profile' && S.ptab === 'achievements' && S.achFor === id) { render(); toTabs(); }
 }
 // a tab chosen on a profile's page: its content comes into view, also when it was read since
@@ -1437,7 +1463,8 @@ function achievementsOf(p) {
   const A = S.ach;
   if (!A || S.achFor !== id) return `<div class="loading" role="status">Reading the achievements…</div>`;
   if (A.error) return `<div class="panel" style="padding:20px">${esc(A.error)}</div>`;
-  if (!A.list.length) return `<div class="panel estate"><b>No achievement yet.</b><p class="muted">The game lists them the first time this profile is played: press Play, then come back.</p></div>`;
+  if (p.retro) return achPick(p) + retroOf(p);
+  if (!A.list.length) return `${achPick(p)}<div class="panel estate"><b>No achievement yet.</b><p class="muted">The game lists them the first time this profile is played: press Play, then come back.</p></div>`;
   const done = A.list.filter(a => a.at).length;
   const src = A.sources.find(s => s.id === S.achSource) ? S.achSource : null;
   const cards = A.sources.map(s => `<button class="panel scard ${s.id === src ? 'on' : ''}" aria-pressed="${s.id === src}" data-act="achSource" data-s="${esc(s.id)}"><div style="flex:1;min-width:0;text-align:left"><div style="font-weight:700;font-size:13.5px">${esc(s.name)}</div>
@@ -1451,10 +1478,112 @@ function achievementsOf(p) {
     return `<div class="arow ${a.at ? '' : 'lock'}">${TRI(!!a.at)}<div style="min-width:0"><div class="n">${secret ? '???' : esc(a.name)}</div><div class="d">${secret ? 'A secret, until it is earned.' : esc(a.description || '')}${a.files.length && a.at ? ` · file ${a.files.join(', ')}` : ''}</div></div>${right}</div>`;
   }).join('') || '<p class="muted" style="padding:10px 4px">None here.</p>';
   const show = [['all', 'All'], ['done', 'Earned'], ['todo', 'To earn']].map(([k, t]) => `<button class="fchip ${S.achShow === k ? 'on' : ''}" aria-pressed="${S.achShow === k}" data-act="achShow" data-f="${k}">${t}</button>`).join('');
-  return `<div class="atop"><div class="panel abig">${ring(done, A.list.length, 96)}<div><div style="font-size:20px;font-weight:700">${done} of ${A.list.length}</div><div class="muted" style="font-size:12.5px">${A.sources.length > 1 ? plural(A.sources.length - 1, 'mod') + ' and the original game' : 'The original game'}</div>
+  return `${achPick(p)}<div class="atop"><div class="panel abig">${ring(done, A.list.length, 96)}<div><div style="font-size:20px;font-weight:700">${done} of ${A.list.length}</div><div class="muted" style="font-size:12.5px">${A.sources.length > 1 ? plural(A.sources.length - 1, 'mod') + ' and the original game' : 'The original game'}</div>
       <div class="muted" style="font-size:11.5px;margin-top:6px">★ earned without save states or turbo</div></div></div><div class="scards">${cards}</div></div>
     <div class="fchips">${show}${src ? `<button class="fchip" data-act="achSource" data-s="">× ${esc(A.sources.find(s => s.id === src).name)}</button>` : ''}</div>
     <div class="alist">${rows}</div>`;
+}
+
+// ---- RetroAchievements (retroachievements.org) in the place of Triforge's own, for the profiles that choose them. The program talks to the
+// site (Model/RetroAchievements); the page shows whose they are, the account, and the set as it was last read.
+const CUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 4h10v5.5a5 5 0 0 1-10 0V4ZM7 5.5H3.5V7A3.5 3.5 0 0 0 7 10.5M17 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 14.5V18M8 20.5h8M9.5 18h5v2.5h-5z"/></svg>';
+const NOPIC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const PICS = new Map();   // the site's pictures by their address, once read (null: not to be had)
+let picsBusy = false;
+const sitePic = (url, cls) => `<img class="${cls}" data-pic="${esc(url || '')}" src="${PICS.get(url) || NOPIC}" alt="">`;
+async function loadPics() {
+  if (picsBusy) return;
+  const need = [...new Set([...document.querySelectorAll('img[data-pic]')].map(i => i.dataset.pic).filter(u => u && !PICS.has(u)))].slice(0, 12);
+  if (!need.length) return;
+  picsBusy = true;
+  let got = null;
+  try { got = await Bridge.call('retro.pictures', { urls: need }); } catch (e) { }
+  need.forEach((u, i) => PICS.set(u, got?.[i] || null));
+  for (const img of document.querySelectorAll('img[data-pic]')) if (PICS.get(img.dataset.pic)) img.src = PICS.get(img.dataset.pic);
+  picsBusy = false;
+  loadPics();
+}
+function achPick(p) {
+  const card = (which, on, icon, name, text) => `<button class="achc ${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-act="retroChoose" data-which="${which}"><span class="ic">${icon}</span>
+      <span class="tx"><b>${name}</b><small>${text}</small></span><span class="rd" aria-hidden="true"></span></button>`;
+  return `<div class="achpick" role="radiogroup" aria-label="Whose achievements this profile has">
+    ${card('triforge', !p.retro, TRI(true), "Triforge's achievements", "The game's and its mods'. Kept in this profile: no account, no Internet.")}
+    ${card('retro', !!p.retro, CUP, 'RetroAchievements', 'Those of retroachievements.org, earned on your account there.')}</div>`;
+}
+// what keeps them from being shown: in a few words, what it means, and the buttons that help
+const American = p => S.data.roms.find(r => r.label === 'USA' && !r.patch && !r.edited && r.sha1 !== p.rom?.sha1);
+function retroWhy(p) {
+  const L = S.data.launcher, own = '<button class="btn" data-act="retroChoose" data-which="triforge">Triforge\'s achievements</button>';
+  switch (p.retro.state) {
+    case 'norom': return ['This profile has no game yet.', 'Choose the game it plays first.', `<button class="btn gold" data-act="${onPhone() ? 'dataPick' : 'dataMenu'}">Choose the game…</button>`];
+    case 'edited': return ['Not for a game made in the GD Editor.', 'RetroAchievements knows the original game, not this one.', own];
+    case 'none': return ['None for this version of the game.', 'RetroAchievements has no achievements for it. The American version has them; your game files stay.',
+      (American(p) ? '<button class="btn gold" data-act="retroUsa">Play the American version</button>' : '<button class="btn gold" data-act="dataAdd">Add the American version…</button>') + own];
+    case 'login': return [L.retroAgain ? 'Log in again.' : 'Log in to see them and to earn them.', L.retroAgain ? 'RetroAchievements no longer knows this computer.' : 'An account on retroachievements.org is free. It is used by every profile that chooses RetroAchievements.',
+      `<button class="btn gold" data-act="retroLogin">Log in…</button><button class="btn" data-act="url" data-u="${esc(L.retroNew)}">Create an account</button>`];
+    default: return S.retroError ? ['The list could not be read.', S.retroError, '<button class="btn gold" data-act="retroAgain">Try again</button>'] : ['The list is not read yet.', '', '<button class="btn gold" data-act="retroAgain">Read it</button>'];
+  }
+}
+const pointsOf = n => plural(n, 'point');
+const retroAccount = () => { const a = S.data.launcher.retro; return a ? `<div class="raccount">${sitePic(a.pictureAt, 'rme')}<div class="who"><b>${esc(a.name)}</b><small>${pointsOf(a.points)}</small></div>
+    <button class="btn" data-act="url" data-u="${esc(a.page)}">My page</button><button class="btn" data-act="retroLogout">Log out</button></div>` : ''; };
+const retroMods = p => !p.retro.mods || !['ok', 'unread', 'login'].includes(p.retro.state) ? '' : `<div class="notice rmods" role="status"><div><b>${p.retro.withMods ? 'They count with your mods on.' : 'This profile has mods: nothing is counted.'}</b>
+    <small>${p.retro.withMods ? 'A mod that changes how the game works can make some impossible to earn.' : 'They are made for the game without any.'}</small></div>
+    <span class="lt">Count them with mods</span><div class="seg2" role="group" aria-label="Count them with mods">${[false, true].map(v => `<button class="${p.retro.withMods === v ? 'on' : ''}" aria-pressed="${p.retro.withMods === v}" data-act="retroMods" data-v="${v ? 1 : ''}">${v ? 'On' : 'Off'}</button>`).join('')}</div></div>`;
+// the ones shown, the ones earned first, the last one of them above
+function retroList() {
+  const list = S.ach.list.filter(a => S.achShow === 'all' || (S.achShow === 'done') === a.done);
+  return list.map((a, i) => [a, i]).sort(([x, i], [y, j]) => y.done - x.done || (y.at || '').localeCompare(x.at || '') || i - j).map(([a]) => a);
+}
+const retroDay = a => a.at ? when(a.at).replace(/ \d\d:\d\d$/, '') : T('Earned');
+function retroOf(p) {
+  const A = S.ach, R = p.retro;
+  if (R.state === 'unread' && S.retroBusy) return `${retroMods(p)}<div class="loading" role="status">Reading your RetroAchievements…</div>`;
+  if (R.state !== 'ok') { const [name, text, buttons] = retroWhy(p); return `${retroMods(p)}<div class="panel estate"><b>${name}</b>${text ? `<p class="muted">${esc(text)}</p>` : ''}<div class="es-b">${buttons}</div></div>`; }
+  const done = A.list.filter(a => a.done).length;
+  const rows = retroList().map(a => `<div class="arow ra ${a.done ? '' : 'lock'}">${sitePic(a.badge, 'badge')}<div style="min-width:0"><div class="n">${esc(a.name)}</div><div class="d">${esc(a.description)}</div></div>
+      <div class="rt">${a.done ? `<span class="chip gold">${retroDay(a)}</span>` : ''}<small class="muted">${pointsOf(a.points)}</small></div></div>`).join('') || '<p class="muted" style="padding:10px 4px">None here.</p>';
+  const show = [['all', 'All'], ['done', 'Earned'], ['todo', 'To earn']].map(([k, t]) => `<button class="fchip ${S.achShow === k ? 'on' : ''}" aria-pressed="${S.achShow === k}" data-act="achShow" data-f="${k}">${t}</button>`).join('');
+  return `${retroMods(p)}<div class="atop rtop"><div class="panel abig">${ring(done, A.list.length, 96)}<div><div style="font-size:20px;font-weight:700">${done} of ${A.list.length}</div><div class="muted" style="font-size:12.5px">${T(`${count(A.pointsDone)} of ${count(A.points)} points`)}</div>
+      <div class="muted" style="font-size:11.5px;margin-top:6px">In casual mode: save states are allowed</div></div></div>
+      <div class="panel rside">${retroAccount()}<button class="link under" data-act="url" data-u="${esc(R.page || '')}">This game on retroachievements.org</button></div></div>
+    ${S.retroError ? `<div class="notice" role="status">${txt(S.retroError)}</div>` : ''}<div class="fchips">${show}</div><div class="alist">${rows}</div>`;
+}
+// read from the site again (the program says no more than once a minute; `now`: whatever happens)
+async function loadRetro(id, now) {
+  if (S.retroBusy) return;
+  S.retroBusy = true; S.retroError = null;
+  for (const [u, d] of PICS) if (!d) PICS.delete(u);
+  try {
+    const st = await Bridge.call('retro.refresh', { profile: id, now: !!now });
+    if (st && st.profiles) S.data = st;
+    if (S.achFor === id) S.ach = await Bridge.call('achievements', { profile: id });
+  } catch (e) { S.retroError = e.message; }
+  S.retroBusy = false;
+  if (S.page === 'profile' && S.ptab === 'achievements' && S.profile === id) { S.keepScroll = true; render(); }
+}
+// the account: its name and its password, asked again with the reason when the site refuses them. True once logged in
+async function retroLogin() {
+  let name = S.data.launcher.retroAgain || '', wrong = '';
+  for (;;) {
+    const answer = ask({ title: 'Your RetroAchievements account', buttons: ['Cancel', 'Log in'], main: 1, html: `${wrong ? `<div class="notice warn" role="alert">${txt(wrong)}</div>` : ''}<div class="rlogin">
+        <label for="ruser">Name</label><input type="text" id="ruser" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(name)}">
+        <label for="rpass">Password</label><input type="password" id="rpass" maxlength="200" autocomplete="off">
+        <p class="muted">Your password goes to retroachievements.org and is not kept here.</p>
+        <button class="link under" data-act="url" data-u="${esc(S.data.launcher.retroNew)}">No account yet? Create one, it is free.</button></div>` });
+    const user = document.getElementById('ruser'), pass = document.getElementById('rpass');
+    if (name) pass.focus();
+    if (await answer !== 1) return false;
+    name = user.value.trim();
+    toast(T('Logging in…'));
+    try {
+      const st = await Bridge.call('retro.login', { user: name, password: pass.value });
+      pass.value = '';
+      S.keepScroll = true; setState(st);
+      toast(T(`Welcome, ${S.data.launcher.retro?.name || name}!`));
+      return true;
+    } catch (e) { wrong = e.message; document.querySelectorAll('.toast').forEach(t => t.remove()); }
+  }
 }
 
 // ---- the mods of this computer
@@ -1726,6 +1855,7 @@ function choiceRow(label, help, key, choices) {
 function toggleRow(label, help, key) {
   return `<div class="lrow"><div><div class="lt">${esc(label)}</div><small>${esc(help)}</small></div><div class="seg2" role="group" aria-label="${esc(label)}">${[false, true].map(v => `<button class="${!!S.data.launcher[key] === v ? 'on' : ''}" aria-pressed="${!!S.data.launcher[key] === v}" data-sv="${v}" data-k="${key}" ${!!S.data.launcher[key] !== v ? 'data-act="lset"' : ''}>${v ? 'On' : 'Off'}</button>`).join('')}</div></div>`;
 }
+const LOOKS = [['night', 'Night sky'], ['dark', 'Dark World'], ['forest', 'Forest'], ['classic', 'Classic']], LETTERS = [['triforge', 'Triforge'], ['plain', 'Plain'], ['game', "The game's"]];
 function launcherSettings() {
   const L = S.data.launcher;
   return `<section class="screen lsets"><h1 style="margin-bottom:22px">Settings</h1>
@@ -1738,6 +1868,13 @@ function launcherSettings() {
       <div class="panel"><h3 class="sec" aria-level="2">The launcher</h3>
         ${choiceRow('Opens on', '', 'startPage', [['home', 'Home'], ['profile', 'Last profile'], ['profiles', 'Profiles']])}
         ${toggleRow('Reduce motion', 'No animation in the launcher.', 'reduceMotion')}</div>
+      <div class="panel looks"><h3 class="sec" aria-level="2">Look</h3>
+        ${choiceRow('Style', "The launcher's. The game's menus have their own, in its options.", 'style', LOOKS)}
+        ${L.style === 'classic' ? '' : toggleRow('Moving backgrounds', "Behind the home page and in the cards. Off is lighter for a weak computer.", 'moving')}
+        ${L.style === 'classic' ? '' : choiceRow('Letters', "The game's are read from your own ROM, once you have added it.", 'letters', LETTERS)}</div>
+      <div class="panel"><h3 class="sec" aria-level="2">RetroAchievements</h3>
+        ${L.retro ? retroAccount() : `<div class="lrow"><div><div class="lt">${L.retroAgain ? 'Log in again' : 'Not logged in'}</div><small>Your account on retroachievements.org.</small></div><button class="btn" data-act="retroLogin">Log in…</button></div>`}
+        <p class="muted about-n">Each profile chooses its achievements, Triforge's or these, on its Achievements tab.</p></div>
       <div class="panel"><h3 class="sec" aria-level="2">Language</h3>
         <div class="lrow"><div><div class="lt">${txt(languageName())}</div><small>The launcher, and the menus Triforge adds to the game.</small></div>
           <button class="btn" data-act="language">Choose…</button></div>
@@ -1769,6 +1906,98 @@ const languageName = () => languages().find(l => l.code === S.lang.code)?.name |
 function speak(l) { S.lang = l; Lang.speak(l.words.length ? l : null); if (l.words.some(w => /[\u0400-\u04ff]/.test(w[1]))) cyrillicTitles(); }
 async function setLanguage(what, args) { const l = await run(what, args); if (l) { speak(l); S.keepScroll = true; render(); } }
 function applyLauncher() { document.body.classList.toggle('calm', systemCalm.matches || !!(S.data && S.data.launcher && S.data.launcher.reduceMotion)); }
+// the look (new.css, docs/dev/new-look.md): the classes of <html>. Classic has none of them.
+let gameLetters = null;   // the letters of the player's ROM, asked for once they are chosen: true when they are there
+let lookTried = null;     // the look pointed at in the question (askLook), shown until it is answered
+function applyLook() {
+  if (!S.data || !S.data.launcher) return;
+  const L = { ...S.data.launcher, ...lookTried };
+  const has = document.documentElement.classList, fresh = L.style !== 'classic';
+  if (fresh && L.letters === 'game' && gameLetters === null) loadGameLetters();
+  has.toggle('new', fresh);
+  for (const [look] of LOOKS) has.toggle(look, fresh && L.style === look);
+  has.toggle('moves', fresh && !!L.moving);
+  has.toggle('plain', fresh && L.letters === 'plain');
+  has.toggle('gameletters', fresh && L.letters === 'game' && gameLetters === true);
+  has.toggle('home-on', fresh && S.page === 'home' && !firstRun());
+  has.toggle('playing', fresh && !!S.data.playing);
+  has.toggle('has-scene', fresh && !!L.scene);
+}
+// Which look, for the launcher and the game's menus: asked once in each version, of a new player as soon as the ROM is added, of the others at its first start.
+// Each is shown as a small menu drawn by the style (new.css, .lookc), its words the launcher's own, and tried on the whole launcher as it is
+// pointed at. Closed without an answer: the look
+// stays, and it is asked again at the next start.
+async function askLook() {
+  if (!S.data?.launcher.asksLook || firstRun()) return;
+  let moving = S.data.launcher.moving, chosen = false;
+  const card = ([look, name], n) => `<button class="lookc" data-b="${n}"><span class="mini ${look}" aria-hidden="true"><b>Triforge</b>${['Play', 'Profiles', 'My mods', 'Settings'].map((w, i) => `<i class="${i ? '' : 'on'}">${txt(w)}</i>`).join('')}</span>
+      <span class="nm">${txt(name)}</span></button>`;
+  const answer = ask({ title: 'Which look would you like?', text: 'For the launcher and the menus in the game. You can change it later in the settings of each.', wide: true, buttons: [], main: Math.max(0, LOOKS.findIndex(l => l[0] === S.data.launcher.style)), away: -1,
+    html: `<div class="lookpick">${LOOKS.map(card).join('')}</div><div class="lookmove"><span>${txt('Moving backgrounds')}</span><div class="seg2" role="group" aria-label="${txt('Moving backgrounds')}">${['Off', 'On'].map((w, i) => `<button data-mv="${i}">${txt(w)}</button>`).join('')}</div></div>` });
+  const dlg = ask.open, cards = [...dlg.querySelectorAll('.lookc')], sides = [...dlg.querySelectorAll('[data-mv]')];
+  // The whole launcher takes the look pointed at, or gone to with the keys or a controller, and moves or not as the switch says.
+  let tried = S.data.launcher.style;
+  const show = () => {
+    sides.forEach((b, i) => { b.classList.toggle('on', !!i === moving); b.setAttribute('aria-pressed', !!i === moving); });
+    cards.forEach((c, i) => c.classList.toggle('on', LOOKS[i][0] === tried));
+    lookTried = { style: tried, moving };
+    applyLook();
+    drifts(document.body);
+  };
+  const point = e => {
+    const c = e.target.closest('.lookc');
+    if (!c || tried === LOOKS[cards.indexOf(c)][0] && document.activeElement === c) return;
+    tried = LOOKS[cards.indexOf(c)][0];
+    if (document.activeElement !== c) c.focus({ preventScroll: true });
+    show();
+  };
+  dlg.addEventListener('mousemove', e => { if (e.movementX || e.movementY) point(e); });   // (moved for real: a new look, drawn under a mouse at rest, is not a choice)
+  dlg.addEventListener('focusin', point);
+  show();
+  dlg.addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { moving = b.dataset.mv === '1'; chosen = true; show(); } });
+  // (this device found too slow behind the question, ui/scene.js: the switch says so, unless the player already chose)
+  const slow = () => { if (!chosen) { moving = false; show(); } };
+  document.addEventListener('tooslow', slow);
+  dlg.addEventListener('keydown', e => {   // (the arrows go through the looks, in one row or two, and down to the switch)
+    const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key], c = cards.indexOf(e.target), s = sides.indexOf(e.target);
+    if (!way || c < 0 && s < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const wide = cards.filter(x => x.offsetTop === cards[0].offsetTop).length;
+    if (s >= 0) (way[1] < 0 ? cards[cards.length - wide] : sides[Math.max(0, Math.min(1, s + way[0]))]).focus();
+    else (cards[c + way[0] + way[1] * wide] || (way[1] > 0 ? sides[+moving] : cards[c])).focus();
+  });
+  const n = await answer;
+  document.removeEventListener('tooslow', slow);
+  const d = n >= 0 ? await run('look.answer', { look: LOOKS[n][0], moving }) : null;
+  lookTried = null;
+  if (d) { S.keepScroll = true; setState(d); } else applyLook();
+}
+// The layers that drift in the cards (new.css, .drift), put in after each drawing; they go on where they were.
+function drifts(root) {
+  if (!document.documentElement.classList.contains('moves')) return;
+  const at = -(performance.now() / 1000 % 90) + 's';
+  [...root.querySelectorAll('.panel, .home .profiles, .dlg')].slice(0, 24).forEach(p => {
+    if (p.lastElementChild?.className === 'drift') return;
+    const d = document.createElement('span');
+    d.className = 'drift';
+    d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = '<i></i>';
+    d.style.setProperty('--at', at);
+    p.append(d);
+  });
+}
+async function loadGameLetters() {
+  gameLetters = false;
+  try {
+    const f = await Bridge.call('letters', {});
+    if (!f) { gameLetters = null; return; }   // (no ROM yet: asked again when the page is next drawn with one)
+    for (const [family, data] of [['playerTitles', f.titles], ['playerTexts', f.texts]])
+      document.fonts.add(await new FontFace(family, fromBase64(data).buffer).load());
+    gameLetters = true;
+    applyLook();
+  } catch (e) { /* Triforge's own letters stay */ }
+}
 if (systemCalm.addEventListener) systemCalm.addEventListener('change', applyLauncher);
 
 // ---- the game's options of a profile (the game's own lines, through the program)
@@ -2039,6 +2268,23 @@ const ACTS = {
   },
   achSource(el) { S.achSource = el.dataset.s || null; render(); },
   achShow(el) { S.achShow = el.dataset.f; render(); },
+  async retroChoose(el) {
+    const p = profileById(S.profile), which = el.dataset.which;
+    if ((which === 'retro') === !!p.retro) return;
+    const st = await run('retro.choose', { profile: p.id, which });
+    if (!st) return;
+    S.achFor = null; S.keepScroll = true; setState(st);
+    if (S.data.playing === p.id) toast(T('From the next time this profile is played.'));
+    if (which === 'retro' && profileById(p.id).retro?.state === 'login' && await retroLogin()) loadRetro(p.id, true);
+  },
+  async retroLogin() { if (await retroLogin()) { S.achFor = null; S.keepScroll = true; render(); } },
+  async retroLogout() {
+    if (await ask({ title: 'Log out of RetroAchievements?', text: 'What you earned stays on your account.', buttons: ['Cancel', 'Log out'], main: 1 }) !== 1) return;
+    const st = await run('retro.logout'); if (st) { S.achFor = null; S.keepScroll = true; setState(st); }
+  },
+  async retroMods(el) { const st = await run('retro.withMods', { profile: S.profile, on: !!el.dataset.v }); if (st) { S.keepScroll = true; setState(st); } },
+  retroAgain() { loadRetro(S.profile, true); S.keepScroll = true; render(); },
+  async retroUsa() { const p = profileById(S.profile), r = American(p); if (!r || S.data.playing) return; S.keepScroll = true; if (await useRom(p, r.sha1)) { S.achFor = null; S.keepScroll = true; render(); } },
   async cover(el) { S.keepScroll = true; setState(await run('cover', { profile: S.profile, scene: el.dataset.s })); },
   openMod(el) { enter('mod', null, { modId: el.dataset.id, modTab: 'overview', modFrom: 'mods' }); },
   back() { goBack(); },
@@ -2608,11 +2854,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'F5' || e.key === 'F3' || e.key === 'F7' || (e.key === 'F12' && !window.TF_DEVTOOLS)) e.preventDefault();
 });
 document.addEventListener('dragstart', e => { if (!e.target.closest('textarea,input')) e.preventDefault(); });
-Bridge.on((evt, data) => { if (evt === 'state') setState(data); });
 // a profile asked for at the start (Steam, a shortcut) that cannot be played: why
 Bridge.on((evt, data) => { if (evt === 'notice') ask({ title: 'The game did not start', text: data, main: 0 }); });
 // the game stopped on an error (now, or while the launcher was closed): its report, to be sent
-Bridge.on(evt => { if (evt === 'game.over') { optionsAgain(); tellCrash().then(replayAsked); } });
+Bridge.on(evt => { if (evt === 'game.over') { optionsAgain(); S.achFor = null; if (S.page === 'profile' && S.ptab === 'achievements') { S.keepScroll = true; render(); } tellCrash().then(replayAsked); } });
 // (the options may have been changed in the game: read again, else the page showed the old ones)
 function optionsAgain() {
   if (S.optFor && optionsShown()) loadOptions(S.optFor); else S.optFor = null;
@@ -2671,7 +2916,8 @@ Bridge.on((evt, data) => {
 
 // ------------------------------------------------------------------ the interface's pictures and font
 // Inside the program they come through the bridge (base64); outside (the tests' pages) from the files beside the page.
-let LOGO = '__LOGO__'.startsWith('data:') ? '__LOGO__' : 'img/logo.png';
+// (in the page once, on the opening picture: Windows' web view shows nothing of a page too big, Assets.MostOfPage)
+let LOGO = (l => l && l.src.startsWith('data:') ? l.src : 'img/logo.png')(document.getElementById('splashlogo'));
 if (!LOGO.startsWith('data:')) document.getElementById('splashlogo').src = LOGO;
 const fromBase64 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 // the GD Editor's New project: its three pictures, as CSS variables (--pk-empty, --pk-game, --pk-example)
@@ -2766,7 +3012,7 @@ function ready(root) {
     document.documentElement.classList.add('keys');
     (document.querySelector('.main .play:not([disabled])') || document.querySelector('.main [data-act="play"]:not([disabled])') || document.querySelector('.main button:not([disabled])'))?.focus();
   }
-  setTimeout(async () => { sp.remove(); await tellCrash(); await replayAsked(); await tellUpdate(); await goOn(); takeFiles(); }, 700);
+  setTimeout(async () => { sp.remove(); await askLook(); await tellCrash(); await replayAsked(); await tellUpdate(); await goOn(); takeFiles(); }, 700);
   setTimeout(() => Bridge.call('rendered', { page: S.page, profiles: data ? data.profiles.length : -1, cards: document.querySelectorAll('.pcard').length,
     font: document.fonts.check('14px Nunito') && document.fonts.check('20px Fraunces'), logo: !!document.querySelector('.nlogo')?.naturalWidth,
     icons: [...document.querySelectorAll('.row-ic img')].filter(i => i.naturalWidth > 0).length }), 1500);

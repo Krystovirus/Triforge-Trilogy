@@ -262,6 +262,10 @@ is false.
 `ModFileData.Save()` writes the file played's data now (a look or preference of the file, not progress: it would be
 kept without the game saving); `GetOf<T>(file, key, fallback)` reads game file 1-3's value as last written (to show
 something of each file on the file select). Copying a file on the file select copies the mods' data with it.
+14.45: `ModFileData.WasPlayedWithout` (the file was saved without this mod since it last kept something there: to ask as the
+file starts) and `ModFileData.IsOwn` (false in a replay watched and in a game joined on another device: nothing of it is written).
+`Game.Mods.Fingerprints` (`ModFingerprint(Id, Name, Version, Code)`: what runs, with a print of its code) and
+`Game.Data.Fingerprint` (the game data's): to keep with a score or a race what it was played with.
 
 ## Events (Game.Events; GameEvent)
 
@@ -288,6 +292,8 @@ A throwing handler is logged once and skipped.
 | `Game.Events.Player.PushedBack` | `PushBackArgs` (`Sprite`, `VelocityX`, `VelocityY`, `VelocityZ` settable) | 3.3: at once, when a sprite pushes Link back (Sprite_ApplyRecoilToLink: its touch, a bumper...): change the push (0: none). mods/ExtendedPlus: the shield's stars |
 | `Game.Events.Player.ShieldChecking` | `ShieldArgs` (`Shield`, `Blocks` settable) | 3.3: at once, when a sprite checks what Link's shield stops (fireballs: 2 and up, magic beams: 3): `Blocks` = the level it stops as (the look and the shops keep the real one). mods/ExtendedPlus: shield stars 3 and 4 |
 | `Game.Events.Player.Damaged` / `Healed` | `HealthArgs(int Amount, int Health, int MaxHealth)` | Link's health went down / up |
+| `Game.Events.Player.HealthChanging` | `HealthChangingArgs` (`Health`, `Change` settable, `Cancel`, `IsHealing`, `IsByMod`, `FillsAll`, `NewHearts`, `IsWaitedFor`) | 14.45: at once, before Link's health changes, up or down, whoever changes it (the game or a mod, by any way): change or cancel it. Hearts are told once, as they are given. After `Damaging` and `FallHurting` |
+| `Game.Events.Player.GettingUp` | `GettingUpArgs` (`Player`, `IsNew`, `Health` settable, `StaysOut` settable) | 14.45: several players in one file: one of them is about to stand among the others, after their last heart or as they come into the game. `StaysOut`: they watch the others until the end. Never for a player alone |
 | `Game.Events.Player.Died` | `FrameArgs` | game over starts |
 | `Game.Events.Player.ItemReceived` | `ItemArgs(ReceiptId Item)` (`Source`: an `ItemSource`, 8.8) | an item received (chests, gifts, held up items) and where from |
 | `Game.Events.Player.ItemGiving` | `ItemGivingArgs` (`Item` settable, `Original`, `Source`, `Picture`...) | at once, when the game is about to give an item (a `ReceiptId`): give another one. `ItemSource(Kind, ChestIndex, SpriteType, Sprite, Room, Area, Dungeon)`: `Kind` Chest (the room's `ChestIndex`-th chest, 0 = first in the game's chest data), GameChest (the chest-opening game), Sprite (a person, a heart piece, a boss's heart...), Other (a prize falling after a boss, a tablet's medallion, the dug flute, the 4th piece's heart, `Game.Link.Receive`); `Room` / `Area` / `Dungeon` objects, null when not in one |
@@ -700,6 +706,15 @@ trailing commas are allowed; numbers may be written `"0x5C"`; colors `"#RRGGBB"`
   number -> color), `sheets` (`"sprite N"` / `"background N"`: a picture of 128 x 32 - 128 x 64 for the 2-bit ones -
   and its colors).
 
+### Several players in one file who fall - ModApi 14.45
+
+A player with no heart left lies there five seconds, then stands again beside another one. `Game.Events.Player.GettingUp` decides otherwise:
+`e.Health` (how much health they come back with) or `e.StaysOut` (they are out). Who is out is a spectator, drawn nowhere and touched by
+nothing: their view goes with one of those who stand (L, R: another one) or where they look with the cross, over the whole room or area (A or B:
+back), and Y or X shows a place to everybody. Their buttons do nothing else, and the game never follows them. `LinkPlayer.IsSpectator`, `Watched` (whom
+they follow; null while they look around), `Watch()` and `GetUp(health)`. Nobody stands any more: the game's own end.
+`Game.Players.StayTogether = true` as a file starts keeps the players of several devices together (the same doors, the same place) until the title.
+
 ### Network: sessions, messages, shared actors (src/Triforge.Api/Net) - ModApi 4.6
 
 8.9: `Game.Players` (`GamePlayers`, over `Game.Net.Session`): `All`, `Me`, `Count`, `Joined` / `Left` (`Player`),
@@ -1003,6 +1018,7 @@ Game.World { GameModule Module; bool IsPlaying; bool IsIndoors; bool IsDarkWorld
              void EnterEntrance(EntranceId entrance); }   // as if Link stepped into its door (outdoors); from a room too
                                                 // (the room loads at once, best behind a fade)
 Game.Sound { void PlayEffect(SoundEffect effect); void PlayAmbient(AmbientSound ambient); void PlayMusic(MusicTrack track);
+             void PlayMusicAfter(MusicTrack track);   // 14.45: once the one heard has ended (a fanfare), also under a page that keeps the sound
              void FadeOutMusic(); void LowerMusic(); void RaiseMusic(); MusicTrack LastMusic; MusicTrack QueuedMusic;
              Func<MusicTrack, MusicTrack> OverworldMusic;   // the music command for the overworld Link arrives in (one mod's answer)
              // a mod's music: .ogg .mp3 .wav (any rate) or MSU-1 .pcm, looping; the game's music pauses
@@ -1101,6 +1117,7 @@ Game.Story {
     int? FirstStart { get; set; }     // where a file whose story has not begun starts (null: Link's bed + intro)
     IReadOnlyList<int> SpawnMenu { get; set; }   // three or four points (null: the game's 0, 1, 6)
     string[] SpawnMenuNames;   // four points in SpawnMenu: a taller box of four lines in the text box's look, these names
+    void StartAgain();                // Link begins again from his starting point, as after a fall, without one (nothing saved nor counted)
     int? EndingRoom { get; set; }     // the room whose hole ends the game (game: 0; null: none)
     void Reset();                     // rules, spawn menu, first start, ending back to the game's (points stay)
 }
@@ -1499,7 +1516,8 @@ ModMenu.OnClose = () => ...;   Game.Ui.Screens.Open(ModMenu)   // opened from co
 ModMenu.KeepsSound = true;   // the game's music / pack goes on while it is open (ModApi 2.4; else the paused game is silent)
 ```
 Lines: `Header`, `Text`, `Image` (not selectable), `Toggle`, `Choice`, `Slider`, `Button`, `Submenu`; every
-interactive line takes a help and an `enabled` function. A throw in the mod's functions is logged under its id.
+interactive line takes a help and an `enabled` function. A `Choice` may explain each of its choices too (14.45): `new[] { (Pace.Calm, "Calm", "Enemies keep
+their distance."), (Pace.Wild, "Wild", "They run at you.") }`; the page shows the one the player is on, then the one in use. A throw in the mod's functions is logged under its id.
 
 **2. An HD screen the mod draws itself** (`ModHdScreen : Ui.UiScreen`, anything at the window's size):
 ```csharp
@@ -1545,6 +1563,7 @@ pixels), `GameScale`; `Background(opacity)`,
 `LineHeight`, `Paragraph` (wrapped), `Wrap`, `Ellipsis`, `Key`, `Hints((key, what)...)`, `Image(ModImage, frame,
 rect)`, `Pixels(w, h, uint[] rgba, rect)` (sharp pixels). `UiTheme`: the colors (`Gold Teal Text Dim Faint Ok Bad
 Warn Panel PanelLine Selection BarBack Top Bottom`), fonts, logo. Colors are premultiplied (use `color * alpha`).
+The colors follow the menu style the player chose (Video, Menu style: New or Classic): read them as you draw, never keep a copy.
 Example: mods/LinkSpriteSwap/SpriteScreen.cs (a list of hundreds of sprites, a large animated preview).
 
 **3. A retro screen** in the game's pixels and letters (`ModScreen`), drawn over the dimmed game picture:
@@ -1781,6 +1800,7 @@ sealed class Cutscene   // steps one after the other, a game frame at a time; th
     Cutscene CameraTo(int x, int y, int speed = 2);   Cutscene CameraBack(int speed = 2);
     Cutscene Zoom(double zoom, int frames = 30);   // 14.16
     Cutscene Camera(params CameraShot[] shots);    // 14.16: a smooth way through places, waits until the last one
+    Cutscene Victory(int frames = 75);   // 14.45: a dungeon's end, all the players' Links (or the game's own, when it plays just then)
     Cutscene Do(Action a);        Cutscene WaitUntil(Func<bool> c);   void Start();
 }
 enum Facing { Up, Down, Left, Right }
@@ -1886,6 +1906,7 @@ finished picture (`Ppu.EndDrawing`), or after the HD water where some is in view
 LinkMove ctx.AddMove(string id);                  // Control, CanStart, WhileDashing, Started, Moving, Ended, Start(), End(), IsRunning
 bool Game.Link.CanStandAt(int x, int y);          // Game.Link.CurrentMove: the move that has him
 ```
+With several players each Link has his own move (14.45), as he has his own weapon, charge and combo (`WeaponRunner`): what runs is kept by player.
 ModApi 14.11: moves of a mod's own for Link (`LinkMove`, `LinkMoves`). Engine: `Player.Link_ControlHandler` asks `GameHost.Player.RunMove` after the
 damage and before its own handlers; `LinkMoving.Step` moves him through the game's collisions. The game's memory stays that of a Link on the
 ground, so a state saved in a move is good without the mod. What he goes over is hidden from him in `TileDetect.TileDetection_Execute` alone.

@@ -301,30 +301,46 @@ public sealed partial class MainWindow
             return shape;
         }
 
-        private Dictionary<PixelPoint,Hill> Heights(HashSet<PixelPoint> free,double scale,bool crag)
+        private Dictionary<PixelPoint,Hill> Relief(HashSet<PixelPoint> cells,int width,int height,
+            int tiers,int grade,int rugged,double scale,bool open,out Dictionary<PixelPoint,int> distance,double spacingScale=1)
         {
-            int power=Studio?Dial(crag?"Cliffs":"Hill frequency"):(int)_hillAmount.Value;
-            int grade=Studio?Dial("Steepness"):63,ramps=Studio?Dial("Ramps"):68;
-            var cells=Patches(free,power*(crag?.0034:.0066),crag?851:15,scale*(crag?.67:1.33),
-                crag?Dial("Erosion")*.004:.15,crag?8:9);
-            var result=new Dictionary<PixelPoint,Hill>();
-            int step=2+(100-grade)/27,tiers=crag?1:Studio?Dial("Height"):Math.Clamp(WildHeight.SelectedIndex+1,1,MaxHill);
-            var distance=new Dictionary<PixelPoint,int>();
+            distance=new();
             var queue=new Queue<PixelPoint>();
+            bool Inside(PixelPoint p)=>(uint)p.X<width && (uint)p.Y<height;
+            bool Edge(PixelPoint p)=>p.X==0 || p.Y==0 || p.X==width-1 || p.Y==height-1;
             foreach(var p in cells)
-                if(Steps.Any(d=>!cells.Contains(Move(p,d)))){queue.Enqueue(p);distance[p]=0;}
+                if(Steps.Any(d=>{var q=Move(p,d);return !cells.Contains(q) && (!open || Inside(q));}))
+                {queue.Enqueue(p);distance[p]=0;}
+            // A map completely filled by raised terrain has no low boundary.
+            // Keep it high rather than creating an artificial crater at (0,0).
+            if(queue.Count==0 && cells.Count>0)
+                foreach(var p in cells)distance[p]=Math.Max(width,height);
             while(queue.TryDequeue(out var p))
                 foreach(var d in Steps)
                 {
                     var q=Move(p,d);
                     if(cells.Contains(q) && distance.TryAdd(q,distance[p]+1))queue.Enqueue(q);
                 }
-            // More tiers in the same footprint. Keep the original integer
-            // spacing for presets and leave a walkable summit on small hills.
-            double spacing=tiers<=3?step:Math.Max(1.0,step*3.0/tiers);
-            foreach(var p in cells)result[p]=new(Math.Min(tiers,1+(int)(distance[p]/spacing)),false,0);
-            // A summit needs space for both its lip and its walkable center.
-            // Lower isolated slivers before the ramp search.
+            int step=2+(100-grade)/27;
+            double spacing=(tiers<=3?step:Math.Max(1.0,step*3.0/tiers))*spacingScale;
+            var result=new Dictionary<PixelPoint,Hill>();
+            bool across=Noise(29,11,1531)>5000;
+            foreach(var p in cells)
+            {
+                double relief=0;
+                if(rugged>0)
+                {
+                    double x=p.X/Math.Max(3,scale),y=p.Y/Math.Max(3,scale);
+                    double shape=across?Region(x*.65,y*2.3,1532):Region(x*2.3,y*.65,1532);
+                    double detail=PatchNoise(p,1533,Math.Max(3,scale*.48));
+                    double ridge=1-Math.Abs(shape*2-1);
+                    relief=rugged*.01*tiers*(.85*ridge+.4*detail-.44);
+                }
+                int level=Math.Clamp(1+(int)Math.Floor(distance[p]/spacing+relief),1,tiers);
+                result[p]=new(level,false,0,OpenEdge:open&&Edge(p));
+            }
+            // Treat the next field as continuation if an edge is open.
+            // Do not trim a narrow summit just because the map ends there.
             for(int level=tiers;level>1;level--)
             {
                 var tops=result.Where(k=>k.Value.Level>=level).Select(k=>k.Key).ToHashSet();
@@ -332,10 +348,25 @@ public sealed partial class MainWindow
                 foreach(var p in tops)
                 {
                     var core=Around(p,1).Where(tops.Contains).ToArray();
-                    if(core.Length>=7)shelf.UnionWith(core);
+                    int outside=open?Around(p,1).Count(q=>!Inside(q)):0;
+                    if(core.Length+outside>=7)shelf.UnionWith(core);
                 }
-                foreach(var p in tops.Except(shelf))result[p]=new(level-1,false,0);
+                foreach(var p in tops.Except(shelf))result[p]=result[p] with {Level=level-1};
             }
+            return result;
+        }
+
+        private Dictionary<PixelPoint,Hill> Heights(HashSet<PixelPoint> free,double scale,bool crag)
+        {
+            int power=Studio?Dial(crag?"Cliffs":"Hill frequency"):(int)_hillAmount.Value;
+            int grade=Studio?Dial("Steepness"):63,ramps=Studio?Dial("Ramps"):68;
+            var cells=Patches(free,power*(crag?.0034:.0066),crag?851:15,scale*(crag?.67:1.33),
+                crag?Dial("Erosion")*.004:.15,crag?8:9);
+            int tiers=crag?1:Studio?Dial("Height"):Math.Clamp(WildHeight.SelectedIndex+1,1,MaxHill);
+            int rugged=Studio && !crag?Dial("Mountain ridges"):0;
+            bool open=!crag && (!Studio || Dial("Open cliff edges")>0);
+            var result=Relief(cells,_width,_height,tiers,grade,rugged,scale,open,out var distance);
+            var queue=new Queue<PixelPoint>();
             if(crag || ramps==0)return result;
             var seen=new HashSet<PixelPoint>();
             foreach(var p in cells)
@@ -353,7 +384,7 @@ public sealed partial class MainWindow
                     }
                 }
                 if(component.Count<10 || ramps<40 && Noise(p.X,p.Y,735)>250*ramps)continue;
-                var peak=component.MaxBy(q=>distance[q]);
+                var peak=rugged==0?component.MaxBy(q=>distance[q]):component.OrderByDescending(q=>result[q].Level).ThenByDescending(q=>distance[q]).ThenBy(q=>q.Y).ThenBy(q=>q.X).First();
                 var back=new Dictionary<PixelPoint,PixelPoint>{{peak,peak}};
                 var exits=new List<PixelPoint>();
                 queue.Enqueue(peak);

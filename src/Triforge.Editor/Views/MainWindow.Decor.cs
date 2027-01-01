@@ -30,6 +30,7 @@ public sealed partial class MainWindow
         for (int i = 0; i < _decor.Objects.Count; i++)
         {
             var it = _decor.Objects[i];
+            if (!AllowedBrush(it.Stamp)) continue;
             if (it.Look != from.Look || !Matches(it.Name, find) && !Matches("My objects", find)) continue;
             l.Add(MyObjectButton(i, it, from));
         }

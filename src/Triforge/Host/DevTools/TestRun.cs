@@ -22,7 +22,7 @@ namespace Triforge.Host.DevTools;
 /// there, sliding to the second place (with TF_TOUCH=density, a computer's run as on a phone of that density);
 /// TF_MOUSE="FRAME:X,Y;FRAME:X,Y:L;FRAME:X,Y:R;FROM-TO:X,Y:L;FRAME:X,Y:W-3;..." moves the mouse (window pixels) from that frame on, presses
 /// its left or right button, turns its wheel by so many steps (+ up);
-/// TF_OPEN=pause / quit / options / hud (its pieces moved) / touch (the touch screen's buttons) opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
+/// TF_OPEN=pause / quit / options / hud (its pieces moved) / touch (the touch screen's buttons) / describe:N (a bug's words, TF_DESCRIBE typed already) opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
 /// ("pause:N1,N2,...": at each of those frames);
 /// TF_SECONDSCREEN=WxH: as on a device with a second screen of that size (with TF_TOUCH too): what it shows is saved beside
 /// each picture, as DIR/second_FRAME.png; "WxH;FRAME:X,Y;FRAME:X,Y>X2,Y2;FRAME:X,Y*D>D2,DOWN;..." taps it
@@ -56,7 +56,7 @@ public sealed class TestRun
         string open = Triforge.LaunchArgs.Get("TF_OPEN");
         if (open != null && open.Contains(':') && open[(open.IndexOf(':') + 1)..].Split(',') is var ats && int.TryParse(ats[0], out int openAt))
         {
-            (_openAt, _openAsk, open) = (openAt, open.StartsWith("quit") ? "Quit" : open.StartsWith("hud") ? "Hud" : open.StartsWith("touch") ? "Touch" : open.StartsWith("buttons") ? "Buttons" : null, null);
+            (_openAt, _openAsk, open) = (openAt, open.StartsWith("quit") ? "Quit" : open.StartsWith("hud") ? "Hud" : open.StartsWith("touch") ? "Touch" : open.StartsWith("buttons") ? "Buttons" : open.StartsWith("describe") ? "Describe" : null, null);
             foreach (var a in ats.Skip(1)) if (int.TryParse(a, out int more)) _openMore.Enqueue(more);
         }
         return open;

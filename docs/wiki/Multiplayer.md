@@ -29,9 +29,32 @@ Game.Events.Frame.Ended.Subscribe(_ =>
 | `Elsewhere` | The players who are in another place of the world, for a map or a card: number, color, name, head, hearts, magic, room or area, place on the world's map. |
 | `GoTo(number)`, `CanGoTo(number)` | Takes this device's player to another one, wherever they are; whether he can now, or why not. |
 | `Nearest(x, y)` | The closest one standing: who an enemy of yours should go for. |
+| `StayTogether` | On several devices, the players go everywhere together, as around one screen. For a rule whose figures must be the same for all. |
+| `HaveViews` | Each player of this device has a view of their own (a split screen). |
 
 What each one has of their own: their place, hearts, magic, item in hand, color. What belongs to all: the items found, rupees, bombs, arrows,
 keys, the hearts' number, the story. A player with no heart left lies there five seconds, then comes back beside another one.
+
+### A player who is out
+
+Your mod can decide otherwise. `Player.GettingUp` comes as one of them is about to stand again, or as somebody comes into the game:
+
+```csharp
+int lives = 3;
+Game.Events.Player.GettingUp.Subscribe(e =>
+{
+    if (e.IsNew)
+        return;                                                // somebody comes into the game
+    if (lives > 1)
+        lives--;                                               // they stand again, with three hearts (e.Health)
+    else
+        e.StaysOut = true;                                     // they watch the others until the end
+});
+```
+
+Who is out becomes a spectator: no Link of theirs in the world, nothing they can touch. They follow one of those who stand (L and R: another one), look
+around the whole room or area with the cross, and show a place to everybody with Y. Triforge tells them their buttons. `IsSpectator` says it, `Watch()` puts
+somebody out at once, and `GetUp(health)` brings them back. When nobody stands any more, the game ends as usual.
 
 Nobody has to give a name: around one screen `Name` is empty, and the color says who is who. On several devices it is the name the player wrote, else
 their device's. Two players may have the same one, and it may change at any time: for what you show, never for what the game does.

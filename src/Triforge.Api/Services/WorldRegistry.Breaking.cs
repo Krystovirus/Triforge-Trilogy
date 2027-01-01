@@ -37,4 +37,21 @@ public sealed partial class WorldRegistry
                     broken++;
         return broken;
     }
+
+    /// <summary>
+    /// Takes the bush, the rock, the big rock, the sign or the pot at world pixel (x, y) off the ground, wherever Link is and whatever gloves he wears:
+    /// what was hidden there comes out, <see cref="EventHub.WorldEvents.TerrainBroken"/> is raised, and the thing itself stays in the air, for the mod to
+    /// move and throw. Null: nothing to lift there, or no room for it among the game's sprites now (try again on a next frame).
+    /// </summary>
+    /// <param name="x">Where, x (world pixels).</param>
+    /// <param name="y">Where, y.</param>
+    /// <param name="floor">In a room, 0 the upper floor, 1 the lower; null: Link's.</param>
+    public LiftedThing Lift(int x, int y, int? floor = null)
+    {
+        int slot = IsPlaying ? Lifting.Lift(x, y, floor ?? Ram.link_is_on_lower_level, out int kind) : kind = -1;
+        return slot < 0 ? null : new LiftedThing(ActorTable.At(slot), kind == 7 ? null : (Terrain)kind);
+    }
+
+    /// <summary>Is there something <see cref="Lift"/> takes?</summary>
+    public bool CanLift(int x, int y, int? floor = null) => IsPlaying && Lifting.At(x, y, floor ?? Ram.link_is_on_lower_level) != 0;
 }

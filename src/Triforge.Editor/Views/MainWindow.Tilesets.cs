@@ -13,8 +13,15 @@ namespace Triforge.Editor.Views;
 /// </summary>
 public sealed partial class MainWindow
 {
-    /// <summary>The tilesets' pictures not yet beside the game data (made since the last save): where they are.</summary>
+    /// <summary>The painted maps' pictures not yet beside the game data (made since the last save): where they are.</summary>
     private readonly Dictionary<int, string> _tilesetSources = new();
+
+    /// <summary>The PNGs taken in since the editor opened, by their name in the project: a copy of each, so that the file
+    /// chosen may be moved, changed or deleted before the save, and Undo finds the one before.</summary>
+    private readonly Dictionary<string, (string File, byte[] Bytes)> _tilesetKept = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _tilesetUnsaved = new(StringComparer.OrdinalIgnoreCase);   // (those the save has still to write)
+    private string _tilesetTemp;
+    private const string TilesetTemps = "tf-tilesets-";
 
     /// <summary>Where a tileset's picture is now (made since the save: its PNG; else beside the game data; a painted
     /// map's: made again from what the project keeps of it).</summary>
@@ -23,10 +30,58 @@ public sealed partial class MainWindow
         if (_tilesetSources.TryGetValue(ts.Id, out var src)) return src;
         if (_data?.DataPath is not { } dp || ts.Picture is not { Length: > 0 }) return null;
         string file = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dp)) ?? "", ts.Picture);
-        if (!BlendArt.Is(file)) return file;
+        if (!BlendArt.Is(file)) return (_tilesetUnsaved.Contains(ts.Picture) || !File.Exists(file)) && KeptFile(ts.Picture) is { } kept ? kept : file;
         // (taken away by a save while the edit was undone: still known here)
         return File.Exists(file) ? BlendPicture(File.ReadAllBytes(file)) : _blendNamed.GetValueOrDefault(ts.Picture);
     }
+
+    /// <summary>A PNG chosen taken in for a tileset: copied, under a name of its own in the project (never one that Undo may
+    /// still ask for). That name.</summary>
+    private string KeepTileset(int id, string png)
+    {
+        string folder = Path.GetDirectoryName(Path.GetFullPath(_data.DataPath)) ?? "";
+        string name = BookTileset.PictureOf(id);
+        for (int n = 2; _tilesetKept.ContainsKey(name) || File.Exists(Path.Combine(folder, name)) || _project.Tilesets?.Any(t => t.Picture == name) == true; n++) name = BookTileset.PictureOf(id, n);
+        KeepTileset(name, File.ReadAllBytes(png), Path.GetFileName(png));
+        _tilesetUnsaved.Add(name);
+        return name;
+    }
+
+    private void KeepTileset(string name, byte[] bytes, string fileName)
+    {
+        _tilesetTemp ??= Path.Combine(Path.GetTempPath(), TilesetTemps + Guid.NewGuid().ToString("N"));
+        _tilesetKept[name] = (Path.Combine(_tilesetTemp, $"{_tilesetKept.Count}", fileName), bytes);
+    }
+
+    /// <summary>The copy kept of a tileset's picture (written again if something took it away); null: none.</summary>
+    private string KeptFile(string name)
+    {
+        if (!_tilesetKept.TryGetValue(name, out var kept)) return null;
+        if (!File.Exists(kept.File)) { Directory.CreateDirectory(Path.GetDirectoryName(kept.File)!); File.WriteAllBytes(kept.File, kept.Bytes); }
+        return kept.File;
+    }
+
+    private void ReleaseTilesets() { if (_tilesetTemp != null) DropFolder(_tilesetTemp); }
+
+    // What an editor closed by force left behind.
+    internal static void ForgetOldTilesets()
+    {
+        try
+        {
+            foreach (var dir in Directory.EnumerateDirectories(Path.GetTempPath(), TilesetTemps + "*"))
+                if (Directory.GetLastWriteTimeUtc(dir) < DateTime.UtcNow.AddDays(-2)) DropFolder(dir);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static void DropFolder(string dir)
+    {
+        try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>The tilesets whose picture is not there any more: their tiles cannot be shown, here nor in the game.</summary>
+    internal List<BookTileset> TilesetsWithoutPicture() =>
+        (_project.Tilesets ?? new()).Where(t => t.Surfaces == null && !File.Exists(TilesetFile(t))).ToList();
 
     /// <summary>A tileset's tiles (RGBA 16 x 16, row after row of its picture); empty when its picture cannot be read.</summary>
     internal static List<uint[]> CutTiles(string file)
@@ -74,9 +129,30 @@ public sealed partial class MainWindow
         if (count == 0) return -1;
         _project.Tilesets ??= new();
         int id = _project.Tilesets.Count == 0 ? 1 : _project.Tilesets.Max(t => t.Id) + 1;
-        _project.Tilesets.Add(new BookTileset { Id = id, Name = name, Picture = BookTileset.PictureOf(id), Types = new int[count] });
-        _tilesetSources[id] = png;
+        _project.Tilesets.Add(new BookTileset { Id = id, Name = name, Picture = KeepTileset(id, png), Types = new int[count] });
         return id;
+    }
+
+    /// <summary>A tileset's picture taken again, from a PNG drawn further: its number, its name, its tiles' types and the
+    /// maps that have it stay. Null when it is done, else why not.</summary>
+    internal string TakeTilesetAgain(int id, string png)
+    {
+        if (_project.Tilesets?.FirstOrDefault(t => t.Id == id) is not { } ts) return "This tileset is not in the project any more.";
+        int count = CutTiles(png).Count;
+        if (count == 0) return "This picture has no 16 x 16 tile: its width and height must be 16 pixels or more (multiples of 16).";
+        foreach (var m in _project.Maps.Where(m => m.Tileset == id))
+        {
+            int most = FieldTilesNow(m.Id).Cast<int>().Concat(UpperOf(FieldKey(m.Id)).Cast<int>())
+                .Where(t => t >= BookMap.OwnBase && t < BookMap.KeptBase).Select(t => t - BookMap.OwnBase).DefaultIfEmpty(-1).Max();
+            if (most >= count) return $"This picture has {count} tile{(count > 1 ? "s" : "")}, and the map \"{m.Name}\" uses tile {most + 1}: keep at least that many.";
+        }
+        (ts.Surfaces, ts.Picture) = (null, KeepTileset(id, png));
+        var types = ts.Types ?? Array.Empty<int>();
+        Array.Resize(ref types, count);
+        ts.Types = types;
+        _tilesetSources.Remove(id);
+        TilesetsChanged();
+        return null;
     }
 
     /// <summary>A tileset's tile given a type (the game's tile attribute).</summary>
@@ -123,7 +199,7 @@ public sealed partial class MainWindow
             if (ts.Surfaces != null) continue;
             string to = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dataPath)) ?? "", ts.Picture);
             keep.Add(Path.GetFileName(to));
-            if (!_tilesetSources.TryGetValue(ts.Id, out var src) && BlendArt.Is(to) && !File.Exists(to)) src = TilesetFile(ts);
+            if (!_tilesetSources.TryGetValue(ts.Id, out var src) && (_tilesetUnsaved.Contains(ts.Picture) || !File.Exists(to))) src = TilesetFile(ts);
             if (File.Exists(src) && !string.Equals(Path.GetFullPath(src), Path.GetFullPath(to), StringComparison.OrdinalIgnoreCase))
             {
                 Directory.CreateDirectory(dir);
@@ -133,7 +209,13 @@ public sealed partial class MainWindow
         }
         if (Directory.Exists(dir))
         {
-            foreach (var f in Directory.GetFiles(dir)) if (!keep.Contains(Path.GetFileName(f))) File.Delete(f);
+            foreach (var f in Directory.GetFiles(dir))
+            {
+                string n = Path.GetFileName(f), name = $"{BookTileset.Folder}/{n}";
+                if (keep.Contains(n)) continue;
+                if (!BlendArt.Is(f) && !_tilesetKept.ContainsKey(name)) KeepTileset(name, File.ReadAllBytes(f), n);   // (Undo may bring it back)
+                File.Delete(f);
+            }
             if (Directory.GetFileSystemEntries(dir).Length == 0) Directory.Delete(dir);
         }
     }

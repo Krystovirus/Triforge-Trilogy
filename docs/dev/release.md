@@ -8,7 +8,7 @@
 | `Triforge-<version>-win-x64-setup.exe`, `-win-x86-setup.exe` | Windows 10/11, 64 and 32 bits: the setup (Inno Setup, `tools/release/setup.iss`) |
 | `Triforge-<version>-win-x64.zip`, `-win-x86.zip` | The same, portable: the launcher's window is WebView2, in the system |
 | `Triforge-<version>-linux-x64.tar.gz` | Linux (x64, glibc 2.38 or later: Photino's library): the launcher's window needs WebKitGTK (`libwebkit2gtk-4.1`) and libnotify |
-| `Triforge-<version>-linux-arm64.flatpak` | The Flatpak for a 64-bit ARM processor (since 1.12.0, in place of 1.11.0's archive, which found no WebKitGTK on the handhelds), made by the same script, tried in a simulated one only ([below](#checking-a-package)) |
+| `Triforge-<version>-only-for-arm64-linux.flatpak` | The Flatpak for a 64-bit ARM processor (since 1.12.0, in place of 1.11.0's archive, which found no WebKitGTK on the handhelds), made by the same script, tried in a simulated one only ([below](#checking-a-package)) |
 | `Triforge-<version>-linux-x64.flatpak` | Any Linux with Flatpak, SteamOS: the same programs, over GNOME's runtime (`tools/release/flatpak.sh`) |
 | `Triforge-<version>-linux-x64.AppImage` | Any Linux since 2022 (glibc 2.35), SteamOS: one file, nothing to install (`tools/release/appimage.sh`, [below](#the-appimage)) |
 | `Triforge-<version>-osx-x64.tar.gz`, `-osx-arm64.tar.gz` | macOS 14 or later (Intel, Apple silicon): `Triforge.app` (`tools/release/macos`) |

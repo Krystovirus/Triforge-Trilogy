@@ -38,7 +38,7 @@ public sealed partial class DatabaseWindow
         var page = new StackPanel { Spacing = 12, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
         page.Children.Add(new TextBlock { Text = "System", Classes = { "title" }, FontSize = 24 });
         page.Children.Add(new TextBlock { Text = "The project's name and the first screen the player sees.", Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap });
-        if (_sprites == null) { _main.Content = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = page } }; return; }
+        if (_sprites == null) { ShowPage(page); return; }
 
         var choices = new StackPanel { Spacing = 8 };
         var picRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -117,7 +117,7 @@ public sealed partial class DatabaseWindow
         Link("Item got", "Sounds", (int)Triforge.Api.SoundEffect.ItemGet, false);
         Link("Secret found", "Sounds", (int)Triforge.Api.SoundEffect.Secret, false);
         page.Children.Add(DetailCard("System music and sounds", "the game's for these moments; a click: its page, to play a file of yours instead", sys));
-        _main.Content = new ScrollViewer { Content = new Border { Padding = new Thickness(18, 14, 18, 18), Child = page } };
+        ShowPage(page);
     }
 
     private TextBox _systemName;

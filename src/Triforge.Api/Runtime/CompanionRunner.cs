@@ -55,7 +55,7 @@ internal static class CompanionRunner
 
     internal sealed record Kept(string Id, string Order, State S);
     internal sealed record Shot(string Who, int Attack, double X, double Y, double VX, double VY, int Floor, int Left, string For = null);
-    internal sealed record KeptAll(List<Kept> All, List<int[]> Trail, List<Shot> Shots, List<CompanionAim.Aim> Aims = null, int Held = 0, int Where = -1);
+    internal sealed record KeptAll(List<Kept> All, List<int[]> Trail, List<Shot> Shots, List<CompanionAim.Aim> Aims = null, int Held = 0, int Where = -1, int[] OthersHeld = null);
     private sealed record InFile(int Health, bool Down, string Order, int X, int Y, int Where, Dictionary<string, double> Own = null);
     private sealed record FileAll(List<string> With, Dictionary<string, InFile> All);
 
@@ -67,7 +67,7 @@ internal static class CompanionRunner
     private static FileAll s_unknown;   // of mods that are not here now
     private static bool s_installed;
     private static int s_where = -1, s_told;   // (s_told: how long the order is still shown)
-    private static Buttons s_held;
+    private static readonly Buttons[] s_held = new Buttons[Partners.Most];   // (each player's)
 
     public static IReadOnlyList<Companion> With => s_with;
     public static bool Any => s_with.Count > 0;
@@ -193,11 +193,12 @@ internal static class CompanionRunner
         CompanionRegistry.Instance.Told.Raise(c);
     }
 
-    public static int Inputs(int inputs)
+    /// <summary>The buttons of a player for the coming frame, without the companions' order button: any of the players may press it.</summary>
+    public static int Inputs(int inputs, int player)
     {
         var now = (Buttons)(inputs & 0xfff);
-        var pressed = now & ~s_held;
-        s_held = now;
+        var pressed = now & ~s_held[player];
+        s_held[player] = now;
         if (CompanionRegistry.Instance.OrderButton is not { } button || !Any || !WorldRegistry.Instance.IsPlaying)
             return inputs;
         if ((pressed & button) != 0)
@@ -1550,7 +1551,7 @@ internal static class CompanionRunner
     // ---- kept
 
     public static KeptAll Keep() => Any ? new KeptAll(s_with.Select(c => new Kept(c.FullId, c.Order.Id, c.S)).ToList(),
-        s_trail.Select(p => new[] { p.X, p.Y, p.Floor, p.Gone, p.Water ? 1 : 0 }).ToList(), s_shots.ToList(), CompanionAim.Keep(), (int)s_held, s_where) : null;
+        s_trail.Select(p => new[] { p.X, p.Y, p.Floor, p.Gone, p.Water ? 1 : 0 }).ToList(), s_shots.ToList(), CompanionAim.Keep(), (int)s_held[0], s_where, Array.TrueForAll(s_held[1..], b => b == 0) ? null : s_held[1..].Select(b => (int)b).ToArray()) : null;
 
     private static CompanionOrder OrderOf(Companion c, string id) =>
         c.Orders.Concat(new[] { CompanionOrder.Follow, CompanionOrder.Stay, CompanionOrder.GoTo, CompanionOrder.Attack }).FirstOrDefault(o => o.Id == id) ?? CompanionOrder.Follow;
@@ -1570,7 +1571,9 @@ internal static class CompanionRunner
         s_trail.AddRange(kept.Trail.Select(p => (p[0], p[1], p[2], p[3], p[4] != 0)));
         s_shots.AddRange(kept.Shots);
         CompanionAim.PutBack(kept.Aims);
-        (s_held, s_where) = ((Buttons)kept.Held, kept.Where);
+        s_where = kept.Where;
+        for (int i = 0; i < s_held.Length; i++)
+            s_held[i] = (Buttons)(i == 0 ? kept.Held : kept.OthersHeld?.ElementAtOrDefault(i - 1) ?? 0);
     }
 
     public static void ToFileData()

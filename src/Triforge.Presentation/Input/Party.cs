@@ -72,7 +72,7 @@ internal static class Party
             return CanGo.NotPlaying;   // (two on this device and one on another: the network takes one a device elsewhere)
         if (Far)
             return NetParty.Now?.CanGoTo(to) ?? CanGo.NotPlaying;
-        return !Engine.Play.Worlds.MayBeReady(player) ? CanGo.YouAreBusy : !Engine.Play.Worlds.MayBeReady(to) ? CanGo.TheyAreBusy : CanGo.Yes;
+        return !Engine.Play.Worlds.MayBeReady(player, goes: true) ? CanGo.YouAreBusy : !Engine.Play.Worlds.MayBeReady(to) ? CanGo.TheyAreBusy : CanGo.Yes;
     }
 
     /// <summary>He goes, as soon as both have their hands free (five seconds at most: then it is said). False: one of them does not play.</summary>

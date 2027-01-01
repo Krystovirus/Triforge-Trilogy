@@ -183,6 +183,24 @@ public static partial class Dungeon
         ManipBlock_Something(ref pt);
         return 0x55;
     }
+    /// <summary>Port: the pot at a world place is taken off the floor (Lifting), as above for the one before Link. Its tile type; 0: none there.</summary>
+    internal static byte LiftPot(int x, int y, ref Point16U pt)
+    {
+        ushort at = (ushort)((y & 0x1f8) << 3 | (x & 0x1f8) >> 3 | (link_is_on_lower_level != 0 ? 0x1000 : 0));
+        byte tile = Get_dung_bg2_attr_table(at);
+        int slot = (tile & 0xf0) == 0x70 ? ObjectSlots.At(at, tile) : -1;
+        if (slot < 0 || (ObjectSlots.State(slot) & 0xf0f0) != 0x1010)
+            return 0;
+        int kind = ObjectSlots.State(slot) & 0xf;
+        LooseThings.Here?.GameLifted(x, y, LooseThings.Level);
+        dung_misc_objs_index = (ushort)(slot * 2);
+        RevealPotItem(at, Get_dung_object_tilemap_pos(slot));
+        RoomDraw_16x16Single((byte)dung_misc_objs_index);
+        ManipBlock_Something(ref pt);
+        GameHost.Events.OnTerrainBroken(Breakables.Pot, pt.x, pt.y);
+        return (byte)kDungeon_QueryIfTileLiftable_rv[kind];
+    }
+
     public static byte HandleItemTileAction_Dungeon(ushort x, ushort y)
     {
         if ((link_item_in_hand & 2) == 0 && !(ParallelWorlds.Of123 && (value_computed_for_player_oam & 0x27) != 0))   // 21:FC70: its sword breaks pots

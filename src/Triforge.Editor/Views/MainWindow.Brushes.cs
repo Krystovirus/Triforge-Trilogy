@@ -6,6 +6,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Triforge.Editor.Controls;
 using Triforge.Editor.Engine;
+using Triforge.Modding;
 
 namespace Triforge.Editor.Views;
 
@@ -63,7 +64,7 @@ public sealed partial class MainWindow
     {
         if (_marksNow == null) return true;
         int key = (y << 16) | x;
-        if (!TerrainTools || !PencilDepth || _brush.Length == 1) { _marksNow.Remove(key); return true; }
+        if (!TerrainTools || !PencilDepth || _brush.Length == 1 || StampRandomActive) { _marksNow.Remove(key); return true; }
         if (_marksNow.TryGetValue(key, out var old) && old.Tile == Painted[y,x] && old.Foot > foot) return false;
         _marksNow[key] = new(tile,foot,Stamp:stamp);
         return true;
@@ -100,9 +101,36 @@ public sealed partial class MainWindow
     private CheckBox _edgeToggle;
     internal bool GrowEdges;
     private bool EdgeReady => _brush.GetLength(0) == 3 && _brush.GetLength(1) == 3 && _brush.Cast<int>().All(t => t >= 0);
-    private bool EdgeMode => TerrainTools && GrowEdges && EdgeReady;
+    private bool EdgeMode => TerrainTools && GrowEdges && EdgeReady && !StampRandomActive;
     private HashSet<PixelPoint> _terrain;
 
+    internal bool StampRandomize;
+    private int[,] _randomBrush, _randomStroke;
+    private int[] _randomTiles=Array.Empty<int>();
+    private int _randomSeed;
+    private int[] StampRandomPool
+    {
+        get
+        {
+            if(_randomBrush!=_brush){_randomBrush=_brush;_randomTiles=_brush.Cast<int>().Where(t=>t>=0&&ScratchNative(t)).Distinct().ToArray();}
+            return _randomTiles;
+        }
+    }
+    internal bool StampRandomActive=>StampRandomize&&TerrainTools&&OpenPaints&&!EventsOn&&!InRoomObjects&&(_tool is PaintTool.Pencil or PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill)&&StampRandomPool.Length>1;
+    private int? StampRandomTile(int x,int y)
+    {
+        if(!StampRandomActive)return null;
+        if(!ReferenceEquals(_randomStroke,_strokeBefore)){_randomStroke=_strokeBefore;_randomSeed=Random.Shared.Next();}
+        // Stable across a drag/rectangle preview; rendering or resizing the selection never rerolls
+        // previously previewed cells. New strokes get a fresh seed, undo records the resulting tiles.
+        uint n=unchecked((uint)(_randomSeed+x*374761393+y*668265263));n=(n^(n>>13))*1274126177u;n^=n>>16;
+        return StampRandomPool[(int)(n%(uint)StampRandomPool.Length)];
+    }
+    private void StampRandomCursor()
+    {
+        if(!StampRandomActive||_placing!=null)return;
+        _map.HoverSize=new PixelSize(1,1);_map.Ghost=null; // a specific tile would falsely promise a random outcome
+    }
     private void SyncEdgeToggle()
     {
         if (_edgeToggle == null) return;
@@ -146,7 +174,7 @@ public sealed partial class MainWindow
         return _brush[row,col];
     }
 
-    private bool Spaced => TerrainTools && SpaceCopies && _brush.Length > 1;
+    private bool Spaced => TerrainTools && SpaceCopies && _brush.Length > 1 && !StampRandomActive;
     private bool _spacedStroke;
     private PixelPoint _repeatOrigin, _repeatLast;
 
@@ -163,7 +191,13 @@ public sealed partial class MainWindow
         ToolTip.SetTip(_edgeToggle, "Pick a filled 3 × 3 block with corners, edges and a center. Drag the pencil or rectangle to stretch its borders. Pencil strokes of the same terrain join.");
         SyncEdgeToggle();
         _edgeToggle.Click += (_, _) => { GrowEdges = _edgeToggle.IsChecked == true; UpdateHint(); };
-        return new StackPanel { Margin = new Thickness(4, 2, 4, 0), Children = { build, spaced, SortBox(false), _edgeToggle } };
+        var kit=new Button{Content="Construction kit",HorizontalAlignment=HorizontalAlignment.Stretch};
+        ToolTip.SetTip(kit,"Sample 3 x 1, 1 x 3 or 3 x 3 native tiles, then Inspect-drag a footprint and place a stretchable piece.");
+        kit.Click+=(_,_)=>{if(_selTiles!=null && KitSample(_brush))PlaceKitFromSelection();else{InspectMode();_state.Text="Sample a native tile kit, then drag a footprint in Inspect and choose Place stretchable piece.";}};
+        var random = new CheckBox { Name = "StampRandom", Content = "Random tiles", IsChecked = StampRandomize, FontSize = 12 };
+        ToolTip.SetTip(random, "Choose a multi-tile pool and paint one randomly selected original tile per cell; Pencil, Rectangle, Ellipse and Fill. Empty cells are skipped. Turn off for ordinary shaped stamps.");
+        random.Click += (_,_) => { StampRandomize = random.IsChecked == true; SetBrush(_brush); UpdateHint(); };
+        return new StackPanel { Margin = new Thickness(4, 2, 4, 0), Children = { build, kit, spaced, SortBox(false), _edgeToggle, random } };
     }
 
     // Work in brush-size grid coordinates. Interpolate there so a fast diagonal never
@@ -284,7 +318,7 @@ public sealed partial class MainWindow
             return r < 0 ? null : Crop(a, new PixelRect(l,t,r-l+1,b-t+1));
         }
         private Picture PictureOf(int[,] a) => Bitmaps.Sheet(a.Cast<int>().Select(v =>
-            v >= 0 && _look.TilePictures.TryGetValue(v, out var p) ? p : kEmptyChip).ToList(), a.GetLength(1));
+            v >= 0 && _look.TilePictures.TryGetValue(v, out var p) ? p : EmptyChip()).ToList(), a.GetLength(1));
 
         public BrushWindow(MapPicture look, int[,] map, int[,] initial)
         {

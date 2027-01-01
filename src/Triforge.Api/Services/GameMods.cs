@@ -26,6 +26,19 @@ public sealed class GameMods
     /// <summary>The mod of that id runs, in that version at least when one is given.</summary>
     public bool IsRunning(string id, Version atLeast = null) => Find(id) is { } mod && (atLeast == null || mod.Version >= atLeast);
 
+    /// <summary>
+    /// What runs now, mod by mod, with a print of its code: the same everywhere for the same file of the mod, another one as soon as its
+    /// code is not the same. To keep with a score, a race, a challenge: what it was played with. The game data has its own
+    /// (<see cref="GameData.Fingerprint"/>), and <see cref="Game.Version"/> is the game's.
+    /// <code>
+    /// var mods = Game.Mods.Fingerprints;                                  // List of (Id, Name, Version, Code)
+    /// context.FileData.Set("PlayedWith", mods);                           // kept with the game file...
+    /// bool same = mods.SequenceEqual(context.FileData.Get&lt;List&lt;ModFingerprint>>("PlayedWith"));   // ...and compared another day
+    /// </code>
+    /// </summary>
+    public IReadOnlyList<ModFingerprint> Fingerprints => Triforge.Engine.Play.SessionFingerprint.ModsProvider?.Invoke()
+        .Select(m => new ModFingerprint(m.Id, m.Name, m.Version, m.Code)).OrderBy(m => m.Id, StringComparer.Ordinal).ToArray() ?? Array.Empty<ModFingerprint>();
+
     // ---- what the mods offer each other
 
     /// <summary>
@@ -102,3 +115,10 @@ public sealed class GameMods
     /// <param name="order">Before or after the other mods.</param>
     public IDisposable Change<T>(string name, Func<T, T> change, HandlerOrder order = HandlerOrder.Normal) => ModOffers.Value<T>(name).Add(change, order);
 }
+
+/// <summary>A mod that runs, and the print of its code (<see cref="GameMods.Fingerprints"/>).</summary>
+/// <param name="Id">Its <see cref="Mod.Id"/>.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Version">Its version.</param>
+/// <param name="Code">Sixteen characters of its code's SHA-256.</param>
+public sealed record ModFingerprint(string Id, string Name, string Version, string Code);
