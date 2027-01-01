@@ -146,7 +146,7 @@ internal static class GameSettings
         (GameFileTab, "Bug fixes", new[] { "MiscBugFixes", "GameChangingBugFixes" }),
         ("TOUCH", "On the screen", new[] { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout" }),
         ("TOUCH", "Playing", new[] { "TouchMoves", "TouchFollow", "TouchVibration", "TouchFast" }),
-        ("VIDEO", "", new[] { "Quality", "GraphicsStyle", "RenderLines" }),
+        ("VIDEO", "", new[] { "Quality", "GraphicsStyle", "Diorama", "RenderLines" }),
         ("VIDEO", "The screen", new[] { "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "SwapScreens", "HudOnPanel", "FillScreen", "FpsLimit", "MotionSmoothing", "VSync" }),
         ("VIDEO", "How much you see", new[] { "ExtendedAspectRatio", "ExtendY", "WideCamera", "ConsoleEnemies" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "LinkHairColor", "LinkClothes" }),
@@ -459,9 +459,16 @@ internal static class GameSettings
         new Setting
         {
             Tab = "VIDEO", Key = "GraphicsStyle", Label = "Graphics style",
-            Choices = PicturePresets.NewPictures && !PicturePresets.HasDiorama ? new[] { "Classic", "Modern", "Modern HD", "UHD 3D" } : new[] { "Classic", "Modern", "Modern HD", "UHD 3D", "Diorama" },
+            Choices = new[] { "Classic", "Modern", "Modern HD", "UHD 3D" },
             Get = () => (int)PicturePresets.StyleOf(G),
             Set = v => PicturePresets.ChooseStyle(G, (GraphicsStyle)v),
+        },
+        new Setting
+        {
+            Tab = "VIDEO", Key = "Diorama", Label = "Diorama", Choices = kOnOff, Original = 1,
+            Get = () => G.Effects.PixelWorld ? 0 : 1, Set = v => G.Effects.PixelWorld = v == 0,
+            Applies = () => PicturePresets.CanDiorama && G.Effects.UhdRelief > 0,
+            Help = "With UHD 3D, A Link to the Past and The Legend of Zelda are a small handmade model in soft light. Off: the same 3D with its pixels, or the relief on the flat picture.",
         },
         Pick("VIDEO", "Orientation", "Screen orientation", new[] { "Landscape", "Auto", "Portrait" },
             new[] { ScreenTurn.Landscape, ScreenTurn.Auto, ScreenTurn.Portrait }, () => G.Display.Orientation, v => G.Display.Orientation = v,
@@ -592,7 +599,7 @@ internal static class GameSettings
         Toggle("HD EFFECTS", "World3D", "3D world", () => G.Effects.World3D, v => G.Effects.World3D = v,
             "A Link to the Past in the UHD 3D style is a real world in three dimensions: cliffs, houses and trees with their shadows, seen from a tilted camera. Made from promptnpray's Zelda 3 HD-2D. Off: the relief on the flat picture. If the game slows down, choose a lower render resolution."),
         Toggle("HD EFFECTS", "RoundFigures", "Rounded characters", () => !G.Effects.FlatFigures, v => G.Effects.FlatFigures = !v,
-            "In the Diorama style, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."),
+            "In the Diorama of A Link to the Past, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."),
         Toggle("HD EFFECTS", "DayAndNight", "Day and night", () => G.Effects.DayAndNight, v => G.Effects.DayAndNight = v,
             "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play."),
         Pick("HD EFFECTS", "UhdRelief", "3D relief", new[] { "Off", "Subtle", "Medium", "Deep" }, new[] { 0, 1, 2, 3 },
@@ -973,15 +980,14 @@ internal static class GameSettings
                 "The pictures each game had: 1986 and 1987 for the two NES games, 1991 for A Link to the Past. No HD effect.",
                 "The Legend of Zelda and Zelda II drawn anew, in the manner of A Link to the Past; the finer world maps. No HD effect: as fast as the first.",
                 "The same with every HD effect: water, reflections, torches, clouds, shadows.",
-                "All of that, smoothed, in relief, with a glow around the lights and the depth of a small model. For a good graphics card.",
-                "The game in 3D as a small model you could touch: grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. A Link to the Past and The Legend of Zelda have it. For a very good graphics card.",
+                "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. Zelda II has the picture in relief instead. For a very good graphics card.",
             },
             "Quality" => new[]
             {
                 "The game as the Super Nintendo shows it, with nothing added. For a small phone, an old computer or a long battery life.",
                 "The HD effects that ask little: the water and its reflections, the light of the torches, the shadows of the clouds, the mist and the rain. For most devices.",
                 "Every HD effect, as sharp as your screen allows: the sky and the sun in the water, the light on its bottom, rooms lit by their torches alone, the haze of the Dark World. For a good graphics card.",
-                "Every HD effect, and the picture in relief: smoothed, lit from the side, a glow around the lights, its top and bottom out of focus as a small model's. For a very good graphics card.",
+                "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. Zelda II has the picture in relief instead. For a very good graphics card.",
                 "Your own choices, made in this tab and in HD effects. They are kept when you try another one: come back here to find them again.",
             },
             "WorldMap" => new[]
@@ -993,8 +999,6 @@ internal static class GameSettings
             },
             _ => s.ChoiceHelp,
         };
-        if (s.Key == "GraphicsStyle")   // (Diorama is not for every game)
-            s.ChoiceHelp = s.ChoiceHelp[..s.Choices.Length];
         return s;
     }
 

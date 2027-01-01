@@ -130,8 +130,8 @@ public sealed class EffectSettings
     public int UhdRelief { get; set; }
     /// <summary>A Link to the Past in the UHD 3D style: a world in three dimensions (off: the relief on its picture).</summary>
     public bool World3D { get; set; } = true;
-    /// <summary>That world as a small model of felt, clay and plastic, without the pixels (the Diorama style).</summary>
-    public bool Diorama { get; set; }
+    /// <summary>UHD 3D without the Diorama (off: with it, where the game has one, see <see cref="PicturePresets.ShowsDiorama"/>): its world keeps its pixels.</summary>
+    public bool PixelWorld { get; set; }
     /// <summary>In that style the characters are flat, as they are drawn (off: with a form of their own, in the light).</summary>
     public bool FlatFigures { get; set; }
     /// <summary>With it: the light outside goes from morning to night, a day in an hour of play.</summary>

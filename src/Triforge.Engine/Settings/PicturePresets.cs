@@ -5,8 +5,8 @@ namespace Triforge.Engine.Settings;
 /// <summary>The ready choices of the picture, the first line of the Video options; Custom: the player's own.</summary>
 public enum PicturePreset { Fast, Balanced, Beautiful, Uhd, Custom }
 
-/// <summary>How the three games look, in one line: the pictures they had, drawn anew, with the HD effects, with the relief too; the last for A Link to the Past alone.</summary>
-public enum GraphicsStyle { Classic, Modern, ModernHd, Uhd3D, Diorama }
+/// <summary>How the three games look, in one line: the pictures they had, drawn anew, with the HD effects, in 3D (a Diorama where the game has one).</summary>
+public enum GraphicsStyle { Classic, Modern, ModernHd, Uhd3D }
 
 /// <summary>
 /// The picture's settings in one choice: Fast (the game as the console shows it, for a small phone or an old computer), Balanced (the HD
@@ -49,6 +49,8 @@ public static class PicturePresets
         if (Of(s) == PicturePreset.Custom || p == PicturePreset.Fast && s.OwnPicture == null
             && (now.Filter != "" || now.ScreenEffect != "" || With(now, p).WorldMap != now.WorldMap && Of(s) != PicturePreset.Fast))
             s.OwnPicture = now;
+        if (p == PicturePreset.Uhd)   // (the Diorama comes with it: nobody has to look for it)
+            (s.Effects.PixelWorld, s.Effects.World3D) = (false, true);
         With(now, p).Give(s);
     }
 
@@ -61,12 +63,17 @@ public static class PicturePresets
     /// <summary>The one of the two NES games that is played has its Diorama (the first).</summary>
     public static bool HasDiorama { get; set; }
 
+    /// <summary>The game played can be shown as a Diorama: A Link to the Past, and the NES game that has one.</summary>
+    public static bool CanDiorama => !NewPictures || HasDiorama;
+
+    /// <summary>It is shown so: UHD 3D, where the player did not ask for its pixels.</summary>
+    public static bool ShowsDiorama(EngineSettings s) => CanDiorama && s.Effects is { UhdRelief: > 0, PixelWorld: false } e && !(NewPictures ? e.OriginalPictures : !e.World3D);
+
     /// <summary>The style the settings are.</summary>
     public static GraphicsStyle StyleOf(EngineSettings s)
     {
         var e = s.Effects;
         return Of(s) == PicturePreset.Fast || NewPictures && e.OriginalPictures ? GraphicsStyle.Classic
-            : (!NewPictures || HasDiorama) && e is { UhdRelief: > 0, World3D: true, Diorama: true } ? GraphicsStyle.Diorama
             : e.UhdRelief > 0 || e.DioramaFocus > 0 ? GraphicsStyle.Uhd3D
             : e.Water || e.Lights || e.CloudShadows || e.Atmosphere || e.SoftShadows || e.DarkMiasma ? GraphicsStyle.ModernHd : GraphicsStyle.Modern;
     }
@@ -76,10 +83,7 @@ public static class PicturePresets
     {
         var (d, e) = (s.Display, s.Effects);
         int lines = d.RenderLines;
-        e.Diorama = style == GraphicsStyle.Diorama;
-        if (e.Diorama)
-            e.World3D = true;
-        Choose(s, style switch { GraphicsStyle.Uhd3D or GraphicsStyle.Diorama => PicturePreset.Uhd, GraphicsStyle.ModernHd => PicturePreset.Beautiful, _ => PicturePreset.Fast });
+        Choose(s, style switch { GraphicsStyle.Uhd3D => PicturePreset.Uhd, GraphicsStyle.ModernHd => PicturePreset.Beautiful, _ => PicturePreset.Fast });
         d.RenderLines = lines;
         if (style != GraphicsStyle.Modern)
             return;

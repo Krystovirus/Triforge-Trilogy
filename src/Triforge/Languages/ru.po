@@ -10377,8 +10377,8 @@ msgid "Drop the two files of each report into its own issue, the .tfreplay put i
 msgstr "Прикрепите к каждому обращению оба файла его отчёта, .tfreplay сначала упакуйте в .zip. Они здесь: {0}"
 
 #. the options, Video: the picture's presets
-msgid "In relief"
-msgstr "В рельефе"
+msgid "A world in 3D"
+msgstr "Мир в 3D"
 
 #. the lower screen: The Legend of Zelda's item menu there
 msgid "Triforce"
@@ -10445,8 +10445,8 @@ msgid "UHD 3D"
 msgstr "UHD 3D"
 
 #. the options, tab VIDEO, "Picture quality"
-msgid "Every HD effect, and the picture in relief: smoothed, lit from the side, a glow around the lights, its top and bottom out of focus as a small model's. For a very good graphics card."
-msgstr "Все HD-эффекты и рельефная картинка: сглаженная, освещённая сбоку, со свечением вокруг огней и размытыми верхом и низом, как у маленького макета. Для очень хорошей видеокарты."
+msgid "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. Zelda II has the picture in relief instead. For a very good graphics card."
+msgstr "Игра в 3D как маленький макет, который хочется потрогать (Диорама): трава как войлок, округлые камни и деревья, тени от солнца, вода с отражениями. У Zelda II вместо этого рельефная картинка. Для очень хорошей видеокарты."
 
 #. the options, tab VIDEO, "Graphics style"
 msgid "Graphics style"
@@ -10468,6 +10468,10 @@ msgstr "Modern HD"
 msgid "Diorama"
 msgstr "Диорама"
 
+#. the options, tab VIDEO, "Diorama"
+msgid "With UHD 3D, A Link to the Past and The Legend of Zelda are a small handmade model in soft light. Off: the same 3D with its pixels, or the relief on the flat picture."
+msgstr "С UHD 3D миры A Link to the Past и The Legend of Zelda выглядят как маленький макет ручной работы в мягком свете. Выключено: то же 3D с пикселями или рельеф на плоской картинке."
+
 #. the options, tab VIDEO, "Graphics style"
 msgid "The pictures each game had: 1986 and 1987 for the two NES games, 1991 for A Link to the Past. No HD effect."
 msgstr "Картинка каждой игры, какой она была: 1986 и 1987 год для двух игр NES, 1991 для A Link to the Past. Без HD-эффектов."
@@ -10479,14 +10483,6 @@ msgstr "The Legend of Zelda и Zelda II, нарисованные заново �
 #. the options, tab VIDEO, "Graphics style"
 msgid "The same with every HD effect: water, reflections, torches, clouds, shadows."
 msgstr "То же самое со всеми HD-эффектами: вода, отражения, факелы, облака, тени."
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "All of that, smoothed, in relief, with a glow around the lights and the depth of a small model. For a good graphics card."
-msgstr "Всё это, но ещё сглаженное и рельефное, со свечением вокруг огней и глубиной маленького макета. Для хорошей видеокарты."
-
-#. the options, tab VIDEO, "Graphics style"
-msgid "The game in 3D as a small model you could touch: grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. A Link to the Past and The Legend of Zelda have it. For a very good graphics card."
-msgstr "Игра в 3D как маленький макет, который хочется потрогать: трава как войлок, округлые камни и деревья, тени от солнца, вода с отражениями. Есть у A Link to the Past и The Legend of Zelda. Для очень хорошей видеокарты."
 
 #. the options, tab VIDEO, "Render resolution"
 msgid "How finely the filters, the HD effects and the drawn world maps are made before the picture is brought to your screen's size. Full is your screen's own. Lower is faster. Above your screen, all is drawn larger, then brought down: smoother edges, and much more work for the graphics card. Without them it changes nothing. The menus stay sharp."
@@ -10513,7 +10509,7 @@ msgid "Rounded characters"
 msgstr "Объёмные персонажи"
 
 #. the options, tab HD EFFECTS, "Rounded characters"
-msgid "In the Diorama style, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."
+msgid "In the Diorama of A Link to the Past, Link, the enemies and everyone else look rounded in the light of the sun and the torches, with every detail they are drawn with. Off: flat, as in the other styles."
 msgstr "В стиле «Диорама» Линк, враги и все остальные выглядят округлыми в свете солнца и факелов, со всеми деталями рисунка. Выключено: плоские, как в других стилях."
 
 #. the options, tab HD EFFECTS, "Day and night"

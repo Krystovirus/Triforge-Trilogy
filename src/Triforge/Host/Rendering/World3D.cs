@@ -207,9 +207,9 @@ public sealed unsafe class World3D
             _picture = new RenderTarget2D(_gd, dest.Width, dest.Height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
         }
         var e = SettingsStore.General.Effects;
-        hd_set((int)Option.Diorama, e.Diorama ? 1 : 0);
+        hd_set((int)Option.Diorama, e.PixelWorld ? 0 : 1);
         hd_set((int)Option.RoundFigures, e.FlatFigures ? 0 : 1);
-        hd_set((int)Option.Bloom, e.Diorama || e.DioramaFocus > 0 ? 1 : 0);
+        hd_set((int)Option.Bloom, !e.PixelWorld || e.DioramaFocus > 0 ? 1 : 0);
         hd_set((int)Option.Daytime, e.DayAndNight ? 1 : 0);
         // (a phone draws it a little less finely unless the player says how)
         int lines = SettingsStore.General.Display.RenderLines;

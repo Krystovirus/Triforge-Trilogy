@@ -92,6 +92,7 @@ public sealed class ClassicEngine : Game
         _input = new InputRouter(OpenPauseMenu, SaveAndQuit, () => { }, () => { }, (_, _) => { }) { OtherStates = StateSlot };
         _rewind = new ClassicRewind(_game);
         _sidePanel = new ClassicSidePanel(_game);
+        if (_game.Stage != null) s_settings.Add("Diorama");
         GameSettings.Only = s_settings;
         Engine.Settings.PicturePresets.NewPictures = true;
         Engine.Settings.PicturePresets.HasDiorama = _game.Stage != null;
@@ -446,7 +447,7 @@ public sealed class ClassicEngine : Game
         if (!_drawn)
         {
             _game.Modern = !Engine.Settings.SettingsStore.General.Effects.OriginalPictures;
-            _picture.KeepCards = _game.Stage != null && _diorama.Works && !Engine.Settings.SettingsStore.General.Effects.OriginalPictures && Engine.Settings.PicturePresets.StyleOf(Engine.Settings.SettingsStore.General) == Engine.Settings.GraphicsStyle.Diorama;
+            _picture.KeepCards = _game.Stage != null && _diorama.Works && Engine.Settings.PicturePresets.ShowsDiorama(Engine.Settings.SettingsStore.General);
             _game.Draw(_picture);
             if (_picture.KeepCards && _game.Stage is { Shown: true })   // (the Diorama draws it: no layer of the flat picture is needed)
             {
