@@ -305,11 +305,11 @@ internal sealed partial class LandArt
                 var earth = LandAt(wx + 8, wy + 8);
                 switch (ThingAt(cx, cy))
                 {
-                    case Thing.Tree: Tree(to, sx * 16 + 8, 0, sy * 16 + 9, 1, earth, seed); Under(shade, sx * 16 + 8, sy * 16 + 11, 10, 0.5f); break;
+                    case Thing.Tree: to.Tree(sx * 16 + 8, 0, sy * 16 + 9, 1, earth.Leaves, s_wood[2], seed, Afar); Under(shade, sx * 16 + 8, sy * 16 + 11, 10, 0.5f); break;
                     case Thing.Stone: Boulder(to, shade, sx * 16 + 8, sy * 16 + 9, earth, seed); break;
                     case Thing.Grave: Solid(to, shade, sx, sy, 1, 1, Ramp(Hex(0xB0B0B8)), 17, 3.2f); break;
                     case Thing.Statue: Solid(to, shade, sx, sy, 1, 1, Ramp(earth.Grass ? Hex(0x9AA890) : earth.Rock[4]), 20, 4.6f); break;
-                    case Thing.Mouth: Mouth(to, sx * 16, sy * 16, earth); break;
+                    case Thing.Mouth: to.Mouth(sx * 16, sy * 16, earth.Rock); break;
                     case Thing.Planks: Planks(to, sx * 16, sy * 16, seed); break;
                     case Thing.Ladder: Rungs(to, sx * 16, sy * 16); break;
                     case Thing.Gate:
@@ -344,17 +344,6 @@ internal sealed partial class LandArt
                 float dx = (i + 0.5f - x) / size, dy = (j + 0.5f - y) / (size * 0.8f), d = dx * dx + dy * dy;
                 if (d < 1) shade[j * Wide + i] *= 1 - dark * (1 - d) * (1 - d * 0.5f);
             }
-    }
-
-    private void Tree(Shaper to, float x, float y, float z, float size, Earth e, int seed)
-    {
-        float turn = (seed & 15) / 15f - 0.5f, tone = (seed >> 4 & 15) / 15f;
-        uint leaf = Mix(e.Leaves[3], e.Leaves[4], tone), under = e.Leaves[1];
-        to.Block(x - 1.6f * size, y - 1, z - 1.6f * size, 3.2f * size, 6 * size, 3.2f * size, s_wood[2], Matter.Plain, 0.6f);
-        to.Blob(x, y + 10.5f * size, z, 7.7f * size, 7.4f * size, 7.2f * size, leaf, under, Matter.Leaves, seed, 0.085f, Afar ? 8 : 12, Afar ? 4 : 6, -0.7f, 0.5f);
-        if (Afar) return;
-        // a smaller top, a little aside
-        to.Blob(x + turn * 2.4f * size, y + 15.5f * size, z - 1.2f * size, 5f * size, 4.4f * size, 4.6f * size, Mix(leaf, e.Leaves[5], 0.35f), leaf, Matter.Leaves, seed + 7, 0.10f, 9, 4, -0.2f, 0.7f);
     }
 
     // Two stones leaning on each other.
@@ -404,37 +393,6 @@ internal sealed partial class LandArt
         for (int i = 0; i < wide; i++) Under(shade, (sx + i) * 16 + 8, sy * 16 + foot - 2, 12, 0.5f);
     }
 
-    // A cave's mouth: dark, in a frame of stones, at the cliff's foot.
-    private void Mouth(Shaper to, float x, float y, Earth e)
-    {
-        float z = y + 13.2f;
-        const int n = 10;
-        const float r = 6.4f, straight = 8.5f;
-        var dark = 0xFF0A0808;
-        // the arch's own line, from its left foot over the top to its right foot
-        (float X, float Y) Line(float t, float size)
-        {
-            float a = MathF.PI * (1 - t);
-            return (x + 8 + MathF.Cos(a) * size, straight + MathF.Sin(a) * size);
-        }
-        int mid = to.Add(x + 8, straight, z, 0, 0, 1, x + 8, y, dark, Matter.Dark, 0);
-        int last = to.Add(x + 8 - r, -1, z, 0, 0, 1, x, y, dark, Matter.Dark, 0);
-        for (int i = 0; i <= n; i++) { var (px, py) = Line(i / (float)n, r); int p = to.Add(px, py, z, 0, 0, 1, px, y, dark, Matter.Dark, 0); to.Triangle(mid, last, p); last = p; }
-        int foot = to.Add(x + 8 + r, -1, z, 0, 0, 1, x, y, dark, Matter.Dark, 0);
-        to.Triangle(mid, last, foot);
-        to.Triangle(mid, foot, to.Add(x + 8 - r, -1, z, 0, 0, 1, x, y, dark, Matter.Dark, 0));
-        // its stones
-        for (int i = 0; i < 9; i++)
-        {
-            float t = i / 8f;
-            var (px, py) = Line(t, r + 1.5f);
-            to.Blob(px, py, z + 0.6f, 2.1f, 2.0f, 2.2f, e.Rock[i % 2 == 0 ? 4 : 5], e.Rock[3], Matter.Rock, i * 7 + (int)x, 0.12f, 8, 5, -1, 0);
-        }
-        for (int s = 0; s < 2; s++)
-            for (int i = 0; i < 2; i++)
-                to.Blob(x + 8 + (s == 0 ? -1 : 1) * (r + 1.6f), 2 + i * 4, z + 0.7f, 2.2f, 2.4f, 2.3f, e.Rock[i == 0 ? 3 : 4], e.Rock[2], Matter.Rock, i * 11 + s + (int)y, 0.12f, 8, 5, -1, 0);
-    }
-
     private static void Planks(Shaper to, float x, float y, int seed)
     {
         for (int i = 0; i < 4; i++)
@@ -473,7 +431,7 @@ internal sealed partial class LandArt
                 {
                     if ((h >> 6 & 7) == 0) continue;
                     float size = Math.Min(1, (_north[at] - 8) / 22f) * (0.72f + (h >> 24 & 7) * 0.035f);
-                    Tree(to, wx - gx0, own - 1.5f, wy - gy0, size, e, seed);
+                    to.Tree(wx - gx0, own - 1.5f, wy - gy0, size, e.Leaves, s_wood[2], seed, Afar);
                     Under(shade, wx - gx0, wy - gy0 + 2, 8 * size, 0.45f);
                 }
                 else if ((h >> 6 & 7) < 3)
@@ -496,39 +454,15 @@ internal sealed partial class LandArt
                 float meadow = Noise(wx / 31f, wy / 31f, 262);
                 if (e.Grass)
                 {
-                    if (what == 0) Flower(to, x, z, h);
-                    else if (what < 5 + meadow * 20) Tuft(to, x, z, h, e.Tuft, e.Light);
+                    if (what == 0) to.Flower(x, z, h);
+                    else if (what < 5 + meadow * 20) to.Tuft(x, z, h, e.Tuft, e.Light);
                 }
                 else if (what < 4)
                 {
                     float size = 0.7f + (h >> 20 & 7) * 0.13f;
                     to.Blob(x, size * 0.3f, z, size * 1.3f, size * 0.9f, size, Mix(e.Rock[4], e.Base, 0.4f), e.Rock[2], Matter.Plain, (int)(h >> 12 & 255), 0.14f, 6, 3, -0.3f);
                 }
-                else if (what < 7 && meadow > 0.5f) Tuft(to, x, z, h, Mix(e.Tuft, Hex(0x788040), 0.5f), Mix(e.Light, Hex(0xA8A860), 0.4f));
+                else if (what < 7 && meadow > 0.5f) to.Tuft(x, z, h, Mix(e.Tuft, Hex(0x788040), 0.5f), Mix(e.Light, Hex(0xA8A860), 0.4f));
             }
-    }
-
-    private static void Tuft(Shaper to, float x, float z, uint h, uint low, uint high)
-    {
-        int n = 4 + (int)(h >> 16 & 3);
-        for (int i = 0; i < n; i++)
-        {
-            uint c = Chance((int)h, i, 263);
-            float bx = x + (c & 7) * 0.42f - 1.5f, bz = z + (c >> 3 & 7) * 0.3f - 1, tall = 2.2f + (c >> 6 & 7) * 0.28f, lean = ((c >> 9 & 7) - 3.5f) * 0.35f, w = 0.42f;
-            int a = to.Add(bx - w, 0, bz, 0, 1, 0.25f, x, z, low, Matter.Leaves, 0.7f), b = to.Add(bx + w, 0, bz, 0, 1, 0.25f, x, z, low, Matter.Leaves, 0.7f);
-            to.Triangle(a, b, to.Add(bx + lean, tall, bz - 0.3f, 0, 1, 0.25f, x, z, high, Matter.Leaves, 1, 1));
-        }
-    }
-
-    private static void Flower(Shaper to, float x, float z, uint h)
-    {
-        Tuft(to, x, z, h, Hex(0x58A860), Hex(0x78C878));
-        uint petal = (h >> 16 & 3) switch { 0 => Hex(0xF8F0F8), 1 => Hex(0xF8E070), 2 => Hex(0xF0A8C8), _ => Hex(0xF8F8F0) };
-        for (int i = 0; i < 3; i++)
-        {
-            float fx = x + i * 1.7f - 1.7f, fz = z + (h >> i & 1) * 1.1f, y = 2.4f + (h >> i + 3 & 1) * 0.6f;
-            to.Blob(fx, y, fz, 0.72f, 0.34f, 0.66f, petal, petal, Matter.Plain, i, 0, 5, 2, -0.2f, 0.8f);
-            to.Blob(fx, y + 0.22f, fz, 0.28f, 0.28f, 0.28f, Hex(0xF0B030), Hex(0xD09020), Matter.Plain, i, 0, 4, 2, 0, 0.8f);
-        }
     }
 }

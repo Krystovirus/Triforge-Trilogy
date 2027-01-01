@@ -238,6 +238,7 @@ public sealed partial class Zelda2Game : IClassicGame
         return bank << 14 | (_prg[table] | _prg[table + 1] << 8) & 0x3FFF;
     }
 
+    private int _held;
     private byte[] _keptMap = [];
     private int _mapId = -1;
 
@@ -303,11 +304,31 @@ public sealed partial class Zelda2Game : IClassicGame
             (_look.Map, _look.MapX, _look.MapY) = (Map, x, y);
             if (Modern) _look.Ground = p => Map.Draw(p, x - p.Side, y);
         }
+        // between two places: what was there a moment longer, then the dark until the next is ready
+        bool between = Modern && Playing && !map && (screen.IsOff || _look.Place == null);
+        if (between && !screen.IsOff && picture.KeepCards && Stage.Shown && _held++ < 4) return;
+        if (!between) _held = 0;
         picture.Cards.Clear();
+        if (between && screen.IsOff)
+        {
+            Stage.Clear();
+            picture.Unclip();
+            picture.Into = ClassicLayer.Ground;
+            picture.Fill(0xFF000000);
+            picture.Finish();
+            Scene.Clear();
+            return;
+        }
         if (picture.KeepCards && Modern && !map && Describe(Stage, _look.Behind))
         {
             screen.DrawOver(picture, _look);
             picture.Finish(signsOnly: true);
+        }
+        else if (picture.KeepCards && Modern && map && Playing)
+        {
+            screen.DrawOnMap(picture);
+            picture.Finish(signsOnly: true);
+            DescribeMap(Stage, picture, Map, x, y);
         }
         else
         {
@@ -386,6 +407,13 @@ public sealed partial class Zelda2Game : IClassicGame
     {
         // a place of the map (its number among the map's 63), entered at the next step on it
         if (OnMap && place < 63) { R[0x748] = (byte)place; R[0x736] = 6; }
+        // (from 0x10000: another square of it, as near as the picture's sides let it be; 0x2, 0x3, 0x4....: of another of the four)
+        else if (OnMap && place >= 0x10000)
+        {
+            if (place >> 16 is > 1 and < 5 and var of) _prg.AsSpan(MapAt(of - 1), WorldArt.Kept).CopyTo(_code.Kept.AsSpan(0x7C00 - 0x6000));
+            R[0x74] = (byte)(R[0x74] + (int)Math.Round(((place & 255) - R[0x74]) / 16f) * 16);
+            R[0x73] = (byte)(R[0x73] + (int)Math.Round(((place >> 8 & 255) + 30 - R[0x73]) / 15f) * 15);
+        }
         // (from 0x100: a room of the town, the palace, the land he is in)
         else if (place >= 0x100 && InPlace) { R[0x561] = (byte)(place & 63); R[0x736] = 0x14; }
     }

@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Triforge.Classic;
 
 /// <summary>Builds the shape of a place (<see cref="ClassicPlace"/>) out of simple forms: land, blocks, round tops, and pictures given a body.</summary>
-public sealed class Shaper
+public sealed partial class Shaper
 {
     public readonly List<Corner> Corners = new();
     public readonly List<int> Indices = new();

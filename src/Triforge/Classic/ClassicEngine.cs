@@ -399,7 +399,7 @@ public sealed class ClassicEngine : Game
     {
         if (!_picture.KeepCards || _game.Stage is not { Shown: true } stage)
             return false;
-        if (!_diorama.Draw(stage, _game.Scene, _picture.Cards, dest, _frame, Engine.Settings.SettingsStore.General.Display.RenderLines, !_game.CountersAway))
+        if (!_diorama.Draw(stage, _game.Scene, _picture.Cards, dest, _frame, Engine.Settings.SettingsStore.General.Display.RenderLines, !_game.CountersAway && !stage.Bare))
             return false;
         if (_signs == null || _signs.Width != _picture.Width || _signs.Height != _picture.Height)
         {
@@ -410,7 +410,7 @@ public sealed class ClassicEngine : Game
         _picture.OverWorld(_signPoints, stage.Curtain);
         _signs.SetData(_signPoints);
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp);
-        if (!_game.CountersAway && stage.Curtain == 0)   // (the counters' place, a little dark)
+        if (!_game.CountersAway && !stage.Bare && stage.Curtain == 0)   // (the counters' place, a little dark)
             for (int i = 0, n = 24, tall = dest.Height * (stage.RoomTop + 8) / _picture.Height; i < n; i++)
                 _spriteBatch.Draw(_pixel, new Rectangle(dest.X, dest.Y + tall * i / n, dest.Width, tall * (i + 1) / n - tall * i / n), new Color(0, 0, 0, (int)(118 * Math.Min(1, (n - i) / (n * 0.45f)))));
         if (stage.Curtain > 0) _spriteBatch.Draw(_signs, dest, Color.White);

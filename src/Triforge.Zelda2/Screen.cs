@@ -261,6 +261,37 @@ public sealed partial class Screen
             }
     }
 
+    /// <summary>Who goes on the map, each apart: the squares of one touch.</summary>
+    internal void DrawOnMap(ClassicPicture picture)
+    {
+        picture.Unclip();
+        picture.Into = ClassicLayer.Ground;
+        picture.Fill(0xFF000000);
+        if ((_show & 16) == 0) return;
+        int tall = Tall;
+        Span<int> of = stackalloc int[64];
+        for (int n = 0; n < 64; n++) of[n] = _sprites[n * 4] < 239 && SpriteX(n) < 248 ? n : -1;      // (past that, the original hides the edge its map comes in by)
+        for (bool more = true; more;)
+        {
+            more = false;
+            for (int a = 0; a < 64; a++)
+                for (int b = a + 1; b < 64; b++)
+                    if (of[a] >= 0 && of[b] >= 0 && of[a] != of[b] && Math.Abs(SpriteX(a) - SpriteX(b)) <= 8 && Math.Abs(SpriteY(a) - SpriteY(b)) <= (SpriteX(a) == SpriteX(b) ? tall : 2))
+                    {
+                        of[a] = of[b] = Math.Min(of[a], of[b]);
+                        more = true;
+                    }
+        }
+        for (int k = 0; k < 64; k++)
+        {
+            if (of[k] != k) continue;
+            picture.Stands(null);
+            for (int n = 63; n >= k; n--)
+                if (of[n] == k) foreach (bool behind in new[] { true, false }) Figures(picture, _sprites, n, 0, 0, 256, behind, false, n + 1);
+            picture.Stood();
+        }
+    }
+
     private void Figures(ClassicPicture picture, byte[] sprites, int first, int along, int from, int to, bool behind, bool flames, int last = 64, int over = 0)
     {
         int tall = Tall;
@@ -283,6 +314,9 @@ public sealed partial class Screen
             }
         }
     }
+
+    /// <summary>Nothing is shown now: another place is being made ready.</summary>
+    internal bool IsOff => (_show & 24) == 0;
 
     internal int SpriteX(int n) => _sprites[n * 4 + 3];
     internal int SpriteY(int n) => _sprites[n * 4];

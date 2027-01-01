@@ -16,6 +16,8 @@ public sealed class ClassicStage
     public int RoomTop = 64;
     /// <summary>Where the hero is.</summary>
     public float HeroX = 128, HeroZ = 88;
+    /// <summary>No counters are over its picture.</summary>
+    public bool Bare;
     /// <summary>A light over all of it, and its colour (the hero falls: red, then dark).</summary>
     public float Red, Fade = 1;
     /// <summary>A menu covers the picture down to that line; 0: none.</summary>
@@ -28,8 +30,10 @@ public sealed class ClassicStage
     public readonly List<(float X, float Y, float Z, float Reach, float R, float G, float B)> Lamps = new();
     /// <summary>It is seen from its side (<see cref="SideShape"/>): a line of the picture is a height, and all go between the front and the wall behind.</summary>
     public bool FromSide;
-    /// <summary>Where the picture's first column is in the place (seen from its side, as it goes along).</summary>
-    public float ViewX;
+    /// <summary>Where the picture's first column, and the room's first line, are in the places (as it goes along): these, the lamps and the hearths stay where they are, the eye goes.</summary>
+    public float ViewX, ViewZ;
+    /// <summary>Who is among trees: where (as <see cref="HeroX"/>), those about him bend aside.</summary>
+    public readonly List<(float X, float Z)> Among = new();
     /// <summary>How far back from the front its people go along (less than 0), seen from its side.</summary>
     public float Along;
     /// <summary>What is far behind, a whole picture of the screen, by day and at night; none: nothing.</summary>
@@ -45,8 +49,9 @@ public sealed class ClassicStage
         Places.Clear();
         Hearths.Clear();
         Lamps.Clear();
-        (Red, Fade, Curtain, Roofed, FromSide) = (0, 1, 0, false, false);
-        (Along, ViewX, Far, FarAtNight, Air, WaterLevel) = (0, 0, null, null, ClassicAir.Day, -2.6f);
+        Among.Clear();
+        (Red, Fade, Curtain, Roofed, FromSide, Bare) = (0, 1, 0, false, false, false);
+        (Along, ViewX, ViewZ, Far, FarAtNight, Air, WaterLevel) = (0, 0, 0, null, null, ClassicAir.Day, -2.6f);
     }
 }
 
@@ -131,6 +136,8 @@ public sealed class ClassicCard
     public bool Lies;
     /// <summary>Seen from its side: how far behind the others it goes along (less than 0); what stands before it hides it.</summary>
     public float Deep;
+    /// <summary>Seen from above: how high the land is he goes over.</summary>
+    public float Up;
 
     // while it is drawn: the points put so far
     internal readonly List<(int At, uint Colour)> Points = new();

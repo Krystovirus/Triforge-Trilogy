@@ -11,7 +11,7 @@ public enum Land : byte { Town, Cave, Palace, Bridge, Desert, Grass, Forest, Swa
 /// The map Link walks on between two places, painted anew: the cartridge says which land is on each of its squares, and coasts that wind, mountains
 /// one before the other, woods, roads and roofs are worked out here. Painted by pieces, as the view comes to them, and kept.
 /// </summary>
-internal sealed class WorldArt
+internal sealed partial class WorldArt
 {
     public const int Across = 64, Down = 75, Square = 16;
     private const int Piece = 64;
@@ -72,6 +72,8 @@ internal sealed class WorldArt
                 near |= Math.Abs((i % Across + 0.5f) * Square - (px + 0.5f) * Piece) < Piece / 2 + Square * 3 && Math.Abs((i / Across + 0.5f) * Square - (py + 0.5f) * Piece) < Piece / 2 + Square * 3;
             if (!near) made._pieces[key] = piece;
         }
+        foreach (var (key, shape) in _shapes)
+            if (!other.Exists(i => Near((key & 1023) - 512, (key >> 10) - 64, i))) made._shapes[key] = shape;
         return made;
     }
 

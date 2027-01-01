@@ -22,10 +22,37 @@ public sealed partial class Zelda2Game
         return code >= _prg[_placeBank << 14 | table + (byte)((code >> 6) - 1) & 0x3FFF];
     }
 
+    // The lines of the map shown at least: all but a little over and under (it is seen from nearer).
+    private const int MapTop = 14, MapHigh = 212;
+
+    /// <summary>The map as a stage.</summary>
+    private void DescribeMap(ClassicStage stage, ClassicPicture picture, WorldArt map, int x, int y)
+    {
+        stage.Clear();
+        (stage.RoomHeight, stage.RoomTop, stage.Shown, stage.Bare) = (MapHigh, MapTop, true, true);
+        (stage.ViewX, stage.ViewZ) = (x, y + MapTop);
+        int link = LinkOnMap();
+        (stage.HeroX, stage.HeroZ) = (_code.Screen.SpriteX(link) + 8, _code.Screen.SpriteY(link) + 17 - MapTop);
+        int beside = 100 + picture.Side * 5 / 4;
+        map.Stand(stage, x - beside, y - 76, 256 + 2 * beside, 240 + 76 + 30);
+        foreach (var card in picture.Cards.OrderBy(c => MathF.Abs(c.X + c.Width / 2f - stage.HeroX) + MathF.Abs(c.FootZ - MapTop - stage.HeroZ)).Take(4))
+            stage.Among.Add((card.X + card.Width / 2f, card.FootZ - MapTop));
+        // (who wanders over the mountains goes on them, not in them)
+        foreach (var card in picture.Cards)
+        {
+            float at = card.X + card.Width / 2f + x, foot = card.FootZ + y, high = 0;
+            foreach (int d in new[] { 0, -4, 4 }) high = MathF.Max(high, map.HighAt(at + d, foot - 2));
+            if (high > 3) card.Up = high;
+        }
+        // (a fire burns in its houses at night)
+        map.Hearths(stage.Hearths, x - 40, y - 30, 336, 290);
+    }
+
     /// <summary>The place Link is in as a stage; false: there is none to show so now.</summary>
     private bool Describe(ClassicStage stage, SideArt.Behind behind)
     {
         stage.Clear();
+        (stage.RoomHeight, stage.RoomTop) = (SideForm.High, Screen.Place.Top);
         if (_look.Place is not { } place || place.To <= place.From || _look.Land == null) return false;
         var screen = _code.Screen;
         int wide = place.To - place.From + 2 * SideForm.Beyond;

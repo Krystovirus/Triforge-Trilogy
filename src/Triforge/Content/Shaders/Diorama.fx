@@ -20,6 +20,7 @@ float3 ToSun, SunColour, SkyColour, EarthColour, HazeColour;
 float4 Lamps[LAMPS];               // x, y, z, reach
 float4 LampColours[LAMPS];
 float ShadowTexel, LampCount;
+float4 Among, Others;              // who is among trees, two and two (not an array: in a vertex shader of OpenGL what is after one is lost); they bend aside there
 
 texture Picture;
 sampler PictureS = sampler_state { Texture = <Picture>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };
@@ -53,6 +54,7 @@ struct WorldOut
     float4 Sun : TEXCOORD5;        // on the sun's map; w: it is land, which is rock where it is steep
 };
 
+float Apart(float2 p, float2 who) { return smoothstep(7, 17, length((p - who - float2(0, 3)) * float2(1, 0.85))); }
 WorldOut WorldVS(WorldIn v)
 {
     WorldOut o;
@@ -62,6 +64,8 @@ WorldOut WorldVS(WorldIn v)
     p.x += v.Look.z * wind;
     p.z += v.Look.z * wind * 0.35;
     float kind = floor(v.Look.x * 255 / 16 + 0.5), pool = kind == 8;
+    float apart = min(min(Apart(p.xz, Among.xy), Apart(p.xz, Among.zw)), min(Apart(p.xz, Others.xy), Apart(p.xz, Others.zw)));
+    p.y = lerp(p.y, min(p.y, 1 + p.y * 0.14), (1 - apart) * (kind == 4) * (1 - FromSide));
     o.Position = mul(float4(p, 1), View);
     o.World = float4(p, length(p - Eye));
     o.Normal = float4(v.Normal, v.Look.y);
@@ -138,6 +142,7 @@ float4 WorldPS(WorldOut v) : COLOR0
     float4 stone = tex2D(GrainS, float2(along / 67, y / 52)), chips = tex2D(GrainS, float2(along / 31, y / 19 + 0.3));
     float layer = frac((y + stone.r * 10 + wide.r * 5) / 7.4);
     float ledge = smoothstep(0, 0.22, layer) * (1 - 0.30 * smoothstep(0.5, 0.9, layer)) * (1 - 0.8 * smoothstep(0.88, 1, layer));
+    ledge = lerp(ledge, 0.86, max(smoothstep(0.74, 0.92, n.y), 0.72 * v.Matter.y) * (1 - FromSide));      // (where it is flat its layers do not show)
     float3 rock = v.Colour.rgb * (0.50 + 0.58 * ledge) * (0.66 + 0.68 * chips.r) * (0.80 + 0.34 * fine.r);
     float steep = max(v.Matter.y, v.Sun.w * smoothstep(0.86, 0.70, n.y + (close.r - 0.5) * 0.12));
     c = lerp(c, rock * lerp(1, 1.25, smoothstep(0.60, 0.84, n.y)), steep);
@@ -177,9 +182,9 @@ float4 WorldPS(WorldOut v) : COLOR0
     [branch] if (v.Colour.w > 1.5)
     {
         float hot = smoothstep(1.2, 1.9, picture.r / max(picture.b, 0.02)), down = saturate((WaterAt - y) / 46);
-        float rays = tex2Dlod(GrainS, float4(w.x / 90 + y / 240 + Time * 0.02, 0.3 + Time * 0.011, 0, 0)).r, web = tex2Dlod(GrainS, float4(w.x / 41 + Time * 0.03, y / 33 - Time * 0.05, 0, 0)).r;
+        float rays = tex2Dlod(GrainS, float4(w.x / 90 + y / 240 + Time * 0.02, 0.3 + Time * 0.011, 0, 0)).r, web = tex2Dlod(GrainS, float4(w.x / 41 + Time * 0.03, -w.y / 33 - Time * 0.05, 0, 0)).r;
         float3 wet = picture * (light * 0.55 + 0.10) * (1.25 - 0.95 * down) * (0.65 + 0.8 * rays * rays + 0.35 * web) + SunColour * 0.34 * smoothstep(1.6, 0.2, WaterAt - y);
-        float flow = tex2Dlod(GrainS, float4(w.x / 47 + Time * 0.02, y / 29 + Time * 0.045, 0, 0)).r * 0.6 + web * 0.4;
+        float flow = tex2Dlod(GrainS, float4(w.x / 47 + Time * 0.02, -w.y / 29 + Time * 0.045, 0, 0)).r * 0.6 + web * 0.4;
         c = lerp(wet, picture * (0.5 + 3.4 * flow * flow) * (1.25 - 0.6 * down), hot);
     }
     // (what is dark inside: at night, a fire burns deep in it)
@@ -220,11 +225,12 @@ struct CardOut
     float4 World : TEXCOORD1;
     float4 Sun : TEXCOORD2;        // w: fire
 };
+float Raised(float y) { return max(y - 10, 0) * (1 - FromSide); }      // (over the land, where that is high)
 CardOut CardVS(CardIn v)
 {
     CardOut o;
-    float lies = v.Corner.w > 1.5, high = v.Foot.y * FromSide, low = v.Foot.y * (1 - FromSide);       // (low: in a doorway, under its roof)
-    v.Foot.y = 0;
+    float lies = v.Corner.w > 1.5, high = v.Foot.y * FromSide, low = v.Foot.y * (1 - FromSide) * step(v.Foot.y, 5);       // (low: in a doorway, under its roof)
+    v.Foot.y = Raised(v.Foot.y);
     float3 flat_ = v.Foot + float3(v.Corner.x, 0.9, -v.Corner.y), stands = v.Foot + float3(v.Corner.x, 0.1, 0) + EyeUp * v.Corner.y;
     float4 at = mul(float4(lerp(stands, flat_, lies), 1), View);
     float3 real = v.Foot + float3(v.Corner.x, max(v.Corner.y, 0) * (0.92 - 0.55 * low), 1 + v.Corner.z);
@@ -282,7 +288,7 @@ DepthOut CardDepthVS(CardIn v)
 {
     DepthOut o;
     float lies = v.Corner.w > 0.5;      // (fire throws no shadow, nor does what lies)
-    o.Position = mul(float4(v.Foot.x + v.Corner.x, lerp(max(v.Corner.y, 0) * 0.92, v.Foot.y + v.Corner.y, FromSide) - lies * 400, v.Foot.z + v.Corner.z, 1), SunView);
+    o.Position = mul(float4(v.Foot.x + v.Corner.x, lerp(max(v.Corner.y, 0) * 0.92 + Raised(v.Foot.y), v.Foot.y + v.Corner.y, FromSide) - lies * 400, v.Foot.z + v.Corner.z, 1), SunView);
     o.Depth = o.Position.zw;
     o.Point = v.Point;
     o.Map = o.Position.xy / o.Position.w * float2(0.5, -0.5) + 0.5;
