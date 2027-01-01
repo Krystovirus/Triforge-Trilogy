@@ -432,7 +432,7 @@ internal sealed partial class SideForm
     private void Door(float x, float line)
     {
         int c = (int)(x / 16), r = (int)(line / 16), group = Code(c, r + 1) >> 6;
-        float z = Face(c, r), l = x + 2.6f, w = 10.8f, t = line + 5, high = 42.4f;
+        float z = Face(c, r) + (MadeOf(WallCode(c, r)) == Of.Stone ? 1.2f : 0), l = x + 2.6f, w = 10.8f, t = line + 5, high = 42.4f;
         _frameColour = s_wood[1];
         Frame(l, t, w, high, z - 0.5f, true, 1.8f, 3.6f, (bx, by, bz, bw, bh, bd) => _to.Block(bx, High - by - bh, bz, bw, bh, bd, s_wood[1], Matter.Plain, 0.4f, null, 0.08f, 0.8f));
         // its planks, painted in the town's colour
