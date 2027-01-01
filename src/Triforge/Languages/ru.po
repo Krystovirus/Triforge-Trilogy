@@ -10893,8 +10893,8 @@ msgid "UHD 3D"
 msgstr "UHD 3D"
 
 #. the options, tab VIDEO, "Picture quality"
-msgid "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. Zelda II has the picture in relief instead. For a very good graphics card."
-msgstr "Игра в 3D как маленький макет, который хочется потрогать (Диорама): трава как войлок, округлые камни и деревья, тени от солнца, вода с отражениями. У Zelda II вместо этого рельефная картинка. Для очень хорошей видеокарты."
+msgid "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. For a very good graphics card."
+msgstr "Игра в 3D как маленький макет, который хочется потрогать (Диорама): трава как войлок, округлые камни и деревья, тени от солнца, вода с отражениями. Для очень хорошей видеокарты."
 
 #. the options, tab VIDEO, "Graphics style"
 msgid "Graphics style"
@@ -10913,8 +10913,8 @@ msgid "Diorama"
 msgstr "Диорама"
 
 #. the options, tab VIDEO, "Diorama"
-msgid "With UHD 3D, A Link to the Past and The Legend of Zelda are a small handmade model in soft light. Off: the same 3D with its pixels, or the relief on the flat picture."
-msgstr "С UHD 3D миры A Link to the Past и The Legend of Zelda выглядят как маленький макет ручной работы в мягком свете. Выключено: то же 3D с пикселями или рельеф на плоской картинке."
+msgid "With UHD 3D, each of the three games is a small handmade model in soft light. Off: the same 3D with its pixels, or the relief on the flat picture."
+msgstr "С UHD 3D мир каждой из трёх игр выглядит как маленький макет ручной работы в мягком свете. Выключено: то же 3D с пикселями или рельеф на плоской картинке."
 
 #. the options, tab VIDEO, "Graphics style"
 msgid "The pictures each game had: 1986 and 1987 for the two NES games, 1991 for A Link to the Past. No HD effect."

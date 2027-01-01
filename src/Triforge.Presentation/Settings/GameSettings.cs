@@ -490,7 +490,7 @@ internal static class GameSettings
             Tab = "VIDEO", Key = "Diorama", Label = "Diorama", Choices = kOnOff, Original = 1,
             Get = () => G.Effects.PixelWorld ? 0 : 1, Set = v => G.Effects.PixelWorld = v == 0,
             Applies = () => PicturePresets.CanDiorama && G.Effects.UhdRelief > 0,
-            Help = "With UHD 3D, A Link to the Past and The Legend of Zelda are a small handmade model in soft light. Off: the same 3D with its pixels, or the relief on the flat picture.",
+            Help = "With UHD 3D, each of the three games is a small handmade model in soft light. Off: the same 3D with its pixels, or the relief on the flat picture.",
         },
         Pick("VIDEO", "Orientation", "Screen orientation", new[] { "Landscape", "Auto", "Portrait" },
             new[] { ScreenTurn.Landscape, ScreenTurn.Auto, ScreenTurn.Portrait }, () => G.Display.Orientation, v => G.Display.Orientation = v,
@@ -1018,14 +1018,14 @@ internal static class GameSettings
                 "The pictures each game had: 1986 and 1987 for the two NES games, 1991 for A Link to the Past. No HD effect.",
                 "The Legend of Zelda and Zelda II drawn anew, in the manner of A Link to the Past; the finer world maps. No HD effect: as fast as the first.",
                 "The same with every HD effect: water, reflections, torches, clouds, shadows.",
-                "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. Zelda II has the picture in relief instead. For a very good graphics card.",
+                "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. For a very good graphics card.",
             },
             "Quality" => new[]
             {
                 "The game as the Super Nintendo shows it, with nothing added. For a small phone, an old computer or a long battery life.",
                 "The HD effects that ask little: the water and its reflections, the light of the torches, the shadows of the clouds, the mist and the rain. For most devices.",
                 "Every HD effect, as sharp as your screen allows: the sky and the sun in the water, the light on its bottom, rooms lit by their torches alone, the haze of the Dark World. For a good graphics card.",
-                "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. Zelda II has the picture in relief instead. For a very good graphics card.",
+                "The game in 3D as a small model you could touch (a Diorama): grass like felt, rounded stones and trees, the sun's shadows, water that mirrors. For a very good graphics card.",
                 "Your own choices, made in this tab and in HD effects. They are kept when you try another one: come back here to find them again.",
             },
             "WorldMap" => new[]

@@ -372,7 +372,11 @@ internal sealed partial class WorldArt
                     int at = ((int)z + Edge) * Wide + (int)x + Edge;
                     if (_high[at] < -0.5f || _rock[at] > 0.5f) continue;
                     float size = 0.78f + (h >> 8 & 7) * 0.028f;
-                    _to.Tree(x, Math.Max(0, _high[at]) - 0.5f, z, size, (h & 127) == 1 ? s_marsh : s_leaves, s_planks[2], (int)(h >> 12 & 0xFFFF));
+                    // (a wood has hundreds: each of them is a little simpler than a tree that stands alone)
+                    var leaves = (h & 127) == 1 ? s_marsh : s_leaves;
+                    float y = Math.Max(0, _high[at]) - 0.5f;
+                    _to.Block(x - 1.3f, y - 1, z - 1.3f, 2.6f, 5, 2.6f, s_planks[2], Matter.Plain, 0.3f);
+                    _to.Blob(x, y + 9.6f * size, z, 7.9f * size, 8.4f * size, 7.4f * size, Mix(leaves[3], leaves[5], (h >> 12 & 15) / 20f), leaves[1], Matter.Leaves, (int)(h >> 12 & 0xFFFF), 0.11f, 11, 5, -0.62f, 0.5f);
                     Under(x, z + 2, 9, 0.5f);
                 }
         }
@@ -461,7 +465,7 @@ internal sealed partial class WorldArt
         }
 
         // A roof of two sides over a house, its ridge from left to right; the wall under its ends goes on up to it.
-        private void Roof(float x, float y, float z, float w, float tall, float d, uint colour, uint wall, float over = 0.9f)
+        private void Roof(float x, float y, float z, float w, float tall, float d, uint colour, uint wall, float over = 0.7f)
         {
             float l = x - over, r = x + w + over, f = z + d + over, b = z - over, m = z + d / 2;
             uint dark = Dim(colour, 0.72f);
@@ -496,18 +500,18 @@ internal sealed partial class WorldArt
             _to.Block(x - 0.3f, -0.5f, z - 0.3f, w + 0.6f, 1.5f, d + 0.6f, Hex(0x9C9484), Matter.Plain, 0.3f);
             _to.Block(x, 0, z, w, tall, d, wall, Matter.Plain, 0.2f);
             foreach (float side in new[] { x - 0.1f, x + w - 0.7f }) _to.Block(side, 0.8f, z + d - 0.6f, 0.8f, tall - 0.8f, 0.8f, s_planks[2], Matter.Plain, 0.1f);
-            if (door) Opening(x + w / 2 - 1, 0.9f, z + d, 2, 3.1f);
-            for (int i = 0; i < 2; i++) if (!door || w > 6.5f) Opening(x + (i == 0 ? 1.1f : w - 2.6f), 2.4f, z + d, 1.5f, 1.5f);
+            if (door) Opening(x + w / 2 - 1.2f, 0.9f, z + d, 2.4f, 4.2f);
+            for (int i = 0; i < 2; i++) Opening(x + (i == 0 ? 1.2f : w - 2.8f), 3, z + d, 1.6f, 1.9f);
             Roof(x, tall, z, w, roof, d, colour, wall);
         }
 
         private void Town(float x, float z, uint h)
         {
             uint red = Hex(0xD0503C), blue = Hex(0x4C7CC8);
-            House(x - 2.2f, z - 0.5f, 10.4f, 7.2f, 6.8f, 5.4f, red, true);
-            House(x + 10.4f, z + 1.2f, 7.8f, 6.2f, 5.8f, 4.4f, blue, false);
-            House(x + 5.2f, z + 9.4f, 9.6f, 6, 5.6f, 4.4f, red, true);
-            _to.Block(x - 0.4f, 9.5f, z + 0.9f, 1.6f, 5, 1.6f, Hex(0x9C8C80), Matter.Plain, 0.2f);
+            House(x - 2.2f, z - 0.5f, 10.4f, 6.6f, 9, 4.6f, red, true);
+            House(x + 10.4f, z + 1.2f, 7.8f, 5.8f, 7.6f, 3.8f, blue, false);
+            House(x + 5.2f, z + 9.4f, 9.6f, 5.6f, 7.4f, 3.8f, red, true);
+            _to.Block(x - 0.4f, 11.5f, z + 0.9f, 1.6f, 4.4f, 1.6f, Hex(0x9C8C80), Matter.Plain, 0.2f);
             _to.Blob(x + 17.4f, 2.6f, z + 11.4f, 1.9f, 2.5f, 1.9f, s_leaves[4], s_leaves[1], Matter.Leaves, (int)(h & 255), 0.1f, 9, 5, -0.8f);
             _to.Blob(x + 1.2f, 1.6f, z + 12.4f, 1.6f, 1.7f, 1.5f, s_leaves[3], s_leaves[1], Matter.Leaves, (int)(h >> 8 & 255), 0.1f, 9, 5, -0.8f);
         }
