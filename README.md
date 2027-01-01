@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/Krystovirus/Triforge-Trilogy/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-Android-e8a33d"></a>
-  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.13.2" src="https://img.shields.io/badge/based%20on-Triforge%201.13.2-7a4fd1"></a>
+  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.14.0" src="https://img.shields.io/badge/based%20on-Triforge%201.14.0-7a4fd1"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
 </p>
 
@@ -43,11 +43,12 @@ are read from your file.
 | Mods, GD Editor, Randomizer, multiplayer | yes, as in Triforge | no | no |
 
 - **Graphics style** is one line in the options: Classic, Modern, Modern HD or UHD 3D. Classic gives you the pictures of 1986, 1987 and 1991 back.
-- **A Link to the Past in 3D**: with UHD 3D its world has real cliffs, houses and trees, with light, shadows, and day and night. Drawn with promptnpray's
-  [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster).
-- **Diorama**, for A Link to the Past: the same 3D world as a small handmade model in soft light. The characters keep every detail of their drawings and
-  look rounded in the light of the sun and the torches.
-- **Several players** in A Link to the Past, as in Triforge 1.13.2 (a beta): on one screen, or each on their own device. Played together, the picture is the
+- **UHD 3D** makes a small handmade model of the world, a Diorama, in A Link to the Past and in The Legend of Zelda: real cliffs, houses and trees in
+  soft light, with shadows and water that mirrors. The characters keep every detail of their drawings. The switch Diorama, in Video, gives the pixels back.
+- **Day and night** in both, a whole day in an hour of play, with a switch for each game in the HD effects.
+- The Diorama of A Link to the Past is drawn with promptnpray's [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster);
+  the one of The Legend of Zelda is made here, its cellars too, which are seen from their side.
+- **Several players** in A Link to the Past, as in Triforge 1.14.0 (a beta): on one screen, or each on their own device. Played together, the picture is the
   usual one, not the 3D world.
 - **The Legend of Zelda** can also be played as a remake of its first quest on A Link to the Past's engine, made from Cloudhaacker's
   [Link to the First](https://github.com/cloudhaacker/Link-to-the-First).
@@ -60,6 +61,7 @@ are read from your file.
 <details>
 <summary><b>More pictures</b></summary>
 
+![The Legend of Zelda: day, evening, night and the cellars](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda1-day-night-cellars.jpg)
 ![Diorama: day, evening and night](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-day-evening-night.jpg)
 ![Diorama: a palace](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-palace.jpg)
 ![Diorama: at the lake](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-lake.jpg)

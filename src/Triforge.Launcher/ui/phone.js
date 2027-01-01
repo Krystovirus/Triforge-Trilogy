@@ -150,7 +150,7 @@ function phThePage() {
 // ---- home: the profile played last, ready to go on; the others; the news
 function phHome() {
   const P = selected();
-  if (S.data.launcher.profilesMissing) return `<section class="m-page m-home"><div class="m-none"><img class="logo" src="${LOGO}" alt="Triforge"></div>${foldersGone()}</section>`;
+  if (S.data.launcher.profilesMissing) return `<section class="m-page m-home"><div class="m-none"><img class="logo" src="${LOGO}" alt="Triforge Trilogy"></div>${foldersGone()}</section>`;
   if (!P)
     return `<section class="m-page m-home"><div class="m-none"><img class="logo" src="${LOGO}" alt="Triforge Trilogy"><h1>No profile yet</h1>
       <p class="muted">A profile holds its own mods, game files and options. Make one to play.</p>

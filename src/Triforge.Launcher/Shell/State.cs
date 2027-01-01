@@ -82,7 +82,7 @@ internal static class State
         if (GameData.Of(p) is not { } r)
             return null;
         var chosen = GameData.ChosenOf(p) ?? r;
-        return new { sha1 = chosen.Sha1, name = r.Shown, label = r.Label, language = r.Patch?.Language ?? r.Language, chosen = chosen.Shown };
+        return new { sha1 = chosen.Sha1, name = r.Shown, label = r.Label, language = r.Patch?.Language ?? r.Language, chosen = chosen.Shown, nes = r.IsNes };
     }
 
     private static object[] PatchesOf(Profile p)
@@ -140,7 +140,7 @@ internal static class State
             recent = ach.Where(e => e.At != null).OrderByDescending(e => e.At).Take(3).Select(e => new { name = e.Name, at = e.At == default(DateTime) ? null : e.At }).ToArray(),
         },
         // RetroAchievements in the place of Triforge's own: how it goes (RetroAchievements.StateOf); null: Triforge's
-        retro = p.Achievements != RetroAchievements.Chosen ? null : RetroOf(p),
+        retro = !RetroAchievements.Has(p) ? null : RetroOf(p),
         copies = Backups.Of(p).Select(c => new { name = Path.GetFileName(c.Path), at = c.At, bytes = c.Bytes }).ToArray(),
     };
 
@@ -157,7 +157,7 @@ internal static class State
     /// <summary>A profile's achievements, whichever it has (RetroAchievements: as the site and the game last said; one whose day is not known has the first of all days).</summary>
     internal static List<Achievements.Entry> AchievementsOf(Profile p)
     {
-        if (p.Achievements != RetroAchievements.Chosen)
+        if (!RetroAchievements.Has(p))
             return Achievements.Of(p);
         string print = RetroAchievements.PrintOf(p);
         if (RetroAchievements.Kept(print) is not { } set || RetroAchievements.Account == null)

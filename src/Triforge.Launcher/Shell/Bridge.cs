@@ -608,7 +608,7 @@ internal sealed class Bridge
                 return State.Of(_playing, true);
             case "retro.pictures":
                 return RetroAchievements.Pictures((a["urls"] as JsonArray ?? []).Take(24).Select(u => u?.GetValue<string>()).ToArray());
-            case "achievements" when ProfileOf(a) is { Achievements: RetroAchievements.Chosen } p:
+            case "achievements" when ProfileOf(a) is { } p && RetroAchievements.Has(p):
             {
                 string print = RetroAchievements.PrintOf(p);
                 var set = RetroAchievements.Kept(print);

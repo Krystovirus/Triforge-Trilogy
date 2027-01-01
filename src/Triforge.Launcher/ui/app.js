@@ -1317,7 +1317,7 @@ function overview(p) {
     </div><div class="col">
       <div class="panel"><h3 class="sec" aria-level="2">${p.retro ? 'RetroAchievements' : 'Achievements'}<button class="link" data-act="ptab" data-t="achievements" style="margin-left:auto">See all</button></h3>
         ${p.retro && p.retro.state !== 'ok' ? `<p class="muted" style="font-size:13px">${retroWhy(p)[0]}</p>` : A.total ? `<div class="pf-ach">${ring(A.done, A.total, 64)}<div class="pf-recent">${recent || '<div class="muted">None yet: play this profile.</div>'}</div></div>` : '<p class="muted" style="font-size:13px">None yet: play this profile.</p>'}
-        ${p.retro ? '' : '<button class="link under rhint" data-act="ptab" data-t="achievements">Or play for RetroAchievements</button>'}</div>
+        ${p.retro || p.rom?.nes ? '' : '<button class="link under rhint" data-act="ptab" data-t="achievements">Or play for RetroAchievements</button>'}</div>
       <div class="panel"><h3 class="sec" aria-level="2">Mods<button class="link" data-act="ptab" data-t="mods" style="margin-left:auto">Manage</button></h3>${modsSummary(p)}</div>
       <div class="panel"><h3 class="sec" aria-level="2">Picture</h3>${pics}</div>
       <div class="panel pf-bk"><div style="flex:1"><h3 class="sec" aria-level="2" style="margin:0">Backups</h3><div class="muted" style="font-size:12.5px">${copies.length ? `Last copy ${when(copies[0].at)} · ${plural(copies.length, 'copy', 'copies')} kept` : 'No copy yet.'}</div></div>
@@ -1504,6 +1504,7 @@ async function loadPics() {
   loadPics();
 }
 function achPick(p) {
+  if (p.rom?.nes) return '';   // (the NES games have Triforge's own)
   const card = (which, on, icon, name, text) => `<button class="achc ${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-act="retroChoose" data-which="${which}"><span class="ic">${icon}</span>
       <span class="tx"><b>${name}</b><small>${text}</small></span><span class="rd" aria-hidden="true"></span></button>`;
   return `<div class="achpick" role="radiogroup" aria-label="Whose achievements this profile has">

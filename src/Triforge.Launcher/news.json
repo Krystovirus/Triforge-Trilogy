@@ -1,11 +1,31 @@
 {
  "latest": {
-  "version": "1.13.2",
+  "version": "1.14.0",
   "date": "2027-01-01",
   "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
-  "notes": "All that is new in Triforge 1.13.2: together on several devices, each of you goes wherever you like."
+  "notes": "The Legend of Zelda in 3D, with day and night, and all that is new in Triforge 1.14.0: new looks for the menus, RetroAchievements."
  },
  "items": [
+  {
+   "date": "2027-01-01",
+   "kind": "Release",
+   "title": "Triforge Trilogy 1.14.0",
+   "link": "https://github.com/Krystovirus/Triforge-Trilogy",
+   "lead": "The Legend of Zelda in 3D, with day and night, and all that is new in Triforge 1.14.0. Install it over the old one: your saves and settings stay as they are.",
+   "new": [
+    "The Legend of Zelda in 3D: with UHD 3D its world is a small handmade model, like that of A Link to the Past, with cliffs, woods, water that mirrors, and its nine dungeons.",
+    "Its cellars, seen from their side, are in 3D too: real bricks, ladders, and the rock behind.",
+    "Day and night in The Legend of Zelda: a whole day takes an hour of play. At night the hero has a lantern and a fire burns in the caves. Each game has its own switch, in the HD effects.",
+    "All that is new in Triforge 1.14.0 by Lejiww, Beardmo and SageAzakaela: three new looks for the launcher and the menus (Night sky, Dark World, Forest), RetroAchievements for A Link to the Past, and the HUD that can leave the picture. The menus' new looks are for the two NES games too."
+   ],
+   "better": [
+    "UHD 3D turns the Diorama on by itself in every game that has one. The switch Diorama, in Video, gives the pixels back.",
+    "The Russian translation has all of 1.14.0's texts."
+   ],
+   "fixed": [
+    "Zelda II: on the map, the land no longer changes around Link, and nothing of it disappears."
+   ]
+  },
   {
    "date": "2027-01-01",
    "kind": "Release",

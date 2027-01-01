@@ -20,6 +20,9 @@ public static class RetroAchievements
 {
     public const string Chosen = "retro";
 
+    /// <summary>The profile has them: it chose them, and plays A Link to the Past (the two NES games have Triforge's own).</summary>
+    public static bool Has(Profile p) => p.Achievements == Chosen && GameData.Of(p)?.IsNes != true;
+
     public sealed class Item
     {
         public uint Id { get; set; }
@@ -82,7 +85,7 @@ public static class RetroAchievements
     /// <summary>The game told of it, among its arguments: the account's folder (never its key), the print, what keeps them from counting.</summary>
     internal static void TellGame(List<string> args, Profile p)
     {
-        if (p.Achievements != Chosen)
+        if (!Has(p))
             return;
         args.AddRange(new[] { "--retro", Folder });
         if (PrintOf(p) is { } print)
