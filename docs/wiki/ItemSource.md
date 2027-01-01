@@ -25,8 +25,9 @@ Where an item comes from: the kind, which chest of the room (0: the room's first
 | `int ChestIndex { get; init; }` | Which chest of the room (-1: not a chest). |
 | `Dungeon Dungeon { get; init; }` | The dungeon, else null. |
 | `ItemSourceKind Kind { get; init; }` | What gives it. |
+| `RoomPot? Pot { get; init; }` | The pot it came out of, when a mod had put it there ([PotOpeningArgs.IsFind](PotOpeningArgs)). |
 | `Room Room { get; init; }` | The room (indoors), else null. |
 | `Sprite Sprite { get; init; }` | The sprite (null: not a sprite). |
 | `SpriteId? SpriteType { get; init; }` | The sprite's type (null: not a sprite). |
 
-**Types used here:** [Area](Area), [Dungeon](Dungeon), [ItemSourceKind](ItemSourceKind), [Room](Room), [Sprite](Sprite), [SpriteId](SpriteId)
+**Types used here:** [Area](Area), [Dungeon](Dungeon), [ItemSourceKind](ItemSourceKind), [Room](Room), [RoomPot](RoomPot), [Sprite](Sprite), [SpriteId](SpriteId)

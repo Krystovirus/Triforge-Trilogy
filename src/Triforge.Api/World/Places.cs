@@ -131,6 +131,29 @@ public sealed class Room : IPlace
     /// <summary>Link is in this room now (or in a mod's that is this one: <see cref="StandsFor"/>).</summary>
     public bool IsHere => WorldRegistry.Instance is var w && w.IsIndoors && (w.RoomNumber == Number || w.LoadedRoomNumber == Number);
 
+    /// <summary>
+    /// The pots, and the blocks that are lifted (a big one counts once), still standing in the room while Link is in it: what he lifted,
+    /// broke or blew up since he came in is not there any more. Empty for a room he is not in.
+    /// </summary>
+    public IReadOnlyList<RoomPot> Pots
+    {
+        get
+        {
+            var standing = new List<RoomPot>();
+            if (!IsHere)
+                return standing;
+            for (int slot = 0; slot < ZeldaGame.ObjectSlots.End; slot++)
+            {
+                int at = Get_dung_object_tilemap_pos(slot), tile = (at & 0x3fff) >> 1, kind = ZeldaGame.ObjectSlots.State(slot) & 0xf0f;
+                int family = ZeldaGame.ObjectSlots.State(slot) & 0xf0f0;
+                if ((family == 0x1010 || family == 0x2020 && kind == 0) && Get_dung_bg2_attr_table(tile) is var does && (does & 0xf0) == 0x70
+                    && ZeldaGame.ObjectSlots.At(tile, (byte)does) == slot)
+                    standing.Add(RoomPot.Of(Number, at));
+            }
+            return standing;
+        }
+    }
+
     /// <summary>One of the game's rooms (else a mod's new id).</summary>
     public bool IsGame => !RoomRegistry.Instance.IsNewRoomId(Number);
 

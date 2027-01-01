@@ -46,6 +46,7 @@ float2 CameraPan;          // ...and its shift, in parts of the game's flat pict
 float4 MarkBoxes[24];      // the game's marks (WorldMapArt.FindMarks): their boxes on the game's picture (uv)
 float4 MarkShifts[24];     // how far each goes from there to its true place (uv, x and y)
 float MarkCount;           // how many
+float MarksOver;           // 1: nothing hides them, the flute's places are to be chosen; 0: the clouds pass over them
 
 // The player's view of the game's flat picture: zoomed and shifted (before the plane is read there).
 float2 CameraView(float2 f) { return 0.5 + CameraPan + (f - 0.5) / CameraZoom; }
@@ -651,7 +652,7 @@ float4 WorldMapPS(VertexShaderOutput input) : COLOR
     float mask = marks.a;
     c = c * (1.0 - mask) + marks.rgb;
     // the marks lie under the clouds too: those of the places not seen yet, seen through them a little
-    c = lerp(c, Night(fogCloud) * Fade, fogCover * mask * 0.75);
+    c = lerp(c, Night(fogCloud) * Fade, fogCover * mask * 0.75 * (1.0 - MarksOver));
 
     // The clouds: white where the sun is on them, grey blue in their folds, thin and see-through at their edges; a
     // little see-through everywhere, more over the game's marks, so they are seen under them (Link's is never lost).
@@ -665,13 +666,13 @@ float4 WorldMapPS(VertexShaderOutput input) : COLOR
     float3 cloud = CloudColor(lit, density);
     cloud = lerp(cloud, cloud * 0.9 + 0.1, (1.0 - density) * 0.6);   // the light through their thin edges
     cloud = lerp(cloud, float3(0.42, 0.45, 0.52), MapRain * 0.5);   // rain clouds: dark
-    c = lerp(c, Night(cloud) * Fade, smoothstep(0.0, 0.5, density) * 0.82 * (1.0 - mask * 0.25) * smoothstep(0.0, 0.25, cn) * sky);
+    c = lerp(c, Night(cloud) * Fade, smoothstep(0.0, 0.5, density) * 0.82 * (1.0 - mask * lerp(0.25, 1.0, MarksOver)) * smoothstep(0.0, 0.25, cn) * sky);
 
     // The flock, nearer the eye than the ground: white gulls or dark birds, seen over the clouds' thin parts.
     float bn = BirdNear();
     float flock = Flock(eye + (p - eye) * max(bn, 0.02)) * smoothstep(0.0, 0.25, bn);
     float3 bird = Hash1(EventBirdsLook.z + 3.0) < 0.4 ? float3(0.95, 0.95, 0.92) : float3(0.12, 0.11, 0.12);
-    c = lerp(c, Night(bird) * Fade, flock * 0.92 * sky);
+    c = lerp(c, Night(bird) * Fade, flock * 0.92 * sky * (1.0 - mask * MarksOver));
 
     return float4(WithStill(c, w, uv), 1.0);
 }

@@ -54,7 +54,8 @@ public sealed partial class WorldRules
 
     /// <summary>
     /// A dark room shows the lamp's cone of light: asked as Link enters it and as a torch goes out, the game's answer
-    /// given (with the lamp; a torch that goes out always leaves it).
+    /// given (with the lamp; a torch that goes out always leaves it). Outdoors, in the storm the story opens with: asked at each picture,
+    /// for the light in front of Link, Triforge's own "Atmosphere" or a mod's sky drawing that night (false takes it away; <c>Game.World.IsIndoors</c> tells the two apart).
     /// </summary>
     public Func<bool, bool> LampLights
     {

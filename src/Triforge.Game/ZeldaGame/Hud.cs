@@ -487,6 +487,7 @@ public static partial class Hud
     {
         if (item <= 0)
             return -1;
+        item = PlaceOf((byte)item);
         if (get_hud_inventory_order(0) != 0)
         {
             int i = 0;
@@ -506,7 +507,7 @@ public static partial class Hud
 
     private static void Hud_GotoPrevItem(int itemIdx, byte first_item_index)
     {
-        byte item = GetItemByIndex(itemIdx);
+        byte item = PlaceOf(GetItemByIndex(itemIdx));
         if (get_hud_inventory_order(0) != 0)
         {
             int pos = Hud_GetItemPosition(item);
@@ -522,7 +523,7 @@ public static partial class Hud
 
     private static void Hud_GotoNextItem(int itemIdx, byte first_item_index)
     {
-        byte item = GetItemByIndex(itemIdx);
+        byte item = PlaceOf(GetItemByIndex(itemIdx));
         if (get_hud_inventory_order(0) != 0)
         {
             int i = Hud_GetItemPosition(item);
@@ -1072,8 +1073,8 @@ public static partial class Hud
             8,  7, 12, 21, 18, 13,
             19, 20, 11, 11, 11, 11,
         ];
-        if (PwMenu && item >= kHudItem_Bottle1)
-            return 11;   // (its table's 16th item, where a bottle is once on Y)
+        if (item >= kHudItem_Bottle1 && (PwMenu || kNewStyleInventory == 0))
+            return 11;   // (Parallel Worlds: its table's 16th item, where a bottle is once on Y; port: a bottle of its own on X, L or R)
         return kNewStyleInventory != 0 ? kHudItemToItemNew[item] : kHudItemToItemOrg[item];
     }
 
@@ -1530,7 +1531,10 @@ public static partial class Hud
         if (item != 0)
         {
             int p = kHudItemInVramPtr[Hud_GetItemPosition(item)];
-            Hud_Copy2x2(dstBoxBase + HUDXY(25, 6), p);
+            if (IsOneOfBottles(item) && kNewStyleInventory == 0)   // port: a bottle of its own on X, L or R, as it is
+                Hud_DrawItem(dstBoxBase + HUDXY(25, 6), Hud_GetIconForItem(item));
+            else
+                Hud_Copy2x2(dstBoxBase + HUDXY(25, 6), p);
             if ((timer_for_flashing_circle & 0x10) != 0)
                 Hud_DrawFlashingCircle(p, kSwitchLR_palettes[btn_index]);
         }

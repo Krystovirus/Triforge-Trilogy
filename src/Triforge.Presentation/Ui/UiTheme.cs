@@ -130,6 +130,7 @@ public static class UiTheme
         string logo = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Branding", "triforge_logo.png");
         if (File.Exists(logo))
             Logo = Premultiplied(Texture2D.FromFile(gd, logo));
+        UiEffects.Load(content);
         UiStyle.Apply();
     }
 

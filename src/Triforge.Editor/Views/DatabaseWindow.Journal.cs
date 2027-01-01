@@ -18,7 +18,7 @@ public sealed partial class DatabaseWindow
     private Func<object, Task> _jPut;
     private Func<object, object, bool> _jSame;
     private readonly Stack<object> _jUndo = new(), _jRedo = new();
-    private object _jLast;
+    private object _jLast, _jFirst;
     private bool _jBusy;
 
     /// <summary>How the editor's journal takes the database as it is, puts it back, and compares two.</summary>
@@ -27,7 +27,7 @@ public sealed partial class DatabaseWindow
         _jCapture = capture;
         _jPut = put;
         _jSame = same;
-        _jLast = capture();
+        _jLast = _jFirst = capture();
         // a change ends with the pointer let go, a key let go out of a text box, a box left: kept as one step
         AddHandler(PointerReleasedEvent, (_, _) => Dispatcher.UIThread.Post(Checkpoint, DispatcherPriority.Background), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(KeyUpEvent, (_, _) => { if (FocusManager?.GetFocusedElement() is not TextBox) Dispatcher.UIThread.Post(Checkpoint, DispatcherPriority.Background); }, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -44,6 +44,38 @@ public sealed partial class DatabaseWindow
         _jRedo.Clear();
         _jLast = now;
     }
+
+    private bool _closeAsked, _dropped;
+
+    /// <summary>Something here differs from the window's opening (what Cancel would put back).</summary>
+    internal bool HasChanges
+    {
+        get { _textsEditor?.Flush(); return _jCapture != null && !_jSame(_jCapture(), _jFirst); }
+    }
+
+    // Cancel, Escape, the window's X: with changes, asked first (true: it stays open for the answer)
+    private bool AsksToClose()
+    {
+        if (_dropped || !IsVisible || MainWindow.SelfTesting && TestCloseAnswer == null) return false;
+        if (_closeAsked) return true;
+        if (!HasChanges) return false;
+        _closeAsked = true;
+        Dispatcher.UIThread.Post(async () =>
+        {
+            try
+            {
+                int answer = TestCloseAnswer?.Invoke()
+                    ?? await Dialogs.Ask(this, "Close the database?", "You changed something here. Keep it, or put everything back as it was when the database opened?", "Keep my changes", "Put it back", "Stay here");
+                if (answer == 0) Accept();
+                else if (answer == 1) { _dropped = true; Close(); }
+            }
+            finally { _closeAsked = false; }
+        });
+        return true;
+    }
+
+    /// <summary>(The self test's answer to that question: 0 keep, 1 put back, 2 stay.)</summary>
+    internal Func<int> TestCloseAnswer;
 
     /// <summary>A question before a change that takes much away (the self test answers it).</summary>
     private async Task<bool> Confirm(string title, string text, string yes)

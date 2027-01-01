@@ -22,6 +22,7 @@ Link's items and equipment ([Game.Items](Game)), by kind or by name.
 | `Item Equipped { get; }` | The game's Y item on Y now, or null (none, or a mod's: [ModItemRegistry.Equipped](ModItemRegistry)). |
 | `Bottle EquippedBottle { get; }` | The bottle on Y now, or null. |
 | `ItemFunctions Functions { get; }` | How strong the items are (the randomizers' "item functionality"). |
+| `bool HaveButtons { get; }` | X, L and R use an item each, beside Y's: the player's option "Items on L and R". |
 | `ModImage HeartPieceIcon { get; }` | The item menu's heart, with the pieces of heart held now (Game.Link.HeartPieces, 0-3). 16 x 16. |
 | `Inventory Inventory { get; }` | The inventory's pages: the game's item menu and the mods'. |
 | `Item this[ItemId item] { get; }` | A Y item. |
@@ -41,6 +42,8 @@ Link's items and equipment ([Game.Items](Game)), by kind or by name.
 | Member | What it does |
 |---|---|
 | `ModImage DigitIcon(int digit)` | A digit of the HUD's counters (rupees, bombs, arrows, keys), 0-9. 8 x 8. |
+| `Bottle EquippedBottleOn(Buttons button)` | The bottle on a button (Y, X, L or R), or null. |
+| `Item EquippedOn(Buttons button)` | The game's Y item on a button (Y, X, L or R), or null; a bottle: the Bottle, and [ItemRegistry.EquippedBottleOn](ItemRegistry) says which. |
 | `IEnumerator<Item> GetEnumerator()` | The Y items, then the equipment. |
 | `ModImage HeartIcon(HeartColor color = HeartColor.Red, bool full = true, bool fromGameData = false)` | One of Link's hearts as at the top of the screen, whole or empty, in the color asked. 8 x 8. `color`: Its color; the red one is in the color the player chose in the options (Heart color), if any. `full`: Whole; else empty. `fromGameData`: In the colors of the game's own data, whatever the screen shows now. |
 | `string HeldPictureOf(ReceiptId item)` | The picture file of an item set with [ItemRegistry.SetHeldPicture](ItemRegistry), or null. |
@@ -53,5 +56,6 @@ Link's items and equipment ([Game.Items](Game)), by kind or by name.
 | `ModImage RupeePicture(SpriteId type = SpriteId.GreenRupee)` | A rupee as the game draws it lying on the ground (8 x 16): green, blue (5) or red (20), from the sprite graphics and colors loaded now (outdoors and in rooms they always are). |
 | `void SetGift(SpriteId giver, ReceiptId gift, ReceiptId instead)` | What a person (or any sprite: the old man, the smithy, the shop's potion...) gives Link instead of one of the game's gifts: when the sprite of type `giver` hands `gift` over, Link receives `instead`. Chests are not gifts (their content: the room's [RoomChest](RoomChest)). |
 | `void SetHeldPicture(ReceiptId item, string path)` | The picture Link holds up when he receives one of the game's items, a picture file given by its full path (a mod's: [ModContext.PathOf](ModContext); PNG, any size, drawn 16 pixels high in true colors). For every game file. |
+| `void Unequip(Buttons button)` | Takes the item off X, L or R (the one on Y stays: Y always has one). |
 
-**Types used here:** [Bottle](Bottle), [DungeonPrize](DungeonPrize), [Equipment](Equipment), [HeartColor](HeartColor), [Inventory](Inventory), [Item](Item), [ItemFunctions](ItemFunctions), [ItemId](ItemId), [ItemLooks](ItemLooks), [ItemPlaces](ItemPlaces), [MenuPicture](MenuPicture), [ModImage](ModImage), [ModItemRegistry](ModItemRegistry), [ReceiptId](ReceiptId), [SpriteId](SpriteId)
+**Types used here:** [Bottle](Bottle), [Buttons](Buttons), [DungeonPrize](DungeonPrize), [Equipment](Equipment), [HeartColor](HeartColor), [Inventory](Inventory), [Item](Item), [ItemFunctions](ItemFunctions), [ItemId](ItemId), [ItemLooks](ItemLooks), [ItemPlaces](ItemPlaces), [MenuPicture](MenuPicture), [ModImage](ModImage), [ModItemRegistry](ModItemRegistry), [ReceiptId](ReceiptId), [SpriteId](SpriteId)

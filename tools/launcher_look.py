@@ -113,24 +113,25 @@ def inside(name, colors, seed, stars=0, flat=1, leafy=False):
 
 
 def drift(name, color, style, page):
-    """What moves over an inside, see-through: thin clouds, or the light between leaves; on the page stars and fireflies too (none behind words)."""
+    """What moves over an inside, see-through: thin clouds, or the light between leaves; on the page stars and fireflies too (the cards have
+    their own, ui/effects.js). Strong enough to be seen moving, which it was not in 1.14.0."""
     n = 160
     im = np.zeros((n, n, 4)); im[..., :3] = color
     if style == 'forest':
         rnd = np.random.default_rng(5)
-        im[..., 3] = np.floor(np.clip(cloudy(n, 5, 21) * 2.2 - 1.05, 0, 1) * 6) / 6 * 40 * (leaves(n, 9, 40) == 0)
+        im[..., 3] = np.floor(np.clip(cloudy(n, 5, 21) * 2.2 - 1.05, 0, 1) * 6) / 6 * 92 * (leaves(n, 9, 40) == 0)
         for _ in range(8 if page else 0):
             x, y = rnd.integers(0, n, 2)
             for dx, dy, v in ((0, 0, 230), (1, 0, 80), (-1, 0, 80), (0, 1, 80), (0, -1, 80)):
                 im[(y + dy) % n, (x + dx) % n] = (236, 255, 130, v)
     elif style == 'dark':
-        im[..., 3] = np.floor(np.clip(cloudy(n, 2, 47, 5) * 2 - .85, 0, 1) * 8) / 8 * 66
+        im[..., 3] = np.floor(np.clip(cloudy(n, 2, 47, 5) * 2 - .85, 0, 1) * 8) / 8 * 104
     else:
-        im[..., 3] = np.floor(np.clip(cloudy(n, 3, 31, 2) * 1.9 - .75, 0, 1) * 8) / 8 * 46
+        im[..., 3] = np.floor(np.clip(cloudy(n, 3, 31, 2) * 1.9 - .75, 0, 1) * 8) / 8 * 120
         for x, y in () if not page else ((21, 40), (77, 118), (130, 66), (104, 14), (52, 88)):
             im[y, x] = (226, 232, 255, 150)
     if not page:
-        im[..., 3] *= .7
+        im[..., 3] *= .8
     save(name, im)
 
 
@@ -147,6 +148,57 @@ def triangles(name, w, h, edge):
     Image.fromarray(im).save(os.path.join(OUT, name + '.png'), optimize=True)
 
 
+def canopy(n=256):
+    """The forest's roof (effects.js, Card.fx): R and G are two layers of leaves, white where the light falls through."""
+    out = np.zeros((n, n, 3))
+    for layer, (gaps, step, long) in enumerate(((.47, 11.6, 8.5), (.50, 14.2, 10.5))):
+        rnd, count = np.random.default_rng(61 + layer), round(n / step)
+        wide = cloudy(count, 7 - layer, 80 + layer)
+        wide = np.argsort(np.argsort(wide.ravel())).reshape(wide.shape) / wide.size   # (so many of them are gaps, whatever the noise is)
+        free = np.ones((n, n), bool)
+        for row in range(count):
+            for column in range(count):
+                if wide[row, column] < gaps: continue
+                mx, my, leaves_ = (column + rnd.random()) * n / count, (row + rnd.random()) * n / count, rnd.integers(7, 11)
+                for i in range(leaves_):
+                    angle, size, half = (i + rnd.random() * .7) / leaves_ * 2 * np.pi, long * rnd.uniform(.75, 1.25), long * rnd.uniform(.22, .33)
+                    cs, sn, off = np.cos(angle), np.sin(angle), rnd.uniform(1, 5)
+                    v, u = np.mgrid[-16:17, -16:17]
+                    along, beside = (u * cs + v * sn) / size, np.abs(v * cs - u * sn)
+                    on = (along >= 0) & (along <= 1) & (beside <= half * np.sin(np.pi * np.clip(along, 0, 1) ** .75))
+                    free[(int(my + sn * off) + v[on]) % n, (int(mx + cs * off) + u[on]) % n] = False
+        out[:, :, layer] = free * 255
+    save('forest-canopy', out)
+
+
+def garland(n=256, high=40):
+    """Whole leaves that hang in from a card's edge: its upper edge as it is, the others turned. It goes on into itself sideways."""
+    rnd, out = np.random.default_rng(23), np.zeros((high, n, 4))
+    line, dim, same, lit, top = (7, 22, 13), (18, 48, 24), (27, 68, 31), (41, 91, 37), (70, 122, 46)
+    def leaf(x, y, angle, size, dark):
+        cs, sn, wide = np.cos(angle), np.sin(angle), size * .31
+        v, u = np.mgrid[-22:23, -22:23]
+        along, beside = (u * sn + v * cs) / size, u * cs - v * sn          # (angle 0: its tip points down)
+        on = (along >= 0) & (along <= 1) & (np.abs(beside) <= wide * np.sin(np.pi * np.clip(along, 0, 1) ** .72) + .25)
+        rim = on & ~(np.roll(on, 1, 0) & np.roll(on, -1, 0) & np.roll(on, 1, 1) & np.roll(on, -1, 1))
+        light = -beside * np.cos(angle - .6) / wide                        # (it comes from the upper left: one half of a leaf is lit)
+        for a, b in zip(v[on], u[on]):
+            i = (a + 22, b + 22)
+            vein = abs(beside[i]) < .5 and along[i] < .84
+            c = dim if vein else (lit if along[i] < .62 else same) if light[i] > 0 else same if along[i] < .4 else dim
+            if light[i] > .38 and .18 < along[i] < .5 and not rim[i]: c = top
+            if rim[i] and light[i] < .1 and not vein: c = line
+            Y, X = int(y) + a, (int(x) + b) % n
+            if 0 <= Y < high: out[Y, X] = (*[q * dark for q in c], 255)
+    deep = cloudy(n, 5, 31)[0]; deep = (deep - deep.min()) / (deep.max() - deep.min())
+    for down, size, gap, dark in ((9, 18, 10, .50), (3.5, 17, 11, .74), (-4, 17, 10.5, .95)):
+        count = round(n / gap)
+        for i in rnd.permutation(count):
+            x = (i + rnd.uniform(0, .8)) * n / count
+            leaf(x, down + (deep[int(x) % n] - .5) * (14 if down > 0 else 5) + rnd.uniform(-1.5, 1.5), rnd.normal(0, .75), size * rnd.uniform(.8, 1.15), dark)
+    save('forest-leaves', out)
+
+
 if __name__ == '__main__':
     for style, s in STYLES.items():
         frame(f'{style}-main', s['main'], s['corner']); frame(f'{style}-side', s['side'], s['corner']); plate(f'{style}-plate', s['plate'])
@@ -157,3 +209,4 @@ if __name__ == '__main__':
                         ('blue', ((130, 176, 255), (56, 92, 196), (26, 44, 116))), ('stone', ((150, 150, 166), (96, 98, 116), (52, 54, 70)))):
         frame('fr-' + name, metal, 'stud')
     triangles('px-tri', 15, 13, 2); triangles('px-tri-s', 7, 6, 1)
+    canopy(); garland()

@@ -99,6 +99,16 @@ public sealed class Item : IGameObject
     /// </summary>
     public bool Equip() => !IsEquipment && _y != ItemId.Bottle && ItemRegistry.Instance.Equip(_y);
 
+    /// <summary>
+    /// Puts it on a button: Y, as <see cref="Equip()"/>; X, L or R, as the item menu does while that button is held, when the player
+    /// has the option "Items on L and R" (<see cref="ItemRegistry.HaveButtons"/>). False (nothing changes) when it cannot be.
+    /// <code>
+    /// if (Game.Items.HaveButtons)
+    ///     Game.Items[ItemId.Hookshot].Equip(Buttons.L);   // L throws the hookshot, whatever is on Y
+    /// </code>
+    /// </summary>
+    public bool Equip(Buttons button) => !IsEquipment && _y != ItemId.Bottle && ItemRegistry.Instance.Equip(button, _y);
+
     private void SetLevel(int v)
     {
         if (!IsEquipment)
@@ -205,6 +215,9 @@ public sealed class Bottle
     /// <summary>Puts it on Y (it must hold something), as <see cref="Item.Equip"/>; false when it cannot be.</summary>
     public bool Equip() => ItemRegistry.Instance.Equip(ItemId.Bottle, Number);
 
+    /// <summary>Puts it on Y, X, L or R, as <see cref="Item.Equip(Buttons)"/>: each bottle may be on a button of its own.</summary>
+    public bool Equip(Buttons button) => ItemRegistry.Instance.Equip(button, ItemId.Bottle, Number);
+
     /// <summary>The bottle's number and what it holds, for logs.</summary>
     public override string ToString() => $"bottle {Number}: {Name}";
 }
@@ -276,6 +289,22 @@ public sealed partial class ItemRegistry : IEnumerable<Item>
 
     /// <summary>The bottle on Y now, or null.</summary>
     public Bottle EquippedBottle => EquippedSlot is (ItemId.Bottle, >= 1 and <= 4) slot ? Bottles[slot.Bottle - 1] : null;
+
+    /// <summary>X, L and R use an item each, beside Y's: the player's option "Items on L and R".</summary>
+    public bool HaveButtons => (ZeldaGame.Features.enhanced_features0 & ZeldaGame.Features.kFeatures0_SwitchLR) != 0;
+
+    /// <summary>The game's Y item on a button (Y, X, L or R), or null; a bottle: the Bottle, and <see cref="EquippedBottleOn"/> says which.</summary>
+    public Item EquippedOn(Buttons button) => SlotOn(button).Item is var i && i != ItemId.None ? _y[i] : null;
+
+    /// <summary>The bottle on a button (Y, X, L or R), or null.</summary>
+    public Bottle EquippedBottleOn(Buttons button) => SlotOn(button) is (ItemId.Bottle, >= 1 and <= 4) slot ? Bottles[slot.Bottle - 1] : null;
+
+    /// <summary>Takes the item off X, L or R (the one on Y stays: Y always has one).</summary>
+    public void Unequip(Buttons button)
+    {
+        if (NumberOf(button) is > 0 and var number)
+            ZeldaGame.Hud.PutOnButton(number, 0);
+    }
 
     /// <summary>The Y items, then the equipment.</summary>
     public IEnumerator<Item> GetEnumerator() => YItems.Concat(_gear.Values).GetEnumerator();

@@ -28,6 +28,7 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `PlaceKind Kind { get; }` | Always [PlaceKind.Room](PlaceKind). |
 | `string Name { get; }` | Its [RoomId](RoomId)'s name for a room that has one; else "room" and its number. |
 | `RoomDefinition Original { get; }` | The game's own room (a copy). |
+| `IReadOnlyList<RoomPot> Pots { get; }` | The pots, and the blocks that are lifted (a big one counts once), still standing in the room while Link is in it: what he lifted, broke or blew up since he came in is not there any more. Empty for a room he is not in. |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](PropertyKey-T)). |
 | `Scoring Scoring { get; set; }` | How the room is scored, one with [Room.Types](Room): counted from its start until it is won; null: it is not. |
 | `RoomId? ShowsWhatIsPutIn { get; set; }` | The room whose things put there by mods show in this mod's room too, for a room that is another one under a number of its own, such as a copy of it in a joined floor: the tiles, looks and pictures of [WorldRegistry.Tiles](WorldRegistry), the Tiled maps, the spots and the puzzles, at the same places. What is there already comes along, and so does what is put there later. Only that: chests, keys, doors, flags and saves stay this room's own. [Room.StandsFor](Room) does this by itself, and shares those too. Null: only its own. `var mine = Game.World.Rooms[(RoomId)0x240]; mine.Set(Game.World.Rooms[RoomId.Sanctuary].Original); mine.ShowsWhatIsPutIn = RoomId.Sanctuary;` |
@@ -52,4 +53,4 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `int WorldX(int x)` | The world x of the room's pixel column `x` (what actors' X are indoors); while Link is in a mod's room that is this one ([Room.StandsFor](Room)), there. |
 | `int WorldY(int y)` | The world y of the room's pixel row `y` (what actors' Y are indoors), as [Room.WorldX](Room). |
 
-**Types used here:** [Exit](Exit), [PlaceKind](PlaceKind), [PropertyBag](PropertyBag), [RoomChest](RoomChest), [RoomDefinition](RoomDefinition), [RoomId](RoomId), [RoomSprite](RoomSprite), [RoomTypeList](RoomTypeList), [Scoring](Scoring), [TilePatch](TilePatch)
+**Types used here:** [Exit](Exit), [PlaceKind](PlaceKind), [PropertyBag](PropertyBag), [RoomChest](RoomChest), [RoomDefinition](RoomDefinition), [RoomId](RoomId), [RoomPot](RoomPot), [RoomSprite](RoomSprite), [RoomTypeList](RoomTypeList), [Scoring](Scoring), [TilePatch](TilePatch)

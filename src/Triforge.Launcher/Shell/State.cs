@@ -59,7 +59,7 @@ internal static class State
         catch (IOException) { }
         return new
         {
-            whilePlaying = s.WhilePlaying, copyBeforeGame = s.CopyBeforeGame, copiesKept = s.CopiesKept, startPage = s.StartPage, reduceMotion = s.ReduceMotion, style = s.Style, moving = s.Moves, scene = GameData.TitleScene != null, movingChosen = s.Moving != null, letters = s.Letters, asksLook = s.AsksLook,
+            whilePlaying = s.WhilePlaying, copyBeforeGame = s.CopyBeforeGame, copiesKept = s.CopiesKept, startPage = s.StartPage, reduceMotion = s.ReduceMotion, style = s.StyleNow, moving = s.Moves, cardEffects = s.Effects, scene = GameData.TitleScene != null, movingChosen = s.Moving != null, letters = s.Letters, asksLook = s.AsksLook,
             copiesChoices = LauncherSettings.CopiesChoices,
             version = News.OwnVersion, trial = News.Trial, updated = ProgramUpdate.JustDone, updateTold = LauncherSettings.Current.UpdateTold,
             system = GameSystem.Current.Name, tv = GameSystem.Current.IsTv,
@@ -210,6 +210,7 @@ internal static class State
             }
         }
         var mock = new { mods = ModsBridge.List(), catalog = ModsBridge.CatalogList(false), details, pictures, news = News.Read(),
+            saves = ProfileStore.All.ToDictionary(p => p.Id, p => p.Files.Where(f => f != null).ToDictionary(f => f.Slot, f => SavesBridge.Tell(p, f.Slot))),
             language = LaunchArgs.Get("LANGUAGE") is { } po ? Languages.Tell(Language.In(Path.GetDirectoryName(po)).First(l => l.File == po)) : null };
         File.WriteAllText(path, "window.TF_MOCK_STATE = " + JsonSerializer.Serialize(Of(null, true), Json) + ";\nwindow.TF_MOCK_OPTIONS = " + options
             + ";\nwindow.TF_MOCK = " + JsonSerializer.Serialize(mock, Json) + ";\n");

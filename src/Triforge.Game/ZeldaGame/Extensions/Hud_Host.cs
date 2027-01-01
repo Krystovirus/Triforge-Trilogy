@@ -21,12 +21,19 @@ public static partial class Hud
         return Tiles(t[System.Math.Clamp(level, 0, t.Length - 1)]);
     }
 
-    /// <summary>The Y item (HUD item 1-20) put on X (1), L (2) or R (3) in the item menu; 0: none, an unknown one, or Link no longer has it.</summary>
+    // (the game's menu has one place for the four bottles; a mod may put each of them, 21-24, on a button of its own)
+    private static bool IsOneOfBottles(int item) => item >= kHudItem_Bottle1 && item <= kHudItem_Bottle4;
+    private static byte PlaceOf(byte item) => IsOneOfBottles(item) && kNewStyleInventory == 0 && !PwMenu ? (byte)kHudItem_BottleOld : item;
+
+    /// <summary>The Y item (HUD item 1-20, a bottle of its own: 21-24) put on X (1), L (2) or R (3) in the item menu; 0: none, an unknown one, or Link no longer has it.</summary>
     internal static int ItemOnButton(int button)
     {
         byte item = GetItemByIndex(GetCurrentItemButtonPtr(button));
-        return item <= kHudItemCount && Hud_DoWeHaveThisItem(item) ? item : 0;
+        return (item <= kHudItemCount || IsOneOfBottles(item)) && Hud_DoWeHaveThisItem(item) ? item : 0;
     }
+
+    /// <summary>Puts a Y item Link has on X (1), L (2) or R (3), as the item menu does; 0: nothing there any more.</summary>
+    internal static void PutOnButton(int button, int hudItem) => SetItemByIndex(GetCurrentItemButtonPtr(button), (byte)hudItem);
 
     /// <summary>
     /// The Y items put on X, L and R (0: none), as the game has them. Set: only those Link has, as the game uses the item of a
@@ -37,7 +44,7 @@ public static partial class Hud
         get => new int[] { hud_cur_item_x, hud_cur_item_l, hud_cur_item_r };
         set
         {
-            byte Owned(int i) => i < value.Length && value[i] > 0 && value[i] <= kHudItemCount && Hud_DoWeHaveThisItem((byte)value[i]) ? (byte)value[i] : (byte)0;
+            byte Owned(int i) => i < value.Length && value[i] > 0 && (value[i] <= kHudItemCount || IsOneOfBottles(value[i])) && Hud_DoWeHaveThisItem((byte)value[i]) ? (byte)value[i] : (byte)0;
             hud_cur_item_x = Owned(0);
             hud_cur_item_l = Owned(1);
             hud_cur_item_r = Owned(2);

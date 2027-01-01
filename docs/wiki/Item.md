@@ -38,9 +38,10 @@ Game.Items[Equipment.Sword].Level = 3;   // the tempered sword, seen at once
 | Member | What it does |
 |---|---|
 | `bool Equip()` | Puts it on Y (a Y item Link has; the bottles: [Bottle.Equip](Bottle)) as the item menu does when it closes on it, the HUD redrawn; a mod's item on Y goes back to the game's. False (nothing changes) when it cannot be. Call it while Link walks around (Game.World.IsPlaying) or from a screen over the paused game. |
+| `bool Equip(Buttons button)` | Puts it on a button: Y, as [Item.Equip](Item); X, L or R, as the item menu does while that button is held, when the player has the option "Items on L and R" ([ItemRegistry.HaveButtons](ItemRegistry)). False (nothing changes) when it cannot be. `if (Game.Items.HaveButtons) Game.Items[ItemId.Hookshot].Equip(Buttons.L); // L throws the hookshot, whatever is on Y` |
 | `void Give(int level = -1)` | Link gets it (at that level: the next one by default), at once. |
 | `ModImage IconAt(int level, bool fromGameData = false)` | Its picture at a level, whether Link has it or not (the Book of Mudora on a table, a shop's wares...), 16 x 16. `fromGameData`: drawn from the game's own data (its HUD graphics and colors as the game loads them) whatever the screen shows now, for a screen where the HUD's graphics are not loaded (the file select, a mod's screen before play). |
 | `void Take()` | Link loses it. |
 | `override string ToString()` | The item's or the equipment's name and its level, for logs. |
 
-**Types used here:** [Equipment](Equipment), [ItemId](ItemId), [ModImage](ModImage), [PropertyBag](PropertyBag)
+**Types used here:** [Buttons](Buttons), [Equipment](Equipment), [ItemId](ItemId), [ModImage](ModImage), [PropertyBag](PropertyBag)

@@ -128,7 +128,7 @@ function phDrawn(dlg, close) {
 // ------------------------------------------------------------------ the frame and the pages
 function phFrame() {
   const locked = firstRun(), root = PH.way.length ? PH.way[0].page : S.page;
-  const on = { browse: 'mods', mod: 'mods', profile: 'home', profiles: 'home' }[root] || root;
+  const on = { browse: 'mods', mod: 'mods', profile: 'home', profiles: 'home', save: 'home' }[root] || root;
   const how = PH.how && !S.keepScroll ? PH.how : '';
   PH.how = '';
   return `<div class="body m-app"><main class="main ${how}" tabindex="-1">${locked ? welcome() : phThePage()}</main>
@@ -143,6 +143,7 @@ function phThePage() {
     case 'mod': return S.modTab === 'versions' ? phVersions() : phMod();
     case 'data': return phData();
     case 'settings': return phSettings();
+    case 'save': return savePage();
   }
   return phHome();
 }
@@ -155,6 +156,7 @@ function phHome() {
     return `<section class="m-page m-home"><div class="m-none"><img class="logo" src="${LOGO}" alt="Triforge Trilogy"><h1>No profile yet</h1>
       <p class="muted">A profile holds its own mods, game files and options. Make one to play.</p>
       <button class="btn gold" data-act="new">New profile</button><button class="btn" data-act="importProfile">Import a profile</button></div></section>`;
+  if (isLight()) return lightHome(P);
   const stats = [P.frames > 0 ? T(`${time(P.frames)} played`) : null, P.achievements.total ? T(`${P.achievements.done} of ${P.achievements.total} achievements`) : null].filter(Boolean).join(' · ');
   const few = PH.all ? S.data.profiles : S.data.profiles.slice(0, 5);
   const rows = few.map(p => `<div class="m-line prof" data-act="profile" data-p="${esc(p.id)}">${phCover(p)}
@@ -208,7 +210,9 @@ const phOf = p => esc(p.name);
 function phFiles(p) {
   return phPage('Game files', `<div class="pf-files">${fileCards(p)}</div>
     ${phSec('On this phone')}${phLines(phLine({ act: 'saves.export', icon: PI.share, title: 'Export the game files…', sub: 'Keep them elsewhere, or play them on a computer', next: '' }),
-      phLine({ act: 'saves.import', icon: PI.take, title: 'Import game files…', sub: 'They take the place of these', next: '' }))}`, { sub: phOf(p) });
+      phLine({ act: 'saves.import', icon: PI.take, title: 'Import game files…', sub: 'They take the place of these', next: '' }))}
+    ${p.rom?.nes ? '' : phSec('Emulators') + phLines(phLine({ act: 'emuImport', icon: PI.take, title: 'Import from an emulator…', sub: 'Its .srm file, or most save states', next: '' }),
+      phLine({ act: 'emuExport', icon: PI.share, title: 'Export for an emulator…', sub: 'These game files as an .srm', next: '' }))}`, { sub: phOf(p) });
 }
 function phNotes(p) {
   return phPage('My notes', `<textarea id="notes" aria-label="My notes" spellcheck="false" placeholder="Anything you want to remember: where you are, what's next, a seed to try...">${esc(p.notes)}</textarea>`,
@@ -426,7 +430,7 @@ function phSettings() {
   const web = (icon, title, u) => phLine({ act: 'url', data: `data-u="${esc(u)}"`, icon, title, next: PI.out });
   return phPage('Settings', `<div class="m-two"><div>${phSec('Backups')}<div class="m-sets">${toggle('copyBeforeGame', 'Back up before each game')}${value('copiesKept', 'Kept for each profile', String(L.copiesKept))}</div>
       ${phSec('The launcher')}<div class="m-sets">${value('startPage', 'Opens on', (PH_START.find(x => x[0] === L.startPage) || PH_START[0])[1])}${toggle('reduceMotion', 'Reduce motion', 'No animation in the launcher')}${value('language', 'Language', languageName())}</div>
-      ${phSec('Look')}<div class="m-sets">${value('style', 'Style', T(LOOKS.find(x => x[0] === L.style)?.[1] || 'Classic'))}${L.style === 'classic' ? '' : toggle('moving', 'Moving backgrounds', 'In the cards. Off is lighter for a weak device') + value('letters', 'Letters', T(LETTERS.find(x => x[0] === L.letters)?.[1] || 'Triforge'))}</div>
+      ${phSec('Look')}<div class="m-sets">${value('style', 'Style', T(LOOKS.find(x => x[0] === L.style)?.[1] || 'Classic'))}${['classic', 'light'].includes(L.style) ? '' : toggle('moving', 'Moving backgrounds', 'In the cards. Off is lighter for a weak device') + (L.moving ? toggle('cardEffects', 'Additional effects in cards', 'Stars, lightning or fireflies, each with its style') : '') + value('letters', 'Letters', T(LETTERS.find(x => x[0] === L.letters)?.[1] || 'Triforge'))}</div>
       ${onTv() ? '' : `${phSec('Your profiles’ folder')}<div class="m-sets">${L.profilesShared
         ? `<button class="m-set" data-act="lfolder" data-text="profiles"><span class="lab"><b>A folder you chose</b><small class="path">${esc(placeWords(L.profilesFolder))}</small></span></button>` : ''}
         <button class="m-set" data-act="profFolder"><span class="lab"><b>Another folder…</b><small>One your other apps see too. An app that copies files between your devices can then carry your saves</small></span></button>

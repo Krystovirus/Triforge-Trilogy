@@ -1,0 +1,94 @@
+/* The launcher's light look (docs/dev/light-look.md): put over app.css and phone.css, all of it under html.light. The item screen's boxes, a color
+   with a white line in it, on flat colors. It is for the weakest devices: no picture behind anything, nothing see-through over something that
+   moves, no blur, no filter, no blurred shadow, no animation. Keep it so. */
+html.light{--cap:"Triforge Pixel",Nunito,sans-serif;--bg:#0b0e16;--bg2:#0b0e16;--panel:#04060b;--s1:#04060b;--s2:#0d111c;--s3:#171c2a;--row:#121724;--rowsel:#1f2c3d;--val:#04060b;
+ --frame:#39435c;--line:#262e42;--gold:#1f8f35;--gold2:#1f8f35;--goldtxt:#fff;--teal:#d5dbe8;--rose:#ff9484;--txt:#fff;--mut:#b4bccd;--sec:#fff;--soft:#171c2a;--danger:#ff9484;--ok:#7ee08f;
+ --bar:#04060b;--bartxt:#c8cfde;--tabon:#171c2a;--ring:#fff;--gap:#04060b;--green:#35b84a;--yellow:#e8ac1e;--red:#d23a3a;--blue:#4f7be0;--grey:#39435c;--text-go:#6fdc82}
+.light *,.light *::before,.light *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;text-shadow:none!important;filter:none!important}
+.light #sky{background:var(--bg)}
+.light :is(h1,h2,h3,.nav button,.ptabbar button,.otabs button,.ogroup,.play){font-family:var(--cap)!important;font-weight:400!important;letter-spacing:0;text-transform:uppercase}
+.light :is(h4,.serif,.nm){font-family:Nunito,sans-serif!important;font-weight:800!important;letter-spacing:0!important}
+.light h1{font-size:28px}.light h2{font-size:20px;color:#fff}.light h3.sec{font-size:16px;color:#fff}.light h3.sec::after{display:none}
+.light .ogroup{font-size:16px;color:#fff}.light .ogroup::after{background:repeating-linear-gradient(90deg,#69748f 0 6px,transparent 6px 12px)!important;height:2px}
+/* (the gold of the other looks is a green to write on here: as a word's own color it is a lighter one) */
+.light :is(.link,.accent,.pf-mrow .ver .up,.pn,.st-up,.hs-k,.send .addr,.rombusy .t,.onb-steps>.now,.nl h4,.pic,.cup,.achc .ic,.achc .ic svg,.sec button.link,.plc.new div,.m-line .tx small.pn,.ring b){color:var(--text-go)!important}
+.light .pcard:hover .nm{color:#fff}
+/* the start: the logo, still */
+.light #splash{background:var(--bg)}.light #splash :is(.halo,.loader){display:none}
+/* the bar */
+.light .nav{border-bottom:2px solid var(--frame)}
+.light .nav .nlogo{background:none!important}
+.light .nav button{font-size:16px;padding:0 clamp(8px,1.35vw,20px);color:var(--bartxt);position:relative}
+.light .nav button:hover{color:#fff;background:var(--s3)}
+.light .nav button.on{color:#fff;background:none}
+.light .nav button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:5px;background:var(--green)}
+.light .titlebar,.light .wc{height:62px}.light .wc button{color:var(--bartxt)}.light .wc button:hover{background:var(--s3);color:#fff}.light .wc button.x:hover{background:var(--red)}
+.light .main{scrollbar-color:var(--frame) var(--val)}.light .main::-webkit-scrollbar-thumb{background:var(--frame)}.light .main::-webkit-scrollbar-track{background:var(--val)}
+/* the boxes: --c is their color; the grey ones are the many of a list, or lie in another one */
+html.light :is(.panel,.dlg,.onb-card,.prof .phero,.plc.new,.lbox){--c:var(--green);border:4px solid var(--c)!important;box-shadow:inset 0 0 0 2px #fff!important;border-radius:5px!important;background:var(--panel)!important}
+html.light :is(.menu,.ppick,.pf-bar){border:2px solid #69748f!important;border-radius:3px!important;background:var(--row)!important}
+html.light :is(.plc.panel:not(:has(.selb)),.plc.new,.bcard:not(:hover):not(.lift),.mrow2){--c:var(--grey);box-shadow:none!important}
+html.light :is(.ohelp,.mnews){--c:var(--yellow)}
+html.light :is(.plc,.bcard,.mrow2):hover{--c:var(--green);outline:none;transform:none}
+.light .pcard .band,.light .plc .band{border-radius:3px!important}
+.light .selb,.light .pf-file .tag{background:var(--gold);color:#fff}
+/* buttons and fields */
+.light .btn,.light .older{background:var(--s3);border:2px solid var(--frame);color:#fff;border-radius:3px!important}
+.light :is(.btn,.older):hover{background:var(--s3);border-color:#fff}
+.light .btn.gold{background:var(--gold);border-color:var(--gold)}.light .btn.gold:hover{border-color:#fff}
+.light .btn:is(.danger,.red){border-color:var(--red)}
+.light .play{background:var(--gold);color:#fff;border-radius:3px!important;font-size:22px}
+.light :is(input[type=text],input[type=password],input[type=search],textarea){background:var(--val);border:2px solid var(--frame)}
+.light .goback button,.light .prof>.goback button{background:var(--s3);color:#fff}
+.light :is(.seg,.seg2,.lrow>.seg,.orow.sel>.seg2,.m-cases,.csort,.catsort) button.on{background:var(--gold);color:#fff;outline:none;box-shadow:none!important}
+.light .orow.sel>:last-child{background:var(--val);color:#fff;outline:2px solid #fff}
+.light .ocards button{border:2px solid var(--frame)}.light .ocards button.on{border-color:#fff}
+.light :is(.fchip,.ptabs button).on{outline:none}
+.light :is(.ptabbar,.otabs){background:none;border-bottom:2px solid var(--frame)}.light :is(.ptabbar,.otabs) button{font-size:15px;color:var(--bartxt)}
+.light :is(.ptabbar,.otabs) button.on{background:var(--gold);color:#fff}
+.light :is(.ptabbar,.nav) .count{font:700 12px/1.5 Nunito,sans-serif;background:var(--s3);color:#fff}
+.light .ptabbar .count.up{background:var(--yellow);color:#1a1204}
+.light .obar input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--gold) var(--f),#262e42 var(--f))}.light .obar input::-webkit-slider-thumb{background:#fff}
+.light .obar input::-moz-range-track{background:linear-gradient(90deg,var(--gold) var(--f),#262e42 var(--f))}.light .obar input::-moz-range-thumb{background:#fff}
+.light .pf-file,.light .pf-file.last{background:var(--s2)}.light .pf-file.last{outline:2px solid var(--green)}
+.light .toast{background:var(--s3);color:#fff;border:2px solid #fff}
+.light [data-tip]:not(.tgl):hover::after,.light .tgl[data-tip]:hover::before{background:var(--panel)}
+.light .dlg-bg{background:#05070ce0}
+/* a profile: its head without its picture */
+.light .prof .phero .shade,.light .prof .phero .bgband{display:none}
+/* the home page */
+.lhome{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:34px 26px;padding:16px 8px;align-items:start;max-width:1500px;margin:0 auto}
+.light .lbox{position:relative;padding:28px 20px 20px;min-width:0}
+html.light .lbox.files{--c:var(--yellow);grid-row:2}html.light .lbox.news{--c:var(--blue);grid-column:2;grid-row:1/3}
+.light .lbox h2{position:absolute;left:18px;top:-14px;padding:0 10px;font-size:18px;line-height:24px;background:var(--panel)}
+.lhome .ppickwrap,.lhome .ppick{width:100%;max-width:none;margin:0}
+.lhome .ppick{display:flex;justify-content:space-between;align-items:center;gap:12px;height:62px;padding:0 20px;text-align:left}
+.lhome .ppick .n{font-size:22px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lhome .ppick svg{width:20px;height:20px;flex:none}
+.light .lhome .play{width:100%;max-width:none;height:84px;margin:14px 0 0;font-size:32px}
+.lhome .cont{margin:12px 2px 0;padding:0;font-size:15.5px;color:#d5dbe8;text-align:left}
+.lhome .menu .muted{margin-left:auto;font-size:13px}
+.lline{display:flex;align-items:stretch;margin-bottom:2px;background:var(--row)}
+.lgo{flex:1;min-width:0;display:flex;align-items:center;gap:16px;min-height:54px;padding:4px 16px;font-size:18px;text-align:left}
+.lgo:hover{background:var(--rowsel)}
+.lgo b{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgo span{color:var(--mut);font-size:15.5px;white-space:nowrap}
+.lgo i{width:16px;height:16px;flex:none;border:2px solid #69748f}.lline.on i{background:var(--green);border-color:#fff}
+.light .lline .m-ib{margin:0;height:auto;min-height:54px;width:58px;flex:none}
+.lmore{padding:10px 16px 14px;margin-bottom:2px;background:var(--s2);font-size:15px}.lmore p{color:#d5dbe8}.lsay{padding:12px 4px;color:var(--mut)}
+/* phones, tablets and TVs */
+.light.android .nav{border:0;background:var(--bar)}
+.light.android .nav button{font-family:Nunito,sans-serif!important;font-weight:700!important;text-transform:none;font-size:13px;padding:0 4px}
+.light.android .nav button.on{background:var(--s3)}
+.light.android .nav button.on::after{left:0;right:auto;top:0;bottom:0;width:5px;height:auto}
+.light.android{--press:#2c3d55}.light .m-ib.over{background:var(--s3)}
+.light .m-cover{background:var(--panel);height:auto!important;min-height:120px;padding-top:66px}.light .m-cover .on{position:static;padding:0 var(--edge) 14px}.light .m-cover :is(.m-pic.full,.shade){display:none}
+.light :is(.m-line,.m-news){background:var(--row)}.light .m-news .k{color:#9db8ff}
+.light.android .lhome{padding:32px 20px}
+@media (max-width:700px){.lhome{grid-template-columns:minmax(0,1fr);grid-template-rows:none}html.light :is(.lbox.files,.lbox.news){grid-row:auto;grid-column:1}
+ .light.android .lhome{padding:26px 12px;gap:30px}.light .lbox{padding:24px 12px 12px}.light.android .nav button.on::after{left:0;right:0;top:0;bottom:auto;width:auto;height:4px}}
+/* its card in the question on the look (new.css, .mini) */
+.lookpick{grid-template-columns:repeat(5,1fr)}
+html .mini.light{color:#fff;background:#04060b;border:4px solid #35b84a;border-image:none;box-shadow:inset 0 0 0 2px #fff!important;padding:12px 12px 16px}
+html .mini.light b{color:#fff;text-shadow:none}html .mini.light i{background:#121724}html .mini.light i.on{background:#1f8f35;box-shadow:none}html .mini.light i.on::before{display:none}
+.dlg:has(.lookpick){width:min(900px,calc(100vw - 40px))!important}.lookc{padding:12px 6px}.lookc .mini b{font-size:11px;line-height:1.7}.lookc .mini.classic b{font-size:16px;line-height:1.1}
+@media (max-width:760px){.lookpick{grid-template-columns:1fr 1fr}.dlg:has(.lookpick){width:auto!important}.lookc{padding:8px 6px}.lookc .nm{margin-top:2px;font-size:15px}.mini i:nth-of-type(n+3){display:none}}
+@media (max-height:480px){.lookpick{grid-template-columns:repeat(5,1fr)}.mini b,html .mini i.on::before{display:none!important}}

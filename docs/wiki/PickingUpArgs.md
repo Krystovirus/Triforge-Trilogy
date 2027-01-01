@@ -17,8 +17,9 @@ Link picking up a sprite: [SpriteEvents.PickingUp](EventHub.SpriteEvents).
 |---|---|
 | `Area Area { get; set; }` | The overworld area Link is in (outdoors), else null. It can be set as the room can. |
 | `ReceiptId? GiveItem { get; set; }` | An item to give over Link's head instead of the pick-up's effect; null (default): none. |
+| `RoomPot? Pot { get; }` | The pot it came out of, when a mod had put it there ([PotOpeningArgs.IsFind](PotOpeningArgs)): picked up, it does nothing of its own. |
 | `Room Room { get; set; }` | The room Link is in (indoors), else null. A mod whose room stands for another one may say so here, for the handlers after its own ([HandlerOrder.First](HandlerOrder) puts it before the others). |
 | `Sprite Sprite { get; }` | The sprite picked up. |
 | `SpriteId Type { get; }` | Its type: a heart, rupees, bombs, magic, arrows, a fairy, a small key, a big key, a shield, or the key Link dashed out of a torch. |
 
-**Types used here:** [Area](Area), [ReceiptId](ReceiptId), [Room](Room), [Sprite](Sprite), [SpriteId](SpriteId)
+**Types used here:** [Area](Area), [ReceiptId](ReceiptId), [Room](Room), [RoomPot](RoomPot), [Sprite](Sprite), [SpriteId](SpriteId)

@@ -306,6 +306,7 @@ internal static class EngineTexts
     public static readonly EngineText PlayersKeysRight = Add("players.keysright", "Keyboard, right side", "what a player plays with");
     public static readonly EngineText PlayersTouch = Add("players.touch", "Touch screen", "what a player plays with");
     public static readonly EngineText PlayersJoined = Add("players.joined", "Player {0} joins the game", "said over the game");
+    public static readonly EngineText PlayersTakes = Add("players.takes", "This controller is player {0}'s", "said over the game: the player who had the keyboard plays with this controller now");
     public static readonly EngineText PlayersEnter = Add("players.enter", "Press a button on your controller to join", "in the empty quarter of the screen, with three players");
     public static readonly EngineText PlayersNetwork = Add("players.network", "The others play on their own device", "who's playing: on or off; each on a phone, a console, a computer of the same network");
     public static readonly EngineText PlayersJoin = Add("players.join", "Join a game on the network", "who's playing: a button");

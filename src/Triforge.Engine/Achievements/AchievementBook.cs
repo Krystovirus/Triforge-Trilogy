@@ -402,6 +402,9 @@ public static class AchievementBook
     /// <summary>A game file's achievements file (saves/fileN.achievements.json).</summary>
     public static string PathOf(int file) => System.IO.Path.Combine(Triforge.ZeldaGame.GameFolders.Saves, $"file{file}.achievements.json");
 
+    // Left by the launcher's save editor: this game file was changed outside the game, so what is won in it is not clean.
+    private static string EditedMark(int file) => System.IO.Path.Combine(Triforge.ZeldaGame.GameFolders.Saves, $"file{file}.edited");
+
     // The game file played changed (opened, left, another one): its achievements loaded, the session clean again.
     private static void Open(int file)
     {
@@ -413,7 +416,7 @@ public static class AchievementBook
         }
         s_file = file;
         s_primed = false;
-        s_unclean = s_stateLoaded && file != 0;   // (a state that opened this file)
+        s_unclean = file != 0 && (s_stateLoaded || System.IO.File.Exists(EditedMark(file)));   // (a state that opened this file; one the save editor changed)
         if (file != 0)
             s_stateLoaded = false;
         s_sinceOpen = 0;
@@ -448,6 +451,9 @@ public static class AchievementBook
                 System.IO.File.Copy(PathOf(from), PathOf(to), overwrite: true);
             else if (System.IO.File.Exists(PathOf(to)))
                 System.IO.File.Delete(PathOf(to));
+            System.IO.File.Delete(EditedMark(to));
+            if (System.IO.File.Exists(EditedMark(from)))
+                System.IO.File.Copy(EditedMark(from), EditedMark(to));
         }
         catch (IOException ex) { GameLog.LogError($"achievements: {ex.Message}"); }
         if (to == s_file)
@@ -472,7 +478,11 @@ public static class AchievementBook
             return;
         s_dirty &= file != s_file;
         s_writing.Wait();
-        try { System.IO.File.Delete(PathOf(file)); }
+        try
+        {
+            System.IO.File.Delete(PathOf(file));
+            System.IO.File.Delete(EditedMark(file));
+        }
         catch (IOException ex) { GameLog.LogError($"achievements: {ex.Message}"); }
         if (file == s_file)
             Open(s_file);

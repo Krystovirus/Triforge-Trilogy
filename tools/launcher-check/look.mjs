@@ -2,13 +2,13 @@
 export default async ({ ev, key, mouse, at, click, shot, wait, say }) => {
   const html = () => ev('document.documentElement.className'), on = () => ev(`[...document.querySelectorAll('.lookc')].findIndex(c => c === document.activeElement)`);
   for (let i = 0; i < 20 && !await ev(`!!document.querySelector('.lookc')`); i++) await wait(150);
-  say('the question is asked at the first start', await ev(`document.querySelectorAll('.lookc').length`) === 4);
+  say('the question is asked at the first start', await ev(`document.querySelectorAll('.lookc').length`) === 5);
   await shot('1_question');
-  for (const [i, look] of [[1, 'dark'], [2, 'forest'], [3, 'classic'], [0, 'night']]) {
+  for (const [i, look] of [[1, 'dark'], [2, 'forest'], [4, 'light'], [3, 'classic'], [0, 'night']]) {
     const b = await at(`(document.querySelectorAll('.lookc')[${i}])`);
     await mouse('mouseMoved', b.x - 9, b.y); await mouse('mouseMoved', b.x, b.y); await wait(250);
     const c = await html();
-    say(`${look} pointed at: the launcher wears it`, look === 'classic' ? !/\bnew\b/.test(c) : c.includes('new') && c.split(' ').includes(look), c);
+    say(`${look} pointed at: the launcher wears it`, look === 'classic' ? !/\bnew\b/.test(c) : look === 'light' ? c.split(' ').includes('light') && !/\bnew\b/.test(c) : c.includes('new') && c.split(' ').includes(look), c);
     await shot(`2_${look}`);
   }
   await key('Escape'); await wait(500);

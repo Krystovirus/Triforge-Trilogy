@@ -29,7 +29,7 @@ public sealed class ClassicEngine : Game
     {
         "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout", "TouchFollow", "TouchVibration", "TouchFast",
         "Fullscreen", "WindowSize", "Orientation", "SecondScreen", "HudOnPanel", "FillScreen", "RenderLines", "FpsLimit", "VSync",
-        "ExtendedAspectRatio", "Filter", "ScreenEffect", "Brightness", "MenuStyle", "MovingMenus", "MenuLetters", "MenuTextSize", "ShowFps", "ShowUps",
+        "ExtendedAspectRatio", "Filter", "ScreenEffect", "Brightness", "MenuStyle", "MovingMenus", "MenuEffects", "MenuLetters", "MenuTextSize", "ShowFps", "ShowUps",
         "Quality", "GraphicsStyle", "OriginalPictures", "UhdRelief", "DioramaFocus", "FogOfWar", "EnhWater", "EnhWaterSurface", "EnhWaterStyle", "EnhWaterFoam", "EnhWaterMist", "EnhReflections", "EnhSkyReflection",
         "EnhWaterGlints", "EnhCaustics", "EnhLights", "LightStrength", "EnhAmbience", "EnhGlow", "EnhCloudShadows", "EnhShadows",
         "Volume", "AudioFrequency", "Buttons", "GameSpeed", "TurboKey", "TurboSpeed",

@@ -80,6 +80,9 @@ public static class AudioMix
     /// <summary>The music's level now (0-<see cref="FullLevel"/>).</summary>
     internal static int MusicLevel => s_rise == 0 ? FullLevel : (int)((long)(kRise - s_rise) * FullLevel / kRise);
 
+    /// <summary>The level of the game's own music, played by the sound chip: lower where the player chose so.</summary>
+    internal static int ChipMusicLevel => GameHost.PortAdditions ? MusicLevel * Config.Instance.MusicVolume / 100 : MusicLevel;
+
     /// <summary>The music files of one picture (stereo) as they come up: from level <paramref name="from"/> to the level now.</summary>
     internal static void Rise(short[] music, int samples, int from)
     {

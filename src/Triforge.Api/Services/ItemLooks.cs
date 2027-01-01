@@ -7,8 +7,8 @@ namespace Triforge.Api;
 
 /// <summary>
 /// A game sprite lying there that gives an item when Link touches it (a heart piece, a boss's heart
-/// container, a key, the library's book, the mushroom, the witch's powder, what the catfish and King Zora throw) shown as the
-/// item it will give (the randomizers': the item a mod gives instead, Game.Events.Player.ItemGiving).
+/// container, a key, the library's book, the mushroom, the witch's powder, what the catfish and King Zora throw, what a mod put in
+/// a pot: <see cref="PotOpeningArgs.IsFind"/>) shown as the item it will give (the randomizers': the item a mod gives instead, Game.Events.Player.ItemGiving).
 /// </summary>
 public sealed partial class ItemLooks
 {
@@ -47,10 +47,10 @@ public sealed partial class ItemLooks
     private bool Look(int k)
     {
         int type = sprite_type[k];
-        bool key = type == 0xe4 || type == 0x3b && sprite_graphics[k] == 1;
+        bool key = type is 0xe4 or 0xd9 || type == 0x3b && sprite_graphics[k] == 1;   // (0xd9: what a mod put in a pot)
         var original = (ReceiptId)(type switch
         {
-            0xea => sprite_A[k] != 0 ? 0x3e : 0x26, 0xe4 => 0x24, 0xe5 => 0x32, 0x3b => key ? 0x24 : 0x1d, 0xe7 => 0x29, 0xe9 => 0x0d, 0xc0 => sprite_A[k], _ => 0x17,
+            0xea => sprite_A[k] != 0 ? 0x3e : 0x26, 0xe4 or 0xd9 => 0x24, 0xe5 => 0x32, 0x3b => key ? 0x24 : 0x1d, 0xe7 => 0x29, 0xe9 => 0x0d, 0xc0 => sprite_A[k], _ => 0x17,
         });
         var source = ItemSource.Here(ItemSourceKind.Sprite, -1, k);
         ModImage icon;

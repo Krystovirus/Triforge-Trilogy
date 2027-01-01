@@ -44,6 +44,8 @@ internal static class ProgramRun
                 };
             else if (args[i] == "--moving-menus")   // (on or off, as in the launcher)
                 Engine.Settings.DisplaySettings.MovingMenusAnswered = args[++i] == "on";
+            else if (args[i] == "--menu-effects")
+                Engine.Settings.DisplaySettings.MenuEffectsAnswered = args[++i] == "on";
             else if (args[i] == "--shared-profile")
                 SharedProfile.Player = args[++i];
             else if (Retro.RetroPlay.Argument(args[i], args[i + 1]))   // (RetroAchievements, chosen in the launcher)

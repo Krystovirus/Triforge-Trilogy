@@ -21,6 +21,8 @@ internal sealed class Solid : Part
 
     /// <summary>The shape's corners, for the other parts that draw some of it (the water).</summary>
     public VertexBuffer Corners => _corners;
+    /// <summary>Its triangles (the puddles lie on them).</summary>
+    public IndexBuffer Indices => _indices;
 
     public override void Prepare(Stage s)
     {

@@ -156,9 +156,11 @@ public sealed class Display
     public void SetPictureSize(Config cfg)
     {
         SnesWidth = cfg.ExtendedAspectRatio * 2 + 256;
+        _ownWidth = GameStartup.StageSides == null ? SnesWidth : GameStartup.OwnSides * 2 + 256;
         SnesHeight = cfg.ExtendY ? 240 : 224;
     }
 
+    private int _ownWidth = 256;   // (without a mod's scene: the window's size follows this one)
     private (int Width, int Height)? _keptShape, _keptWindow;
 
     /// <summary>From now on another shape of the picture does not make the window again, and a window left for the full screen
@@ -166,7 +168,7 @@ public sealed class Display
     public void KeepWindow(bool keep)
     {
         var now = _graphics.GraphicsDevice.PresentationParameters;
-        _keptShape = keep ? (SnesWidth, SnesHeight) : null;
+        _keptShape = keep ? (_ownWidth, SnesHeight) : null;
         _keptWindow = keep ? (now.BackBufferWidth, now.BackBufferHeight) : null;
     }
 
@@ -177,7 +179,7 @@ public sealed class Display
         // perhaps lost, for a new aspect ratio)
         if (OperatingSystem.IsAndroid())
             return (0, 0, 0, 0, 0, Engine.Settings.SettingsStore.General.Display.Orientation);
-        return (cfg.WindowWidth, cfg.WindowHeight, cfg.Fullscreen, _keptShape?.Width ?? SnesWidth, _keptShape?.Height ?? SnesHeight, Engine.Settings.SettingsStore.General.Display.Orientation);
+        return (cfg.WindowWidth, cfg.WindowHeight, cfg.Fullscreen, _keptShape?.Width ?? _ownWidth, _keptShape?.Height ?? SnesHeight, Engine.Settings.SettingsStore.General.Display.Orientation);
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -201,9 +203,9 @@ public sealed class Display
         }
         catch (Exception ex) { GameLog.LogOnce("usable", "the desktop's free part: " + ex.Message); }
         const int Bar = 32;   // the window's title
-        int scale = (int)Math.Clamp(Math.Min(w * 0.97 / SnesWidth, (h - Bar) * 0.97 / SnesHeight), 1, 10);
-        GameLog.LogOnce("window", $"the window: {SnesWidth * scale} x {SnesHeight * scale}, in {w} x {h} free on a screen of {mode.Width} x {mode.Height}");
-        return (SnesWidth * scale, SnesHeight * scale);
+        int scale = (int)Math.Clamp(Math.Min(w * 0.97 / _ownWidth, (h - Bar) * 0.97 / SnesHeight), 1, 10);
+        GameLog.LogOnce("window", $"the window: {_ownWidth * scale} x {SnesHeight * scale}, in {w} x {h} free on a screen of {mode.Width} x {mode.Height}");
+        return (_ownWidth * scale, SnesHeight * scale);
     }
 
     // The window's size of before 1.0.6, x1 to x6: the size it gave, once and for all (x3, the usual one: as the screen has the room).
@@ -215,7 +217,7 @@ public sealed class Display
         d.WindowScale = null;
         if (scale is < 1 or 3 or > 10 || d.Fullscreen || cfg.WindowWidth > 0 || OperatingSystem.IsAndroid())
             return;
-        (cfg.WindowWidth, cfg.WindowHeight) = (Math.Max(SnesWidth * scale, kMinWindowWidth), Math.Max(SnesHeight * scale, kMinWindowHeight));
+        (cfg.WindowWidth, cfg.WindowHeight) = (Math.Max(_ownWidth * scale, kMinWindowWidth), Math.Max(SnesHeight * scale, kMinWindowHeight));
         d.Resolution = $"{cfg.WindowWidth}x{cfg.WindowHeight}";
         Presentation.Settings.GameSettings.AddSize(d.Resolution);
     }
@@ -378,6 +380,17 @@ public sealed class Display
     /// </summary>
     public Rectangle PictureRect(Viewport view, out int scale)
     {
+        if (StageHost.Place(view) is { } place)
+        {
+            // (a mod's scene: as large as it fits there)
+            float k = Math.Min((float)place.Width / SnesWidth, (float)place.Height / SnesHeight);
+            int wide = (int)Math.Round(SnesWidth * k), high = (int)Math.Round(SnesHeight * k);
+            // (its shape is a whole number of columns: not a line of pixels is left beside it)
+            if (GameStartup.StageSides != null && Math.Abs(wide - place.Width) <= 2 * k + 1) wide = place.Width;
+            if (GameStartup.StageSides != null && Math.Abs(high - place.Height) <= 2 * k + 1) high = place.Height;
+            scale = Math.Max(1, (int)k);
+            return new Rectangle(place.X + (place.Width - wide) / 2, place.Y + (place.Height - high) / 2, wide, high);
+        }
         int viewW = view.Width, viewH = view.Height, top = 0;
         if (Presentation.Input.Upright.Is(viewW, viewH))
         {

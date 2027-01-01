@@ -97,6 +97,7 @@ public class Config
     public bool ResumeMsu;
     public bool DisableFrameDelay;
     public byte MsuVolume;
+    public byte MusicVolume = 100;   // port: the game's own music, percent
     public uint Features0;
     public string LinkGraphics;
     public int LinkHairColor = -1;   // port: [Graphics] LinkHairColor, Link's hair (BGR555; -1: the game's own; Extensions/LinkColors.cs)
@@ -850,6 +851,11 @@ public class Config
             else if (Util.StringEqualsNoCase(key, "MSUPath"))
             {
                 g_config.MsuPath = value;
+                return true;
+            }
+            else if (Util.StringEqualsNoCase(key, "MusicVolume"))
+            {
+                g_config.MusicVolume = (byte)Math.Clamp(Atoi(value), 0, 100);
                 return true;
             }
             else if (Util.StringEqualsNoCase(key, "MSUVolume"))

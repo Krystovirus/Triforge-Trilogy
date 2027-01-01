@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>The tracker's scenes</title>
+<style>body{margin:0;background:#181818;color:#eee;font:14px sans-serif}canvas{display:block}</style>
+<body><script>/*PEN*/</script><script>/*DATA*/</script>
+<script>
+const images = {}, load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+const open = async b => new TextDecoder().decode(await new Response(new Blob([bytes(b)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const patterns = {}, packs = [];
+let draw, shots = {};
+window.ready = (async () => {
+  await Promise.all([
+    ...Object.entries(DATA.pictures).map(async ([n, s]) => images[n] = await load(s)),
+    ...['game', 'game2', 'light', 'dark'].map(async n => shots[n] = await load(DATA[n])),
+    ...Object.entries(DATA.patterns).map(async ([n, [side, s]]) => patterns[n] = { side, strength: bytes(await open(s)) }),
+    ...DATA.fonts.map(async (f, i) => document.fonts.add(await new FontFace('b' + i, bytes(f).buffer).load())),
+  ]);
+  draw = BoardPen({ image: n => images[n], map: d => d ? shots.dark : shots.light, pattern: n => patterns[n] });
+})();
+const pack = async i => packs[i] ??= JSON.parse(await open(DATA.packs[i]));
+function cover(g, image, x, y, w, h) { const k = Math.max(w / image.width, h / image.height); g.imageSmoothingEnabled = true; g.drawImage(image, x + (w - image.width * k) / 2, y + (h - image.height * k) / 2, image.width * k, image.height * k); }
+const show = {
+  game: (g, x, y, w, h) => cover(g, shots.game, x, y, w, h),
+  holes: (g, x, y, w, h, what, r) => {
+    if (what === 'The other game') return cover(g, shots.game2, x, y, w, h);
+    const f = g.createLinearGradient(x, y, x, y + h); f.addColorStop(0, '#47535f'); f.addColorStop(1, '#20262c'); g.fillStyle = f; g.fillRect(x, y, w, h);
+    if (what === 'Chat') { g.globalAlpha = 0.5; for (let k = 0, top = y + h - 30; top > y + 10; top -= 30, k++) { g.fillStyle = ['#e88', '#8e8', '#88e', '#ee8', '#8ee'][k % 5]; g.fillRect(x + 14, top, 50 + k * 17 % 40, 10); g.fillStyle = '#ccc'; g.fillRect(x + 72 + k * 17 % 40, top, Math.min(w - 130, 60 + k * 53 % 150), 10); } g.globalAlpha = 1; return; }
+    const s = Math.min(w, h); g.fillStyle = '#7b8894'; g.beginPath(); g.arc(x + w / 2, y + h * 0.42, s * 0.17, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + w / 2, y + h * 1.02, s * 0.34, s * 0.38, 0, 0, 7); g.fill();
+  },
+};
+// what: [pack's list, design, number in it, width, height] ; returns a canvas
+async function one(list, design, n, w, h, wide) {
+  const c = document.createElement('canvas'), k = wide / w; c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d'); g.scale(k, k); draw(g, (await pack(design))[list][n], k, show); return c;
+}
+async function sheet(items, columns, wide) {
+  await ready; document.body.innerHTML = '';
+  const grid = document.createElement('div'); grid.style = `display:grid;grid-template-columns:repeat(${columns},${wide}px);gap:10px;padding:10px;background:repeating-conic-gradient(#333 0 25%,#282828 0 50%) 0 0/24px 24px`; document.body.append(grid);
+  for (const [list, d, n, w, h, label] of items) { const cell = document.createElement('div'); cell.append(await one(list, d, n, w, h, wide)); const t = document.createElement('div'); t.textContent = label || ''; t.style = 'background:#000;padding:2px 4px;font-size:13px'; cell.append(t); grid.append(cell); }
+}
+</script></body></html>

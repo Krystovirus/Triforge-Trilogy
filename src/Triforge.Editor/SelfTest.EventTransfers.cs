@@ -291,6 +291,11 @@ internal static partial class SelfTest
         Check(play.Result.Map == EventBook.FieldKey(small) && play.Result.Tile == (7, 8) && play.Result.Facing == 6,
             $"walking through the saved door lands on the clicked tile facing right in the game ({play.Result})");
         Check(play.Result.Faded && play.Result.Finished, "the saved door fades out, restores the screen, and finishes its commands");
+        Check(!play.Result.Warped, "the door between two maps is not heard as a magic warp");
+        written.Pages[0].Sprite = (int)SpriteId.Whirlpool;
+        var portal = GameEngine.Run(() => PlaySavedTransfer(w.DataPath, big, written));
+        Pump(portal);
+        Check(portal.Result.Map == EventBook.FieldKey(small) && portal.Result.Warped, $"a portal between two maps keeps the warp's sound ({portal.Result})");
         var toRoom = EventBook.Beside(w.DataPath).Events.Single(e => e.Id == doorId);
         toRoom.Pages[0].Commands[^1] = wall;
         var roomPlay = GameEngine.Run(() => PlaySavedTransfer(w.DataPath, big, toRoom));
@@ -301,14 +306,16 @@ internal static partial class SelfTest
         log($"Event transfers: {passed} passed");
     }
 
-    private static (string Map, (int X, int Y) Tile, int Facing, bool Faded, bool Finished) PlaySavedTransfer(string path, int source, ScriptEvent door)
+    private static (string Map, (int X, int Y) Tile, int Facing, bool Faded, bool Finished, bool Warped) PlaySavedTransfer(string path, int source, ScriptEvent door)
     {
+        bool warped = false;   // (the warp's sound was asked for)
         var snapshot = ZeldaRtl.CaptureState();
         var runner = MapEventRunner.Instance;
         void Frame(Buttons keys = Buttons.None)
         {
             ZeldaRtl.RunFrame((int)runner.Filter(keys, Buttons.None));
             runner.AfterFrame(); TextRegistry.Instance.AfterFrame();
+            warped |= (Ram.sound_effect_1 & 0x3f) == ((int)SoundEffect.Poof & 0x3f);
         }
         try
         {
@@ -322,6 +329,7 @@ internal static partial class SelfTest
             Frame(); Frame();
             string start = EventBook.FieldKey(source);
             bool faded = false;
+            warped = false;   // (the way to the source map is not the door's)
             for (int i = 0; i < 1000; i++)
             {
                 Frame(i < 70 && MapEventRunner.MapNow() == start ? Buttons.Right : Buttons.None);
@@ -329,7 +337,7 @@ internal static partial class SelfTest
                 if (faded && MapEventRunner.MapNow() is { } map && map != start && !runner.Busy && Game.Graphics.Grade.Fade == 1f) break;
             }
             string finalMap = MapEventRunner.MapNow();
-            return (finalMap, MapEventRunner.LinkCell(finalMap ?? start), Ram.link_direction_facing, faded, !runner.Busy && Game.Graphics.Grade.Fade == 1f);
+            return (finalMap, MapEventRunner.LinkCell(finalMap ?? start), Ram.link_direction_facing, faded, !runner.Busy && Game.Graphics.Grade.Fade == 1f, warped);
         }
         finally { runner.Use(new()); ZeldaRtl.RestoreState(snapshot); }
     }

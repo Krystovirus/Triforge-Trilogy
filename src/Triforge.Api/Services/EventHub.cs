@@ -115,6 +115,11 @@ public sealed partial class EventHub
         /// in it (one put during RoomEntered on a door's way is cleared with the old room's).
         /// </summary>
         public GameEvent<RoomArgs> RoomReady { get; } = new("World.RoomReady");
+        /// <summary>
+        /// Link opens a pot, or lifts a block, of a room: the handler may choose what comes out (<see cref="PotOpeningArgs"/>). Every pot is told,
+        /// those the game hides nothing in too, each time it is opened.
+        /// </summary>
+        public GameEvent<PotOpeningArgs> PotOpening { get; } = new("World.PotOpening");
         /// <summary>A wave of a fight starts (<see cref="WaveSet"/>), any mod's.</summary>
         public GameEvent<WaveArgs> WaveStarted { get; } = new("World.WaveStarted");
         /// <summary>A wave of a fight is beaten.</summary>
@@ -639,6 +644,9 @@ public enum ItemSourceKind
 public readonly record struct ItemSource(ItemSourceKind Kind, int ChestIndex, SpriteId? SpriteType, Sprite Sprite, Room Room,
                                          Area Area, Dungeon Dungeon)
 {
+    /// <summary>The pot it came out of, when a mod had put it there (<see cref="PotOpeningArgs.IsFind"/>).</summary>
+    public RoomPot? Pot { get; init; }
+
     // the source as Link stands now: sprite slot k (or -1)
     internal static ItemSource Here(ItemSourceKind kind, int chest, int k)
     {
@@ -647,7 +655,10 @@ public readonly record struct ItemSource(ItemSourceKind Kind, int ChestIndex, Sp
         return new ItemSource(kind, chest, k >= 0 ? (SpriteId)Triforge.ZeldaGame.Ram.sprite_type[k] : null, k >= 0 ? ActorTable.At(k) : null,
                               indoors ? WorldRegistry.Instance.Rooms[Triforge.ZeldaGame.RoomStore.Here] : null,
                               indoors ? null : WorldRegistry.Instance.Areas[(AreaId)Triforge.ZeldaGame.Ram.overworld_screen_index],
-                              palace == 0xff || palace >> 1 >= 14 ? null : DungeonRegistry.Instance[(DungeonId)(palace >> 1)]);   // (a mod's dungeon: none)
+                              palace == 0xff || palace >> 1 >= 14 ? null : DungeonRegistry.Instance[(DungeonId)(palace >> 1)])   // (a mod's dungeon: none)
+        {
+            Pot = Triforge.ZeldaGame.PotFinds.At(k) is >= 0 and var at ? RoomPot.Of(Triforge.ZeldaGame.RoomStore.Here, at) : null,
+        };
     }
 }
 
@@ -864,8 +875,39 @@ public sealed class PickingUpArgs
     public Room Room { get; set; }
     /// <summary>The overworld area Link is in (outdoors), else null. It can be set as the room can.</summary>
     public Area Area { get; set; }
+    /// <summary>The pot it came out of, when a mod had put it there (<see cref="PotOpeningArgs.IsFind"/>): picked up, it does nothing of its own.</summary>
+    public RoomPot? Pot { get; internal set; }
     /// <summary>An item to give over Link's head instead of the pick-up's effect; null (default): none.</summary>
     public ReceiptId? GiveItem { get; set; }
+}
+
+/// <summary>A pot (or a block that is lifted) of a room, at tile (x, y) (8-pixel tiles, 0-63).</summary>
+/// <param name="Room">The room it is in.</param>
+/// <param name="X">Its place, x (8-pixel tiles, 0-63).</param>
+/// <param name="Y">Its place, y; 64 more (64-127) on the lower one of a room's two levels.</param>
+public readonly record struct RoomPot(RoomId Room, int X, int Y)
+{
+    /// <summary>A pot from the room and the place the game stores (the one a <see cref="RoomSecret"/> has).</summary>
+    public static RoomPot Of(int room, int place) => new((RoomId)room, place / 2 % 64, (place & 0x3fff) / 128);
+}
+
+/// <summary>A pot Link opens, lifted or broken: <see cref="EventHub.WorldEvents.PotOpening"/>.</summary>
+public sealed class PotOpeningArgs
+{
+    internal PotOpeningArgs() { }
+
+    /// <summary>The pot.</summary>
+    public RoomPot Pot { get; internal set; }
+    /// <summary>What the game hides there comes out (null, the default), or this.</summary>
+    public RoomSecretKind? Secret { get; set; }
+    /// <summary>A sprite that comes out instead (a red rupee, ten arrows, an enemy...); null (default): none.</summary>
+    public SpriteId? Sprite { get; set; }
+    /// <summary>
+    /// Something a mod gives comes out instead and stays there until Link picks it up: what it looks like is asked of
+    /// <see cref="ItemLooks.Standing"/> or <see cref="ItemLooks.StandingPicture"/>, and <see cref="EventHub.SpriteEvents.PickingUp"/> tells
+    /// that he takes it; both say the pot it came from.
+    /// </summary>
+    public bool IsFind { get; set; }
 }
 
 /// <summary>An item about to be given to Link: <see cref="EventHub.PlayerEvents.ItemGiving"/>.</summary>

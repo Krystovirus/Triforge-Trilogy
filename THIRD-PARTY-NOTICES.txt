@@ -55,6 +55,8 @@ ALttP: Randomizer's generator - https://github.com/sporchia/alttp_vt_randomizer
   Copyright (c) 2016 sporchia
 A Link to the Past Entrance Randomizer - https://github.com/cassidoxa/ALttPEntranceRandomizer
   Copyright (c) 2017 LLCoolDave
+ALttP Door Randomizer (its map of the dungeons' rooms) - https://github.com/aerinon/ALttPDoorRandomizer
+  Copyright (c) 2017 LLCoolDave
 Enemizer - https://github.com/Zarby89/Enemizer
   Copyright (c) 2023 Zarby89
 Archipelago (worlds/alttp) - https://github.com/ArchipelagoMW/Archipelago
@@ -152,8 +154,8 @@ Photino.NET 4.0 (the launcher's window) - Apache License 2.0 - https://github.co
 LiteNetLib 2.1 (network play) - MIT License - https://github.com/RevenantX/LiteNetLib
 SharpCompress 1.0 (the player's .zip, .7z and .rar files) - MIT License - https://github.com/adamhathcock/sharpcompress
 SDL 2 (the game's window and controllers) - zlib License - https://github.com/libsdl-org/SDL
-SDL 3's driver of the Steam Controller (SDL_hidapi_steam_triton.c), altered: written again in C# in
-  src/Triforge.Presentation/Input/SteamPads.cs - Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org> - zlib License:
+SDL 3's drivers of the Steam Controller and of the GameSir (SDL_hidapi_steam_triton.c, SDL_hidapi_gamesir.c), altered: written again in C# in
+  src/Triforge.Presentation/Input/SteamPads.cs and GameSirPads.cs - Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org> - zlib License:
     This software is provided 'as-is', without any express or implied warranty. In no event will the authors be held liable for
     any damages arising from the use of this software.
     Permission is granted to anyone to use this software for any purpose, including commercial applications, and to alter it and

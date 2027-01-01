@@ -13,7 +13,7 @@ Press **F8**, or **Database** in the toolbar, or **Tools › Database...**.
 | The list at the left | The pages, by section |
 | **Simple** / **Advanced** | Simple shows the game in plain words. Advanced also shows the game's numbers (in hexadecimal) and the section **Advanced** |
 | The search field | Searches the whole database by name: the characters, the items, the places, the texts, and also the sheets and the palettes of **Advanced** ("shield" finds Link's shields) |
-| **OK** / **Cancel** | OK keeps the changes; they are written to the game data when you save in the editor |
+| **OK** / **Cancel** | OK keeps the changes; they are written to the game data when you save in the editor. Closed any other way with changes, the database asks: keep them, put everything back, or stay |
 
 A page stays where you scrolled it when you change something on it.
 

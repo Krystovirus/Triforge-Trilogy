@@ -11,7 +11,7 @@
 .new.dark{--dusk:#17062ec0;--dusk2:#0a0314e4;--torch:#b45cff38;--bg:#0e0618;--panel:#150a22;--row:#241436;--rowsel:#3e245c;--val:#100818;--frame:#553a70;--line:#553a70;--line2:#7c5ca0;--gold:#d9a8ff;--goldtxt:#1b0a2c;--mut:#cbb9dc;--sec:#e8ccff;--bar:#1a0d2a;--bartxt:#e0d0ee;--tabon:#4a2478;--s1:#150a22;--s2:#1e0f32;--s3:#2a1644;--metal:#9a68d4;--metal-lo:#3e2264;--hot:#ebcfff;--lit:#b45cff40;--pick:#b57af0;--picktxt:#1b0a2c;--picked:#f2deff;--ch1:#5e2a92;--ch2:#2a1640;--glow:#b45cff88;--soft-txt:#eee4f6;--over:#10071ce8;
  --f-main:url(img/dark-main.png);--f-side:url(img/dark-side.png);--f-plate:url(img/dark-plate.png);--f-help:var(--f-side);--f-card:var(--f-side);--f-files:var(--f-main);--in-card:url(img/dark-card.png);--in-page:url(img/dark-page.png);--drift:url(img/dark-drift.png);--flow:url(img/dark-flow.png)}
 .new.forest{--dusk:#04160ac0;--dusk2:#030a05e0;--torch:#c8d24a30;--bg:#08100a;--panel:#0e1810;--row:#18281a;--rowsel:#2c4028;--val:#0a120b;--frame:#3c5a3e;--line:#3c5a3e;--line2:#648060;--gold:#e2cc6a;--goldtxt:#1a1604;--mut:#c0d0b8;--sec:#e6e2a0;--bar:#101c12;--bartxt:#d0dec6;--tabon:#3e4818;--s1:#0e1810;--s2:#142216;--s3:#1c301e;--metal:#a8893c;--metal-lo:#48401a;--hot:#eef0a0;--lit:#c8d24a38;--pick:#c9b04a;--picktxt:#1a1604;--picked:#f6f2c0;--ch1:#565e18;--ch2:#1c3420;--glow:#b4d04077;--soft-txt:#e4f0e0;--over:#0a140ce8;
- --f-main:url(img/forest-main.png);--f-side:url(img/forest-side.png);--f-plate:url(img/forest-plate.png);--f-help:var(--f-side);--f-card:var(--f-side);--f-files:var(--f-main);--in-card:url(img/forest-card.png);--in-page:url(img/forest-page.png);--drift:url(img/forest-drift.png);--flow:url(img/forest-flow.png)}
+ --f-main:url(img/forest-main.png);--f-side:url(img/forest-side.png);--f-plate:url(img/forest-plate.png);--f-help:var(--f-side);--f-card:var(--f-side);--f-files:var(--f-main);--in-card:url(img/forest-card.png);--canopy:url(img/forest-canopy.png);--leaves:url(img/forest-leaves.png);--in-page:url(img/forest-page.png);--drift:url(img/forest-drift.png);--flow:url(img/forest-flow.png)}
 .new.plain{--cap:Nunito,system-ui,sans-serif}
 .new.gameletters{--cap:"playerTitles","Triforge Pixel",Nunito,sans-serif;--body:"playerTexts",Nunito,sans-serif}
 .new body{font-family:var(--body);background:#07080f}
@@ -131,7 +131,7 @@
 /* dialogs */
 .new .dlg-bg{background:#03040ac4!important}
 .new .dlg{border-image-source:var(--f-main)!important;background:var(--in-page) 0 0/480px 480px border-box!important;box-shadow:none!important;padding:26px 26px 22px!important;overflow:visible}
-.new.android .dlg{overflow:auto}   /* (a phone: a window higher than the screen, or than the keyboard leaves, is scrolled) */
+.new.android .dlg{overflow:auto;padding-bottom:calc(22px + var(--sb))!important}   /* (a phone: its last button above the system's own bar; a window higher than the screen, or than the keyboard leaves, is scrolled) */
 .new .dlg h2{color:var(--sec)}
 .new .dlg.bad{border-image-source:var(--f-lose)!important}
 .new .umod{background:var(--val)!important}
@@ -210,9 +210,12 @@
 .new.moves .panel:has(>.pf-menu,.menu){z-index:6}
 .drift{display:none}
 .new.moves .drift{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.new.moves .drift i{position:absolute;inset:0 -320px 0 0;background:var(--drift) 0 0/320px 320px;image-rendering:pixelated;animation:drift 90s steps(320) infinite;animation-delay:var(--at,0s)}
+.new.moves .drift i{position:absolute;inset:0 -320px 0 0;background:var(--drift) 0 0/320px 320px;image-rendering:pixelated;animation:drift 32s steps(320) infinite;animation-delay:var(--at,0s)}
 .new.moves .dlg>.drift i{right:-480px;background:var(--flow) 0 0/480px 480px;animation-name:drift3;animation-timing-function:steps(480)}
 .calm .drift i{animation:none!important}
+.drift canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
+.drift:has(canvas) i{display:none}
+.new.moves.effects.night :has(>.drift){--row:#191c31b4}.new.moves.effects.dark :has(>.drift){--row:#241436b4}.new.moves.effects.forest :has(>.drift){--row:#0c170e8c}
 @keyframes drift{to{transform:translateX(-320px)}}
 @keyframes drift3{to{transform:translateX(-480px)}}
 /* the first start's question (app.js: askLook): every look drawn small, whichever is on, so these are not under html.new */
@@ -239,3 +242,7 @@ html .dlg-bg:has(.lookpick){background:#0000004d!important;backdrop-filter:none!
 @media (max-width:760px){.lookpick{grid-template-columns:1fr 1fr;gap:10px}.lookc{padding:10px 6px}}
 @media (max-width:420px){.mini:not(.classic) b{font-size:10px;line-height:1.8}}
 @media (max-height:480px){.dlg:has(.lookpick)>p{display:none}.mini b{font-size:9px!important}.lookc{padding:6px}.lookc .nm{margin-top:2px;font-size:15px}.mini{gap:3px}.mini b{margin:0}.mini i{padding:1px 6px}.mini i:nth-of-type(n+4){display:none}.lookmove{margin-top:8px}}
+.new .pf-bar{z-index:4}
+.new .sv-groups .col:nth-child(2) .panel{border-image-source:var(--f-help)!important}
+.new .sv-chip{background:#07080f;border-color:var(--line2);color:var(--mut)}.new .sv-chip.on{background:linear-gradient(90deg,var(--ch1),var(--ch2));border-color:var(--gold);color:#fff}
+.new .sv-bar{background:var(--panel);border-top:3px solid var(--metal)}.new .sv-num input{background:#07080f;border-color:var(--line2);color:#fff}.new .sv-dun+.sv-dun,.new .sv-found+.sv-found{border-color:var(--line)}

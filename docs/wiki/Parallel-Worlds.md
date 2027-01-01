@@ -52,6 +52,8 @@ else on this page holds for both.
 Parallel Worlds has its own three game files, kept apart from the original game's (in `saves/parallel-worlds/` in the profile's
 folder). Change the profile's game data, and you find the game files of the game you chose. A backup of the profile holds them all.
 
+A game begun in an emulator can come here, and go back ([From an emulator](Saves-and-Backups#from-an-emulator)). The save editor works too, with the names of Parallel Worlds ([Editing a game file](Saves-and-Backups#editing-a-game-file)).
+
 ## Its mods
 
 Most mods work with it. A few are made for the places, the items or the story of the original game: they stay off while a profile

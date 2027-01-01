@@ -7,7 +7,7 @@
 public sealed class ItemLooks
 ```
 
-A game sprite lying there that gives an item when Link touches it (a heart piece, a boss's heart container, a key, the library's book, the mushroom, the witch's powder, what the catfish and King Zora throw) shown as the item it will give (the randomizers': the item a mod gives instead, Game.Events.Player.ItemGiving).
+A game sprite lying there that gives an item when Link touches it (a heart piece, a boss's heart container, a key, the library's book, the mushroom, the witch's powder, what the catfish and King Zora throw, what a mod put in a pot: [PotOpeningArgs.IsFind](PotOpeningArgs)) shown as the item it will give (the randomizers': the item a mod gives instead, Game.Events.Player.ItemGiving).
 
 **Reached with** `Game.Items.Looks`
 

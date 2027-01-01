@@ -606,7 +606,7 @@ public sealed partial class MainWindow
     /// <summary>The Edit tab: what is chosen on the map (a room's piece and what it holds, or the events of a place).</summary>
     private void BuildEditPanel()
     {
-        if (_typesView && _open?.Kind == MapKind.Area) { TileCard(); return; }
+        if (_typesView && OpenPaints) { TileCard(); return; }
         if (!HasSelection && _chosenEvent == null && _chosenItem == null && _inspectCell is { } cell && CellCard(cell)) return;
         if (_selEvents.Count + _selItems.Count > 1 || _selTiles != null && _selEvents.Count + _selItems.Count > 0 || _selTiles is { Width: > 1 } or { Height: > 1 })
         {
@@ -694,7 +694,7 @@ public sealed partial class MainWindow
         // the right button in a layer of tiles: what is under the mouse taken (RPG Maker's way; a drag: a block of tiles)
         if (right) { if (!EventsOn) PickAt(c); return; }
         if (_mirrorView && _open.Kind == MapKind.Area) { ToggleMirrorBlock(c); return; }   // (the mirror's view: a place marked)
-        if (_typesView && _open.Kind == MapKind.Area) { ChooseTypeCell(c); return; }       // (the tiles' types: a tile chosen)
+        if (_typesView && OpenPaints) { ChooseTypeCell(c); return; }       // (the tiles' types: a tile chosen)
         bool room = InRoomObjects;
         var keys = _map.Modifiers;
         if ((keys & KeyModifiers.Control) != 0 && TravelAt(c)) return;   // (a place's way followed: an entrance, a door...)

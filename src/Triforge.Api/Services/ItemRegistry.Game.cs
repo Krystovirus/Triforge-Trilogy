@@ -122,6 +122,30 @@ public sealed partial class ItemRegistry
         return true;
     }
 
+    // X, L and R by their number in the game (Hud.ItemOnButton); 0: another button
+    private static int NumberOf(Buttons button) => button switch { Buttons.X or Buttons.FourthItem => 1, Buttons.L => 2, Buttons.R => 3, _ => 0 };
+
+    internal (ItemId Item, int Bottle) SlotOn(Buttons button)
+    {
+        if (button == Buttons.Y)
+            return EquippedSlot;
+        int number = NumberOf(button), there = number == 0 || !HaveButtons ? 0 : Hud.ItemOnButton(number);
+        if (there > (int)ItemId.Mirror)
+            return (ItemId.Bottle, there - Hud.kHudItem_Bottle1 + 1);
+        return there == 0 ? (ItemId.None, 0) : there == PlaceOf(kShovel) ? (kShovel, 0) : ((ItemId)there, there == (int)ItemId.Bottle ? link_item_bottle_index : 0);
+    }
+
+    internal bool Equip(Buttons button, ItemId item, int bottle = 0)
+    {
+        if (button == Buttons.Y)
+            return Equip(item, bottle);
+        int number = NumberOf(button);
+        if (number == 0 || !HaveButtons || (item == ItemId.Bottle ? Bottle(bottle) == 0 : !Has(item)))
+            return false;
+        Hud.PutOnButton(number, item == ItemId.Bottle ? Hud.kHudItem_Bottle1 + bottle - 1 : PlaceOf(item));
+        return true;
+    }
+
     internal int Level(Equipment e) => e switch
     {
         Equipment.Sword => link_sword_type == 0xff ? 0 : link_sword_type,
@@ -343,6 +367,28 @@ public sealed partial class ItemRegistry
     public ModImage HeartPieceIcon => Picture(Hud.HeartPieceTiles(PlayerCharacter.Instance.HeartPieces));
 
     private readonly Dictionary<ulong, (ModImage image, ulong colors)> s_pictures = new();
+
+    // The two dots of an hour, leaning as the counters' digits do ('#' white, 'o' their black edge).
+    private static readonly string[] s_dots = { ".....", "..##.", "..##o", "...oo", ".....", ".##..", ".##o.", "..oo." };
+
+    // A line as the HUD's counters write theirs (HudDrawings.Digits): the digits are the game's, in their colors now, the other signs its letters.
+    internal static ModImage CounterLine(string text)
+    {
+        var signs = new List<(ModImage Image, int At)>();
+        int width = 0;
+        foreach (char c in text ?? "")
+        {
+            var image = c is >= '0' and <= '9' ? Instance.Picture(new[] { (ushort)(0x2490 + c - '0') }, 1, 1)
+                : c == ':' ? new ModImage(5, 8, string.Concat(s_dots).Select(d => d == '#' ? 0xfff8f8f8 : d == 'o' ? 0xff000000 : 0u).ToArray())
+                : c == ' ' ? null : ModImage.Text(c.ToString(), 0xfff8f8f8, box: false);
+            if (image != null)
+                signs.Add((image, width));
+            width += c == ':' ? 5 : 8;
+        }
+        int high = signs.Count == 0 ? 8 : signs.Max(s => s.Image.Height);
+        return ModImage.Compose(Math.Max(1, width + 2), high,
+            signs.Select(s => (s.Image, 0, 0, s.Image.Width, s.Image.Height, s.At, (high - s.Image.Height) / 2, false, false)).ToArray());
+    }
 
     // Tiles of the HUD's BG3, cols x rows (2 bits a pixel, character base at VRAM word 0x7000), in the colors of its
     // palettes in CGRAM now. Kept until the tiles' palette colors change.

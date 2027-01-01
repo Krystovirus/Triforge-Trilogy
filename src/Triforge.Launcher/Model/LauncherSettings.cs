@@ -23,11 +23,18 @@ public sealed class LauncherSettings
     public string StartPage { get; set; } = "home";
     /// <summary>No animation, no transition (comfort).</summary>
     public bool ReduceMotion { get; set; }
-    /// <summary>The launcher's look (docs/dev/new-look.md): "night", "dark", "forest", or "classic", the one it had before.</summary>
+    /// <summary>The launcher's look: "night", "dark", "forest" (docs/dev/new-look.md), "classic", the one it had before, or "light"
+    /// (docs/dev/light-look.md), the one that asks the least of a device. As it was chosen: <see cref="StyleNow"/> is the one shown.</summary>
     public string Style { get; set; } = "classic";
+    /// <summary>The player chose <see cref="Style"/>, in the settings or at the question. Until then a weak device has the light look.</summary>
+    public bool StyleChosen { get; set; }
+    /// <summary>The look shown: the one chosen, or the light one on a weak device (<see cref="GameSystem.IsWeak"/>) where none was.</summary>
+    internal string StyleNow => !StyleChosen && GameSystem.Current.IsWeak ? "light" : Style;
     /// <summary>The new look's backgrounds move (the cards', the home page's scene); null: they do but on a phone or a TV, until
     /// the page finds this device too slow for it (app.js: tooSlow).</summary>
     public bool? Moving { get; set; }
+    /// <summary>What lives in the moving cards (ui/effects.js: stars, lightning, fireflies); off until the player wants it.</summary>
+    public bool CardEffects { get; set; }
     /// <summary>The new look's letters: "triforge" (its own pixel capitals for the titles), "plain", "game" (those of the player's ROM, PlayerLetters).</summary>
     public string Letters { get; set; } = "triforge";
 
@@ -44,27 +51,31 @@ public sealed class LauncherSettings
     /// <summary>Whether the backgrounds move, chosen or not.</summary>
     internal bool Moves => Moving ?? !OperatingSystem.IsAndroid();
 
+    /// <summary>Whether the cards have their effects: only where the backgrounds move.</summary>
+    internal bool Effects => CardEffects;
+
     /// <summary>The question's answer.</summary>
     internal void AnswerLook(string look, bool moving)
     {
         if (!Looks.Contains(look))
             throw new InvalidOperationException($"Unknown look: {look}");
         Style = LookAnswered = look;
+        StyleChosen = true;
         LookVersion = News.OwnVersion;
         if (moving != Moves)
             Moving = moving;
         Save();
     }
 
-    /// <summary>The game told of that answer, among its arguments.</summary>
+    /// <summary>The game told of that answer, among its arguments (its own menus have no light look: Classic is the one that asks the least there).</summary>
     internal static void TellGame(List<string> args)
     {
         if (Current.LookAnswered is { } look)
-            args.AddRange(new[] { "--menu-style", look, "--moving-menus", Current.Moves ? "on" : "off" });
+            args.AddRange(new[] { "--menu-style", look == "light" ? "classic" : look, "--moving-menus", Current.Moves ? "on" : "off", "--menu-effects", Current.Effects ? "on" : "off" });
     }
 
     // The page's classes for them (ui/new.css); the game's letters are asked for by the page, once it is there.
-    internal string Look => Style == "classic" ? "" : "new " + Style + (Letters == "plain" ? " plain" : "") + (Moves ? " moves" : "");
+    internal string Look => StyleNow is "classic" ? "" : StyleNow is "light" ? "light" : "new " + StyleNow + (Letters == "plain" ? " plain" : "") + (Moves ? " moves" : "") + (Effects ? " effects" : "");
 
     /// <summary>The language chosen ("es"), "en" for English; null: the system's when there is one (Languages).</summary>
     public string Language { get; set; }
@@ -114,7 +125,7 @@ public sealed class LauncherSettings
     }
 
     public static readonly string[] WhilePlayingChoices = { "minimize", "stay", "close" };
-    public static readonly string[] Looks = { "night", "dark", "forest", "classic" };
+    public static readonly string[] Looks = { "night", "dark", "forest", "classic", "light" };
     public static readonly string[] StartPages = { "home", "profile", "profiles" };
     public static readonly int[] CopiesChoices = { 5, 10, 20, 50 };
 
@@ -146,6 +157,7 @@ public sealed class LauncherSettings
             s.Style = "classic";
         if (!Looks.Contains(s.LookAnswered))
             s.LookAnswered = null;
+        s.StyleChosen |= s.LookAnswered != null || s.Style != "classic";   // (chosen before this was written down)
         return s;
     }
 

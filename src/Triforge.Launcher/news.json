@@ -1,11 +1,30 @@
 {
  "latest": {
-  "version": "1.14.0",
+  "version": "1.15.0",
   "date": "2027-01-01",
   "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
-  "notes": "The Legend of Zelda in 3D, with day and night, and all that is new in Triforge 1.14.0: new looks for the menus, RetroAchievements."
+  "notes": "Zelda II in 3D, its map, its towns and its palaces, and all that is new in Triforge 1.15.0: a save editor, a light look for the launcher."
  },
  "items": [
+  {
+   "date": "2027-01-01",
+   "kind": "Release",
+   "title": "Triforge Trilogy 1.15.0",
+   "link": "https://github.com/Krystovirus/Triforge-Trilogy",
+   "lead": "Zelda II in 3D, its map, its towns and its palaces, and all that is new in Triforge 1.15.0. Install it over the old one: your saves and settings stay as they are.",
+   "new": [
+    "Zelda II in 3D: with UHD 3D its world is a small handmade model too. Now all three games have the Diorama.",
+    "Its map: mountains with real peaks, woods that bend aside around Link, water, lava, towns and temples.",
+    "Its towns are built anew: walls of bricks, stones, logs or plaster, tiled roofs, windows that are lit at night, and furnished rooms. In the fields and the palaces there are pillars, curtains, steps, stumps, gravestones and stained glass.",
+    "Day and night in Zelda II, with a switch of its own in the HD effects.",
+    "All that is new in Triforge 1.15.0 by Lejiww, Beardmo, rages4calm and Syrael: a save editor and the saves of your emulators for A Link to the Past, a light look for the launcher, living backdrops, Lamp's reach, Light of the windows, Music volume, and German."
+   ],
+   "better": [
+    "Zelda II: between two places the picture goes dark for a moment, where a bright sky flashed before.",
+    "On a phone or a handheld where you had chosen no look, the launcher now starts with the light one. Settings, Look gives the others back.",
+    "The Russian translation has all of 1.15.0's texts."
+   ]
+  },
   {
    "date": "2027-01-01",
    "kind": "Release",

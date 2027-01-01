@@ -1229,6 +1229,26 @@ msgid "Your profiles"
 msgstr "Ваши профили"
 
 #. the launcher
+msgid "Profile: {0}"
+msgstr "Профиль: {0}"
+
+#. the launcher
+msgid "Play {0}"
+msgstr "Играть: {0}"
+
+#. the launcher
+msgid "Read more"
+msgstr "Подробнее"
+
+#. the launcher
+msgid "All the profiles ({0})"
+msgstr "Все профили ({0})"
+
+#. the launcher
+msgid "Import"
+msgstr "Импортировать"
+
+#. the launcher
 msgid "New"
 msgstr "Новое"
 
@@ -1239,10 +1259,6 @@ msgstr "Лучше"
 #. the launcher
 msgid "Fixed"
 msgstr "Исправлено"
-
-#. the launcher
-msgid "Read more"
-msgstr "Подробнее"
 
 #. the launcher
 msgid "Trial version"
@@ -1309,8 +1325,16 @@ msgid "Choose…"
 msgstr "Выбрать…"
 
 #. the launcher
+msgid "Edit"
+msgstr "Изменить"
+
+#. the launcher
 msgid "Last played"
 msgstr "Последняя игра"
+
+#. the launcher
+msgid "Edit file {0}"
+msgstr "Изменить файл {0}"
 
 #. the launcher
 msgid "No mod: the original game, as it was."
@@ -1343,6 +1367,10 @@ msgstr "Всё, что хочется запомнить: где вы остан
 #. the launcher
 msgid "Game files"
 msgstr "Сохранения"
+
+#. the launcher
+msgid "From an emulator…"
+msgstr "Из эмулятора…"
 
 #. the launcher
 msgid "✓ Saved"
@@ -1575,6 +1603,14 @@ msgstr "Экспортировать сохранения…"
 #. the launcher
 msgid "Import game files…"
 msgstr "Импортировать сохранения…"
+
+#. the launcher
+msgid "Import from an emulator…"
+msgstr "Импорт из эмулятора…"
+
+#. the launcher
+msgid "Export for an emulator…"
+msgstr "Экспорт для эмулятора…"
 
 #. the launcher
 msgid "Play it from Steam…"
@@ -2216,6 +2252,10 @@ msgstr "Лес"
 msgid "Classic"
 msgstr "Classic"
 
+#. the launcher
+msgid "Light"
+msgstr "Лёгкий"
+
 #. the launcher; the options, tab VIDEO, "Menu letters"
 msgid "Triforge"
 msgstr "Triforge"
@@ -2347,6 +2387,14 @@ msgstr "Подвижный фон"
 #. the launcher
 msgid "Behind the home page and in the cards. Off is lighter for a weak computer."
 msgstr "На главной странице и в карточках. Если выключить, слабому компьютеру будет легче."
+
+#. the launcher; the options, tab VIDEO, "Additional effects in cards"
+msgid "Additional effects in cards"
+msgstr "Дополнительные эффекты в карточках"
+
+#. the launcher
+msgid "Twinkling stars, distant lightning or fireflies, each with its style."
+msgstr "Мерцающие звёзды, далёкие молнии или светлячки: у каждого стиля своё."
 
 #. the launcher
 msgid "Letters"
@@ -2719,10 +2767,6 @@ msgstr "Не из каталога"
 #. the launcher
 msgid "Import “{0}”?"
 msgstr "Импортировать “{0}”?"
-
-#. the launcher
-msgid "Import"
-msgstr "Импортировать"
 
 #. the launcher
 msgid "This profile brings {0}."
@@ -3100,6 +3144,106 @@ msgstr "Чтение ваших профилей…"
 msgid "Getting the pictures ready…"
 msgstr "Подготовка картинок…"
 
+#. the launcher
+msgid "{0} change"
+msgstr "Изменений: {0}"
+
+#. the launcher
+msgid "{0} changes"
+msgstr "Изменений: {0}"
+
+#. the launcher
+msgid "{0} rupee"
+msgstr "Рупии: {0}"
+
+#. the launcher
+msgid "{0} rupees"
+msgstr "Рупии: {0}"
+
+#. the launcher
+msgid "{0} pendant"
+msgstr "Кулоны: {0}"
+
+#. the launcher
+msgid "{0} pendants"
+msgstr "Кулоны: {0}"
+
+#. the launcher
+msgid "{0} crystal"
+msgstr "Кристаллы: {0}"
+
+#. the launcher
+msgid "{0} crystals"
+msgstr "Кристаллы: {0}"
+
+#. the launcher; the game
+msgid "Undo"
+msgstr "Отменить"
+
+#. the launcher
+msgid "What is in this file"
+msgstr "Что в этом файле"
+
+#. the launcher
+msgid "A copy of the game files is made before each save."
+msgstr "Перед каждой записью делается копия сохранений."
+
+#. the launcher
+msgid "{0}: less"
+msgstr "{0}: меньше"
+
+#. the launcher
+msgid "{0}: more"
+msgstr "{0}: больше"
+
+#. the launcher
+msgid "The game begins from the file select next time: its autosave was from before."
+msgstr "В следующий раз игра начнётся с выбора файла: автосохранение было сделано до изменений."
+
+#. the launcher
+msgid "Save your changes?"
+msgstr "Сохранить изменения?"
+
+#. the launcher
+msgid "Throw them away"
+msgstr "Не сохранять"
+
+#. the launcher
+msgid "As it was being played"
+msgstr "Как было во время игры"
+
+#. the launcher
+msgid "File {0} of the emulator"
+msgstr "Файл {0} эмулятора"
+
+#. the launcher
+msgid "As it was last saved"
+msgstr "Как было при последнем сохранении"
+
+#. the launcher
+msgid "Where it goes"
+msgstr "Куда поместить"
+
+#. the launcher
+msgid "Leave it"
+msgstr "Не переносить"
+
+#. the launcher
+msgid "is replaced. A copy of it stays in Backups."
+msgstr "будет заменён. Его копия останется в разделе «Резервные копии»."
+
+#. the launcher
+msgid "Import from an emulator"
+msgstr "Импорт из эмулятора"
+
+#. the launcher
+msgid "Imported"
+msgstr "Импортировано"
+
+#. the launcher
+msgid "Give it the same name as your ROM, and put it where your emulator keeps its saves: most keep them beside the ROM, or in a folder named saves. Close the game in the emulator first."
+msgstr "Назовите файл так же, как ваш ROM, и положите туда, где эмулятор хранит сохранения: чаще всего это папка с ROM или папка saves. Сначала закройте игру в эмуляторе."
+
 #. the launcher; the keys' help; the pause menu's question; a game file saved with other mods
 msgid "Back"
 msgstr "Назад"
@@ -3111,14 +3255,6 @@ msgstr "сыграно {0}"
 #. the launcher
 msgid "{0} of {1} achievements"
 msgstr "Достижения: {0} из {1}"
-
-#. the launcher
-msgid "Play {0}"
-msgstr "Играть: {0}"
-
-#. the launcher
-msgid "All the profiles ({0})"
-msgstr "Все профили ({0})"
 
 #. the launcher
 msgid "last played {0}"
@@ -3199,6 +3335,18 @@ msgstr "Хранить в другом месте или играть на ко�
 #. the launcher
 msgid "They take the place of these"
 msgstr "Они заменят эти"
+
+#. the launcher
+msgid "Emulators"
+msgstr "Эмуляторы"
+
+#. the launcher
+msgid "Its .srm file, or most save states"
+msgstr "Его файл .srm или большинство быстрых сохранений"
+
+#. the launcher
+msgid "These game files as an .srm"
+msgstr "Эти сохранения в виде файла .srm"
 
 #. the launcher
 msgid "Back up now"
@@ -3421,6 +3569,10 @@ msgid "In the cards. Off is lighter for a weak device"
 msgstr "В карточках. Если выключить, слабому устройству будет легче"
 
 #. the launcher
+msgid "Stars, lightning or fireflies, each with its style"
+msgstr "Звёзды, молнии или светлячки: у каждого стиля своё"
+
+#. the launcher
 msgid "Another folder…"
 msgstr "Другая папка…"
 
@@ -3581,6 +3733,14 @@ msgid "{0} will not load with this version of Triforge. Press Play to choose wha
 msgstr "{0} не загрузится с этой версией Triforge. Нажмите «Играть», чтобы выбрать, что делать."
 
 #. the launcher
+msgid "This is a ROM, not a save. The save is a file beside it, often with the same name and .srm at its end."
+msgstr "Это ROM, а не сохранение. Сохранение лежит рядом с ним, обычно с тем же именем и окончанием .srm."
+
+#. the launcher
+msgid "No saved game of A Link to the Past was found in this file. It reads the Super Nintendo game's saves (.srm, .sav) and most save states; the Game Boy Advance version's are of another kind."
+msgstr "В этом файле нет сохранения A Link to the Past. Подходят сохранения версии для Super Nintendo (.srm, .sav) и большинство быстрых сохранений; у версии для Game Boy Advance они другого вида."
+
+#. the launcher
 msgid "These patches cannot be on together."
 msgstr "Эти патчи нельзя включить вместе."
 
@@ -3673,6 +3833,10 @@ msgid "The game's data could not be made from this ROM:"
 msgstr "Из этого ROM не удалось создать данные игры:"
 
 #. the launcher
+msgid "The game files of this profile cannot be read."
+msgstr "Не удаётся прочитать сохранения этого профиля."
+
+#. the launcher
 msgid "The game's files are missing. Install Triforge again."
 msgstr "Не хватает файлов игры. Установите Triforge заново."
 
@@ -3739,6 +3903,18 @@ msgstr "в его mod.json нет id или версии"
 #. the launcher
 msgid "{0} is too big"
 msgstr "{0}: слишком большой файл"
+
+#. the launcher
+msgid "This mod is turned off."
+msgstr "Этот мод выключен."
+
+#. the launcher
+msgid "This mod is not in this profile. What it kept is used again if it comes back."
+msgstr "Этого мода нет в профиле. Если он вернётся, его данные снова пригодятся."
+
+#. the launcher
+msgid "{0}: this value cannot be changed."
+msgstr "{0}: это значение нельзя изменить."
 
 #. the launcher
 msgid "This address cannot be read (only https addresses are)."
@@ -3885,6 +4061,70 @@ msgid "RetroAchievements refused this account."
 msgstr "RetroAchievements не принял этот аккаунт."
 
 #. the launcher
+msgid "This is for the game files of A Link to the Past: this profile plays another game."
+msgstr "Это только для сохранений A Link to the Past: этот профиль играет в другую игру."
+
+#. the launcher
+msgid "There is no game in this file."
+msgstr "В этом файле нет сохранённой игры."
+
+#. the launcher
+msgid "The name can have letters, digits and ! ? - . , only."
+msgstr "В имени могут быть только буквы, цифры и знаки ! ? - . ,"
+
+#. the launcher
+msgid "This game file changed since you opened it. Open it again."
+msgstr "Это сохранение изменилось с тех пор, как вы его открыли. Откройте его ещё раз."
+
+#. the launcher
+msgid "This value is no longer there. Open the file again."
+msgstr "Этого значения больше нет. Откройте файл ещё раз."
+
+#. the launcher
+msgid "These games are Parallel Worlds', and this profile plays {0}. Cancel, choose Parallel Worlds in its game data, then import them again."
+msgstr "Это сохранения Parallel Worlds, а этот профиль играет в {0}. Нажмите «Отмена», выберите Parallel Worlds в данных игры и импортируйте их снова."
+
+#. the launcher
+msgid "These games do not look like Parallel Worlds', which this profile plays ({0}). In them Link would be in the wrong places."
+msgstr "Эти сохранения не похожи на сохранения Parallel Worlds, в которую играет этот профиль ({0}). Линк оказался бы в них не там, где нужно."
+
+#. the launcher
+msgid "This looks like a randomizer's save. Only what Link has comes over: the seed does not, and the places go back to the original game's."
+msgstr "Похоже, это сохранение рандомайзера. Переносится только то, что есть у Линка: сид не переносится, и всё в мире снова лежит на своих местах, как в оригинальной игре."
+
+#. the launcher
+msgid "Choose a different file for each game."
+msgstr "Выберите для каждой игры свой файл."
+
+#. the launcher
+msgid "The game files of {0} cannot be made for an emulator."
+msgstr "Сохранения {0} нельзя подготовить для эмулятора."
+
+#. the launcher
+msgid "This profile has no game file yet."
+msgstr "В этом профиле пока нет сохранений."
+
+#. the launcher
+msgid "{0}: this value cannot be used."
+msgstr "{0}: это значение не подходит."
+
+#. the launcher
+msgid "More than 999 with the option for a larger purse."
+msgstr "Больше 999, если включена настройка увеличенного кошелька."
+
+#. the launcher
+msgid "These only say how far the story is. The doors opened, the chests emptied and the bosses beaten stay as they are: a step forward may leave something closed."
+msgstr "Здесь указано только, как далеко продвинулась история. Открытые двери, пустые сундуки и побеждённые боссы остаются как есть: если сдвинуть историю вперёд, что-то может остаться закрытым."
+
+#. the launcher
+msgid "As in the original game: others may be something else here."
+msgstr "Как в оригинальной игре: здесь другие значения могут означать что-то другое."
+
+#. the launcher
+msgid "The number the file select shows beside a game that was won."
+msgstr "Число, которое показано при выборе файла рядом с пройденной игрой."
+
+#. the launcher
 msgid "Your A Link to the Past ROM"
 msgstr "Ваш ROM A Link to the Past"
 
@@ -4029,10 +4269,6 @@ msgid "This file is not there."
 msgstr "Этого файла нет."
 
 #. the launcher
-msgid "This profile has no game file yet."
-msgstr "В этом профиле пока нет сохранений."
-
-#. the launcher
 msgid "This copy is no longer there."
 msgstr "Этой копии больше нет."
 
@@ -4123,6 +4359,30 @@ msgstr "Эту папку не удаётся прочитать."
 #. the launcher
 msgid "A file put in this folder would be lost: choose the Downloads folder."
 msgstr "Файл в этой папке потеряется: выберите папку «Загрузки»."
+
+#. the launcher
+msgid "A save of an emulator"
+msgstr "Сохранение эмулятора"
+
+#. the launcher
+msgid "Saves of an emulator"
+msgstr "Сохранения эмулятора"
+
+#. the launcher
+msgid "Export for an emulator"
+msgstr "Экспорт для эмулятора"
+
+#. the launcher
+msgid "Save of an emulator"
+msgstr "Сохранение эмулятора"
+
+#. the launcher
+msgid "Choose the file again."
+msgstr "Выберите файл ещё раз."
+
+#. the launcher
+msgid "This file is too big to be a save."
+msgstr "Этот файл слишком большой для сохранения."
 
 #. the launcher
 msgid "This is not the code your TV shows."
@@ -4611,10 +4871,6 @@ msgstr "Проверить"
 #. the game
 msgid "Save benchmark"
 msgstr "Сохранить бенчмарк"
-
-#. the game
-msgid "Undo"
-msgstr "Отменить"
 
 #. the game
 msgid "10 seconds"
@@ -5167,6 +5423,10 @@ msgstr "Клавиатура, правая часть"
 #. said over the game
 msgid "Player {0} joins the game"
 msgstr "Игрок {0} входит в игру"
+
+#. said over the game: the player who had the keyboard plays with this controller now
+msgid "This controller is player {0}'s"
+msgstr "Этот контроллер теперь у игрока {0}"
 
 #. in the empty quarter of the screen, with three players
 msgid "Press a button on your controller to join"
@@ -7596,6 +7856,14 @@ msgstr "Показывать их на экране"
 msgid "With Items on L and R turned on, the items you put on L, R and X are shown at the top of the screen, under the one on Y."
 msgstr "Если включены «Предметы на L и R», предметы на L, R и X видны вверху экрана, под предметом на Y."
 
+#. the options, tab GAME FILE, "A Y beside the first item"
+msgid "A Y beside the first item"
+msgstr "Буква Y у первого предмета"
+
+#. the options, tab GAME FILE, "A Y beside the first item"
+msgid "With Show the items on L and R turned on, the item on Y has its letter too, like the others. It shows while another button has an item."
+msgstr "Если включён показ предметов на L и R, у предмета на Y тоже есть своя буква, как у остальных. Она видна, пока предмет есть и на другой кнопке."
+
 #. the options, tab GAME FILE, "Turn while dashing"
 msgid "Turn while dashing"
 msgstr "Поворот в рывке"
@@ -8356,6 +8624,10 @@ msgstr "Как выглядят меню движка: меню паузы, на
 msgid "What lies behind the menus drifts slowly: clouds, or the light between leaves. Off: it stands still, a little less work for a weak device."
 msgstr "Фон за меню медленно плывёт: облака или свет между листьями. Если выключить, он стоит на месте, и слабому устройству чуть легче."
 
+#. the options, tab VIDEO, "Additional effects in cards"
+msgid "What lives in the moving backgrounds of the menus: twinkling stars in Night sky, distant lightning in Dark World, fireflies in Forest. It needs Moving backgrounds."
+msgstr "Что живёт на подвижном фоне меню: мерцающие звёзды в «Ночном небе», далёкие молнии в «Тёмном мире», светлячки в «Лесу». Нужен «Подвижный фон»."
+
 #. the options, tab VIDEO, "Menu letters"
 msgid "Menu letters"
 msgstr "Шрифт меню"
@@ -8528,6 +8800,14 @@ msgstr "Сила света"
 msgid "With HD lights, how strong the glow of the flames is and how much they color what is around them. Less keeps the room closer to its own colors."
 msgstr "Для HD-света: насколько ярко светится огонь и насколько он окрашивает всё вокруг. Чем меньше, тем ближе комната к своим цветам."
 
+#. the options, tab HD EFFECTS, "Lamp's reach"
+msgid "Lamp's reach"
+msgstr "Дальность лампы"
+
+#. the options, tab HD EFFECTS, "Lamp's reach"
+msgid "With HD lights, how far Link's lamp lights in front of him: in the dark rooms, in the storm and in a mod's nights. 100% is as it has always been."
+msgstr "С HD-освещением: как далеко лампа Линка светит перед ним в тёмных комнатах, в бурю и ночью, если её добавляет мод. 100% — как было всегда."
+
 #. the options, tab HD EFFECTS, "Room ambience"
 msgid "Room ambience"
 msgstr "Атмосфера комнат"
@@ -8535,6 +8815,22 @@ msgstr "Атмосфера комнат"
 #. the options, tab HD EFFECTS, "Room ambience"
 msgid "Enhancement. With HD lights, the lit rooms are in a dim light: their torches glow, Link's lamp lights around him, and the more torches burn, the brighter the room. The dark rooms stay as the game has them."
 msgstr "Улучшение. С HD-светом освещённые комнаты погружены в полумрак: факелы светятся, лампа Линка освещает всё вокруг него, и чем больше факелов горит, тем светлее. Тёмные комнаты остаются как в игре."
+
+#. the options, tab HD EFFECTS, "Light of the windows"
+msgid "Light of the windows"
+msgstr "Свет из окон"
+
+#. the options, tab HD EFFECTS, "Light of the windows"
+msgid "With the room ambience, the daylight comes into the houses by their windows. The door's side: only by those of the wall the door is on, as if the sun were on that side."
+msgstr "С настройкой «Атмосфера комнат» дневной свет попадает в дома через окна. «Со стороны двери»: только через окна в той стене, где дверь, как будто солнце с той стороны."
+
+#. the options, tab HD EFFECTS, "Light of the windows"
+msgid "Every window"
+msgstr "Все окна"
+
+#. the options, tab HD EFFECTS, "Light of the windows"
+msgid "The door's side"
+msgstr "Со стороны двери"
 
 #. the options, tab HD EFFECTS, "Soft glow"
 msgid "Enhancement. What is bright spreads a soft light around it: flames, magic, the sun on the water, a pale wall in full day. The pixels stay sharp."
@@ -8575,6 +8871,14 @@ msgstr "Атмосфера"
 #. the options, tab HD EFFECTS, "Atmosphere"
 msgid "Enhancement. Mist floats in the Lost Woods. Fine rain falls during the storm, and the Dark World looks colder."
 msgstr "Улучшение. В Потерянном лесу висит туман. Во время бури идёт мелкий дождь, а Тёмный мир выглядит холоднее."
+
+#. the options, tab HD EFFECTS, "Lamp in the storm"
+msgid "Lamp in the storm"
+msgstr "Лампа в бурю"
+
+#. the options, tab HD EFFECTS, "Lamp in the storm"
+msgid "Link's lamp lights the way in front of him outdoors, in the storm at the start of the story. Off: the night is still there, without this light. The dark rooms keep theirs."
+msgstr "Лампа Линка освещает ему путь на улице, в бурю в начале истории. Если выключить, ночь останется, но без этого света. В тёмных комнатах лампа светит как обычно."
 
 #. the options, tab HD EFFECTS, "Soft shadows"
 msgid "Soft shadows"
@@ -8627,6 +8931,14 @@ msgstr "Громкость"
 #. the options, tab AUDIO, "Volume"
 msgid "How loud the whole sound plays, music and sound effects together."
 msgstr "Общая громкость музыки и звуков."
+
+#. the options, tab AUDIO, "Music volume"
+msgid "Music volume"
+msgstr "Громкость музыки"
+
+#. the options, tab AUDIO, "Music volume"
+msgid "How loud the game's own music plays, beside its sound effects. A music pack has its own volume, below."
+msgstr "Насколько громко играет музыка самой игры по сравнению со звуками. У музыкального набора своя громкость, ниже."
 
 #. the options, tab AUDIO, "Music pack volume"
 msgid "Music pack volume"
@@ -8735,6 +9047,14 @@ msgstr "Вибрация"
 #. the options, tab CONTROLS, "Vibration"
 msgid "The controller shakes when a mod asks for it, such as a fish biting. The game itself has no vibration."
 msgstr "Геймпад вибрирует, когда об этом просит мод, например при поклёвке рыбы. В самой игре вибрации нет."
+
+#. the options, tab CONTROLS, "GameSir's extra buttons"
+msgid "GameSir's extra buttons"
+msgstr "Дополнительные кнопки GameSir"
+
+#. the options, tab CONTROLS, "GameSir's extra buttons"
+msgid "For a GameSir G7 Pro 8K or Tarantula 8K, by cable or with its dongle: Share and the buttons under it can then be chosen in Change buttons. Other controllers' extra buttons need nothing."
+msgstr "Для GameSir G7 Pro 8K или Tarantula 8K, по кабелю или через адаптер: кнопку Share и кнопки снизу можно будет выбрать в разделе «Настроить кнопки». Для дополнительных кнопок других контроллеров ничего включать не нужно."
 
 #. the options, tab SYSTEM, "Autosave"
 msgid "Autosave"

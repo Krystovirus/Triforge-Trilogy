@@ -16,6 +16,8 @@ float4x4 ViewProjection;
 float3 EyeAt, CameraUp, CameraRight;
 float2 PictureSize, WorldSize;               // Picture's pixels, the window's (Ground)
 float Time;                                  // seconds of the game
+float2 Origin;                               // the window's place in the world: a pattern laid on world.xz + Origin stays where it is when the window moves
+float2 Rays;                                 // how far a ray at the picture's edge goes right and up for each one forward
 float2 Wind;                                 // how many pixels it bends what is light (x east, y south)
 
 texture Picture;                             // what is drawn: the ground's own picture, the sprites' sheet, the scene
@@ -49,6 +51,16 @@ float4 Pixel(float2 at)
 }
 float3 Linear(float3 c) { return c * c * (0.35 + 0.65 * c); }   // the game's colors as light
 float Bright(float2 at) { return dot(tex2Dlod(PictureS, float4(at / PictureSize, 0, 0)).rgb, float3(0.3, 0.55, 0.15)); }
+// Smooth noise, 0 to 1, that comes back after 1024 pixels as Origin does (size: how many pixels one of its hills is wide, a power of two).
+float Hash(float2 p) { p = frac(p * float2(0.7549, 0.5698) + float2(0.13, 0.37)); return frac((p.x + 2.3) * (p.y + 5.1) * (p.x + p.y + 1.7) * 97.31); }
+float Hills(float2 world, float size)
+{
+    float2 p = world / size, i = floor(p), f = frac(p);
+    float n = 1024 / size;
+    f = f * f * (3 - 2 * f);
+    #define HILL(x, y) Hash(fmod(i + float2(x, y) + n * 4, n))
+    return lerp(lerp(HILL(0, 0), HILL(1, 0), f.x), lerp(HILL(0, 1), HILL(1, 1), f.x), f.y);
+}
 float Dither(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
 
 // A whole target

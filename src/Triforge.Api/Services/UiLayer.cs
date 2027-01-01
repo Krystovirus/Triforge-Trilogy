@@ -30,6 +30,15 @@ public sealed partial class UiLayer
     /// <summary>The lower screen of a device that has two: its pages, its hearts and counters.</summary>
     public LowerScreen LowerScreen => LowerScreen.Instance;
 
+    /// <summary>The window around the game's picture: a scene of a mod's with the game's picture in it.</summary>
+    public PictureStage Stage => PictureStage.Instance;
+
+    /// <summary>The windows a mod opens beside the game's, on a computer.</summary>
+    public ModWindows Windows => ModWindows.Instance;
+
+    /// <summary>Pages a mod shows in a browser of this computer: for a streaming program, a second screen.</summary>
+    public LocalPages LocalPages => LocalPages.Instance;
+
     /// <summary>The file select: its files, its cursor, a screen of one's own over it.</summary>
     public FileSelectScreen FileSelect => FileSelectScreen.Instance;
 

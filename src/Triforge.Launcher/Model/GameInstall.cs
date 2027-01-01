@@ -66,7 +66,7 @@ public static class GameInstall
         if (data == null) { problem = "This game data could not be read."; return null; }
         var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false };
         foreach (string arg in new[] { "--launcher", "--assets", data, "--name", e.Shown, "--id", e.Sha1,
-                     "--look", LauncherSettings.Current.Style, "--moving", LauncherSettings.Current is { Moves: true, ReduceMotion: false } ? "1" : "0", "--letters", LauncherSettings.Current.Letters })
+                     "--look", LauncherSettings.Current.StyleNow is "light" ? "classic" : LauncherSettings.Current.StyleNow, "--moving", LauncherSettings.Current is { Moves: true, ReduceMotion: false } ? "1" : "0", "--letters", LauncherSettings.Current.Letters })
             psi.ArgumentList.Add(arg);
         try { return Process.Start(psi); }
         catch (Exception ex) { problem = "The GD Editor could not start: " + ex.Message; return null; }

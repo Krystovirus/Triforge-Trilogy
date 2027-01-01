@@ -529,7 +529,9 @@ public sealed partial class MainWindow
         }
         var ok = new Button { Content = isNew ? "Create" : "OK", MinWidth = 110, IsDefault = true, HorizontalContentAlignment = HorizontalAlignment.Center };
         var cancel = new Button { Content = "Cancel", MinWidth = 96, IsCancel = true, HorizontalContentAlignment = HorizontalAlignment.Center };
-        ok.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(name.Text)) { made = true; w.Close(); } };
+        var noName = new TextBlock { Text = "Give the map a name first.", Foreground = Ui.Gold, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
+        ok.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(name.Text)) { made = true; w.Close(); } else { noName.IsVisible = true; name.Focus(); } };
+        name.TextChanged += (_, _) => { if (!string.IsNullOrWhiteSpace(name.Text)) noName.IsVisible = false; };
         cancel.Click += (_, _) => w.Close();
         Control Row(string label, Control c) => new DockPanel { Margin = new Thickness(0, 4), Children = { Docked(new TextBlock { Text = label, Width = 110, Foreground = Ui.Muted, VerticalAlignment = VerticalAlignment.Center }, Dock.Left), c } };
         var nameRow = new DockPanel { Children = { Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(10, 0, 0, 0), Children = { new TextBlock { Text = "In", Foreground = Ui.Muted, VerticalAlignment = VerticalAlignment.Center }, folderBox } }, Dock.Right), name } };
@@ -579,7 +581,7 @@ public sealed partial class MainWindow
             Margin = new Thickness(22),
             Children =
             {
-                Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Children = { cancel, ok } }, Dock.Bottom),
+                Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Children = { noName, cancel, ok } }, Dock.Bottom),
                 new ScrollViewer { Content = form },
             },
         };

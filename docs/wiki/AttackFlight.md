@@ -7,9 +7,11 @@
 public enum AttackFlight
 ```
 
+How a shot flies.
+
 | Value | Number | What it is |
 |---|---|---|
-| `Ballistic` | 0 |  |
-| `Homing` | 1 |  |
-| `Returning` | 2 |  |
-| `Zigzag` | 3 |  |
+| `Ballistic` | 0 | Straight ahead. |
+| `Homing` | 1 | It turns toward Link. |
+| `Returning` | 2 | It comes back to who threw it. |
+| `Zigzag` | 3 | From one side to the other. |

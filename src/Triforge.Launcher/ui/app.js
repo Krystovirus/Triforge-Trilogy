@@ -28,6 +28,7 @@ const Bridge = (() => {
         const M = window.TF_MOCK || {};
         const copy = v => v == null ? null : JSON.parse(JSON.stringify(v));
         if (M.answers && what in M.answers) return Promise.resolve(copy(M.answers[what]));   // (a test's own answers)
+        if (what === 'save.open') return Promise.resolve(copy(((M.saves || {})[args.profile] || {})[args.slot]));
         if (what === 'mods.list') return Promise.resolve(copy(M.mods) || []);
         if (what === 'catalog.list') return Promise.resolve(copy(M.catalog) || { known: false, offline: true, mods: [] });
         if (what === 'mod.details') return M.details && M.details[args.id] ? Promise.resolve(copy(M.details[args.id])) : Promise.reject(new Error('This mod is no longer there.'));
@@ -247,16 +248,17 @@ function pictureIn(img) {
   return wide < w / 3 || tall < h / 3 ? [0, 0, w, h] : [left, top, wide, tall];   // (a dark place: all of it)
 }
 const playing = new Set();
+let looping = false;   // (nothing to play: no work at each frame)
 function mountClips(root = document) {
   const waits = [];
   root.querySelectorAll('canvas.clip').forEach(cv => {
     if (cv.dataset.mounted) return;
     cv.dataset.mounted = '1';
-    waits.push(clipOf(cv.dataset.p, cv.dataset.s).then(clip => { if (clip) { cv.clipData = clip; cv.t0 = performance.now(); playing.add(cv); cv.classList.add('on'); } }));
+    waits.push(clipOf(cv.dataset.p, cv.dataset.s).then(clip => { if (clip) { cv.clipData = clip; cv.t0 = performance.now(); playing.add(cv); cv.classList.add('on'); if (!looping) { looping = true; requestAnimationFrame(loop); } } }));
   });
   return Promise.all(waits);
 }
-(function loop(now) {
+function loop(now) {
   for (const cv of playing) {
     if (!cv.isConnected) { playing.delete(cv); continue; }
     const { fps, imgs } = cv.clipData, n = imgs.length;
@@ -279,10 +281,13 @@ function mountClips(root = document) {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(img, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
   }
-  requestAnimationFrame(loop);
-})(performance.now());
+  looping = playing.size > 0;
+  if (looping) requestAnimationFrame(loop);
+}
+// the light look (light.css, docs/dev/light-look.md): nothing moves, no clip is asked for, and the home page is lines of text
+const isLight = () => (lookTried || S.data?.launcher)?.style === 'light';
 const coverStill = p => (p.moments.find(m => m.scene === p.cover) || {}).still;
-const clipCanvas = (p, cls = '') => p.cover ? `<canvas class="clip ${cls}" data-p="${esc(p.id)}" data-s="${esc(p.cover)}"></canvas>` : '';
+const clipCanvas = (p, cls = '') => p.cover && !isLight() ? `<canvas class="clip ${cls}" data-p="${esc(p.id)}" data-s="${esc(p.cover)}"></canvas>` : '';
 
 // ------------------------------------------------------------------ dialogs and toasts
 // A dialog over the page: named for screen readers, the Tab key stays inside it, and the control that opened it gets
@@ -987,7 +992,7 @@ function enter(page, profile, also) {
 function wayBack() {
   const b = S.trail[S.trail.length - 1];
   if (b && (b.page !== 'profile' || profileById(b.profile))) return b;
-  return S.page === 'mod' ? { page: S.modFrom === 'browse' ? 'browse' : 'mods' } : S.page === 'profile' ? { page: 'profiles' } : null;
+  return S.page === 'mod' ? { page: S.modFrom === 'browse' ? 'browse' : 'mods' } : S.page === 'profile' ? { page: 'profiles' } : S.page === 'save' ? { page: 'profile', profile: S.profile } : null;
 }
 function goBack() {
   const b = !onPhone() && !firstRun() && wayBack();
@@ -1010,7 +1015,7 @@ function render() {
   const scroll = document.querySelector('.main')?.scrollTop || 0;
   // the control that has the keyboard keeps it when the page is drawn again
   const focused = document.querySelector('.dlg-bg:not(.onb-over)') ? null : focusKey(document.activeElement);
-  const menuKey = S.page === 'profile' ? 'profiles' : S.page === 'mod' ? (wayBack().page === 'profile' ? 'profiles' : wayBack().page) : S.page;
+  const menuKey = ['profile', 'save'].includes(S.page) ? 'profiles' : S.page === 'mod' ? (wayBack().page === 'profile' ? 'profiles' : wayBack().page) : S.page;
   const locked = firstRun() ? 'disabled' : '';
   const phone = onPhone();
   const item = ([k, l, ic]) => `<button data-go="${k}" class="${!locked && menuKey === k ? 'on' : ''}" ${!locked && menuKey === k ? 'aria-current="page"' : ''} ${locked}>${ic}<span>${l}</span></button>`;
@@ -1031,6 +1036,7 @@ function render() {
   if (S.page === 'browse') loadCatIcons();
   if (S.page === 'mod') loadRemotePictures();
   loadPics();
+  svLeft();   // (saves.js: changes of a game file not saved)
 }
 
 function page() {
@@ -1047,6 +1053,7 @@ function page() {
     case 'data': return dataPage();
     case 'tools': return toolsPage();
     case 'settings': return launcherSettings();
+    case 'save': return savePage();
   }
   return '';
 }
@@ -1193,6 +1200,7 @@ function home() {
     return `<section class="screen home"><div class="noprof panel"><img class="logo" src="${LOGO}" alt="">
       <h2>No profile yet</h2><p class="muted">A profile holds its own mods, game files and options. Make one to play.</p>
       <button class="btn gold" data-act="new">+ New profile</button></div></section>`;
+  if (isLight()) return lightHome(P);
   const pick = `<div class="ppickwrap"><button class="ppick" data-act="pick" aria-haspopup="true" aria-expanded="${!!S.menuOpen}">${onMods(P).length ? icons(onMods(P), 4) : `<img src="${LOGO}" style="height:22px" alt="">`}
       <span class="pp-t"><span class="k">Profile</span><span class="n">${esc(P.name)}</span></span>${I.down}</button>
       ${S.menuOpen ? `<div class="menu">${S.data.profiles.map(p => `<button data-act="choose" data-p="${esc(p.id)}" class="${p.id === P.id ? 'on' : ''}">${esc(p.name)}<span class="muted" style="margin-left:auto;font-size:12px">${plural(onMods(p).length, 'mod')}</span></button>`).join('')}</div>` : ''}</div>`;
@@ -1205,10 +1213,31 @@ function home() {
     : S.news.length ? shown.map(n => newsLists(n).length ? folds(n) : n.link ? `<button class="it lnk" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="it" tabindex="-1">${item(n)}</div>`).join('')
       + (shown.length < S.news.length ? '<button class="older" data-act="allNews">Older news</button>' : '')
     : `<div class="empty">No news for now.<br><button class="link under" data-act="url" data-u="${esc(S.data.launcher.links.github)}">See the project's page</button></div>`;
-  return `<section class="screen home"><div class="hero">${clipCanvas(P, 'herobg')}<div class="heroshade"></div><div class="htxt"><div class="hello">${T(greeting())} ✦</div><h1 class="htitle">Ready for another adventure?</h1>${pick}
+  return `<section class="screen home"><div class="hero${S.menuOpen ? ' listed' : ''}">${clipCanvas(P, 'herobg')}<div class="heroshade"></div><div class="htxt"><div class="hello">${T(greeting())} ✦</div><h1 class="htitle">Ready for another adventure?</h1>${pick}
       ${playButton(P)}<div class="cont">${continueLine(P)}</div></div></div>
     <div class="grid"><div><h3 class="sec" aria-level="2">Your profiles</h3><div class="profiles">${cards}<button class="pnew" data-act="new" aria-label="New profile" title="New profile">+</button></div></div>
       <div><h3 class="sec" aria-level="2">News</h3>${updateLine()}<div class="panel news">${news}</div></div></div></section>`;
+}
+
+// The light look's home page, a computer's and a phone's: the profile and Play, the profiles and the news as lines, no picture.
+function lightHome(P) {
+  const phone = onPhone(), all = S.data.profiles, hours = p => p.frames > 0 ? time(p.frames) : '';
+  const few = phone && !PH.all ? all.slice(0, 6) : all;
+  const pick = phone ? `<button class="ppick" data-act="profile" data-p="${esc(P.id)}"><span class="n">${esc(P.name)}</span>${PI.next}</button>`
+    : `<div class="ppickwrap"><button class="ppick" data-act="pick" aria-haspopup="true" aria-expanded="${!!S.menuOpen}" aria-label="Profile: ${esc(P.name)}"><span class="n">${esc(P.name)}</span>${I.down}</button>
+      ${S.menuOpen ? `<div class="menu">${all.map(p => `<button data-act="choose" data-p="${esc(p.id)}" class="${p.id === P.id ? 'on' : ''}">${esc(p.name)}<span class="muted">${plural(onMods(p).length, 'mod')}</span></button>`).join('')}</div>` : ''}</div>`;
+  const rows = few.map(p => `<div class="lline${p.id === P.id ? ' on' : ''}"><button class="lgo" ${phone ? 'data-act' : 'data-go'}="profile" data-p="${esc(p.id)}"><i></i><b>${esc(p.name)}</b><span>${hours(p)}</span></button>${
+    phone ? `<button class="m-ib gold" data-act="play" data-p="${esc(p.id)}" aria-label="Play ${esc(p.name)}" ${!S.data.game || S.data.playing ? 'disabled' : ''}>${I.play}</button>` : ''}</div>`).join('');
+  const list = S.news || [], some = S.allNews ? list : list.slice(0, 5);
+  const line = n => `<b>${esc(n.title)}</b><span>${esc(newsDate(n.date))}</span>`;
+  const more = n => `<div class="lmore">${n.lead || n.text ? `<p>${esc(n.lead || n.text)}</p>` : ''}${newsLists(n).length ? newsMore(n) : n.link ? `<button class="link under" data-act="url" data-u="${esc(n.link)}">Read more</button>` : ''}</div>`;
+  const news = S.news === null ? '<p class="lsay" role="status">Reading the news…</p>' : !list.length ? '<p class="lsay">No news for now.</p>'
+    : some.map(n => `<div class="lline"><button class="lgo" data-act="newsFold" data-n="${esc(n.title)}" aria-expanded="${!!S.newsOpen[n.title]}">${line(n)}</button></div>${S.newsOpen[n.title] ? more(n) : ''}`).join('')
+      + (some.length < list.length ? '<div class="lline"><button class="lgo" data-act="allNews"><b>Older news</b></button></div>' : '');
+  return `<section class="screen lhome${phone ? ' m-page' : ''}"><div class="lbox go"><h2>Play</h2>${pick}${playButton(P)}<div class="cont">${continueLine(P)}</div></div>
+    <div class="lbox files"><h2>Your profiles</h2>${rows}${few.length < all.length ? `<div class="lline"><button class="lgo" data-act="allProfiles"><b>All the profiles (${all.length})</b></button></div>` : ''}
+      <div class="lline"><button class="lgo" data-act="new"><b>+ New profile</b></button></div>${phone ? '<div class="lline"><button class="lgo" data-act="importProfile"><b>Import</b></button></div>' : ''}</div>
+    <div class="lbox news"><h2>News</h2>${updateLine()}${news}</div></section>`;
 }
 
 // A news: what it is, its title, one sentence ("lead"), then what is new, what is fixed and the thanks as short lists, folded but
@@ -1291,7 +1320,7 @@ function fileCards(p) {
     const marks = [...Array(3)].map((_, i) => `<span class="${i < f.pendants ? 'p' : ''}"></span>`).join('')
       + (f.crystals || f.pendants === 3 ? [...Array(7)].map((_, i) => `<span class="${i < f.crystals ? 'c' : ''}"></span>`).join('') : '');
     const meta = [f.frames > 0 ? time(f.frames) : null, f.place].filter(Boolean).map(esc).join(' · ');
-    return `<div class="pf-file ${f === last ? 'last' : ''}">${f === last ? '<span class="tag">Last played</span>' : ''}<div class="no">File ${slot}</div>
+    return `<div class="pf-file ${f === last ? 'last' : ''}">${f === last ? '<span class="tag">Last played</span>' : ''}${p.rom?.nes ? '' : `<button class="ib edit" data-act="saveEdit" data-s="${slot}" data-tip="Edit" aria-label="${T(`Edit file ${slot}`)}">${I.pen}</button>`}<div class="no">File ${slot}</div>
       <div class="nm">${esc(fileName(f))}</div>${hearts(f.hearts, f.max)}<div class="marks">${marks}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
   }).join('');
 }
@@ -1312,7 +1341,7 @@ function overview(p) {
     ? `<div class="covers">${p.moments.map(m => `<button class="cov ${m.scene === p.cover ? 'on' : ''}" data-act="cover" data-s="${esc(m.scene)}" title="${esc(SCENES[m.scene] || m.scene)}"><img src="${m.still}" alt=""><span>${esc(SCENES[m.scene] || m.scene)}</span></button>`).join('')}</div>`
     : '<p class="muted" style="font-size:12px">Play this profile to get pictures of it.</p>';
   return `<div class="pgrid"><div class="col">
-      <div class="panel"><h3 class="sec" aria-level="2">Game files</h3><div class="pf-files">${fileCards(p)}</div></div>
+      <div class="panel"><h3 class="sec" aria-level="2">Game files${p.rom?.nes ? '' : '<button class="link" data-act="emuImport" style="margin-left:auto">From an emulator…</button>'}</h3><div class="pf-files">${fileCards(p)}</div></div>
       <div class="panel note"><h3 class="sec" aria-level="2">My notes <span class="saved" id="saved" style="margin-left:auto">✓ Saved</span></h3><textarea id="notes" aria-label="My notes" spellcheck="false" placeholder="Anything you want to remember: where you are, what's next, a seed to try...">${esc(p.notes)}</textarea></div>
     </div><div class="col">
       <div class="panel"><h3 class="sec" aria-level="2">${p.retro ? 'RetroAchievements' : 'Achievements'}<button class="link" data-act="ptab" data-t="achievements" style="margin-left:auto">See all</button></h3>
@@ -1424,6 +1453,7 @@ function profile(p) {
   const more = S.moreOpen ? `<div class="menu pf-menu right">
       <button data-act="duplicate">Duplicate</button><button data-act="share">Share…</button>
       <button data-act="saves.export">Export the game files…</button><button data-act="saves.import">Import game files…</button>
+      ${p.rom?.nes ? '' : '<button data-act="emuImport">Import from an emulator…</button><button data-act="emuExport">Export for an emulator…</button>'}
       <button data-act="folder">${folderWords()}</button><button data-act="steam">Play it from Steam…</button><hr><button class="red" data-act="delete">Delete this profile…</button></div>` : '';
   const body = tab === 'options' ? `<div class="popts">${optionsOf(p)}</div>` : tab === 'achievements' ? `<div class="popts">${achievementsOf(p)}</div>`
     : tab === 'mods' ? `<div class="popts">${modsTab(p)}</div>` : tab === 'patches' ? `<div class="popts">${patchesTab(p)}</div>` : overview(p);
@@ -1856,7 +1886,7 @@ function choiceRow(label, help, key, choices) {
 function toggleRow(label, help, key) {
   return `<div class="lrow"><div><div class="lt">${esc(label)}</div><small>${esc(help)}</small></div><div class="seg2" role="group" aria-label="${esc(label)}">${[false, true].map(v => `<button class="${!!S.data.launcher[key] === v ? 'on' : ''}" aria-pressed="${!!S.data.launcher[key] === v}" data-sv="${v}" data-k="${key}" ${!!S.data.launcher[key] !== v ? 'data-act="lset"' : ''}>${v ? 'On' : 'Off'}</button>`).join('')}</div></div>`;
 }
-const LOOKS = [['night', 'Night sky'], ['dark', 'Dark World'], ['forest', 'Forest'], ['classic', 'Classic']], LETTERS = [['triforge', 'Triforge'], ['plain', 'Plain'], ['game', "The game's"]];
+const LOOKS = [['night', 'Night sky'], ['dark', 'Dark World'], ['forest', 'Forest'], ['classic', 'Classic'], ['light', 'Light']], LETTERS = [['triforge', 'Triforge'], ['plain', 'Plain'], ['game', "The game's"]];
 function launcherSettings() {
   const L = S.data.launcher;
   return `<section class="screen lsets"><h1 style="margin-bottom:22px">Settings</h1>
@@ -1871,8 +1901,9 @@ function launcherSettings() {
         ${toggleRow('Reduce motion', 'No animation in the launcher.', 'reduceMotion')}</div>
       <div class="panel looks"><h3 class="sec" aria-level="2">Look</h3>
         ${choiceRow('Style', "The launcher's. The game's menus have their own, in its options.", 'style', LOOKS)}
-        ${L.style === 'classic' ? '' : toggleRow('Moving backgrounds', "Behind the home page and in the cards. Off is lighter for a weak computer.", 'moving')}
-        ${L.style === 'classic' ? '' : choiceRow('Letters', "The game's are read from your own ROM, once you have added it.", 'letters', LETTERS)}</div>
+        ${['classic', 'light'].includes(L.style) ? '' : toggleRow('Moving backgrounds', "Behind the home page and in the cards. Off is lighter for a weak computer.", 'moving')}
+        ${['classic', 'light'].includes(L.style) || !L.moving ? '' : toggleRow('Additional effects in cards', 'Twinkling stars, distant lightning or fireflies, each with its style.', 'cardEffects')}
+        ${['classic', 'light'].includes(L.style) ? '' : choiceRow('Letters', "The game's are read from your own ROM, once you have added it.", 'letters', LETTERS)}</div>
       <div class="panel"><h3 class="sec" aria-level="2">RetroAchievements</h3>
         ${L.retro ? retroAccount() : `<div class="lrow"><div><div class="lt">${L.retroAgain ? 'Log in again' : 'Not logged in'}</div><small>Your account on retroachievements.org.</small></div><button class="btn" data-act="retroLogin">Log in…</button></div>`}
         <p class="muted about-n">Each profile chooses its achievements, Triforge's or these, on its Achievements tab.</p></div>
@@ -1913,11 +1944,12 @@ let lookTried = null;     // the look pointed at in the question (askLook), show
 function applyLook() {
   if (!S.data || !S.data.launcher) return;
   const L = { ...S.data.launcher, ...lookTried };
-  const has = document.documentElement.classList, fresh = L.style !== 'classic';
+  const has = document.documentElement.classList, light = L.style === 'light', fresh = L.style !== 'classic' && !light;
   if (fresh && L.letters === 'game' && gameLetters === null) loadGameLetters();
   has.toggle('new', fresh);
-  for (const [look] of LOOKS) has.toggle(look, fresh && L.style === look);
+  for (const [look] of LOOKS) has.toggle(look, (fresh || light) && L.style === look);
   has.toggle('moves', fresh && !!L.moving);
+  has.toggle('effects', fresh && !!L.cardEffects);
   has.toggle('plain', fresh && L.letters === 'plain');
   has.toggle('gameletters', fresh && L.letters === 'game' && gameLetters === true);
   has.toggle('home-on', fresh && S.page === 'home' && !firstRun());
@@ -1941,7 +1973,10 @@ async function askLook() {
   const show = () => {
     sides.forEach((b, i) => { b.classList.toggle('on', !!i === moving); b.setAttribute('aria-pressed', !!i === moving); });
     cards.forEach((c, i) => c.classList.toggle('on', LOOKS[i][0] === tried));
+    const was = isLight();
     lookTried = { style: tried, moving };
+    dlg.querySelector('.lookmove').style.visibility = tried === 'light' ? 'hidden' : '';
+    if (isLight() !== was) { S.keepScroll = true; render(); }   // (its home page is another one)
     applyLook();
     drifts(document.body);
   };
@@ -1972,13 +2007,13 @@ async function askLook() {
   document.removeEventListener('tooslow', slow);
   const d = n >= 0 ? await run('look.answer', { look: LOOKS[n][0], moving }) : null;
   lookTried = null;
-  if (d) { S.keepScroll = true; setState(d); } else applyLook();
+  if (d) { S.keepScroll = true; setState(d); } else { S.keepScroll = true; render(); }
 }
 // The layers that drift in the cards (new.css, .drift), put in after each drawing; they go on where they were.
 function drifts(root) {
   if (!document.documentElement.classList.contains('moves')) return;
-  const at = -(performance.now() / 1000 % 90) + 's';
-  [...root.querySelectorAll('.panel, .home .profiles, .dlg')].slice(0, 24).forEach(p => {
+  const at = -(performance.now() / 1000 % 32) + 's';
+  [...root.querySelectorAll('.panel, .pf-bar, .home .profiles, .dlg')].slice(0, 24).forEach(p => {
     if (p.lastElementChild?.className === 'drift') return;
     const d = document.createElement('span');
     d.className = 'drift';
@@ -1987,6 +2022,7 @@ function drifts(root) {
     d.style.setProperty('--at', at);
     p.append(d);
   });
+  window.cardEffects?.();   // (ui/effects.js)
 }
 async function loadGameLetters() {
   gameLetters = false;
@@ -2295,7 +2331,7 @@ const ACTS = {
   updateNow() { updateNow(); },
   newsFold(el) {
     const n = S.news.find(x => x.title === el.dataset.n);
-    S.newsOpen[n.title] = !newsOpen(n);
+    S.newsOpen[n.title] = isLight() ? !S.newsOpen[n.title] : !newsOpen(n);   // (the light look has them all closed at first)
     S.keepScroll = true; render();
     refocus(`[data-act="newsFold"][data-n="${CSS.escape(n.title)}"]`);
   },
@@ -2565,7 +2601,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]');
   const open = S.dataMenu || S.moreOpen;
   if (open && !(a && ['dataMenu', 'moreMenu', 'dataChoose'].includes(a.dataset.act))) { S.dataMenu = S.moreOpen = false; S.keepScroll = true; render(); }
-  if (a && !a.disabled && !a.hasAttribute('disabled')) { e.stopPropagation(); (onPhone() && PHONE_ACTS[a.dataset.act] || ACTS[a.dataset.act])?.(a); return; }
+  if (a && !a.disabled && !a.hasAttribute('disabled')) { e.stopPropagation(); (onPhone() && PHONE_ACTS[a.dataset.act] || ACTS[a.dataset.act] || SV_ACTS[a.dataset.act])?.(a); return; }
   const g = e.target.closest('[data-go]');
   if (g && !g.disabled) { (g.closest('.nav') ? go : enter)(g.dataset.go, g.dataset.p); return; }
   if (S.menuOpen) { S.menuOpen = false; render(); }
@@ -2724,6 +2760,7 @@ document.addEventListener('drop', async e => {
     }
     return;
   }
+  if (await emulatorDropped(dropped)) return;
   const files = dropped, mods = files.filter(isMod), others = files.filter(f => !isMod(f));
   const all = { added: [], asked: [], problems: [] };
   for (const f of mods) {
@@ -2748,12 +2785,12 @@ document.addEventListener('drop', async e => {
   if (others.length) takeFiles();
 });
 // A file's bytes to the program, piece by piece; what it answers to the last one.
-async function sendFile(what, f, said) {
+async function sendFile(what, f, said, more) {
   const token = Math.random().toString(36).slice(2), CH = 2 * 1024 * 1024;
   for (let at = 0; ; at += CH) {
     const part = new Uint8Array(await f.slice(at, at + CH).arrayBuffer()), last = at + CH >= f.size;
     if (said) toast(`Adding ${f.name}… ${Math.min(100, Math.round((at + part.length) / Math.max(1, f.size) * 100))}%`);
-    const r = await Bridge.call(what, { token, name: f.name, data: b64(part), last });
+    const r = await Bridge.call(what, { ...more, token, name: f.name, data: b64(part), last });
     if (last) return r;
   }
 }

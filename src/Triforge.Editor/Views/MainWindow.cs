@@ -373,7 +373,7 @@ public sealed partial class MainWindow : Window
         if(_open!=n)_map.ArrivalCell=null;
         FinishInlineDialogue();
         int request = ++_request;
-        if (_open != n) { LeaveAfter(); if (_mirrorView) { _mirrorView = false; _mirrorBonks = null; _map.Overlay = null; } _typeCell = null; if (n.Kind != MapKind.Area) _typesView = false; }
+        if (_open != n) { LeaveAfter(); if (_mirrorView) { _mirrorView = false; _mirrorBonks = null; _map.Overlay = null; } _typeCell = null; if (n.Kind is not (MapKind.Area or MapKind.Field)) _typesView = false; }
         if (_open != n) { _inspectCell = _roomHit = null; _inspectScroll.Offset = default; _evCell = null; _chosenEvent = null; _chosenItem = null; _items = new(); _roomCell = null; _pieces = new(); _selEvents.Clear(); _selItems.Clear(); _selTiles = null; _map.Chosen = null; ResetLayers(); }
         _open = n;
         for (var p = n.Parent; p != null; p = p.Parent) _treeOpen.Add(OpenKeyOf(p));   // (the map open shown in the tree)
@@ -1188,7 +1188,7 @@ public sealed partial class MainWindow : Window
             else if (e.Key == Key.E) { SetTool(PaintTool.Eraser); e.Handled = true; }
             else if (e.Key == Key.F) { FitMap(); e.Handled = true; }
             else if (e.Key == Key.C && InRoomObjects) { SetCollisionView(!_viewCollision); e.Handled = true; }
-            else if (e.Key == Key.C && _open?.Kind == MapKind.Area) { SetTypesView(!_typesView); e.Handled = true; }
+            else if (e.Key == Key.C && OpenPaints) { SetTypesView(!_typesView); e.Handled = true; }
             else if (e.Key == Key.L && InRoomObjects) { SetLevelsView(!_viewLevels); e.Handled = true; }
             else if (e.Key == Key.K) { SetLinksView(!_linksView); e.Handled = true; }
             else if (e.Key == Key.N && OpenPaints) { SetBesideView(!_showBeside); e.Handled = true; }

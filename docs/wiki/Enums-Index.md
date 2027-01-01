@@ -12,10 +12,10 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [AncillaId](AncillaId) | 67 | Every ancilla type of the game (0x01-0x43: what Link's items and the scenes put in the world) by name. |
 | [AreaId](AreaId) | 140 | The game's overworld areas (overworld_area_index): the Light World 0x00-0x3F, the Dark World 0x40-0x7F (the same places, 0x40 further), the special areas from 0x80. Each is a screen of an 8 x 8 grid (0x00 at the top left, 0x07 the top right, 0x08 the next row...). A large area (2 x 2 screens) is its top left screen: the game's area number for all of it; its other screens are named after it with NE, SW, SE (they matter for a screen's own map, not as an area). Mods' worlds number their own areas ([ModWorld](ModWorld)): those are plain numbers. |
 | [AttackAim](AttackAim) | 5 | Where a phase is aimed. |
-| [AttackArt](AttackArt) | 12 |  |
-| [AttackFlight](AttackFlight) | 4 |  |
+| [AttackArt](AttackArt) | 12 | What an attack looks like: pictures drawn by Triforge itself. |
+| [AttackFlight](AttackFlight) | 4 | How a shot flies. |
 | [AttackFormation](AttackFormation) | 5 | How the shots of a phase leave. |
-| [AttackManeuver](AttackManeuver) | 5 |  |
+| [AttackManeuver](AttackManeuver) | 5 | How an enemy moves while a phase plays ([AttackPhaseKind.Maneuver](AttackPhaseKind)). |
 | [AttackPhaseKind](AttackPhaseKind) | 4 | What a phase of an attack is. |
 | [BackgroundSheetId](BackgroundSheetId) | 115 | The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). |
 | [BarsFor](BarsFor) | 5 | Which sprites are shown ([HealthBars.Show](HealthBars), [DamageNumbers.Show](DamageNumbers)). |

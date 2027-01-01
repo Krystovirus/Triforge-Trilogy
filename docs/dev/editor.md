@@ -1077,6 +1077,9 @@ inside it, seen, F1, plain words in a room's Map tab, a map, a card and a test t
 dungeons' rooms named by what they are about: finish10_room_names.txt; 10 checks). `--dumpsprites`: each sprite's first picture as the game draws it (spr/<kind>_<id>.png, spr/names.txt: kind, name, health).
 Several in one run: `--paint` saves as a new game data at its end, so the tests after it save into that one.
 
+`--corrections`: C on a project's own maps, the database closed with changes, a test that ends on an error, a new map
+without a name, doors to a map taken away, small keys outside a dungeon (counted in the game's own code).
+
 The map tools' tests (pull request #176). Alone: `--clipboard` (two windows, the clipboard's text, what is refused, undo), `--creator-feedback`
 (tiles copied with their look, Vanilla / Expanded, the tile library, the neighbors' edges), `--map-ux` (right click, right drag, a thing placed once,
 Repeat, the library under the map), `--stamp-scratch`, `--stamp-event-object` (an object made, its event command), `--full-neighbors`, `--overview-direct`

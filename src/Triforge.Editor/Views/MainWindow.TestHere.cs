@@ -195,6 +195,7 @@ public sealed partial class MainWindow
             if (game.HasExited)
             {
                 Finish();
+                if (TestCrash(game, Path.Combine(Path.GetDirectoryName(log), "crash-report.txt"), started) is { } crash) { TestReport(crash, "The game stopped on an error."); return; }
                 if (ready) { _state.Text = "The test is over."; return; }
                 string err;
                 lock (_testErrors) err = _testErrors.ToString().Split('\n').FirstOrDefault(l => l.Contains("Exception") || l.Contains("rror"))?.Trim();
@@ -212,12 +213,28 @@ public sealed partial class MainWindow
         timer = _testWatch = new System.Threading.Timer(_ => Dispatcher.UIThread.Post(Tick), null, 500, 500);
     }
 
-    /// <summary>"The test failed because...": in the status and in a window (the self tests: theirs).</summary>
-    private void TestReport(string why)
+    // the game closed on an error nobody caught: its words and where its report is; null: it closed as it should
+    private static string TestCrash(Process game, string report, DateTime started)
     {
-        _state.Text = "Test play: " + why;
+        int exit = 0;
+        try { exit = game.ExitCode; } catch (InvalidOperationException) { }
+        string said = null;
+        try
+        {
+            // (the report of this test, not of one before: its error is the line after the game's frame)
+            if (File.Exists(report) && File.GetLastWriteTimeUtc(report) >= started.AddSeconds(-2))
+                said = File.ReadLines(report).SkipWhile(l => !l.StartsWith("Game:")).Skip(1).FirstOrDefault(l => l.Trim().Length > 0)?.Trim();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return said != null ? $"{said}\n\nIts report: {report}" : exit != 0 ? $"It left no report (code {exit})." : null;
+    }
+
+    /// <summary>"The test failed because...": in the status and in a window (the self tests: theirs).</summary>
+    private void TestReport(string why, string title = "The test cannot start:")
+    {
+        _state.Text = "Test play: " + (title.EndsWith('.') ? title + " " : "") + why.Split('\n')[0];
         if (TestReported != null) { TestReported(why); return; }
-        _ = Dialogs.Ask(this, "Test play", "The test cannot start: " + why, "OK");
+        _ = Dialogs.Ask(this, "Test play", title + " " + why, "OK");
     }
 
     private List<string> TestArguments = new();
@@ -305,4 +322,5 @@ public sealed partial class MainWindow
     internal IReadOnlyList<string> TestArgs => TestArguments;
     internal PixelPoint? LastHover { get => _lastHover; set => _lastHover = value; }
     internal void TestWatch(Process game, string log) => WatchTest(game, log);
+    internal bool TestWatched => _testWatch != null;
 }

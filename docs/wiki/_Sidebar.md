@@ -67,6 +67,7 @@
 - [Joined rooms](Joined-Rooms)
 - [Puzzles and switches](Puzzles-and-Switches)
 - [Items and the game file](Items-and-the-Game-File)
+- [The save editor and your mod](Save-Editor-for-Mods)
 - [Story and cutscenes](Story-and-Cutscenes)
 - [Events with commands](Events-with-Commands)
 - [Screens and menus](Screens-and-Menus)

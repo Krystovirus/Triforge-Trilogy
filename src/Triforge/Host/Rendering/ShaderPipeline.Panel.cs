@@ -75,6 +75,7 @@ public sealed partial class ShaderPipeline
         fx.Parameters["SpriteTexture"]?.SetValue(_nothing);
         fx.Parameters["SpriteMaskTexture"]?.SetValue(_nothing);
         fx.Parameters["MarkCount"]?.SetValue(0f);
+        fx.Parameters["MarksOver"]?.SetValue(0f);
         // the game's plane, looked at straight: no perspective of its own
         fx.Parameters["Mode7"]?.SetValue(new Vector3(view.Span / lines, 0, 0));
         fx.Parameters["Mode7Perspective"]?.SetValue(Vector2.Zero);

@@ -649,6 +649,7 @@ public sealed partial class ShaderPipeline
         fx.Parameters["MarkBoxes"]?.SetValue(WorldMapArt.MarkBoxes);
         fx.Parameters["MarkShifts"]?.SetValue(WorldMapArt.MarkShifts);
         fx.Parameters["MarkCount"]?.SetValue((float)WorldMapArt.MarkCount);
+        fx.Parameters["MarksOver"]?.SetValue(ZeldaRtl.FluteMapShown ? 1f : 0f);
         // the little events (birds, a boat, a fish, a ladybug), around the plane's point in the middle of the view
         if (m[0] != 0 || m[7] != 0)   // (once the map is drawn)
         {

@@ -48,6 +48,11 @@ never references the engine and talks to the game only through files and the gam
   program itself on 127.0.0.1, never the internet; `--TF_TFMOD=<.tfmod>` a real mod, `--TF_TFMOD2` a newer version of
   it for the updates -, on a copy given by `--GAME`: never the owner's), `--TF_BRIDGETEST=<log>` (the page's first report through the real bridge); the real page, hidden: `--DEVPORT=<port>` then
   `node tools/launcher-cdp.mjs <port> "<js>" [shot.png]` (evaluate, click, picture of the system's web view).
+- **The save editor, and the saves of emulators** (`Model/SaveEditor`, `ui/saves.js`, `Shell/SavesBridge`): `GameFileData` is a game file's bytes (its sum, its mark,
+  its name), `SaveFields` what the editor shows of it, for the original and for the hacks, `ModSaves` the mods' pages (their `Content/save-editor.json`: the wiki's
+  Save-Editor-for-Mods; no mod is run), `EmulatorSaves` finds game files in any file by their sum and mark. Parallel Worlds' own ROM marks its files 0x9210, Triforge 0x55AA:
+  changed both ways. A file changed here gets `saves\fileN.edited`, which the game reads (`AchievementBook`: not clean). Tests: `SelfTestSaves`, alone with
+  `--TF_SELFTEST=<log> --TF_ONLY=saves` (needs neither a ROM nor the game's data); `--TF_SAVES=<folder>` says what is found in each file of a folder.
 - **The crash report** (`Model/CrashReports`): the game that stops on an error writes `crash-report.txt` in the profile
   (`src/Triforge/Host/CrashReport.cs`: the version, the system, the graphics card, the mods, the error, the log's last
   lines; the user's folder shown as `~`); the launcher tells the player once - when the game ends, or at its next
@@ -83,6 +88,7 @@ never references the engine and talks to the game only through files and the gam
 - Its look: `ui/new.css` over `app.css`, all of it under `html.new`, or Classic, `app.css` alone ([new-look.md](new-look.md)). The classes of
   `<html>` are set by `Assets.Page` at the start, then by `applyLook` in `ui/app.js`. The player is asked for it once (`askLook`), and the game is
   told (`--menu-style`, `--moving-menus`). The home page's moving scene: `ui/scene.js`, from `title-scene.bin` beside the game data.
+  What lives in the cards (stars, lightning, fireflies; `--menu-effects` for the game): `ui/effects.js`, and `UiEffects.cs` with `Card.fx` for the game's menus (the same drawing twice: change both). Off until the player chooses it, as all that is new (the owner, 1/1/2027).
 - The page is given whole to the web view (`LoadRawString`: index.html with app.css and app.js in it, all inside the
   program); its logo and font come through the bridge (`asset`), mods' pictures inline in the state. WebView2 never
   follows a custom scheme's address for the page itself (`app://` stays about:blank): no such address is used.

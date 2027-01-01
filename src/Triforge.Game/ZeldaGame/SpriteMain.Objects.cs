@@ -2367,6 +2367,8 @@ public static partial class SpriteMain
     {
         Sprite.Sprite_DrawRippleIfInWater(k);
         if (Sprite.SpriteDraw_AbsorbableTransient(k, true)) return;
+        if (PotFinds.At(k) >= 0 && GameHost.ItemFlow.DrawsItemLook(k))   // port: what a mod put in a pot, shown as it is
+            g_ram[oam_cur_ptr + 1] = g_ram[oam_cur_ptr + 5] = 0xf0;
         Sprite_Absorbable_Main(k);
     }
 

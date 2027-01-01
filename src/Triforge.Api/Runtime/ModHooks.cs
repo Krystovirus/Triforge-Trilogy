@@ -477,12 +477,21 @@ internal static partial class ModHooks
             EventHub.Instance.World.WhirlpoolEntering.Raise(a);
             return a.Cancel;
         };
+        ModHost.Items.PotOpening = (room, place) =>
+        {
+            if (!EventHub.Instance.World.PotOpening.HasHandlers)
+                return -1;
+            var a = new PotOpeningArgs { Pot = RoomPot.Of(room, place) };
+            EventHub.Instance.World.PotOpening.Raise(a);
+            return a.IsFind ? PotFinds.Find : a.Sprite is { } sprite ? PotFinds.OfSprite + System.Math.Clamp((int)sprite, 0, 0xff)
+                : a.Secret is { } secret ? System.Math.Clamp((int)secret, 0, 22) : -1;
+        };
         ModHost.ItemFlow.PickingUp = k =>
         {
             if (!EventHub.Instance.Sprites.PickingUp.HasHandlers)
                 return -1;
             var here = ItemSource.Here(ItemSourceKind.Sprite, -1, k);
-            var a = new PickingUpArgs { Sprite = here.Sprite, Type = here.SpriteType.Value, Room = here.Room, Area = here.Area };
+            var a = new PickingUpArgs { Sprite = here.Sprite, Type = here.SpriteType.Value, Room = here.Room, Area = here.Area, Pot = here.Pot };
             EventHub.Instance.Sprites.PickingUp.Raise(a);
             return a.GiveItem is { } give ? System.Math.Clamp((int)give, 0, 0x4b) : -1;
         };

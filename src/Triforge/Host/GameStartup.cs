@@ -66,6 +66,15 @@ public static class GameStartup
             cfg.WideCamera = own;   // the settings' own again
             s_ownWideCamera = null;
         }
+        OwnSides = cfg.ExtendedAspectRatio;
+        if (ImposedShape == null && StageSides is { } sides)
+        {
+            // (a mod's scene: the picture as wide as its place there)
+            cfg.ExtendedAspectRatio = sides;
+            cfg.Features0 &= ~(Features.kFeatures0_ExtendScreen64 | Features.kFeatures0_WidescreenVisualFixes);
+            if (sides != 0)
+                cfg.Features0 |= (cfg.UnchangedSprites ? 0 : Features.kFeatures0_ExtendScreen64) | Features.kFeatures0_WidescreenVisualFixes;
+        }
         ZeldaRtl.Env.ppu.SetOwnSides(cfg.ExtendedAspectRatio);
         // the last frame's sides are not this picture's: the fast renderer would draw them outside it (a black picture)
         ZeldaRtl.Env.ppu.SetExtraSideSpace(0, 0, 0);
@@ -77,6 +86,12 @@ public static class GameStartup
 
     /// <summary>The picture's shape a game played together imposes (IHostServices.ImposeViewShape), null: the settings'.</summary>
     public static (int Sides, bool Taller, bool WideCamera)? ImposedShape;
+
+    /// <summary>The columns at each side that the place of the picture in a mod's scene has the room for (<see cref="StageHost"/>), null: no scene asks for it.</summary>
+    public static int? StageSides;
+
+    /// <summary>The columns at each side without a mod's scene: the window's size follows these.</summary>
+    public static int OwnSides { get; private set; }
 
     private static bool? s_ownWideCamera;   // the settings' wide camera while another is imposed
 

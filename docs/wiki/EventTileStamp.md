@@ -19,22 +19,22 @@ A self-contained snapshot of a named native ground stamp. Transparent cells are 
 
 | Member | What it does |
 |---|---|
-| `int Height { get; }` |  |
+| `int Height { get; }` | Its tiles from top to bottom. |
 | `int Look { get; init; }` |  |
 | `string Name { get; init; }` |  |
 | `int[][] Tiles { get; init; }` |  |
-| `int Width { get; }` |  |
+| `int Width { get; }` | Its tiles from left to right. |
 
 **Fields**
 
 | Member | What it does |
 |---|---|
-| `public const int MaxSide` |  |
+| `public const int MaxSide` | The most tiles on a side. |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
-| `string Encode()` |  |
-| `bool Valid(int maxTile)` |  |
-| `static EventTileStamp Decode(string text)` |  |
+| `string Encode()` | As the event's command keeps it. |
+| `bool Valid(int maxTile)` | Whether it can be put down: its rows of the same length, its tiles below `maxTile`. |
+| `static EventTileStamp Decode(string text)` | What a command keeps, read again; null when it is not one. |

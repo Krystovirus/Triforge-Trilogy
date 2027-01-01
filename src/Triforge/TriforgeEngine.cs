@@ -60,6 +60,7 @@ public sealed class TriforgeEngine : Game
     private World3D _world3D;   // A Link to the Past in three dimensions (the UHD 3D style)
     private SplitScreen _split;   // (several players on this computer)
     private Overlays _overlays;
+    private StageHost _stage;   // a mod's scene around the game's picture
     private ModStartup _mods;
     private bool _exitConfirmed;
     private readonly DevPanelSession _panel;   // the dev panel's (--panel), or null
@@ -146,6 +147,9 @@ public sealed class TriforgeEngine : Game
         _world3D = new World3D(GraphicsDevice, _spriteBatch);
         _split = new SplitScreen(GraphicsDevice, Content, _spriteBatch);
         _overlays = new Overlays(GraphicsDevice, _spriteBatch, _pixel);
+        _stage = new StageHost(ApplyLiveSettings);
+        SideWindows.Install();
+        Presentation.Ui.HdPicture.Send = TextureUpload.Send;
 
         _audio.Start(Config.Instance);
 
@@ -291,11 +295,14 @@ public sealed class TriforgeEngine : Game
         BugLog.Alive();
         bool scriptedKeys = _testRun.HoldKeys(_runner.FrameCount);
         Presentation.Input.SteamPads.Update();
+        Presentation.Input.GameSirPads.Update();
         Presentation.Input.PlayerKeys.Update();
         Presentation.Input.TouchPad.Update(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, needed: _mods.Loading);
         _panel?.Update();
         if (_display.Turned(GraphicsDevice.Viewport))
             ApplyLiveSettings();
+        SideWindows.Update();
+        _stage.Update(GraphicsDevice.Viewport, _display.SnesHeight);
         _sidePanel.Update(GraphicsDevice.Viewport, _display.SnesWidth, _display.SnesHeight);
         if (_mods.Loading)
         {
@@ -650,6 +657,7 @@ public sealed class TriforgeEngine : Game
                 }
             }
 
+            StageHost.Draw(GraphicsDevice, _spriteBatch, picture, w, h);
             _sidePanel.Show(GraphicsDevice, _spriteBatch);
             TrialStamp.Draw(_spriteBatch, GraphicsDevice, SidePanel.Playing);
 
@@ -796,6 +804,8 @@ public sealed class TriforgeEngine : Game
         Engine.Achievements.AchievementBook.Flush();   // the game file's time played and achievements written
         Retro.RetroPlay.Stop();
         Modding.ModLoader.UnloadAll();
+        Api.LocalPages.Instance.CloseAll();   // (what a mod left open)
+        SideWindows.CloseAll();
         BugLog.Closed();
         GameLog.Close();
         DevPanelLink.Stop();

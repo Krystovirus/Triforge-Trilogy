@@ -70,6 +70,7 @@ public static class ConfigTranslation
             }),
             ("Sound", "MSUPath", a.MsuPath ?? ""),
             ("Sound", "MSUVolume", I(a.MsuVolume) + "%"),
+            ("Sound", "MusicVolume", I(a.MusicVolume)),
             ("Sound", "ResumeMSU", B(a.ResumeMsu)),
 
             ("General", "GameSpeed", I(c.GameSpeed)),

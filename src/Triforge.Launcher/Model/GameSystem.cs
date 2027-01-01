@@ -48,6 +48,34 @@ public class GameSystem
     /// <summary>A Steam Deck itself, with its own controller: not another machine on SteamOS.</summary>
     public bool HasDeckController => LaunchArgs.Get("TF_DECK") != null || OperatingSystem.IsLinux() && IsDeck(Machine);
 
+    /// <summary>
+    /// A device the launcher starts light on, until the player chooses a look: a phone, a tablet or a TV, a handheld computer, or a
+    /// computer with few processors or little memory. (--TF_WEAK=1 or 0, for the tests.)
+    /// </summary>
+    public bool IsWeak => s_weak ??= LaunchArgs.Get("TF_WEAK") is { } told ? told != "0"
+        : Name == "android" || IsTv || HasDeckController || IsHandheld(OperatingSystem.IsWindows() ? WindowsMachine() : Machine)
+          || TooSmall(Environment.ProcessorCount, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
+    private static bool? s_weak;
+
+    /// <summary>4 processors or fewer, or 4 GB of memory or less (a little of it is never counted, a little more than that is allowed for).</summary>
+    internal static bool TooSmall(int processors, long memory) => processors <= 4 || memory is > 0 and < 4_500_000_000;
+
+    /// <summary>A handheld computer, by the name its maker gave it.</summary>
+    internal static bool IsHandheld(string machine) =>
+        new[] { "ROG Ally", "Legion Go", "83E1", "83L3", "83N0", "83N6", "83Q2", "83Q3", "Claw 7", "Claw 8", "Claw A", "AYANEO", "AYA NEO", "ONEXPLAYER", "G1618", "G1617", "G1619", "Loki", "MiniBook" }
+            .Any(n => machine.Contains(n, StringComparison.OrdinalIgnoreCase));
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static string WindowsMachine()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+            return $"{k?.GetValue("SystemManufacturer")} {k?.GetValue("SystemProductName")}";
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { return ""; }
+    }
+
     private static string Machine => TextOf("/sys/devices/virtual/dmi/id/product_name");
     private static bool IsDeck(string machine) => machine.Trim() is "Jupiter" or "Galileo";
 

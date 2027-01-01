@@ -53,10 +53,13 @@ internal static class Assets
             .Replace("<link rel=\"stylesheet\" href=\"phone.css\">", phone ? "<style>\n" + Text("phone.css") + "\n</style>" : "")
             .Replace("<script src=\"phone.js\"></script>", phone ? "<script>\n" + Text("phone.js").Replace("</script", "<\\/script") + "\n</script>" : "")
             .Replace("<link rel=\"stylesheet\" href=\"new.css\">", "<style>\n" + WithPictures(Text("new.css")) + "\n</style>")
+            .Replace("<link rel=\"stylesheet\" href=\"light.css\">", "<style>\n" + Text("light.css") + "\n</style>")
             .Replace("<html lang=\"en\">", classes.Length != 0 ? $"<html lang=\"en\" class=\"{classes}\">" : "<html lang=\"en\">")
             .Replace("<script src=\"mock.js\" onerror=\"this.remove()\"></script>", "")
             .Replace("<script src=\"app.js\"></script>", "<script>\n" + Text("app.js").Replace("</script", "<\\/script") + "\n</script>")
+            .Replace("<script src=\"saves.js\"></script>", "<script>\n" + Text("saves.js").Replace("</script", "<\\/script") + "\n</script>")
             .Replace("<script src=\"scene.js\"></script>", phone ? "" : "<script>\n" + Text("scene.js").Replace("</script", "<\\/script") + "\n</script>")
+            .Replace("<script src=\"effects.js\"></script>", "<script>\n" + Text("effects.js").Replace("</script", "<\\/script") + "\n</script>")
             .Replace("<script src=\"pad.js\"></script>", phone ? "" : "<script>\n" + Text("pad.js").Replace("</script", "<\\/script") + "\n</script>")
             .Replace("__LOGO__", logo);
     }

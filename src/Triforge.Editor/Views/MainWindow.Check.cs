@@ -121,11 +121,16 @@ public sealed partial class MainWindow
             if (shown > 16) l.Add(new("Sprites", $"many:{room}", $"{shown} sprites in one room", $"{RoomName(room)}: the game keeps 16 at most (the others never come)", MapKind.Room, room));
 
             int dungeon = DungeonOf(room, mine);
-            if (dungeon < 0) continue;
             int faces = Enumerable.Range(0, 3).Sum(k => shape.Doors[k].Count(d => d.DoorType == RoomDoorType.SmallKey));
+            int found = contents.Count(c => c.Item == (int)ReceiptId.SmallKey) + sprites.Count(s => s.IsKeyDrop || s.Type == kSmallKey)
+                + m.Rm.Secrets(room).Count(s => OverworldPlaces.SecretSprite(s.Data) == kSmallKey);
+            if (dungeon < 0)
+            {
+                if (found > 0) l.Add(new("Chests and keys", $"keyout:room:{room}:{found}", kKeyOutside, $"{RoomName(room)}: {kKeyAdvice}", MapKind.Room, room));
+                if (faces > 0) l.Add(new("Chests and keys", $"lockout:{room}:{faces}", "A locked door outside a dungeon", $"{RoomName(room)}: {kKeyAdvice}", MapKind.Room, room));
+                continue;
+            }
             keyDoors[dungeon] = keyDoors.GetValueOrDefault(dungeon) + faces;
-            int found = contents.Count(c => c.Item == (int)ReceiptId.SmallKey) + sprites.Count(s => s.IsKeyDrop || s.Type == 0xE4)
-                + m.Rm.Secrets(room).Count(s => OverworldPlaces.SecretSprite(s.Data) == 0xE4);
             keys[dungeon] = keys.GetValueOrDefault(dungeon) + found;
             if (Enumerable.Range(0, 3).Any(k => shape.Doors[k].Any(d => d.DoorType == RoomDoorType.BigKey)) || contents.Any(c => c.Big)) bigDoors.Add(dungeon);
             if (contents.Any(c => c.Item == (int)ReceiptId.BigKey)) bigKeys.Add(dungeon);
@@ -158,9 +163,24 @@ public sealed partial class MainWindow
                 var (kind, id) = MapOfKey(map);
                 l.Add(new("Doors and exits", $"transfer:{map}:{title}:{to}", "An event that leads to a room that is not there", $"{title}: it leads to room {to}, which the game data does not have", kind, id));
             }
+            foreach (int to in commands.Where(c => c.Op == "transfer" && c.Arg(0) == 3).Select(c => c.Arg(1)).Distinct())
+            {
+                if (_project.Map(to) != null) continue;
+                var (kind, id) = MapOfKey(map);
+                l.Add(new("Doors and exits", $"transfermap:{map}:{title}:{to}", "An event that leads to a map that is not there", $"{title}: it leads to a map that is no longer in the project", kind, id));
+            }
         }
         foreach (var ev in _book.Events) Leads(ev.Map, ev.Name.Length > 0 ? ev.Name : "An event", ev.Pages.SelectMany(p => p.Commands));
         foreach (var ev in _book.Common) Leads("", ev.Name.Length > 0 ? ev.Name : "A common event", ev.Commands);
+
+        // ---- small keys given by an event where the game counts none
+        foreach (var ev in _book.Events)
+        {
+            var (kind, id) = MapOfKey(ev.Map);
+            if (kind == MapKind.Room && DungeonOf(id, true) >= 0) continue;
+            if (ev.Pages.Any(p => p.Sprite == kSmallKey && p.GameBehavior || p.Commands.Any(c => c.Op == "keys" && c.Arg(0) > 0 || c.Op == "item" && c.Arg(0) == (int)ReceiptId.SmallKey)))
+                l.Add(new("Chests and keys", $"keyout:event:{ev.Id}", kKeyOutside, $"{(ev.Name.Length > 0 ? ev.Name : "An event")}: {kKeyAdvice}", kind, id));
+        }
 
         // ---- made rooms no way leads to
         var reached = new HashSet<int>();
@@ -194,6 +214,10 @@ public sealed partial class MainWindow
             }
         return l;
     }
+
+    private const int kSmallKey = (int)SpriteId.SmallKey;
+    private const string kKeyOutside = "A small key outside a dungeon",
+        kKeyAdvice = "the game counts small keys in dungeons only. Use a place of the kind Dungeon, or a switch in place of the key";
 
     private static (MapKind, int) MapOfKey(string key) =>
         key.StartsWith("room:") && int.TryParse(key[5..], System.Globalization.NumberStyles.HexNumber, null, out int r) ? (MapKind.Room, r)

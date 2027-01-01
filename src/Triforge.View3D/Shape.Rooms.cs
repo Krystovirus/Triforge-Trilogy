@@ -60,6 +60,7 @@ internal sealed partial class Shape
         int n = Ground.Tiles;
         var seen = new bool[n];
         var patch = new List<int>();
+        Pieces(g, seen);
         for (int i = 0; i < n; i++)
         {
             if (seen[i] || _cell[i] != Cell.Wall || Owner[i] != 0) continue;
@@ -87,7 +88,7 @@ internal sealed partial class Shape
             }
             if (!alone && (wall || patch.Count > 60))
                 continue;
-            Stand(g, new Patch(new List<int>(patch), x0, y0, x1 + 1, y1 + 1), g.What[i], Form.Fold).On(_level[At(x0, y1)], (y1 + 1) * 8, _level[At(x0, y1)]);
+            Stand(g, new Patch(new List<int>(patch), x0, y0, x1 + 1, y1 + 1), g.What[i], FormOf(g.What[i])).On(_level[At(x0, y1)], (y1 + 1) * 8, _level[At(x0, y1)]);
         }
         foreach (var t in Things)
             foreach (int c in t.Tiles)
@@ -98,6 +99,42 @@ internal sealed partial class Shape
         for (int i = 0; i < n; i++)
             _floors[i] = _cell[i] == Cell.Wall ? 0 : _level[i];
     }
+
+    // What the room's own pieces say stands on the floor, a bed or a table, is a thing even where it touches a wall: its patch above would be a part
+    // of that wall, and rise with it. (One piece can be two chairs: only its tiles side by side are one thing.)
+    private void Pieces(Ground g, bool[] seen)
+    {
+        for (int i = 0; i < Ground.Tiles; i++)
+        {
+            if (seen[i] || !Of(i, out var sheet, out int piece)) continue;
+            var list = new List<int> { i };
+            seen[i] = true;
+            int x0 = 999, y0 = 999, x1 = 0, y1 = 0;
+            for (int p = 0; p < list.Count; p++)
+            {
+                int c = list[p], x = c % Columns, y = c / Columns;
+                (x0, y0, x1, y1) = (Math.Min(x0, x), Math.Min(y0, y), Math.Max(x1, x), Math.Max(y1, y));
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (!Inside(nx, ny) || seen[At(nx, ny)] || !Of(At(nx, ny), out var other, out int its) || other != sheet || its != piece) continue;
+                    seen[At(nx, ny)] = true;
+                    list.Add(At(nx, ny));
+                }
+            }
+            var what = sheet.What[i];
+            Stand(g, new Patch(list, x0, y0, x1 + 1, y1 + 1), what, FormOf(what)).On(_level[At(x0, y1)], (y1 + 1) * 8, _level[At(x0, y1)]);
+        }
+        bool Of(int i, out Sheet sheet, out int piece)
+        {
+            sheet = (g.Shown[i] & (Above | Below)) != 0 ? g.Second : g.Main;
+            piece = sheet.Piece[i];
+            return _cell[i] == Cell.Wall && Owner[i] == 0 && piece >= 0 && StandsByItself(sheet.What[i]);
+        }
+    }
+
+    private static bool StandsByItself(What w) => w is What.Bed or What.Table or What.Chair or What.Bench or What.Basin or What.Altar or What.Statue;
+    private static Form FormOf(What w) => w is What.Pot or What.Skull or What.Rock or What.BigRock ? Form.Round : Form.Fold;
 
     // The nearest tile of plain floor to put under a thing.
     private int NearFloor(Ground g, int c)
@@ -250,7 +287,7 @@ internal sealed partial class Shape
     private void Fold(Ground g, Thing t)
     {
         int x = t.X, y = t.Y, w = t.W, h = t.H;
-        float front = t.Kind == 0x27 ? h * 0.62f : h <= 16 ? 9 : Math.Min(h * 0.45f, 13), floor = t.Foot.Y;
+        float front = t.What is What.Bed ? 8 : t.What is What.Statue || t.Kind == 0x27 ? h * 0.62f : h <= 16 ? 9 : Math.Min(h * 0.45f, 13), floor = t.Foot.Y;
         float top = floor + front, z0 = y + front, z1 = y + h - 0.5f;
         var cut = Look(Matter.ByPicture, cut: true);
         var z = Vector3.UnitZ;

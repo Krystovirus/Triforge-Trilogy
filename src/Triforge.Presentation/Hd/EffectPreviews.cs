@@ -32,7 +32,8 @@ public static class EffectPreviews
     /// <param name="Rests">The setting is when the HUD shows: out of the picture unless it always does.</param>
     /// <param name="Names">The setting is the map's names: the map they show on.</param>
     /// <param name="Live">Only the scene drawn live shows it, not the picture the player's game took.</param>
-    internal sealed record View(Kind Scene, float X = 0.5f, float Y = 0.5f, float Closer = 1f, bool Hud = false, bool Names = false, bool Live = false, bool Rests = false)
+    /// <param name="Buttons">The items on L, R and X are in the HUD.</param>
+    internal sealed record View(Kind Scene, float X = 0.5f, float Y = 0.5f, float Closer = 1f, bool Hud = false, bool Names = false, bool Live = false, bool Rests = false, bool Buttons = false)
     {
         /// <summary>Nothing to show without its scene.</summary>
         public bool NeedsScene => Live || Scene.Where == null;
@@ -54,6 +55,10 @@ public static class EffectPreviews
     internal static readonly Kind Sand = new("sand", null);
     /// <summary>A room of the Ice Palace.</summary>
     internal static readonly Kind Ice = new("ice", null);
+    /// <summary>A dark room, lit by Link's lamp.</summary>
+    internal static readonly Kind Dark = new("dark", null);
+    /// <summary>A house by day, with windows on its walls.</summary>
+    internal static readonly Kind House = new("house", null);
     /// <summary>A place with a full HUD: hearts, magic, an item, counters.</summary>
     internal static readonly Kind Hud = new("hud", null);
     /// <summary>More characters side by side than the console draws on a line.</summary>
@@ -69,11 +74,12 @@ public static class EffectPreviews
         ["Quality"] = new(Water), ["GraphicsStyle"] = new(Water), ["EnhWater"] = new(Water), ["EnhWaterSurface"] = new(Water), ["EnhWaterStyle"] = new(Water),
         ["EnhWaterFoam"] = new(Water), ["EnhWaterMist"] = new(Water), ["EnhSkyReflection"] = new(Water),
         ["EnhReflections"] = new(Water, 0.5f, 0.62f, 3), ["EnhWaterGlints"] = new(Water, 0.72f, 0.78f, 3), ["EnhCaustics"] = new(Water, 0.51f, 0.61f, 4),
-        ["EnhLights"] = new(Lights), ["EnhAmbience"] = new(Lights), ["LightStrength"] = new(Lights), ["EnhGlow"] = new(Lights), ["EnhIce"] = new(Ice, 0.5f, 0.55f, 1.6f), ["Brightness"] = new(Lights),
+        ["EnhLights"] = new(Lights), ["EnhAmbience"] = new(Lights), ["LightStrength"] = new(Lights), ["LampReach"] = new(Dark), ["WindowsByDoor"] = new(House, 0.5f, 0.5f, 1.3f), ["EnhGlow"] = new(Lights), ["EnhIce"] = new(Ice, 0.5f, 0.55f, 1.6f), ["Brightness"] = new(Lights),
         ["UhdRelief"] = new(Lights, 0.5f, 0.55f, 2), ["DioramaFocus"] = new(Lights),
         ["EnhCloudShadows"] = new(Outdoors), ["EnhAtmosphere"] = new(Woods), ["NoSpriteLimits"] = new(Crowd, 0.5f, 0.7f, 1.3f),
         ["Filter"] = new(Outdoors, 0.5f, 0.55f, 3, Live: true), ["ScreenEffect"] = new(Outdoors, 0.5f, 0.55f, 3, Live: true),
         ["HudShown"] = new(Hud, Y: 0, Hud: true, Rests: true), ["HudStyle"] = new(Hud, Y: 0, Hud: true), ["HudSize"] = new(Hud, Y: 0, Hud: true), ["HudAtEdges"] = new(Hud, Y: 0, Hud: true),
+        ["ShowLRItems"] = new(Hud, 0.28f, 0, 2.2f, Hud: true, Live: true, Buttons: true), ["ShowYLetter"] = new(Hud, 0.3f, 0.02f, 3.8f, Hud: true, Live: true, Buttons: true),
         ["LargeNumbers"] = new(Hud, 0.45f, 0, 2.6f, Hud: true), ["HeartColor"] = new(Hud, 0.76f, 0, 2.6f, Hud: true),
         ["EnhDarkMiasma"] = new(DarkWorld), ["EnhShadows"] = new(Sand, 0.515f, 0.53f, 3),
         ["WorldMap"] = new(Map), ["MapNames"] = new(Map, Names: true), ["EnhancedMode7"] = new(Story, 0.5f, 0.35f, 2),
@@ -87,6 +93,7 @@ public static class EffectPreviews
     // Parallel Worlds': the bombs and the arrows counted at the foot of the item's box, on the right; another pond
     private static readonly Dictionary<string, View> s_inParallelWorlds = new()
     {
+        ["ShowLRItems"] = new(Hud, 1, 0, 2.2f, Hud: true, Live: true, Buttons: true), ["ShowYLetter"] = new(Hud, 1, 0.02f, 3.8f, Hud: true, Live: true, Buttons: true),
         ["LargeNumbers"] = new(Hud, 0.72f, 0, 2.6f, Hud: true), ["HeartColor"] = s_heartsLeft, ["EnhWaterGlints"] = new(Water, 0.84f, 0.17f, 4.5f),
     };
 

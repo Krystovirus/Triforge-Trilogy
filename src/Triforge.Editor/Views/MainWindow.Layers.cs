@@ -206,7 +206,7 @@ public sealed partial class MainWindow
     private void ShowLegend()
     {
         if (_legendHost == null) return;
-        Control c = InRoomObjects && _viewCollision ? CollisionLegend() : _open?.Kind == MapKind.Area && _typesView ? TypesLegend() : null;
+        Control c = InRoomObjects && _viewCollision ? CollisionLegend() : OpenPaints && _typesView ? TypesLegend() : null;
         _legendHost.Child = c;
         _legendHost.IsVisible = c != null;
     }

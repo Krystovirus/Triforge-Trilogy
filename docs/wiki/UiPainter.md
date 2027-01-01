@@ -58,6 +58,7 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `void Panel(Rectangle r, Color? accent = null)` | A panel: dark inside, a frame (of worked metal, a little outside the panel; a thin line in the Classic style). |
 | `float Paragraph(string text, float x, float y, float width, Color color, UiTextSize size = UiTextSize.Normal, int maxLines = 2147483647)` | Wrapped text in a column of the given width, at most maxLines lines; returns the height used. |
 | `Point Photo(string path, Rectangle dest, Rectangle? source = null, float alpha = 1f)` | A picture file (PNG / JPG) drawn in its true colors and smoothed (an illustration, a photo), not as pixel art: `source` is the part of the picture to show (null: all of it), stretched into `dest`. Loaded once per path. Returns the picture's size (0 x 0: none at that path). |
+| `void Picture(HdPicture picture, Rectangle dest, Rectangle? source = null, float alpha = 1f)` | A picture the mod writes itself ([HdPicture](HdPicture)), or the part `source` of it, in `dest`: pixel for pixel when it has the same size, else smoothed. |
 | `void Pixels(int w, int h, uint[] rgba, Rectangle dest)` | Pixels (RGBA 0xAABBGGRR, alpha under 128 not drawn) of w x h, drawn enlarged into a rectangle (sharp pixels: as big as fits by a whole number, centered; the whole rectangle when it is smaller than the picture). The textures are reused from frame to frame. For soft colors: [UiPainter.Veil](UiPainter). |
 | `void Ringed(Rectangle r)` | The chosen thing's ring: gold, and a light around it (white outside, dark inside in the Classic style). |
 | `void Round(Rectangle r, Color c, float radius)` | A rounded rectangle filled with `c` (corners of radius `radius`). |
@@ -76,4 +77,4 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `Rectangle WhereShown(Rectangle drawn)` | Where a box of this drawing shows in the window, moved by the player or not, at any size: for what is clicked or tapped on it. `drawn`: The box as the mod draws it, window pixels. |
 | `List<string> Wrap(string text, float width, UiTextSize size, int maxLines = 2147483647)` | The text cut into lines no wider than `width`, at spaces (a word wider than that, a folder's path, goes on over the next lines; between any two characters in Chinese); a line break in the text starts a new line. Past `maxLines` the rest is dropped and the last line kept ends with "…". |
 
-**Types used here:** [UiTextSize](UiTextSize)
+**Types used here:** [HdPicture](HdPicture), [UiTextSize](UiTextSize)

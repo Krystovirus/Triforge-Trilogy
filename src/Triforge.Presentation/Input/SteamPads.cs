@@ -14,7 +14,7 @@ namespace Triforge.Presentation.Input;
 /// alone it types keys as a keyboard does (Enter for A, Escape for B). This is SDL 3's driver of it (SDL_hidapi_steam_triton.c, zlib
 /// license: THIRD-PARTY-NOTICES.txt), altered: written again in C#, over what SDL 2 offers. It speaks to the controller by SDL's own
 /// access to such devices, and gives it to SDL as a virtual controller: from there on, the game, the menus and the mods have it as any other.
-/// Its touchpads, its movements and the buttons under it are not read. Started by Steam, the game leaves it to Steam.
+/// Its touchpads and its movements are not read. Started by Steam, the game leaves it to Steam.
 /// </summary>
 internal static class SteamPads
 {
@@ -123,7 +123,7 @@ internal static class SteamPads
 
     // hid_device_info
     [StructLayout(LayoutKind.Sequential)]
-    private struct HidInfo
+    internal struct HidInfo
     {
         public IntPtr Path;
         public ushort Vendor, Product;
@@ -149,43 +149,6 @@ internal static class SteamPads
     [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern void SDL_hid_close(IntPtr pad);
 }
 
-/// <summary>What a Steam Controller holds: SDL's fifteen buttons, a bit each in SDL's order, and its six axes.</summary>
-internal struct SteamPadState
-{
-    public uint Buttons;
-    public short LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigger;
-
-    public static readonly SteamPadState Rest = new() { LeftTrigger = short.MinValue, RightTrigger = short.MinValue };
-
-    // its own bit of each of SDL's buttons: A B X Y, back, guide, start, the sticks' clicks, L R, up down left right
-    private static readonly uint[] kOwn =
-    {
-        0x1, 0x2, 0x4, 0x8, 0x4000, 0x10000, 0x40, 0x8000, 0x20, 0x80000, 0x200, 0x2000, 0x400, 0x1000, 0x800,
-    };
-
-    public static int Count => kOwn.Length;
-
-    /// <summary>One message of the controller (its first byte: 0x42, 0x45 or 0x47, the rest the same up to the sticks).</summary>
-    public static SteamPadState Of(ReadOnlySpan<byte> data)
-    {
-        uint own = MemoryMarshal.Read<uint>(data[2..]), buttons = 0;
-        for (int i = 0; i < kOwn.Length; i++)
-            if ((own & kOwn[i]) != 0)
-                buttons |= 1u << i;
-        return new SteamPadState
-        {
-            Buttons = buttons,
-            LeftTrigger = Short(At(data, 6) * 2 - 32768), RightTrigger = Short(At(data, 8) * 2 - 32768),
-            LeftX = At(data, 10), LeftY = Short(-At(data, 12)), RightX = At(data, 14), RightY = Short(-At(data, 16)),
-        };
-
-        static short At(ReadOnlySpan<byte> d, int i) => MemoryMarshal.Read<short>(d[i..]);
-        static short Short(int v) => (short)Math.Clamp(v, short.MinValue, short.MaxValue);
-    }
-
-    public readonly short Axis(int i) => i switch { 0 => LeftX, 1 => LeftY, 2 => RightX, 3 => RightY, 4 => LeftTrigger, _ => RightTrigger };
-}
-
 /// <summary>One of them: a thread of its own listens and answers, the program's gives SDL what it holds.</summary>
 internal sealed class SteamPad
 {
@@ -195,20 +158,38 @@ internal sealed class SteamPad
     private const int kShakeAgain = 40;    // it stops shaking by itself after 50 milliseconds
 
     public readonly string Path;
-    private readonly int _product;
     private readonly bool _dongle;
     private readonly Func<byte[], int, int> _read;
     private readonly Func<byte[], int> _feature, _write;
     private readonly Action _close;
     private readonly object _lock = new();
-    private SteamPadState _now = SteamPadState.Rest;
+    private readonly VirtualPad _given;
+    private PadHeld _now = PadHeld.Rest;
     private bool _there, _over;
-    private int _shake;                    // what SDL asks: the slow motor in the low half, the fast one in the high half
+
+    // its own bit of each of SDL's buttons: A B X Y, back, guide, start, the sticks' clicks, L R, up down left right, "...", then under it R4 L4 R5 L5
+    private static readonly uint[] kOwn =
+    {
+        0x1, 0x2, 0x4, 0x8, 0x4000, 0x10000, 0x40, 0x8000, 0x20, 0x80000, 0x200, 0x2000, 0x400, 0x1000, 0x800, 0x10, 0x80, 0x20000, 0x100, 0x40000,
+    };
+
+    /// <summary>One message of the controller (its first byte: 0x42, 0x45 or 0x47, the rest the same up to the sticks).</summary>
+    private static PadHeld Of(ReadOnlySpan<byte> data)
+    {
+        return new PadHeld
+        {
+            Held = PadHeld.BitsOf(MemoryMarshal.Read<uint>(data[2..]), kOwn),
+            LeftTrigger = PadHeld.Short(At(data, 6) * 2 - 32768), RightTrigger = PadHeld.Short(At(data, 8) * 2 - 32768),
+            LeftX = At(data, 10), LeftY = PadHeld.Short(-At(data, 12)), RightX = At(data, 14), RightY = PadHeld.Short(-At(data, 16)),
+        };
+
+        static short At(ReadOnlySpan<byte> d, int i) => MemoryMarshal.Read<short>(d[i..]);
+    }
 
     public SteamPad(string path, int product, bool dongle, Func<byte[], int, int> read, Func<byte[], int> feature, Func<byte[], int> write, Action close)
     {
-        (Path, _product, _dongle, _read, _feature, _write, _close) = (path, product, dongle, read, feature, write, close);
-        s_all[_number = ++s_numbers] = this;
+        (Path, _dongle, _read, _feature, _write, _close) = (path, dongle, read, feature, write, close);
+        _given = new VirtualPad("Steam Controller", 0x28de, (ushort)product);
         new Thread(Listen) { IsBackground = true, Name = "Steam Controller" }.Start();
     }
 
@@ -234,7 +215,7 @@ internal sealed class SteamPad
                     _feature(keysOff);
                     told = now;
                 }
-                int shake = there ? Volatile.Read(ref _shake) : 0;
+                int shake = there ? _given.Shake : 0;
                 if (there && (shake != shaking || shake != 0 && now - shaken >= kShakeAgain))
                 {
                     _write(new byte[] { 0x80, 0, 0, 0, (byte)shake, (byte)(shake >> 8), 0, (byte)(shake >> 16), (byte)(shake >> 24), 0 });
@@ -261,7 +242,7 @@ internal sealed class SteamPad
         switch (data[0])
         {
             case kState or kStateBluetooth or kStateTimed when length >= kStateSize:
-                var held = SteamPadState.Of(data);
+                var held = Of(data);
                 lock (_lock)
                     (_now, _there) = (held, true);
                 break;
@@ -269,25 +250,14 @@ internal sealed class SteamPad
                 lock (_lock)
                 {
                     if (_there != (data[1] == kThere))
-                        _now = SteamPadState.Rest;
+                        _now = PadHeld.Rest;
                     _there = data[1] == kThere;
                 }
                 break;
         }
     }
 
-    // ---- the program's thread: SDL's virtual controller ----
-
-    private static readonly Dictionary<int, SteamPad> s_all = new();
-    private static int s_numbers;
-    private static readonly RumbleCall s_rumble = OnRumble;
-    private static readonly IntPtr s_name = Marshal.StringToCoTaskMemUTF8("Steam Controller");
-
-    private readonly int _number;
-    private IntPtr _joystick;
-    private int _instance;
-    private bool _refused;                 // SDL does not take it
-    private SteamPadState _given;
+    // ---- the program's thread ----
 
     /// <summary>Its device is no longer there, and SDL no longer has it.</summary>
     public bool Ended { get; private set; }
@@ -295,99 +265,16 @@ internal sealed class SteamPad
     /// <summary>Gives SDL what it holds now. True: SDL has something new to take.</summary>
     public bool Apply()
     {
-        SteamPadState now;
+        PadHeld now;
         bool there, over;
         lock (_lock)
             (now, there, over) = (_now, _there, _over);
-        bool changed = false;
-        if (there && _joystick == IntPtr.Zero && !_refused)
-            changed = Attach();
-        else if (!there && _joystick != IntPtr.Zero)
-            Detach();
+        bool changed = _given.Apply(there, now);
         if (over)
         {
-            s_all.Remove(_number);
+            _given.End();
             Ended = true;
         }
-        if (_joystick == IntPtr.Zero)
-            return changed;
-        for (int i = 0; i < SteamPadState.Count; i++)
-            if (((now.Buttons ^ _given.Buttons) >> i & 1) != 0)
-            {
-                SDL_JoystickSetVirtualButton(_joystick, i, (byte)(now.Buttons >> i & 1));
-                changed = true;
-            }
-        for (int i = 0; i < 6; i++)
-            if (now.Axis(i) != _given.Axis(i))
-            {
-                SDL_JoystickSetVirtualAxis(_joystick, i, now.Axis(i));
-                changed = true;
-            }
-        _given = now;
         return changed;
     }
-
-    private bool Attach()
-    {
-        var asked = new VirtualPad
-        {
-            Version = 1, Type = 1, Axes = 6, Buttons = (ushort)SteamPadState.Count, Vendor = 0x28de, Product = (ushort)_product,
-            Name = s_name, User = _number, Rumble = Marshal.GetFunctionPointerForDelegate(s_rumble),
-        };
-        int at = SDL_JoystickAttachVirtualEx(ref asked);
-        if (at < 0 || (_joystick = SDL_JoystickOpen(at)) == IntPtr.Zero)
-        {
-            GameLog.Log($"[INPUT] a Steam Controller could not be given to SDL: {Marshal.PtrToStringUTF8(SDL_GetError())}");
-            _refused = true;
-            return false;
-        }
-        _instance = SDL_JoystickInstanceID(_joystick);
-        _given = SteamPadState.Rest;
-        GameLog.Log("[INPUT] a Steam Controller: connected");
-        return true;
-    }
-
-    private void Detach()
-    {
-        for (int i = SDL_NumJoysticks() - 1; i >= 0; i--)
-            if (SDL_JoystickGetDeviceInstanceID(i) == _instance)
-            {
-                SDL_JoystickDetachVirtual(i);
-                break;
-            }
-        SDL_JoystickClose(_joystick);
-        _joystick = IntPtr.Zero;
-        Volatile.Write(ref _shake, 0);
-        GameLog.Log("[INPUT] a Steam Controller: disconnected");
-    }
-
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int RumbleCall(IntPtr user, ushort slow, ushort fast);
-
-    private static int OnRumble(IntPtr user, ushort slow, ushort fast)
-    {
-        if (s_all.TryGetValue((int)user, out var pad))
-            Volatile.Write(ref pad._shake, slow | fast << 16);
-        return 0;
-    }
-
-    // SDL_VirtualJoystickDesc
-    [StructLayout(LayoutKind.Sequential)]
-    private struct VirtualPad
-    {
-        public ushort Version, Type, Axes, Buttons, Hats, Vendor, Product, Padding;
-        public uint ButtonMask, AxisMask;
-        public IntPtr Name, User, Update, SetPlayerIndex, Rumble, RumbleTriggers, SetLed, SendEffect;
-    }
-
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr SDL_GetError();
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern int SDL_NumJoysticks();
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern int SDL_JoystickAttachVirtualEx(ref VirtualPad asked);
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern int SDL_JoystickDetachVirtual(int index);
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern int SDL_JoystickGetDeviceInstanceID(int index);
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern int SDL_JoystickInstanceID(IntPtr joystick);
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr SDL_JoystickOpen(int index);
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern void SDL_JoystickClose(IntPtr joystick);
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern int SDL_JoystickSetVirtualButton(IntPtr joystick, int button, byte value);
-    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)] private static extern int SDL_JoystickSetVirtualAxis(IntPtr joystick, int axis, short value);
 }

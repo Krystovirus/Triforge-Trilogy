@@ -79,6 +79,7 @@ Your achievements and the options of the game file come along. To play it: save,
 | Hold L or R to choose | Off, On | Off | With **Items on L and R**, keep L or R down: the items show in a line, the one on Y in the middle, and the game waits. Left and right choose; Y held with left or right sorts the line. Let go of L or R to play on. A button with an item of its own uses it instead. |
 | L and R: first four only | Off, On | Off | With **Items on L and R**, L and R only cycle through the first four items of the menu. |
 | Show the items on L and R | Off, On | Off | With **Items on L and R**, the items put on L, R and X are shown at the top of the screen, under the one on Y (**4** in place of X, when that item has a button of its own). A button with no item shows nothing. |
+| A Y beside the first item | Off, On | Off | With **Show the items on L and R**, the item on Y has its letter too, like the others. It shows while another button has an item. |
 | Turn while dashing | Off, On | Off | Link can change direction while dashing with the Pegasus Boots. |
 | Sword picks up items | Off, On | Off | A sword swing picks up hearts, rupees and other items lying on the ground. |
 | Sword breaks pots | Off, On | Off | With the Master Sword or a better sword, a swing breaks pots. |
@@ -221,6 +222,11 @@ On the lower screen, or under the game in portrait, the third tab holds the game
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
+| Menu style | Night sky, Dark World, Forest, Classic | Classic | The look of the engine's menus: the pause menu, the options, the achievements and the mods' pages. Triforge asks for it once, at its first start, for the launcher and the game together. The launcher's own is in its Settings, *Look*. |
+| Moving backgrounds | Off, On | On (Off on a phone and a TV) | What lies behind the menus drifts slowly: clouds, or the light between leaves. Not with *Classic*. |
+| Additional effects in cards | Off, On | Off | With **Moving backgrounds**, each look has its own life behind the menus: twinkling stars and mist in *Night sky*, distant lightning in *Dark World*, leaves, light and fireflies in *Forest*. The launcher's settings have the same choice for its own pages. |
+| Menu letters | Triforge, Plain, The game's | Triforge | *Triforge*: pixel capitals for the titles, plain letters for the rest. *Plain*: nothing but plain letters. *The game's*: those of your own copy of the game, read from it as it runs. Not with *Classic*. |
+| Show the HUD | Always, When it changes, After the item menu | Always | *When it changes*: the hearts, the magic, the item and the counters show for a few seconds when Link is hurt or healed, or when he gets or uses something, then leave the picture to the game. *After the item menu*: only for a few seconds once that menu is closed. Both also spare a screen that keeps the trace of what never moves. |
 | HUD layout | Original, Hearts on the left, Counters at the bottom | Original | *Hearts on the left*: the hearts at the top left with the magic lying under them, the counters in the middle and the item at the right, as in A Link to the Past Redux. *Counters at the bottom*: the same with the counters at the bottom left, as in Parallel Worlds and in later Zelda games. What you moved yourself with *Move the HUD* stays where you put it. Parallel Worlds has its own layout. |
 | HUD size | 50%, 60%, 75%, 90%, 100%, 110%, 125%, 150%, 175% | 100% | How big the hearts, the magic, the item, the counters and what your mods add to them are. Above 100% they grow as far as they fit side by side in the picture: a little in the original 4:3 picture, much more in a wide one. |
 | Large counter numbers | Off, On | Off | The numbers of rupees, bombs, arrows and keys are taller, with a dark line around them, so they read well over any ground. HUD size makes the whole display bigger. |
@@ -274,11 +280,14 @@ All but **HD water** act only when **HD water** is on.
 |---|---|---|---|
 | Torches and lamps light | Off, On | Off | Torches, flames and fire glow softly. In dark rooms the lantern casts a smooth flickering light around Link instead of the hard cone. |
 | Light strength | 25%, 50%, 75%, 100% | 100% | With **Torches and lamps light**, how strong the glow of the flames is and how much they color what is around them. Less keeps the room closer to its own colors. |
+| Lamp's reach | 50%, 75%, 100%, 125%, 150%, 175%, 200% | 100% | With **Torches and lamps light**, how far Link's lamp lights in front of him: in the dark rooms, in the storm and in a mod's nights. |
 | Room ambience | Off, On | Off | With **Torches and lamps light**, the lit rooms are in a dim light: the more torches burn, the brighter the room. On the story's stormy night the houses are dark, the rain runs down their windows and the lightning comes in by them. |
+| Light of the windows | Every window, The door's side | Every window | With **Room ambience**, where the daylight comes in. *The door's side*: only by the windows of the wall the door is on, as if the sun were on that side. |
 | Soft glow | Off, Soft, Strong | Off | What shines spreads a soft light around it: flames, magic, the sun on the water, a bright window. The picture itself stays as sharp. |
 | Shining ice | Off, On | Off | The floors of the Ice Palace, and any slippery floor, mirror Link, the enemies and the walls, and the light slides on the ice as Link walks. |
 | Cloud shadows | Off, On | Off | The shadows of big soft clouds drift over the whole overworld. More clouds in the rain and in the Dark World. |
 | Atmosphere | Off, On | Off | Mist floats in the Lost Woods, fine rain falls during the storm, the Dark World looks colder. |
+| Lamp in the storm | Off, On | On | With Atmosphere or a mod's own storm: Link's lamp lights the way in front of him outdoors, at the start of the story. Off, the night is still there, without this light. |
 | Soft shadows | Off, On | Off | Enemies and people that have no shadow of their own get a soft shadow under their feet. |
 | 3D relief | Off, Subtle, Medium, Deep | Off | Stones, trees, walls and characters stand out, lit from the side or by the torches near them. Best with the xBRZ filter; it asks a lot of the graphics card. |
 | Glow and miniature | Off, Glow, Miniature, Both | Off | **Glow**: flames and magic spread a soft light. **Miniature**: the top and the bottom of the picture are out of focus, as if the land were a small model. |
@@ -297,6 +306,7 @@ All but **HD water** act only when **HD water** is on.
 | Option | Choices | Default | What it does |
 |---|---|---|---|
 | Volume | 0% to 100%, by steps of 10% | 100% | How loud the whole sound plays, music and sound effects together. |
+| Music volume | 0% to 100%, by steps of 5% | 100% | How loud the game's own music plays, beside its sound effects. A music pack has its own volume, below. |
 | Music pack volume | 0% to 100%, by steps of 10% | 100% | How loud a music pack plays beside the game's own sound. The music and sounds of other mods follow it too. |
 | Music | Off, On | On | Plays the background music. |
 | Sound effects | Off, On | On | Plays the sound effects. |
@@ -339,6 +349,7 @@ The keys and buttons themselves are described in [Controls](Controls).
 | Stick dead zone | 10%, 20%, 30%, 40%, 50% | 30% | How far a stick must be pushed before it counts. |
 | Controller in the background | Off, On | Off | The controller still plays while another window is in front: a chat, a guide, the program that streams your game. The keyboard and the mouse only play while the game's own window is in front. Not on Android. |
 | Vibration | Off, On | On | The controller shakes when a mod asks for it, such as a fish biting. The game itself has no vibration. |
+| GameSir's extra buttons | Off, On | Off | For a GameSir G7 Pro 8K or Tarantula 8K, by its cable or with its dongle: Share and the buttons under it can then be chosen in **Change buttons** ([Controls](Controls#more-buttons-than-the-super-nintendos)). |
 
 ## SYSTEM
 

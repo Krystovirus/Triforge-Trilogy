@@ -13,6 +13,19 @@ internal static class EnhNoise
 {
     public const int Tile = 256, Size = Tile + 2;
 
+    private static Microsoft.Xna.Framework.Graphics.Texture2D s_texture;
+
+    /// <summary>It as a picture, made the first time it is asked for.</summary>
+    public static Microsoft.Xna.Framework.Graphics.Texture2D Texture(Microsoft.Xna.Framework.Graphics.GraphicsDevice gd)
+    {
+        if (s_texture is not { IsDisposed: false })
+        {
+            s_texture = new(gd, Size, Size, false, Microsoft.Xna.Framework.Graphics.SurfaceFormat.Color);
+            s_texture.SetData(Build());
+        }
+        return s_texture;
+    }
+
     public static uint[] Build()
     {
         var waves = new float[Tile * Tile];

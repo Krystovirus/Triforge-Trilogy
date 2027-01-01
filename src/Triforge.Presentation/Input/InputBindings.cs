@@ -32,6 +32,7 @@ internal enum PadInput
     DPadUp, DPadDown, DPadLeft, DPadRight, LeftTrigger, RightTrigger,
     LeftStickUp, LeftStickDown, LeftStickLeft, LeftStickRight,
     RightStickUp, RightStickDown, RightStickLeft, RightStickRight,
+    Share, RightPaddle, LeftPaddle, RightPaddle2, LeftPaddle2, Touchpad,   // (in SDL's order: PadExtras)
 }
 
 /// <summary>One input bound to a SNES button: a key, a controller button, an axis direction or a hat direction.</summary>
@@ -50,6 +51,7 @@ internal readonly record struct InputBinding(BindingKind Kind, int Code = 0, int
         "A", "B", "X", "Y", "Back", "Guide", "Start", "L3", "R3", "Lb", "Rb",
         "DpadUp", "DpadDown", "DpadLeft", "DpadRight", "L2", "R2",
         "LsUp", "LsDown", "LsLeft", "LsRight", "RsUp", "RsDown", "RsLeft", "RsRight",
+        "Share", "R4", "L4", "R5", "L5", "Touchpad",
     };
     private static readonly string[] kPadDisplay =
     {
@@ -57,6 +59,7 @@ internal readonly record struct InputBinding(BindingKind Kind, int Code = 0, int
         "D-pad Up", "D-pad Down", "D-pad Left", "D-pad Right", "LT", "RT",
         "L-stick Up", "L-stick Down", "L-stick Left", "L-stick Right",
         "R-stick Up", "R-stick Down", "R-stick Left", "R-stick Right",
+        "Share", "R4", "L4", "R5", "L5", "Touchpad",
     };
     private static readonly string[] kHatDirs = { "Up", "Down", "Left", "Right" };
 
@@ -468,7 +471,7 @@ internal static class InputBindings
                 for (int p = 0; p < kPads; p++)
                 {
                     var gp = PadState(p);
-                    if (gp.IsConnected && !(link && OtherPads.Taken(p)) && IsDown(gp, (PadInput)b.Code))
+                    if (gp.IsConnected && !(link && OtherPads.Taken(p)) && IsDown(p, gp, (PadInput)b.Code))
                         return true;
                 }
                 return false;
@@ -546,7 +549,7 @@ internal static class InputBindings
     private const int kJoysticks = 8;
 
     /// <summary>A recognised controller as it is now (a test run gives its own: TF_PAD).</summary>
-    internal static Func<int, GamePadState> PadState { get; set; } = p => GamePad.GetState(p);
+    internal static Func<int, GamePadState> PadState { get; set; } = p => PadExtras.LeftAside(p) ? default : GamePad.GetState(p);
 
     /// <summary>The controllers connected now: 0-3 the recognised ones, <see cref="kPads"/> + n the others.</summary>
     internal static List<int> ConnectedDevices()
@@ -612,7 +615,7 @@ internal static class InputBindings
             if (!gp.IsConnected)
                 return 0;
             for (int i = 0; i < Count; i++)
-                if (Controller[i].Kind == BindingKind.Pad && IsDown(gp, (PadInput)Controller[i].Code))
+                if (Controller[i].Kind == BindingKind.Pad && IsDown(device, gp, (PadInput)Controller[i].Code))
                     bits |= 1 << Bit[i];
             if (StickAsDpad)
             {
@@ -623,7 +626,7 @@ internal static class InputBindings
                 if (s.X > Deadzone) bits |= 1 << Bit[(int)SnesButton.Right];
             }
             if (!menus)
-                bits = WithFourthItem(bits, keyboard: false, b => b.Kind == BindingKind.Pad && IsDown(gp, (PadInput)b.Code));
+                bits = WithFourthItem(bits, keyboard: false, b => b.Kind == BindingKind.Pad && IsDown(device, gp, (PadInput)b.Code));
         }
         else if (HasJoyBindings(Controller) && !IsGamepad(device - kPads))
         {
@@ -707,8 +710,9 @@ internal static class InputBindings
         Save();
     }
 
-    private static bool IsDown(GamePadState gp, PadInput p) => OnPad(p) switch
+    private static bool IsDown(int pad, GamePadState gp, PadInput p) => OnPad(p) switch
     {
+        >= PadInput.Share => PadExtras.IsDown(pad, p),
         PadInput.A => gp.Buttons.A == ButtonState.Pressed,
         PadInput.B => gp.Buttons.B == ButtonState.Pressed,
         PadInput.X => gp.Buttons.X == ButtonState.Pressed,
@@ -818,7 +822,7 @@ internal static class InputBindings
             if (!gp.IsConnected)
                 continue;
             foreach (PadInput i in Enum.GetValues<PadInput>())
-                if (IsDown(gp, i))
+                if (IsDown(p, gp, i))
                     r.Add(InputBinding.Pad(i));
         }
         for (int j = 0; j < kJoysticks; j++)

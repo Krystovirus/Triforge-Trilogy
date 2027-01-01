@@ -68,7 +68,7 @@ internal static partial class SelfTest
                     File.WriteAllText(Path.Combine(dir, Modding.WorldBook.FileName), kOneField.Replace("KIND", "Empty"));
                 if (Environment.GetCommandLineArgs().Contains("--tilesfrom") || Environment.GetCommandLineArgs().Contains("--secrets"))   // (beside the game's maps)
                     File.WriteAllText(Path.Combine(dir, Modding.WorldBook.FileName), kOneField.Replace("KIND", "Game"));
-                if (Environment.GetCommandLineArgs().Any(a => a is "--arrange" or "--campaignstudio" or "--eventworkflow" or "--eventdraft" or "--inventorydungeon-blank" or "--placementtools-blank" or "--itemeffects-blank" or "--roompaint-blank" or "--roomfinish-blank"))
+                if (Environment.GetCommandLineArgs().Any(a => a is "--arrange" or "--corrections" or "--campaignstudio" or "--eventworkflow" or "--eventdraft" or "--inventorydungeon-blank" or "--placementtools-blank" or "--itemeffects-blank" or "--roompaint-blank" or "--roomfinish-blank"))
                     File.WriteAllText(Path.Combine(dir, Modding.WorldBook.FileName), kOneField.Replace("KIND", "Empty"));
             }
             if (Environment.GetCommandLineArgs().Contains("--layers"))
@@ -383,6 +383,7 @@ internal static partial class SelfTest
             if (Environment.GetCommandLineArgs().Contains("--map-ux")) MapUxTest(w,folder,Log);
             if (Environment.GetCommandLineArgs().Contains("--eventroutes")) EventRouteEditorTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--eventtransfers")) EventTransferEditorTest(w, folder, Log);
+            if (Environment.GetCommandLineArgs().Contains("--corrections")) CorrectionsTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Any(a => a is "--placementtools" or "--placementtools-blank")) PlacementToolsTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Any(a => a is "--roompaint" or "--roompaint-blank")) RoomPaintTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--nativecarve")) RoomPaintTest(w, folder, Log, originals:true);

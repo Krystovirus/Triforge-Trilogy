@@ -6,11 +6,11 @@ using Triforge.ZeldaGame;
 
 namespace Triforge.View3D;
 
-/// <summary>The 3D view: the finished picture made of the scene: the glow of what is bright, what is out of focus, the film's colors, the game's fades (Finish3D.fx).</summary>
+/// <summary>The 3D view: the finished picture made of the scene: the light in the air, the glow of what is bright, what is out of focus, the film's colors, the game's fades (Finish3D.fx).</summary>
 internal sealed class Finish
 {
     private Effect _fx;
-    private RenderTarget2D _half, _halfWork, _glow, _glowWork;
+    private RenderTarget2D _half, _halfWork, _glow, _glowWork, _air, _airWork;
 
     public void Run(Stage s, RenderTarget2D output, Rectangle dest)
     {
@@ -31,7 +31,14 @@ internal sealed class Finish
             s.Pass(_fx, "Blur", _glow, _glowWork, Vector2.UnitX * (1 + i * 0.8f));
             s.Pass(_fx, "Blur", _glowWork, _glow, Vector2.UnitY * (1 + i * 0.8f));
         }
+        // the light seen in the air itself: lamps' halos, the sun between the trees
+        s.Target(ref _air, w / 4, h / 4);
+        s.Target(ref _airWork, w / 4, h / 4);
+        s.Pass(_fx, "Air", s.Scene, _air);
+        s.Pass(_fx, "Blur", _air, _airWork, Vector2.UnitX);
+        s.Pass(_fx, "Blur", _airWork, _air, Vector2.UnitY);
         var p = _fx.Parameters;
+        p["AirLight"]?.SetValue(_air);
         p["Soft"]?.SetValue(_half);
         p["Glow"]?.SetValue(_glow);
         p["Focus"]?.SetValue(s.Eye.Away);

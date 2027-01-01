@@ -1229,6 +1229,26 @@ msgid "Your profiles"
 msgstr "你的配置"
 
 #. the launcher
+msgid "Profile: {0}"
+msgstr ""
+
+#. the launcher
+msgid "Play {0}"
+msgstr "开始游戏：{0}"
+
+#. the launcher
+msgid "Read more"
+msgstr "阅读更多"
+
+#. the launcher
+msgid "All the profiles ({0})"
+msgstr "全部配置（{0}）"
+
+#. the launcher
+msgid "Import"
+msgstr "导入"
+
+#. the launcher
 msgid "New"
 msgstr "新增"
 
@@ -1239,10 +1259,6 @@ msgstr "改进"
 #. the launcher
 msgid "Fixed"
 msgstr "修复"
-
-#. the launcher
-msgid "Read more"
-msgstr "阅读更多"
 
 #. the launcher
 msgid "Trial version"
@@ -1309,8 +1325,16 @@ msgid "Choose…"
 msgstr "选择…"
 
 #. the launcher
+msgid "Edit"
+msgstr ""
+
+#. the launcher
 msgid "Last played"
 msgstr "上次游玩"
+
+#. the launcher
+msgid "Edit file {0}"
+msgstr ""
 
 #. the launcher
 msgid "No mod: the original game, as it was."
@@ -1343,6 +1367,10 @@ msgstr "记录任何想记住的事，比如当前位置、下一步计划，或
 #. the launcher
 msgid "Game files"
 msgstr "游戏存档"
+
+#. the launcher
+msgid "From an emulator…"
+msgstr ""
 
 #. the launcher
 msgid "✓ Saved"
@@ -1575,6 +1603,14 @@ msgstr "导出游戏存档…"
 #. the launcher
 msgid "Import game files…"
 msgstr "导入游戏存档…"
+
+#. the launcher
+msgid "Import from an emulator…"
+msgstr ""
+
+#. the launcher
+msgid "Export for an emulator…"
+msgstr ""
 
 #. the launcher
 msgid "Play it from Steam…"
@@ -2216,6 +2252,10 @@ msgstr ""
 msgid "Classic"
 msgstr ""
 
+#. the launcher
+msgid "Light"
+msgstr ""
+
 #. the launcher; the options, tab VIDEO, "Menu letters"
 msgid "Triforge"
 msgstr ""
@@ -2346,6 +2386,14 @@ msgstr ""
 
 #. the launcher
 msgid "Behind the home page and in the cards. Off is lighter for a weak computer."
+msgstr ""
+
+#. the launcher; the options, tab VIDEO, "Additional effects in cards"
+msgid "Additional effects in cards"
+msgstr ""
+
+#. the launcher
+msgid "Twinkling stars, distant lightning or fireflies, each with its style."
 msgstr ""
 
 #. the launcher
@@ -2719,10 +2767,6 @@ msgstr "并非来自模组目录"
 #. the launcher
 msgid "Import “{0}”?"
 msgstr "导入“{0}”？"
-
-#. the launcher
-msgid "Import"
-msgstr "导入"
 
 #. the launcher
 msgid "This profile brings {0}."
@@ -3100,6 +3144,106 @@ msgstr "正在读取你的配置…"
 msgid "Getting the pictures ready…"
 msgstr "正在准备图片…"
 
+#. the launcher
+msgid "{0} change"
+msgstr ""
+
+#. the launcher
+msgid "{0} changes"
+msgstr ""
+
+#. the launcher
+msgid "{0} rupee"
+msgstr ""
+
+#. the launcher
+msgid "{0} rupees"
+msgstr ""
+
+#. the launcher
+msgid "{0} pendant"
+msgstr ""
+
+#. the launcher
+msgid "{0} pendants"
+msgstr ""
+
+#. the launcher
+msgid "{0} crystal"
+msgstr ""
+
+#. the launcher
+msgid "{0} crystals"
+msgstr ""
+
+#. the launcher; the game
+msgid "Undo"
+msgstr "撤销"
+
+#. the launcher
+msgid "What is in this file"
+msgstr ""
+
+#. the launcher
+msgid "A copy of the game files is made before each save."
+msgstr ""
+
+#. the launcher
+msgid "{0}: less"
+msgstr ""
+
+#. the launcher
+msgid "{0}: more"
+msgstr ""
+
+#. the launcher
+msgid "The game begins from the file select next time: its autosave was from before."
+msgstr ""
+
+#. the launcher
+msgid "Save your changes?"
+msgstr ""
+
+#. the launcher
+msgid "Throw them away"
+msgstr ""
+
+#. the launcher
+msgid "As it was being played"
+msgstr ""
+
+#. the launcher
+msgid "File {0} of the emulator"
+msgstr ""
+
+#. the launcher
+msgid "As it was last saved"
+msgstr ""
+
+#. the launcher
+msgid "Where it goes"
+msgstr ""
+
+#. the launcher
+msgid "Leave it"
+msgstr ""
+
+#. the launcher
+msgid "is replaced. A copy of it stays in Backups."
+msgstr ""
+
+#. the launcher
+msgid "Import from an emulator"
+msgstr ""
+
+#. the launcher
+msgid "Imported"
+msgstr ""
+
+#. the launcher
+msgid "Give it the same name as your ROM, and put it where your emulator keeps its saves: most keep them beside the ROM, or in a folder named saves. Close the game in the emulator first."
+msgstr ""
+
 #. the launcher; the keys' help; the pause menu's question; a game file saved with other mods
 msgid "Back"
 msgstr "返回"
@@ -3111,14 +3255,6 @@ msgstr "游玩了 {0}"
 #. the launcher
 msgid "{0} of {1} achievements"
 msgstr "{0} / {1}"
-
-#. the launcher
-msgid "Play {0}"
-msgstr "开始游戏：{0}"
-
-#. the launcher
-msgid "All the profiles ({0})"
-msgstr "全部配置（{0}）"
 
 #. the launcher
 msgid "last played {0}"
@@ -3199,6 +3335,18 @@ msgstr "将存档备份到其他位置，或转到电脑上继续游玩"
 #. the launcher
 msgid "They take the place of these"
 msgstr "导入的存档会覆盖当前存档"
+
+#. the launcher
+msgid "Emulators"
+msgstr ""
+
+#. the launcher
+msgid "Its .srm file, or most save states"
+msgstr ""
+
+#. the launcher
+msgid "These game files as an .srm"
+msgstr ""
 
 #. the launcher
 msgid "Back up now"
@@ -3421,6 +3569,10 @@ msgid "In the cards. Off is lighter for a weak device"
 msgstr ""
 
 #. the launcher
+msgid "Stars, lightning or fireflies, each with its style"
+msgstr ""
+
+#. the launcher
 msgid "Another folder…"
 msgstr "另一个文件夹…"
 
@@ -3581,6 +3733,14 @@ msgid "{0} will not load with this version of Triforge. Press Play to choose wha
 msgstr "{0} 无法在此版本的 Triforge 中加载。点击“开始游戏”选择后续操作。"
 
 #. the launcher
+msgid "This is a ROM, not a save. The save is a file beside it, often with the same name and .srm at its end."
+msgstr ""
+
+#. the launcher
+msgid "No saved game of A Link to the Past was found in this file. It reads the Super Nintendo game's saves (.srm, .sav) and most save states; the Game Boy Advance version's are of another kind."
+msgstr ""
+
+#. the launcher
 msgid "These patches cannot be on together."
 msgstr "这些补丁无法同时启用。"
 
@@ -3673,6 +3833,10 @@ msgid "The game's data could not be made from this ROM:"
 msgstr "无法从此 ROM 生成游戏数据："
 
 #. the launcher
+msgid "The game files of this profile cannot be read."
+msgstr ""
+
+#. the launcher
 msgid "The game's files are missing. Install Triforge again."
 msgstr "游戏文件缺失，请重新安装 Triforge。"
 
@@ -3739,6 +3903,18 @@ msgstr "其 mod.json 中没有 id 或 version"
 #. the launcher
 msgid "{0} is too big"
 msgstr "{0} 过大"
+
+#. the launcher
+msgid "This mod is turned off."
+msgstr ""
+
+#. the launcher
+msgid "This mod is not in this profile. What it kept is used again if it comes back."
+msgstr ""
+
+#. the launcher
+msgid "{0}: this value cannot be changed."
+msgstr ""
 
 #. the launcher
 msgid "This address cannot be read (only https addresses are)."
@@ -3882,6 +4058,66 @@ msgstr ""
 
 #. the launcher
 msgid "RetroAchievements refused this account."
+msgstr ""
+
+#. the launcher
+msgid "There is no game in this file."
+msgstr ""
+
+#. the launcher
+msgid "The name can have letters, digits and ! ? - . , only."
+msgstr ""
+
+#. the launcher
+msgid "This game file changed since you opened it. Open it again."
+msgstr ""
+
+#. the launcher
+msgid "This value is no longer there. Open the file again."
+msgstr ""
+
+#. the launcher
+msgid "These games are Parallel Worlds', and this profile plays {0}. Cancel, choose Parallel Worlds in its game data, then import them again."
+msgstr ""
+
+#. the launcher
+msgid "These games do not look like Parallel Worlds', which this profile plays ({0}). In them Link would be in the wrong places."
+msgstr ""
+
+#. the launcher
+msgid "This looks like a randomizer's save. Only what Link has comes over: the seed does not, and the places go back to the original game's."
+msgstr ""
+
+#. the launcher
+msgid "Choose a different file for each game."
+msgstr ""
+
+#. the launcher
+msgid "The game files of {0} cannot be made for an emulator."
+msgstr ""
+
+#. the launcher
+msgid "This profile has no game file yet."
+msgstr "此配置还没有游戏存档。"
+
+#. the launcher
+msgid "{0}: this value cannot be used."
+msgstr ""
+
+#. the launcher
+msgid "More than 999 with the option for a larger purse."
+msgstr ""
+
+#. the launcher
+msgid "These only say how far the story is. The doors opened, the chests emptied and the bosses beaten stay as they are: a step forward may leave something closed."
+msgstr ""
+
+#. the launcher
+msgid "As in the original game: others may be something else here."
+msgstr ""
+
+#. the launcher
+msgid "The number the file select shows beside a game that was won."
 msgstr ""
 
 #. the launcher
@@ -4029,10 +4265,6 @@ msgid "This file is not there."
 msgstr "找不到此文件。"
 
 #. the launcher
-msgid "This profile has no game file yet."
-msgstr "此配置还没有游戏存档。"
-
-#. the launcher
 msgid "This copy is no longer there."
 msgstr "此副本已不存在。"
 
@@ -4123,6 +4355,30 @@ msgstr "无法读取此文件夹。"
 #. the launcher
 msgid "A file put in this folder would be lost: choose the Downloads folder."
 msgstr "放入此文件夹的文件会丢失：请选择“下载”文件夹。"
+
+#. the launcher
+msgid "A save of an emulator"
+msgstr ""
+
+#. the launcher
+msgid "Saves of an emulator"
+msgstr ""
+
+#. the launcher
+msgid "Export for an emulator"
+msgstr ""
+
+#. the launcher
+msgid "Save of an emulator"
+msgstr ""
+
+#. the launcher
+msgid "Choose the file again."
+msgstr ""
+
+#. the launcher
+msgid "This file is too big to be a save."
+msgstr ""
 
 #. the launcher
 msgid "This is not the code your TV shows."
@@ -4611,10 +4867,6 @@ msgstr "试试看"
 #. the game
 msgid "Save benchmark"
 msgstr "保存基准测试"
-
-#. the game
-msgid "Undo"
-msgstr "撤销"
 
 #. the game
 msgid "10 seconds"
@@ -5167,6 +5419,10 @@ msgstr "键盘（右侧）"
 #. said over the game
 msgid "Player {0} joins the game"
 msgstr "玩家 {0} 加入游戏"
+
+#. said over the game: the player who had the keyboard plays with this controller now
+msgid "This controller is player {0}'s"
+msgstr ""
 
 #. in the empty quarter of the screen, with three players
 msgid "Press a button on your controller to join"
@@ -7596,6 +7852,14 @@ msgstr "显示 L / R 道具"
 msgid "With Items on L and R turned on, the items you put on L, R and X are shown at the top of the screen, under the one on Y."
 msgstr "开启“L 和 R 切换物品”后，设到 L、R 和 X 上的物品会显示在屏幕顶部、Y 上物品的下方。"
 
+#. the options, tab GAME FILE, "A Y beside the first item"
+msgid "A Y beside the first item"
+msgstr ""
+
+#. the options, tab GAME FILE, "A Y beside the first item"
+msgid "With Show the items on L and R turned on, the item on Y has its letter too, like the others. It shows while another button has an item."
+msgstr ""
+
 #. the options, tab GAME FILE, "Turn while dashing"
 msgid "Turn while dashing"
 msgstr "冲刺时转向"
@@ -8356,6 +8620,10 @@ msgstr ""
 msgid "What lies behind the menus drifts slowly: clouds, or the light between leaves. Off: it stands still, a little less work for a weak device."
 msgstr ""
 
+#. the options, tab VIDEO, "Additional effects in cards"
+msgid "What lives in the moving backgrounds of the menus: twinkling stars in Night sky, distant lightning in Dark World, fireflies in Forest. It needs Moving backgrounds."
+msgstr ""
+
 #. the options, tab VIDEO, "Menu letters"
 msgid "Menu letters"
 msgstr ""
@@ -8528,6 +8796,14 @@ msgstr "光照强度"
 msgid "With HD lights, how strong the glow of the flames is and how much they color what is around them. Less keeps the room closer to its own colors."
 msgstr "HD 光照下，火焰的光晕强度及其给周围环境染色的程度。调低后，房间颜色会更接近原本的色调。"
 
+#. the options, tab HD EFFECTS, "Lamp's reach"
+msgid "Lamp's reach"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Lamp's reach"
+msgid "With HD lights, how far Link's lamp lights in front of him: in the dark rooms, in the storm and in a mod's nights. 100% is as it has always been."
+msgstr ""
+
 #. the options, tab HD EFFECTS, "Room ambience"
 msgid "Room ambience"
 msgstr "室内环境光"
@@ -8535,6 +8811,22 @@ msgstr "室内环境光"
 #. the options, tab HD EFFECTS, "Room ambience"
 msgid "Enhancement. With HD lights, the lit rooms are in a dim light: their torches glow, Link's lamp lights around him, and the more torches burn, the brighter the room. The dark rooms stay as the game has them."
 msgstr "高清特效：HD 光照下，已点亮的房间会处于昏暗光线中：火把会发光，林克的提灯会照亮周围，而且燃烧的火把越多，房间就越亮。黑暗房间则保持游戏原本的效果。"
+
+#. the options, tab HD EFFECTS, "Light of the windows"
+msgid "Light of the windows"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Light of the windows"
+msgid "With the room ambience, the daylight comes into the houses by their windows. The door's side: only by those of the wall the door is on, as if the sun were on that side."
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Light of the windows"
+msgid "Every window"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Light of the windows"
+msgid "The door's side"
+msgstr ""
 
 #. the options, tab HD EFFECTS, "Soft glow"
 msgid "Enhancement. What is bright spreads a soft light around it: flames, magic, the sun on the water, a pale wall in full day. The pixels stay sharp."
@@ -8575,6 +8867,14 @@ msgstr "环境特效"
 #. the options, tab HD EFFECTS, "Atmosphere"
 msgid "Enhancement. Mist floats in the Lost Woods. Fine rain falls during the storm, and the Dark World looks colder."
 msgstr "高清特效：迷途森林中会飘浮着薄雾。风暴期间会下细雨，黑暗世界看起来也会更阴冷。"
+
+#. the options, tab HD EFFECTS, "Lamp in the storm"
+msgid "Lamp in the storm"
+msgstr ""
+
+#. the options, tab HD EFFECTS, "Lamp in the storm"
+msgid "Link's lamp lights the way in front of him outdoors, in the storm at the start of the story. Off: the night is still there, without this light. The dark rooms keep theirs."
+msgstr ""
 
 #. the options, tab HD EFFECTS, "Soft shadows"
 msgid "Soft shadows"
@@ -8627,6 +8927,14 @@ msgstr "音量"
 #. the options, tab AUDIO, "Volume"
 msgid "How loud the whole sound plays, music and sound effects together."
 msgstr "同时调整音乐和音效的音量。"
+
+#. the options, tab AUDIO, "Music volume"
+msgid "Music volume"
+msgstr ""
+
+#. the options, tab AUDIO, "Music volume"
+msgid "How loud the game's own music plays, beside its sound effects. A music pack has its own volume, below."
+msgstr ""
 
 #. the options, tab AUDIO, "Music pack volume"
 msgid "Music pack volume"
@@ -8735,6 +9043,14 @@ msgstr "振动"
 #. the options, tab CONTROLS, "Vibration"
 msgid "The controller shakes when a mod asks for it, such as a fish biting. The game itself has no vibration."
 msgstr "模组发出振动指令时，让手柄振动。原版游戏没有振动。"
+
+#. the options, tab CONTROLS, "GameSir's extra buttons"
+msgid "GameSir's extra buttons"
+msgstr ""
+
+#. the options, tab CONTROLS, "GameSir's extra buttons"
+msgid "For a GameSir G7 Pro 8K or Tarantula 8K, by cable or with its dongle: Share and the buttons under it can then be chosen in Change buttons. Other controllers' extra buttons need nothing."
+msgstr ""
 
 #. the options, tab SYSTEM, "Autosave"
 msgid "Autosave"

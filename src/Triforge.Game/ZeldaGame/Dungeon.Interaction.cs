@@ -254,6 +254,8 @@ public static partial class Dungeon
     public static void RevealPotItem(ushort pos6, ushort pos4)
     {
         g_ram[0xB9C] = 0; // BYTE(dung_secrets_unk1)
+        if (PotFinds.Reveal(pos4))
+            return;   // port: a mod's (Game.Events.World.PotOpening)
 
         // src_ptr = kDungeonSecrets + WORD(kDungeonSecrets[dungeon_room_index * 2])
         byte[] srcPtr = Assets.g_asset_ptrs[Assets.kDungeonSecrets_idx];

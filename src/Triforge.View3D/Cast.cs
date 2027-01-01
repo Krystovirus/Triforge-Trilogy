@@ -16,6 +16,7 @@ namespace Triforge.View3D;
 internal sealed class Cast : Part
 {
     public const int SheetW = 1024, SheetH = 512;
+    private const int Gap = 5;   // empty pixels between two pictures (Cards3D.fx looks that far for a picture's outline)
     /// <summary>The pictures, RGBA.</summary>
     public readonly uint[] Sheet = new uint[SheetW * SheetH];
 
@@ -84,7 +85,7 @@ internal sealed class Cast : Part
         Cards.Clear();
         foreach (var list in _groups.Values) list.Clear();
         Array.Clear(Sheet);
-        (_u, _v, _row) = (1, 1, 0);
+        (_u, _v, _row) = (Gap, Gap, 0);
         Array.Copy(OamOwners.Of, _owners, 128);
         OamOverflow.ShownOwners(_owners);
         int camX = BG2HOFS_copy2 - g.Left, camY = BG2VOFS_copy2 - g.Top, loose = 1000;
@@ -144,8 +145,8 @@ internal sealed class Cast : Part
         }
         int width = x1 - x0, height = y1 - y0;
         if (width > 250 || height > 250 || x1 < 0 || y1 < 0 || x0 > Ground.Width || y0 > Ground.Height) return;
-        if (_u + width + 1 > SheetW) (_u, _v, _row) = (1, _v + _row + 1, 0);
-        if (_v + height + 1 > SheetH) return;
+        if (_u + width + Gap > SheetW) (_u, _v, _row) = (Gap, _v + _row + Gap, 0);
+        if (_v + height + Gap > SheetH) return;
         int u = _u, v = _v;
         for (int i = pieces.Count - 1; i >= 0; i--)
             Paint(ppu, pieces[i], u + pieces[i].X - x0, v + pieces[i].Y - y0);
@@ -155,7 +156,7 @@ internal sealed class Cast : Part
             for (int x = 0; x < width; x++)
                 if (Sheet[(v + y) * SheetW + u + x] != 0) { last = y; break; }
         if (last < 0) return;
-        _u += width + 1;
+        _u += width + Gap;
         _row = Math.Max(_row, height);
         float foot = y0 + last + 1, lift = 0;
         if (who == 0)

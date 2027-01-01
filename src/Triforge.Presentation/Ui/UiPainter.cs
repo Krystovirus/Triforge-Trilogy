@@ -376,10 +376,23 @@ public sealed class UiPainter
     internal void Clouds(Rectangle r, bool night, float opacity = 1)
     {
         int px = Math.Max(2, 2 * Px - 1);
+        if (UiStyle.Effects)
+        {
+            _sb.End();
+            int dot = UiStyle.Style == Engine.Settings.MenuStyle.Forest ? Math.Max(1, px * 2 / 3) : px;   // (leaves need finer ones)
+            var living = UiEffects.Picture(_gd, _sb, r, dot, Width, Height, Time);
+            Begin(BlendState.AlphaBlend, SamplerState.PointClamp);
+            if (living != null)
+                Put(living, new Rectangle(r.X, r.Y, living.Width * dot, living.Height * dot), new Rectangle(0, 0, living.Width, living.Height), Color.White * (Alpha * opacity));
+            _sb.End();
+            Begin();
+            if (living != null)
+                return;
+        }
         Tiled(UiStyle.Clouds(night, px), r, 0, opacity);
-        // (it drifts by whole pixels of the screen, once around in a minute and a half)
+        // (it drifts by whole pixels of the screen, once around in half a minute)
         if (UiStyle.Drift(night, px) is { } drift)
-            Tiled(drift, r, (int)(Time / 90 % 1 * drift.Width), opacity);
+            Tiled(drift, r, (int)(Time / 32 % 1 * drift.Width), opacity);
     }
 
     // A picture over and over in a box, that far to the left.
@@ -962,7 +975,8 @@ public sealed class UiPainter
             "Confirm" when Input.TvRemote.InHand => "OK", "Back" when Input.TvRemote.InHand => EngineTexts.HintBack.Text,
             "PrevTab" when Input.TvRemote.InHand => "<<", "NextTab" when Input.TvRemote.InHand => ">>",
             "Confirm" => "Enter", "Back" => "Esc", "UpDown" => "↑ ↓", "LeftRight" => "← →", "Cross" => "← → ↑ ↓",
-            "PrevTab" => "Q", "NextTab" => "E", "PageUp" => "PgUp", "PageDown" => "PgDn", "Clear" => "Del", _ => part,
+            "PrevTab" => "Q", "NextTab" => "E", "PageUp" => "PgUp", "PageDown" => "PgDn", "Clear" => "Del",
+            "Select" => Input.InputBindings.Keyboard[(int)Input.SnesButton.Select].DisplayName, _ => part,
         };
         return draw ? Key(cap, x, y) : Measure(cap, UiTextSize.Small).X + 16 * S;
     }
@@ -974,7 +988,7 @@ public sealed class UiPainter
         {
             "Confirm" => Input.SnesButton.A, "Back" => Input.SnesButton.B, "PrevTab" => Input.SnesButton.L,
             "NextTab" => Input.SnesButton.R, "PageUp" => Input.SnesButton.Y, "PageDown" => Input.SnesButton.X,
-            "Clear" => Input.SnesButton.Y, _ => null,
+            "Clear" => Input.SnesButton.Y, "Select" => Input.SnesButton.Select, _ => null,
         };
         if (snes == null)
             return PadButton(part, x, cy, draw);   // the cross, its ways lit
@@ -1156,6 +1170,14 @@ public sealed class UiPainter
         (Input.GlyphStyle.Nintendo, Input.PadInput.Back) => "-",
         (Input.GlyphStyle.Nintendo, Input.PadInput.Start) => "+",
         (Input.GlyphStyle.Nintendo, Input.PadInput.Guide) => "Home",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.Share) => "Mute",
+        (Input.GlyphStyle.Nintendo, Input.PadInput.Share) => "Capture",
+        (_, Input.PadInput.Share) => "Share",
+        (_, Input.PadInput.RightPaddle) => "R4",
+        (_, Input.PadInput.LeftPaddle) => "L4",
+        (_, Input.PadInput.RightPaddle2) => "R5",
+        (_, Input.PadInput.LeftPaddle2) => "L5",
+        (_, Input.PadInput.Touchpad) => "Touchpad",
         (_, Input.PadInput.LeftShoulder) => "LB",
         (_, Input.PadInput.RightShoulder) => "RB",
         (_, Input.PadInput.LeftTrigger) => "LT",
@@ -1324,6 +1346,20 @@ public sealed class UiPainter
         _sb.End();
         Begin(over ? BlendState.AlphaBlend : BlendState.Opaque, SamplerState.LinearClamp);
         Put(tex, dest, src, Color.White * Alpha, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+        _sb.End();
+        Begin();
+    }
+
+    /// <summary>A picture the mod writes itself (<see cref="HdPicture"/>), or the part <paramref name="source"/> of it, in <paramref name="dest"/>: pixel for
+    /// pixel when it has the same size, else smoothed.</summary>
+    public void Picture(HdPicture picture, Rectangle dest, Rectangle? source = null, float alpha = 1)
+    {
+        if (picture?.On(_gd) is not { } tex || dest.Width <= 0 || dest.Height <= 0)
+            return;
+        var part = source ?? new Rectangle(0, 0, tex.Width, tex.Height);
+        _sb.End();
+        Begin(BlendState.AlphaBlend, part.Size == dest.Size ? SamplerState.PointClamp : SamplerState.LinearClamp);
+        Put(tex, dest, part, Color.White * (Alpha * alpha));
         _sb.End();
         Begin();
     }

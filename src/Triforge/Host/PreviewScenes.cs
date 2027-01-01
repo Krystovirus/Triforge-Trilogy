@@ -37,6 +37,8 @@ internal sealed class PreviewScenes
         new(EffectPreviews.Outdoors, "a:18:20:20:1"),                    // Kakariko Village by day, its houses and trees
         new(EffectPreviews.Woods, "a:00:6:52:1", "mastersword=1"),       // the Lost Woods without the game's own fog
         new(EffectPreviews.Sand, "r:075:8:8:1", null, "sand"),           // the Desert Palace, enemies out of the sand
+        new(EffectPreviews.Dark, "r:032:16:18:1", "items=Lamp:1"),       // the castle's sewers, in the dark
+        new(EffectPreviews.House, "r:104:23:26:1"),                       // Link's house by day
         new(EffectPreviews.Ice, "r:00E:23:24:1"),                        // the Ice Palace, between its two statues
         new(EffectPreviews.DarkWorld, "a:6A:16:14:2", "pearl=1"),        // the Haunted Grove, Agahnim beaten
         new(EffectPreviews.Hud, "a:18:20:20:1", "hearts=12;magic=88;rupees=347;bombs=18;arrows=26;items=Bow:2"),
@@ -265,6 +267,10 @@ internal sealed class PreviewScenes
         {
             scene.Draw(() =>
             {
+                if (view.Buttons)
+                    Api.ButtonItems.Example(ZeldaRtl.Env.ppu);
+                else
+                    ZeldaRtl.Env.ppu.hudObjs.Clear();
                 _renderer.Invalidate();
                 _renderer.Render(scene.Width, scene.Height, WorldMapArt.RenderFlags(flags), frame, 1);
                 _shaders.Output = _target;

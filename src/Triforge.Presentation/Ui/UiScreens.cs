@@ -798,6 +798,7 @@ internal static partial class UiScreens
             case "NextTab": input.NextTab = true; break;
             case "PageUp" or "Clear": input.PageUp = true; break;
             case "PageDown": input.PageDown = true; break;
+            case "Select": input.Select = true; break;
         }
     }
 

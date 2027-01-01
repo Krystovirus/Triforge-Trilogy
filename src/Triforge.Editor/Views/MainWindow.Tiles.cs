@@ -44,7 +44,7 @@ public sealed partial class MainWindow
         _typesView = true;
         ShowTypes();
         ShowLayers();
-        _state.Text = "What Link meets on each square of the area; a click chooses a tile: its squares' types in Edit (C to hide).";
+        _state.Text = "What Link meets on each square of the map; a click chooses a tile: its squares' types in Edit (C to hide).";
     }
 
     /// <summary>The types' colours over the map (the tiles painted now).</summary>
@@ -142,13 +142,14 @@ public sealed partial class MainWindow
                         VerticalAlignment = VerticalAlignment.Center, Spacing = 2,
                         Children =
                         {
-                            new TextBlock { Text = tile >= _tiles.GameCount ? "A tile made here" : "A tile of the game", Classes = { "title" }, FontSize = 15 },
+                            new TextBlock { Text = tile >= BookMap.OwnBase ? "A tile of your tileset" : tile >= _tiles.GameCount ? "A tile made here" : "A tile of the game", Classes = { "title" }, FontSize = 15 },
                             new TextBlock { Text = $"At {c.X}, {c.Y}" + (shown != tile ? $", as in {MapCatalog.AreaName(BookMap.KeptLook(shown))}" : ""), Foreground = Ui.Muted, FontSize = 12.5, TextWrapping = TextWrapping.Wrap },
                         },
                     },
                 },
             },
         });
+        if (tile >= BookMap.OwnBase) { OwnTileCard(tile - BookMap.OwnBase); return; }
         string[] where = { "Top left", "Top right", "Bottom left", "Bottom right" };
         for (int q = 0; q < 4; q++)
         {
@@ -171,6 +172,33 @@ public sealed partial class MainWindow
         var make = new Button { Content = "New tile from 4 squares...", Margin = new Thickness(0, 6, 0, 0) };
         make.Click += async (_, _) => await NewTile(Enumerable.Range(0, 4).Select(q => _tiles.Square(tile, q)).ToArray());
         _editHost.Children.Add(new WrapPanel { Children = { paint, make } });
+    }
+
+    // a tile of the map's own tileset: one type for the whole tile, as in Database, Tilesets (a brush's own surface: made by it)
+    private void OwnTileCard(int n)
+    {
+        int id = _project.Map(_open.Id)?.Tileset ?? 0;
+        if (_project.Tilesets?.FirstOrDefault(t => t.Id == id) is not { Surfaces: null, Types: { } types } || n >= types.Length)
+        {
+            _editHost.Children.Add(Muted($"{string.Join(", ", _tiles.Types(BookMap.OwnBase + n).Distinct().Select(TileTypes.Name))}. The brush that painted this tile chose it."));
+            return;
+        }
+        var choices = TileTypes.Offered.ToList();
+        if (!choices.Contains(types[n])) choices.Insert(0, types[n]);
+        var box = Combo(choices.Select(TileTypes.Name), choices.IndexOf(types[n]));
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedIndex < 0 || choices[box.SelectedIndex] == types[n]) return;
+            var step = Begin("A tile's type", new[] { "world" });
+            SetTilesetType(id, n, choices[box.SelectedIndex]);
+            End(step);
+            Changed();
+            ShowTypes();
+            ShowLayers();
+            _state.Text = $"Now: {TileTypes.Of(types[n]).Name}. Undo: Ctrl+Z.";
+        };
+        _editHost.Children.Add(Rows(("Link meets", box)));
+        _editHost.Children.Add(Muted("Every map with this tileset has it so."));
     }
 
     /// <summary>A square's graphics given another type: one step (every tile drawn with it changes).</summary>

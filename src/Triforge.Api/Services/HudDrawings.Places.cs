@@ -31,6 +31,18 @@ public sealed partial class HudDrawings
     public float Under(float y) => HudPlaces.Under(y);
 
     /// <summary>
+    /// A line written as the HUD's own counters are (the rupees, the bombs, the arrows): the game's slanted digits in their colors now, with the two
+    /// dots of an hour; another sign is in the game's letters. 8 pixels a digit. Made once for a text, then drawn with
+    /// <see cref="GraphicsRegistry.DrawHud"/>. (ModApi 14.47)
+    /// </summary>
+    /// <param name="text">What it says: "12", "08:30".</param>
+    /// <example><code>
+    /// var hour = Game.Ui.Hud.Digits("08:30");
+    /// Game.Graphics.DrawHud(hour, 0, 100, 33);
+    /// </code></example>
+    public ModImage Digits(string text) => ItemRegistry.CounterLine(text);
+
+    /// <summary>
     /// A part the mod adds to the HUD, that the player can move as the game's own (the options' Move the HUD): what the mod
     /// draws in that box with <see cref="GraphicsRegistry.DrawHud"/>, at the same place as ever, shows where the player put
     /// it. Made once, as the mod loads; <see cref="ModHudPart.Shown"/> says when it is there.

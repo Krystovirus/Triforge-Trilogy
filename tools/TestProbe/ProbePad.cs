@@ -83,13 +83,15 @@ internal static class ProbePad
             return (From: int.Parse(f[0]), To: int.Parse(f[1]), Button: p[1] switch { "LT" => Trigger + 4, "RT" => Trigger + 5, "SU" or "SD" or "SL" or "SR" => ProbeSteamPad.Stick + "UDLR".IndexOf(p[1][1]), _ => int.Parse(p[1]) });
         }).ToArray();
         var behind = Array.ConvertAll((Game.Launch.Get("PPADBEHIND") ?? "0-0").Split('-'), int.Parse);
-        bool steam = Game.Launch.Get("PPADKIND") == "steam";   // (ProbeSteamPad)
+        bool gameSir = Game.Launch.Get("PPADKIND") == "gamesir", steam = gameSir || Game.Launch.Get("PPADKIND") == "steam";   // (ProbeGameSir, ProbeSteamPad)
         int every = int.TryParse(Game.Launch.Get("PPADEVERY"), out int e) ? e : 30;
         var bindings = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Triforge.Presentation.Input.InputBindings")).First(t => t != null);
         var front = bindings.GetField("WindowActive", BindingFlags.Public | BindingFlags.Static);
         void Step(string from)
         {
-            if (steam && s_frame == 0)
+            if (gameSir && s_frame == 0)
+                ProbeGameSir.Plug(ctx, (b, f) => held.Any(h => h.Button == b && f >= h.From && f <= h.To));
+            else if (steam && s_frame == 0)
                 ProbeSteamPad.Plug(ctx, (b, f) => held.Any(h => h.Button == b && f >= h.From && f <= h.To));
             else if (s_pad == IntPtr.Zero && s_frame == 0)
             {
@@ -108,7 +110,9 @@ internal static class ProbePad
                 TellFocus(!lost);
                 ctx.Log($"pad: {(lost ? "another window in front" : "the game's window in front again")} (SDL's own focus: {SDL_GetKeyboardFocus() != IntPtr.Zero})");
             }
-            if (steam)
+            if (gameSir)
+                ProbeGameSir.Step(s_frame);
+            else if (steam)
                 ProbeSteamPad.Step(ctx, s_frame);
             else if (s_pad == IntPtr.Zero)
                 return;

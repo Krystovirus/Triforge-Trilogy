@@ -184,8 +184,9 @@ public sealed partial class DatabaseWindow : Window
             else if (!inText && (e.KeyModifiers.AsCtrl() == ctrl && e.Key == Avalonia.Input.Key.Y || e.KeyModifiers.AsCtrl() == (ctrl | Avalonia.Input.KeyModifiers.Shift) && e.Key == Avalonia.Input.Key.Z)) { _ = Redo(); e.Handled = true; }
             else if (!inText && e.KeyModifiers.AsCtrl() == Avalonia.Input.KeyModifiers.None && e.Key == Avalonia.Input.Key.Escape) { Close(); e.Handled = true; }
         };
-        Closing += (_, _) =>
+        Closing += (_, e) =>
         {
+            if (!Ok && AsksToClose()) { e.Cancel = true; return; }
             _textsEditor?.StopEditing();
             if (!Ok && PutBackDone == null) PutBackDone = PutBack();
         };

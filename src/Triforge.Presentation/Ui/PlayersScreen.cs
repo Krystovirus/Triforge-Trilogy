@@ -134,6 +134,10 @@ internal sealed class PlayersScreen : UiScreen
         Party.GoTo(who, to);
     }
 
+    // The keyboard is the first player's because the screen was opened with it: with players on controllers, they may go and leave it to them.
+    private bool KeyboardLeaves => !Guest && _seats.Count > 1 && _seats[0].Device == Party.Keyboard && _seats[1].IsHere;
+    private bool _delete;
+
     private bool CanPlay => _seats.Count > 1 || Party.On || NetParty.IsOpen;
 
     public override void Update(UiInput input)
@@ -180,6 +184,11 @@ internal sealed class PlayersScreen : UiScreen
         if (input.Up) cursor = (cursor + rows.Count - 1) % rows.Count;
         if (input.Down) cursor = (cursor + 1) % rows.Count;
 
+        bool delete = input.Keyboard.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Delete);
+        if (delete && !_delete && KeyboardLeaves)
+            Leave(_seats[0]);
+        _delete = delete;
+
         bool click = false;
         if (input.MouseMoved || input.Click)
         {
@@ -194,7 +203,7 @@ internal sealed class PlayersScreen : UiScreen
                     _seats[i].Color = PlayerColors.Next(_seats, _seats[i], 1);
                     return;
                 }
-                else if (i > 0 && _leave[i].Contains(input.Mouse))
+                else if (_leave[i].Contains(input.Mouse))
                 {
                     Leave(_seats[i]);
                     return;
@@ -514,7 +523,7 @@ internal sealed class PlayersScreen : UiScreen
         p.TextCentered(EngineTexts.PlayersPlayer.Format(i + 1), r.Center.X, y, UiTheme.Text);
         y += normal + 4 * S;
         float bottom = r.Bottom - 10 * S, line = small + 10 * S;
-        bool own = Guest ? s.IsHere : s.IsHere && Party.IsThere(s.Device), leaves = i > 0 && r.Height > 180 * S && own && !Guest;
+        bool own = Guest ? s.IsHere : s.IsHere && Party.IsThere(s.Device), leaves = (i > 0 || KeyboardLeaves) && r.Height > 180 * S && own && !Guest;
         float under = 3 * line;   // (the last line is kept on the first player's card too: the four are alike)
         float portrait = bottom - under - y;
         if (portrait > 26 * S)
@@ -551,10 +560,12 @@ internal sealed class PlayersScreen : UiScreen
             _leave[i] = Rectangle.Empty;
             return;
         }
-        float bw = Button(p, s.Device, SnesButton.B, 0, 0, false), tw = p.Measure(EngineTexts.PlayersLeave, UiTextSize.Small).X;
+        // (the first one's own button closes the screen: the mouse, or Delete)
+        float bw = i == 0 ? KeyCap(p, "Del", 0, 0, false) : Button(p, s.Device, SnesButton.B, 0, 0, false), tw = p.Measure(EngineTexts.PlayersLeave, UiTextSize.Small).X;
         x = r.Center.X - (bw + 8 * S + tw) / 2;
         cy = y + line / 2;
-        Button(p, s.Device, SnesButton.B, x, cy, true);
+        if (i == 0) KeyCap(p, "Del", x, cy, true);
+        else Button(p, s.Device, SnesButton.B, x, cy, true);
         p.Text(EngineTexts.PlayersLeave, x + bw + 8 * S, cy - small / 2, UiTheme.Dim, UiTextSize.Small);
         _leave[i] = new Rectangle(r.X, (int)y, r.Width, (int)line);
     }
@@ -592,10 +603,11 @@ internal sealed class PlayersScreen : UiScreen
         float end = x + lw + nameW + 24 * S;
         end += Button(p, s.Device, SnesButton.R, end, cy, true);
         _colors[i] = new Rectangle((int)x, r.Y, (int)(end - x), r.Height);
-        float bw = Button(p, s.Device, SnesButton.B, 0, 0, false), leaveW = bw + 8 * S + p.Measure(EngineTexts.PlayersLeave, UiTextSize.Small).X;
-        if (i == 0 || Guest || end + 16 * S + leaveW > right)
+        float bw = i == 0 ? KeyCap(p, "Del", 0, 0, false) : Button(p, s.Device, SnesButton.B, 0, 0, false), leaveW = bw + 8 * S + p.Measure(EngineTexts.PlayersLeave, UiTextSize.Small).X;
+        if (i == 0 && !KeyboardLeaves || Guest || end + 16 * S + leaveW > right)
             return;
-        Button(p, s.Device, SnesButton.B, right - leaveW, cy, true);
+        if (i == 0) KeyCap(p, "Del", right - leaveW, cy, true);
+        else Button(p, s.Device, SnesButton.B, right - leaveW, cy, true);
         p.TextRight(EngineTexts.PlayersLeave, right, y, UiTheme.Dim, UiTextSize.Small);
         _leave[i] = new Rectangle((int)(right - leaveW), r.Y, (int)leaveW, r.Height);
     }

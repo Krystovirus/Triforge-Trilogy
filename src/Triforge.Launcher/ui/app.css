@@ -342,6 +342,9 @@ body.dropping::after { content: "Drop .tfmod files to add them to your mods"; po
 canvas.clip { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .8s ease; }
 canvas.clip.on { opacity: 1; }
 .home .hero canvas.herobg { z-index: 0; }
+/* the profiles' list may be longer than the picture: it goes over what is below, and scrolls where the window ends */
+.home .hero.listed { overflow: visible; z-index: 20; }
+.home .ppickwrap .menu { max-height: max(160px, calc(100vh - 330px)); overflow-y: auto; }
 .home .heroshade { position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: linear-gradient(90deg, #1d1219f2 0%, #1d1219b0 36%, #1d121933 72%, transparent 100%); }
 .home .htxt, .home .hside { z-index: 1; }
@@ -960,3 +963,32 @@ button.plc.new { border: 0; cursor: pointer; font: inherit; }
 .rhint { margin-top: 10px; }
 .cup { display: grid; place-items: center; color: var(--gold); } .cup svg { width: 20px; height: 20px; }
 .rlogin label { display: block; margin: 14px 0 6px; font-weight: 700; font-size: 13px; } .rlogin p { margin: 12px 0 8px; font-size: 12.5px; }
+
+/* the save editor (saves.js) */
+.pf-file .edit { position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; } .pf-file.last .edit { background: #00000030; }
+.sv { padding-bottom: 76px; } .sv h1 { display: flex; align-items: baseline; gap: 16px; } .sv h1 .sv-name { font-size: .62em; color: var(--sec); }
+.sv .ptabbar { margin: 14px 0 18px; flex-wrap: wrap; } .sv .ptabbar button { display: inline-flex; align-items: center; gap: 8px; } .sv .ptabbar svg { width: 17px; height: 17px; }
+.sv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.sv-note { margin: 0 0 16px; max-width: 80ch; color: var(--mut); }
+.sv-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; margin-bottom: 22px; } .sv-groups.one { grid-template-columns: minmax(0, 860px); }
+.sv-groups .col { display: flex; flex-direction: column; gap: 22px; min-width: 0; } .sv-groups .panel { padding: 18px 20px; }
+.sv-row.changed > :first-child { box-shadow: inset 4px 0 0 var(--gold) !important; } .sv-row > :last-child { min-width: 0; }
+.sv-num { display: flex; align-items: center; gap: 6px; } .sv-num .muted { font-size: 12.5px; white-space: nowrap; margin-right: 4px; }
+.sv-num button { width: 36px; height: 36px; flex: none; font-size: 20px; font-weight: 700; line-height: 1; background: var(--s3); color: var(--txt); }
+.sv-num button:not(:disabled):hover { background: var(--gold); color: var(--goldtxt); } .sv-num button:disabled { opacity: .35; }
+.sv-num input { width: 76px; height: 36px; text-align: center; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--val); color: var(--txt); border: 2px solid var(--frame); -moz-appearance: textfield; appearance: textfield; user-select: text; -webkit-user-select: text; }
+.sv-num input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.sv-num input:focus, .sv-num button:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+.sv-text { width: 100%; }
+.sv-chips { display: flex; flex-wrap: wrap; gap: 8px; } .lrow:has(> .sv-chips) { display: block; } .lrow > .sv-chips { padding: 10px !important; margin: 2px; justify-content: flex-start; }
+.sv-chip { padding: 7px 14px; font-size: 14px; font-weight: 600; color: var(--mut); background: var(--val); border: 2px solid var(--frame); }
+.sv-chip::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 9px; border: 2px solid currentColor; opacity: .7; }
+.sv-chip:hover { color: var(--txt); } .sv-chip.on { color: #fff6db; background: #574126; border-color: var(--gold); } .sv-chip.on::before { background: var(--gold); border-color: var(--gold); opacity: 1; }
+.sv-chip:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+.sv-duns { padding: 12px 16px; } .sv-dun { display: grid; grid-template-columns: minmax(150px, 1fr) auto minmax(300px, 1.3fr); align-items: center; gap: 22px; padding: 7px 8px; } .sv-dun + .sv-dun { border-top: 2px solid var(--frame); }
+/* (drawn again at each change: it must not fade in each time, nor its bar move) */
+.screen.sv { animation: none; }
+.sv-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: var(--panel); border-top: 2px solid var(--frame); } .sv-bar .t { flex: 1; color: var(--mut); }
+.sv-found { display: grid; gap: 10px; padding: 12px 0; } .sv-found + .sv-found { border-top: 2px solid var(--frame); }
+.sv-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .sv-who b { font-size: 19px; } .sv-who small { margin-left: auto; } .sv-who .hearts { flex-basis: 100%; }
+.sv-found .seg2 button { padding: 8px 6px; } .sv-over { margin: 8px 0 0; font-size: 13.5px; }

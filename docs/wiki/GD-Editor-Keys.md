@@ -80,7 +80,7 @@ See [Paint, Build, Generate](GD-Editor-Paint-and-Generate).
 | Ctrl+G | The grid (the event layer always shows it) |
 | H | Show or hide the events on the tile layers |
 | K | The links: where each door leads |
-| C | An area: the tile types (what Link meets); a room: its walls and floors |
+| C | An area or a map of your own: the tile types (what Link meets); a room: its walls and floors |
 | L | A room: the floor each sprite is on (▲ upper, ▼ lower) |
 | N | The maps around this one, whole, at their places; again to hide them |
 | Tab | On a map of tiles: only the map and its tools, the panels hidden; again to bring them back. In a dungeon's room: the **Dungeon Overview**; Tab or Escape comes back |

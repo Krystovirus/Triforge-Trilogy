@@ -19,7 +19,7 @@ SECTIONS = [
         "lead": "Install Triforge, give it your ROM, play: profiles, mods, options, saves, network play.",
         "groups": [
             ("Getting started", ["Installing", "First-Start-and-Your-ROM", "Supported-Game-Versions", "Parallel-Worlds", "Patches"]),
-            ("The launcher", ["Profiles", "Game-Data", "Installing-Mods", "Saves-and-Backups", "Achievements"]),
+            ("The launcher", ["Profiles", "Game-Data", "Installing-Mods", "Saves-and-Backups", "Achievements", "RetroAchievements"]),
             ("The game", ["Game-Options", "Controls", "Running-a-Benchmark"]),
             ("Playing together", ["Playing-Together", "Playing-Online", "Dedicated-Server"]),
             ("Help", ["Troubleshooting", "Translating", "FAQ"]),
@@ -40,7 +40,7 @@ SECTIONS = [
             ("Start", ["Getting-Started", "Your-First-Mod", "How-a-Mod-Works"]),
             ("Guides", ["Events", "Actors", "Writing-Behaviors", "Moves-for-Link", "Weapons-of-Your-Own", "What-Items-Do", "Texts", "Graphics", "Shaders",
                         "Tiled-and-Aseprite", "Sound", "The-World", "Joined-Rooms", "Puzzles-and-Switches", "Random-Floors",
-                        "Items-and-the-Game-File", "Loot-Tables", "Quests", "Companions", "Story-and-Cutscenes", "Events-with-Commands", "Screens-and-Menus", "Data-Files",
+                        "Items-and-the-Game-File", "Save-Editor-for-Mods", "Loot-Tables", "Quests", "Companions", "Story-and-Cutscenes", "Events-with-Commands", "Screens-and-Menus", "Data-Files",
                         "Multiplayer", "Other-Players", "Mods-Working-Together", "A-Complete-Game", "A-Game-of-Your-Own", "Debug-Tools", "Bug-Reports-and-Replays",
                         "Benchmarks"]),
             ("Enemies and fights", ["New-Enemies-and-Bosses", "Enemies-That-Think", "Enemy-Traits",

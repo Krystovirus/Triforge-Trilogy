@@ -32,6 +32,12 @@
 /processorParam:DebugMode=Auto
 /build:Shaders/HdPrep.fx
 
+#begin Shaders/Card.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/Card.fx
+
 #begin Shaders/Cards3D.fx
 /importer:EffectImporter
 /processor:EffectProcessor

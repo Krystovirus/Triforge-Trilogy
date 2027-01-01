@@ -1588,6 +1588,22 @@ Text: A-Z, 0-9 and `. > < ^ : - ! ? , ' / ( ) +`; lower case is shown upper case
 The game pauses while any screen is open; Escape closes a retro screen, and is Back on the HD ones. When a
 screen closes, the buttons still held are not presses for the game.
 
+## Around the game: scenes, windows, pages — ModApi 14.46
+
+Three places for what goes beside the game, all under `Game.Ui`. mods/Randomizer/Boards shows its trackers in the three.
+
+- **The game's own window: `Game.Ui.Stage`.** `Show(PictureScene)`, one scene at a time. `GamePlace(width, height)` gives the place of the game's picture in the window, in pixels, asked at each picture;
+  `Draw(UiPainter)` draws the scene over the game's picture and under the HUD's drawings of the mods and the menus, the game paused too. `TakesShape` (true): the game sees more or less of the world at its
+  left and right to fill its place, never beyond what the widest screens show, and never in a game played together. Under 96 pixels, or outside the window: the whole window. A scene that throws is written
+  in `mods.log` and goes away. `Hide()`, or `Hide(scene)` for that one only.
+- **A window of its own: `Game.Ui.Windows`**, on a computer (`AreSupported`; `Open` gives null elsewhere). `Show(pixels, width, height, part)` shows pixels (0xAABBGGRR), only the part that changed when it is
+  given. `Resized`, `Clicked` and `Closed` come on the game's thread. `Place` is where it is, to be kept in the mod's settings and given back to `Open`.
+- **Pages: `Game.Ui.LocalPages`**, for a streaming program's browser source or a second screen. `Open(port)` takes that number or one of the next four, and gives a `LocalPage`: `Put(path, kind, what)` is what
+  is found at an address, `Say(what, text)` reaches every page that listens at `ws://.../live?what=NAME` (a page that comes later gets the last words first; a name line, then the text), `IsHeard(what)` tells
+  whether anybody listens, so as to do no work for nobody. Open to this computer only; `toTheHome` is for when the player asked for it. What a page sends is never read.
+
+`HdPicture` is a picture the mod writes itself: `Write(part, pixels, row)` sends only that part to the graphics card. Keep one and write in it again rather than make another.
+
 ## The player's controls (Game.Controls) — ModApi 1.6
 
 For each SNES button (`Buttons`, one at a time) one keyboard key and one controller input; the engine reads them

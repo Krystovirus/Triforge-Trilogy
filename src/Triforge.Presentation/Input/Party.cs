@@ -30,6 +30,7 @@ internal static class Party
         public int Waits;      // the buttons held as they came in, or as a screen closed: not for the game until let go
         public long Since;     // when they came in
         public string Name;    // the device they play on, when it is another one
+        public bool Played;    // their device was used since they play
         public bool Weak;      // nothing is heard of it just now
         public bool Elsewhere; // in a game of their own, on their device
         public Seat(int device, int color) => (Device, Color, Since) = (device, color, Environment.TickCount64);
@@ -156,10 +157,19 @@ internal static class Party
         }
         if (!Several || Ui.UiScreens.IsOpen)
             return;
-        // a controller nobody has: its player comes in
+        foreach (var s in s_seats)
+            s.Played |= s.Device < kDevices && (s_held[s.Device] & ~s.Waits) != 0;
+        // a controller nobody has: its player comes in; or it is the one of a player who was given the keyboard (the screen was opened with it)
+        // and never touched it since
         for (int d = 0; d < Touch && s_seats.Count < Most; d++)
             if (s_touched[d] && !s_seats.Exists(s => s.Device == d) && AnyButton(d))
             {
+                if (s_seats.Find(s => s.Device == Keyboard && !s.Played) is { } waiting)
+                {
+                    (waiting.Device, waiting.Waits) = (d, GameBits(d));
+                    Ui.QuickNote.Show(Ui.EngineTexts.PlayersTakes.Format(s_seats.IndexOf(waiting) + 1));
+                    continue;
+                }
                 s_seats.Add(new Seat(d, Ui.PlayerColors.Free(s_seats)) { Waits = GameBits(d) });
                 s_here++;
                 Ui.QuickNote.Show(Ui.EngineTexts.PlayersJoined.Format(s_seats.Count));

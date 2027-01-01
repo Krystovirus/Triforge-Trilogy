@@ -1,6 +1,6 @@
 # Saves and backups
 
-A profile has three game files, as the cartridge had (and three others for [Parallel Worlds](Parallel-Worlds), if it plays it). The game saves them; the launcher keeps dated copies of them and can export, import and bring them back.
+A profile has three game files, as the cartridge had (and three others for [Parallel Worlds](Parallel-Worlds), if it plays it). The game saves them; the launcher keeps dated copies of them and can export, import and bring them back. It can also [change what is in one](#editing-a-game-file) and [take the saves of an emulator](#from-an-emulator).
 
 ## Where the saves live
 
@@ -17,6 +17,7 @@ Profiles\<profile>\saves\
 | `file1.achievements.json` … `file3.achievements.json` | Each game file's achievements, its time played and the place Link was last |
 | `file1.places.json` … `file3.places.json` | The places Link has been to in each game file, for the world map's **Map fog** |
 | `achievements.json` | The list of every achievement the profile's game knows (see [Achievements](Achievements)) |
+| `file1.edited` … `file3.edited` | The game file was changed with the [save editor](#editing-a-game-file) |
 | `save0.sav` … `save9.sav` | The save states |
 | `save10.sav` | Your own save state, kept with **Save state** (see [Controls](Controls#in-the-options)) |
 | Other files | What the profile's mods keep |
@@ -62,6 +63,51 @@ A *save state* is a copy of the whole game at one instant, in one of ten slots. 
 
 Slot 1 (`F1`, `save0.sav`) is the one **Autosave** writes when the game closes: with Autosave on, keep your own states in slots 2 to 10.
 
+## Editing a game file
+
+On a profile's page, each game file has a pencil. It opens the save editor:
+
+- **Link**: his name, hearts, magic, rupees, bombs and arrows, and his equipment.
+- **Items**: each item of the menu, and what is in the bottles.
+- **Dungeons**: the pendants and the crystals, and the keys, compass and map of each dungeon.
+- **Story**: how far the story is, who follows Link, where he begins.
+- A page for each mod that keeps something in the game file. How clear it is depends on the mod ([for mod makers](Save-Editor-for-Mods)).
+
+Nothing is written until you press **Save**. A backup of the game files is made first, each time. The game must be closed.
+
+The **Story** page only says how far the story is. Doors opened, chests emptied and bosses beaten stay as they are, so a step forward may leave something closed.
+
+With [Autosave](#autosave) on, the game would go on from before your changes: the editor puts that autosave away, and the game begins from the file select next time. Save states you made yourself (`F1` to `F10`) hold the game file as it was then: loading one brings the old one back.
+
+What is earned afterwards in an edited file counts, but is not [clean](Achievements#clean-achievements).
+
+In a profile that plays [Parallel Worlds](Parallel-Worlds), the editor has the names of its items, its jewels and its dungeons.
+
+## From an emulator
+
+**From an emulator…**, above a profile's game files (also in **More**, as **Import from an emulator…**), takes the games you began in an emulator. You can also drop the file on the window.
+
+1. Save in the game itself (Save and Quit), then close the emulator.
+2. Choose the file. The one to take first is the `.srm` (or `.sav`) with the name of your ROM.
+3. Say in which of the profile's three files each game goes. A game that is replaced stays in the profile's backups.
+
+It reads:
+
+- battery saves (`.srm`, `.sav`) of any emulator;
+- save states of Snes9x, bsnes and most others that keep the memory in the file. In a state, the game being played is found too, as it was at that moment. Link then begins at his starting place, not where he stood;
+- these in a `.zip` or a `.gz`, and RetroArch's compressed saves.
+
+| | |
+|---|---|
+| Parallel Worlds | Yes, in a profile that plays Parallel Worlds. |
+| A Japanese game | Yes. In a profile that plays another version, the player is named Link: the others cannot write that name. |
+| A randomizer | Only what Link has comes over, not the seed. |
+| The Game Boy Advance version | No, its saves are of another kind. |
+
+## To an emulator
+
+**More**, **Export for an emulator…** writes the three game files as an `.srm`. Give it the same name as your ROM and put it where your emulator keeps its saves, with the game closed there. More than 999 rupees become 999, except in Parallel Worlds. What mods keep does not go with it. The game files of Parallel Remodel cannot be exported this way.
+
 ## The launcher's backups
 
 A *backup* (the launcher also calls it a *copy*) is a `.zip` of the profile's whole `saves\` folder, named with its date and time, in `Profiles\<profile>\backups\`.
@@ -70,7 +116,7 @@ A *backup* (the launcher also calls it a *copy*) is a `.zip` of the profile's wh
 
 - **Before each game**: the launcher makes one each time it starts the game on a profile that has saves. This is the setting **Back up before each game** (on by default).
 - **When you ask**: the **Back up** button of a profile's page, or **Make a copy** on the **Saves** page.
-- **Before the launcher replaces the game files**: bringing a copy back, or importing game files, first copies what is there.
+- **Before the launcher changes the game files**: bringing a copy back, importing game files or an emulator's, or saving in the save editor first copies what is there.
 
 Each profile keeps its newest backups, 20 by default; the oldest go. The launcher's **Settings** page, panel **Backups**, has both settings:
 

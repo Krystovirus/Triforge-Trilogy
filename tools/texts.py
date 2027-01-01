@@ -119,7 +119,7 @@ def tidy(text):
 
 def launcher():
     found = []
-    for name in ('app.js', 'phone.js', 'pad.js'):
+    for name in ('app.js', 'saves.js', 'phone.js', 'pad.js'):
         with open(os.path.join(UI, name), encoding='utf-8-sig') as f: src = f.read()
         for one, more in re.findall(r"\bplural\((?:[^()']|\([^()]*\))*,\s*'([^']+)'(?:,\s*'([^']+)')?\)", src):      # "1 mod", "2 mods"
             found += [('{0} ' + one, 'the launcher'), ('{0} ' + (more or one + 's'), 'the launcher')]

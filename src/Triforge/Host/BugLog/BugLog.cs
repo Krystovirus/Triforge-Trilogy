@@ -214,6 +214,9 @@ internal static partial class BugLog
             s_game.Changed();
     }
 
+    /// <summary>The picture is wider or narrower, with no menu opened (a mod's scene, the window resized): the enemies awake are not the same.</summary>
+    public static void PictureChanged() => s_asked = true;
+
     // Its own error is never the game's, nor the end of the reports: it is logged, and the game is kept again a little later, from a
     // state of its own.
     private static void Trouble(Exception ex)

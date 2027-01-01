@@ -8,7 +8,7 @@
 #define LIGHTS 10
 float4 Lights[LIGHTS];        // x, y, z, reach
 float4 LightColors[LIGHTS];
-float LightCount, Outdoors;
+float LightCount, Outdoors, Rain;
 float3 Ambient, AmbientLow, KeyColor, ToKey;
 texture HeightMap;            // how high the world is (Shape.Heights)
 sampler HeightS = sampler_state { Texture = <HeightMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp; };

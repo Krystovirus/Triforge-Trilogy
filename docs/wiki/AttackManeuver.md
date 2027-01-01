@@ -7,10 +7,12 @@
 public enum AttackManeuver
 ```
 
+How an enemy moves while a phase plays ([AttackPhaseKind.Maneuver](AttackPhaseKind)).
+
 | Value | Number | What it is |
 |---|---|---|
-| `Rush` | 0 |  |
-| `Flank` | 1 |  |
-| `Retreat` | 2 |  |
-| `Circle` | 3 |  |
-| `SpeedBurst` | 4 |  |
+| `Rush` | 0 | Straight at Link. |
+| `Flank` | 1 | To his side. |
+| `Retreat` | 2 | Away from him. |
+| `Circle` | 3 | Around him. |
+| `SpeedBurst` | 4 | At him, faster and faster. |

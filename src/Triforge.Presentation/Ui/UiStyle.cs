@@ -23,7 +23,7 @@ internal static class UiStyle
     public static bool Classic => Style == MenuStyle.Classic;
     private static MenuLetters s_letters = MenuLetters.Plain;
     private static PixelLetters s_titles, s_texts;
-    private static bool s_waits;
+    private static bool s_waits, s_living;
 
     /// <summary>Takes the style and the letters of the options (as the program starts, and when one of them changes).</summary>
     public static void Apply()
@@ -31,10 +31,14 @@ internal static class UiStyle
         if (!UiTheme.Ready)
             return;
         var style = Set.MenuStyleNow;
-        bool classic = style == MenuStyle.Classic;
+        bool classic = style == MenuStyle.Classic, living = !classic && Set.MenuEffectsNow;
         var letters = classic ? MenuLetters.Plain : Set.MenuLetters;
-        if (style != Style)
+        if (style != Style || s_living != living)
+        {
             UiTheme.Colors(Style = style);
+            if (s_living = living)
+                UiTheme.Row *= style == MenuStyle.Forest ? .55f : .7f;   // (what lives behind the lines shows through them)
+        }
         if (letters == s_letters && !s_waits)
             return;
         s_letters = letters;
@@ -111,6 +115,12 @@ internal static class UiStyle
 
     /// <summary>What drifts over it, see-through (stars and fireflies only on the page); null: the backgrounds stand still.</summary>
     public static Texture2D Drift(bool page, int px) => Set.MovingMenusNow ? Own(Name + (page ? "-flow" : "-drift"), px) : null;
+
+    /// <summary>The forest's roof ("canopy"), or whole leaves that hang in from an edge ("leaves"): for <see cref="UiEffects"/>.</summary>
+    public static Texture2D Leaves(string which) => Own("forest-" + which, 1);
+
+    /// <summary>What lives in it is drawn too (<see cref="UiEffects"/>).</summary>
+    public static bool Effects => Set.MenuEffectsNow;
 
     /// <summary>Triforge's three triangles, all their sides equal: one is 15 x 13 of its pixels (the small sign's 7 x 6).</summary>
     public static Texture2D Triangles(bool small, int px) => Own(small ? "px-tri-s" : "px-tri", px);

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Draws every scene of the Randomizer's tracker in every design, in one page, to look at them (dotnet run, in
+       tools/BoardGallery: the folder of the pictures, the folder to write). The pictures come from the game: what it
+       writes stays on this computer. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\mods\Randomizer\Board\*.cs" LinkBase="Board" />
+  </ItemGroup>
+</Project>

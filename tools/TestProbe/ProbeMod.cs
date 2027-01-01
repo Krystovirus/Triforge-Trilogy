@@ -537,6 +537,30 @@ public sealed class ProbeMod : Mod
                     ctx.Log($"aga2 {at}: module {m.main_module_index}/{m.submodule_index} step {m.overworld_map_state} area {m.overworld_screen_index:x2} dark {Triforge.ZeldaGame.Ram.savegame_is_darkworld:x} Link {Game.Link.X:x4},{Game.Link.Y:x4} camera {m.BG2HOFS_copy2:x4},{m.BG2VOFS_copy2:x4} indoors {m.player_is_indoors}");
             });
         }
+        // PFLUTE=N: once outdoors, the flute's map as the bird opens it; 200 frames later its place N (0 to 7) is chosen and flown to.
+        // Logged: what the map shows, then where Link is set down.
+        if (Game.Launch.Get("PFLUTE") is { Length: > 0 } flute)
+        {
+            int at = -1, to = int.Parse(flute);
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                var m = Game.Memory;
+                if (at < 0 && (!Game.World.IsPlaying || m.main_module_index != 9 || m.submodule_index != 0)) return;
+                at++;
+                if (at == 60)
+                    (m.submodule_index, m.saved_module_for_menu, m.main_module_index) = (10, m.main_module_index, 14);
+                if (at is > 200 and < 500 && m.overworld_map_state == 5)
+                {
+                    Triforge.ZeldaGame.Ram.Set_birdtravel_var1(0, (byte)to);
+                    if (at > 400)
+                        m.joypad1H_last = 0x80;
+                }
+                if (at % 60 == 0 && at < 900)
+                    ctx.Log($"flute {at}: module {m.main_module_index}/{m.submodule_index} step {m.overworld_map_state} area {m.overworld_screen_index:x2} Link {Game.Link.X},{Game.Link.Y} "
+                        + $"chosen {Triforge.ZeldaGame.Ram.Get_birdtravel_var1(0)} M7Y {Triforge.ZeldaGame.Ram.M7Y_copy:x} marks {string.Join(" ", Enumerable.Range(0, 8).Select(i => $"{i}:{Game.World.Map.FluteIcon(i)}"))} "
+                        + $"features {Triforge.ZeldaGame.Features.enhanced_features0:x}");
+            });
+        }
         // PSPAWNAT=TT:XXXX:YYYY with PROBE=room:RRRR: that sprite put at that world place once in the room (hex).
         // PJOIN=RRRR:WxH: those rooms are one big room (a sprite in the part beside lives).
         // Its OAM entries shown are logged every 60 frames.
@@ -772,7 +796,7 @@ public sealed class ProbeMod : Mod
             });
         }
         // PROBE=owsteps:AA:X:Y with POWSTEPS="F:what;..." (outdoors): Link warped to area AA's 16-pixel tile (X, Y) as the game starts, then
-        // at frame F after his arrival: link:XXXX:YYYY (put there, world pixels, hex), save / load (state 9), older (that state as before the 1.0.6), hold:MASK:N (buttons held N frames), walls:1 / walls:0 (Link walks through them), peg:PPP (that peg of the
+        // at frame F after his arrival: link:XXXX:YYYY (put there, world pixels, hex), save / load (state 9), older (that state as before the 1.0.6), hold:MASK:N (buttons held N frames), walls:1 / walls:0 (Link walks through them), bottle:N:WHAT (in the bottle N), put:BUTTON:ITEM, buttons (what is on each), peg:PPP (that peg of the
         // area hit, its place in the map), break:WHAT (ProbeBreak.cs), pegs:VVVV (the count of the pegs), dam (drained; damstays: a mod keeps it so), list (the
         // area's sprites, the ones there twice). The dam, the pegs and Turtle Rock's door are logged at each area Link walks into.
         if (p.StartsWith("owsteps:"))
@@ -807,6 +831,14 @@ public sealed class ProbeMod : Mod
                     {
                         case "link": Game.Memory.link_x_coord = (ushort)H(2); Game.Memory.link_y_coord = (ushort)H(3); break;
                         case "save": ProbeStates.Save(); break;
+                        case "bottle": Game.Items.Bottles[int.Parse(s[2]) - 1].Content = Enum.Parse<BottleContent>(s[3]); break;   // bottle:N:RedPotion
+                        case "put":   // put:L:2 (the bottle 2) or put:X:Lamp
+                            ctx.Log($"owsteps f{f}: put {s[3]} on {s[2]}: {(int.TryParse(s[3], out int bottle) ? Game.Items.Bottles[bottle - 1].Equip(Enum.Parse<Buttons>(s[2])) : Game.Items[Enum.Parse<ItemId>(s[3])].Equip(Enum.Parse<Buttons>(s[2])))}");
+                            break;
+                        case "buttons":   // what is on Y, L, R and X, and in the bottles
+                            string On(Buttons b) => $"{b} {Game.Items.EquippedOn(b)?.YItem}{Game.Items.EquippedBottleOn(b)?.Number}";
+                            ctx.Log($"owsteps f{f}: {On(Buttons.Y)}, {On(Buttons.L)}, {On(Buttons.R)}, {On(Buttons.X)}; {string.Join(", ", Game.Items.Bottles)}; health {Game.Link.Health}");
+                            break;
                         case "load": ProbeStates.Load(); break;
                         case "hold": holdMask = int.Parse(s[2]); holdTo = f + int.Parse(s[3]); break;
                         case "older":   // the state as an older version wrote it: without the areas of its sprites
@@ -1771,6 +1803,9 @@ public sealed class ProbeMod : Mod
         }
         // PSTAND=1: at frame 200 of play, a heart piece at Link's left and a small key at his right, shown as another item
         // (Game.Items.Looks.Standing), on the ground and falling, and a heart piece as the game has it further left.
+        // PNOLAMP=1: a mod answers that the lamp gives no light (dark rooms, the storm outdoors)
+        if (Game.Launch.Has("PNOLAMP"))
+            Game.Rules.World.LampLights = _ => false;
         if (Game.Launch.Has("PSTAND"))
         {
             int sf = 0;

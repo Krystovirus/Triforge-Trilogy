@@ -7,17 +7,19 @@
 public enum AttackArt
 ```
 
+What an attack looks like: pictures drawn by Triforge itself.
+
 | Value | Number | What it is |
 |---|---|---|
-| `Auto` | 0 |  |
-| `Slash` | 1 |  |
-| `Bite` | 2 |  |
-| `Claw` | 3 |  |
-| `Impact` | 4 |  |
-| `Spark` | 5 |  |
-| `Fire` | 6 |  |
-| `Ice` | 7 |  |
-| `Orb` | 8 |  |
-| `Blade` | 9 |  |
-| `Rock` | 10 |  |
-| `Seed` | 11 |  |
+| `Auto` | 0 | The one that goes with the phase. |
+| `Slash` | 1 | A blade's stroke. |
+| `Bite` | 2 | Two jaws that close. |
+| `Claw` | 3 | Three claw marks. |
+| `Impact` | 4 | A blow that lands. |
+| `Spark` | 5 | Sparks. |
+| `Fire` | 6 | A flame. |
+| `Ice` | 7 | A piece of ice. |
+| `Orb` | 8 | A ball of light. |
+| `Blade` | 9 | A blade that turns. |
+| `Rock` | 10 | A rock. |
+| `Seed` | 11 | A seed. |

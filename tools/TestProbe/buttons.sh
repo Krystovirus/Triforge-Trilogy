@@ -1,6 +1,7 @@
 #!/bin/bash
 # Every button of the game pressed, and what it does read in the game's memory: compulsory before each version (skill build-release, step 3).
 #   bash tools/TestProbe/buttons.sh [WORD]        (about 2 minutes, hidden and silent; WORD: only the cases whose name holds it)
+#   NEW="Randomizer" bash tools/TestProbe/buttons.sh        (that mod as built here in the place of the published one: before it is published)
 # The Debug build, alone, then with every published mod together (tools/TestProbe/published-mods.sh), by a button mask, the keyboard and a
 # simulated controller, an ordinary one and a Steam Controller (ProbeSteamPad); then the Randomizer with each kind of seed it knows (local/buttons/seeds: never in git), its own "L/R quick swap" and
 # the game file's "Items on L and R" on and off; the dungeons' mechanisms with Open Dungeons. Four games at once, in local/tf_buttons1..4.
@@ -9,6 +10,7 @@ R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R" || exit 1
 W=$(pwd -W); out=local/buttons/runs; mkdir -p "$out"
 [ -n "$NO_FETCH" ] || bash tools/TestProbe/published-mods.sh local/buttons/mods || exit 1
 rm -rf local/buttons/mods/LinkToTheFirst   # (another game by itself: it opens its page at the start and waits for its own ROM)
+for m in $NEW; do rm -rf "local/buttons/mods/$m"; cp -r "src/Triforge/bin/Debug/net9.0/Mods/$m" local/buttons/mods/ || exit 1; done   # (the mods not published yet: as built here)
 export TF_USERCOPY=${TF_USERCOPY:-$W/local/Triforge_test}
 only=$1
 

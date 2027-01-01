@@ -30,6 +30,43 @@ One text of the engine's own screens (the options, the pause menu, the mods' pag
 | `void Reset()` | The original back. |
 | `override string ToString()` | The text shown now ([EngineText.Text](#enginetext)). |
 
+<a id="hdpicture"></a>
+## HdPicture
+
+```csharp
+public sealed class HdPicture : IDisposable
+```
+
+A picture in all its colors whose pixels are written as the game runs, in parts or whole: one a mod draws itself (a board, a graph, a picture it makes). [UiPainter.Picture](#uipainter) shows it. Keep it and write in it again rather than make another: it is a texture of the graphics card. Used from the game's own thread.
+
+```csharp
+var board = new HdPicture(400, 300);
+board.Write(new Rectangle(0, 0, 400, 300), pixels, 400);   // 0xAABBGGRR, each color times its alpha
+...
+painter.Picture(board, new Rectangle(20, 20, 400, 300));
+```
+
+**Constructors**
+
+| | |
+|---|---|
+| `HdPicture(int width, int height)` | A picture of that size, all see-through. |
+
+**Properties**
+
+| | |
+|---|---|
+| `int Height { get; }` | Its height, pixels. |
+| `bool IsDisposed { get; }` | It is not to be drawn any more. |
+| `int Width { get; }` | Its width, pixels. |
+
+**Methods**
+
+| | |
+|---|---|
+| `void Dispose()` | Gives its memory back: it is not drawn any more. |
+| `void Write(Rectangle part, uint[] pixels, int row)` | Writes the pixels of a part of it, those the array has at the same place. `part`: The part, cut at the picture's edges. `pixels`: 0xAABBGGRR, each color times its alpha (see-through white at a half: 0x80808080). `row`: How many pixels of the array make a row of the picture. The array's first is the picture's top left. |
+
 <a id="itext"></a>
 ## IText
 
@@ -157,6 +194,7 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `void Panel(Rectangle r, Color? accent = null)` | A panel: dark inside, a frame (of worked metal, a little outside the panel; a thin line in the Classic style). |
 | `float Paragraph(string text, float x, float y, float width, Color color, UiTextSize size = UiTextSize.Normal, int maxLines = 2147483647)` | Wrapped text in a column of the given width, at most maxLines lines; returns the height used. |
 | `Point Photo(string path, Rectangle dest, Rectangle? source = null, float alpha = 1f)` | A picture file (PNG / JPG) drawn in its true colors and smoothed (an illustration, a photo), not as pixel art: `source` is the part of the picture to show (null: all of it), stretched into `dest`. Loaded once per path. Returns the picture's size (0 x 0: none at that path). |
+| `void Picture(HdPicture picture, Rectangle dest, Rectangle? source = null, float alpha = 1f)` | A picture the mod writes itself ([HdPicture](#hdpicture)), or the part `source` of it, in `dest`: pixel for pixel when it has the same size, else smoothed. |
 | `void Pixels(int w, int h, uint[] rgba, Rectangle dest)` | Pixels (RGBA 0xAABBGGRR, alpha under 128 not drawn) of w x h, drawn enlarged into a rectangle (sharp pixels: as big as fits by a whole number, centered; the whole rectangle when it is smaller than the picture). The textures are reused from frame to frame. For soft colors: [UiPainter.Veil](#uipainter). |
 | `void Ringed(Rectangle r)` | The chosen thing's ring: gold, and a light around it (white outside, dark inside in the Classic style). |
 | `void Round(Rectangle r, Color c, float radius)` | A rounded rectangle filled with `c` (corners of radius `radius`). |

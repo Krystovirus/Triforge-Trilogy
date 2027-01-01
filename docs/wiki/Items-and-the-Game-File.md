@@ -160,7 +160,7 @@ int rupees = Game.File.Words[FileField.Rupees];  // a word of the file
 int bombs = Game.File[FileField.Bombs];          // a byte of the file
 ```
 
-A mod's own progress goes in `context.FileData`, saved with the file ([Your first mod](Your-First-Mod)).
+A mod's own progress goes in `context.FileData`, saved with the file ([Your first mod](Your-First-Mod)). Players can change it in the launcher's save editor: [The save editor and your mod](Save-Editor-for-Mods).
 
 ## Good to know
 

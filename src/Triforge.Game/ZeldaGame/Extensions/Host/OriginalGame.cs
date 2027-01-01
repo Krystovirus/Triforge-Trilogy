@@ -45,6 +45,7 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public byte[] PrizeMasks => null;
     public byte[] SecretItems => null;
     public int SecretSprite(int code) => -1;
+    public int PotGives(int room, int place) => -1;
     public byte[] BushSecrets => null;
     public int SecretOutdoorMask => 8;
     public byte[] DigPrizes => null;

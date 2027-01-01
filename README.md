@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/Krystovirus/Triforge-Trilogy/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-Android-e8a33d"></a>
-  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.14.0" src="https://img.shields.io/badge/based%20on-Triforge%201.14.0-7a4fd1"></a>
+  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.15.0" src="https://img.shields.io/badge/based%20on-Triforge%201.15.0-7a4fd1"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
 </p>
 
@@ -24,6 +24,8 @@
 > You need your own ROMs. Please don't ask for them here, and don't post them.
 
 ![A Link to the Past in the Diorama style, in the rain](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-rain.jpg)
+
+![Zelda II in 3D: its map, its towns and its palaces](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda2-3d.jpg)
 
 ![The Legend of Zelda in the four styles](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/three-games/zelda1-styles.jpg)
 
@@ -40,15 +42,16 @@ are read from your file.
 | Save states, going back in time | yes | yes | yes |
 | Achievements | yes | 40 | 34 |
 | Touch controls and controllers | yes | yes | yes |
-| Mods, GD Editor, Randomizer, multiplayer | yes, as in Triforge | no | no |
+| Mods, GD Editor, Randomizer, save editor, multiplayer | yes, as in Triforge | no | no |
 
 - **Graphics style** is one line in the options: Classic, Modern, Modern HD or UHD 3D. Classic gives you the pictures of 1986, 1987 and 1991 back.
-- **UHD 3D** makes a small handmade model of the world, a Diorama, in A Link to the Past and in The Legend of Zelda: real cliffs, houses and trees in
+- **UHD 3D** makes a small handmade model of the world, a Diorama, in all three games: real cliffs, houses and trees in
   soft light, with shadows and water that mirrors. The characters keep every detail of their drawings. The switch Diorama, in Video, gives the pixels back.
-- **Day and night** in both, a whole day in an hour of play, with a switch for each game in the HD effects.
+- **Zelda II in 3D**: its map from above, with mountains, woods and lava, and its towns, fields and palaces from their side, built of bricks, tiles and planks.
+- **Day and night** in each, a whole day in an hour of play, with a switch for each game in the HD effects.
 - The Diorama of A Link to the Past is drawn with promptnpray's [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster);
-  the one of The Legend of Zelda is made here, its cellars too, which are seen from their side.
-- **Several players** in A Link to the Past, as in Triforge 1.14.0 (a beta): on one screen, or each on their own device. Played together, the picture is the
+  those of The Legend of Zelda and of Zelda II are made here.
+- **Several players** in A Link to the Past, as in Triforge 1.15.0 (a beta): on one screen, or each on their own device. Played together, the picture is the
   usual one, not the 3D world.
 - **The Legend of Zelda** can also be played as a remake of its first quest on A Link to the Past's engine, made from Cloudhaacker's
   [Link to the First](https://github.com/cloudhaacker/Link-to-the-First).
@@ -61,6 +64,7 @@ are read from your file.
 <details>
 <summary><b>More pictures</b></summary>
 
+![Zelda II: day, night, a house and the lava](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda2-day-night.jpg)
 ![The Legend of Zelda: day, evening, night and the cellars](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda1-day-night-cellars.jpg)
 ![Diorama: day, evening and night](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-day-evening-night.jpg)
 ![Diorama: a palace](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-palace.jpg)

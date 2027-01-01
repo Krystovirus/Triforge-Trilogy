@@ -33,6 +33,12 @@ The same can be set by hand: turn on **Swap A/B and X/Y** in the options, tab CO
 
 Some of these controllers have several modes, chosen when they are switched on (8BitDo: Start + X for Windows, Start + A for a Mac, Start + Y for the Switch): in the Windows and Mac modes nothing has to be swapped.
 
+### More buttons than the Super Nintendo's
+
+Share, the buttons under the controller and a PlayStation controller's touchpad, when your controller has them and your system tells them, can be chosen in **Change buttons** like the others: for a save state, the turbo, the map or a button of the game.
+
+A GameSir G7 Pro 8K or Tarantula 8K keeps these buttons to itself: turn on **GameSir's extra buttons** in the options, tab CONTROLS, group **Controller**. It works by the cable or with the dongle.
+
 ### The Steam Controller
 
 The Steam Controller of 2026 is read by the game itself, without Steam: by its cable, over Bluetooth or through its dongle. Its buttons, both sticks, both triggers and its vibration work. Its touchpads, its motion and the four buttons under it do not: for these, start the game from Steam, which then gives it the controller as you set it up there ([Playing it from Steam](Profiles#playing-it-from-steam-or-from-a-shortcut)).

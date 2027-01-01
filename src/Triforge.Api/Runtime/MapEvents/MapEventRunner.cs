@@ -1589,6 +1589,8 @@ internal sealed partial class MapEventRunner
                     int kind = c.Arg(0), facing = c.Arg(4), step = c.Arg(5) == 1 ? 0 : 1, f = 0;
                     bool Go()
                     {
+                        // (the warp's sound is a portal's: through a door it is taken back, unless the page itself asked for it just now)
+                        bool silent = _live?.Page?.Sprite != (int)SpriteId.Whirlpool && Game.Memory.sound_effect_1 == 0;
                         try
                         {
                             // an area: Link free at once on the tile (his feet), facing the way asked (else as he is), not walking out of a door
@@ -1603,6 +1605,7 @@ internal sealed partial class MapEventRunner
                                     (Facing)(facing is >= 1 and <= 4 ? facing - 1 : (Game.Memory.link_direction_facing >> 1) & 3));
                             }
                             else Game.World.Rooms.Enter((RoomId)c.Arg(1), c.Arg(2), c.Arg(3));
+                            if (silent && kind is 0 or 3) Game.Sound.CancelEffect(SoundEffect.Poof);
                             return true;
                         }
                         catch (Exception e) { Game.Log.Error("Events", "Transfer: " + e.Message); return false; }

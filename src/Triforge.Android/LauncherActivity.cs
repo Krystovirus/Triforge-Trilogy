@@ -352,7 +352,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     {
         foreach (char c in Path.GetInvalidFileNameChars())
             name = name.Replace(c, '_');
-        var ask = new Intent(Intent.ActionCreateDocument).AddCategory(Intent.CategoryOpenable)!.SetType(name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? "application/zip" : "text/plain")!.PutExtra(Intent.ExtraTitle, name);
+        var ask = new Intent(Intent.ActionCreateDocument).AddCategory(Intent.CategoryOpenable)!.SetType(name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? "application/zip" : name.EndsWith(".srm", StringComparison.OrdinalIgnoreCase) ? "application/octet-stream" : "text/plain")!.PutExtra(Intent.ExtraTitle, name);
         if (Ask(ask, kSave)?.Data is not { } uri)
             return null;
         string folder = Path.Combine(CacheDir!.AbsolutePath, "saved");

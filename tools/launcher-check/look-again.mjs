@@ -2,7 +2,7 @@
 export default async ({ ev, key, shot, wait, say }) => {
   for (let i = 0; i < 20 && !await ev(`!!document.querySelector('.lookc')`); i++) await wait(150);
   const on = () => ev(`[...document.querySelectorAll('.lookc')].findIndex(c => c === document.activeElement)`);
-  say('answered in the version before: asked again', await ev(`document.querySelectorAll('.lookc').length`) === 4);
+  say('answered in the version before: asked again', await ev(`document.querySelectorAll('.lookc').length`) === 5);
   say('the look in use (Dark World) is kept and in focus', await on() === 1 && await ev('S.data.launcher.style') === 'dark', String(await on()));
   await shot('1_question');
   await key('Enter'); await wait(900);

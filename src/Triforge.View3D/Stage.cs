@@ -60,6 +60,8 @@ internal sealed class Stage
         p["CameraUp"]?.SetValue(Eye.Up);
         p["CameraRight"]?.SetValue(Eye.Right);
         p["WorldSize"]?.SetValue(new Vector2(Ground.Width, Ground.Height));
+        p["Origin"]?.SetValue(new Vector2(Ground.Left & 1023, Ground.Top & 1023));
+        p["Rays"]?.SetValue(new Vector2(Eye.Projection.M11 == 0 ? 1 : 1 / Eye.Projection.M11, Eye.Projection.M22 == 0 ? 1 : 1 / Eye.Projection.M22));
         p["Time"]?.SetValue(Seconds);
         p["Wind"]?.SetValue(Wind);
         p["HeightMap"]?.SetValue(Heights);

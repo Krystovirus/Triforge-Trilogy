@@ -267,6 +267,7 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | `GroupChanged` | [GroupArgs](GroupArgs) | One of the spots that share a name went on or off ([SpotGroup](SpotGroup)). |
 | `MapOpening` | [MapOpeningArgs](MapOpeningArgs) | Raised at once when the player presses X for the map outdoors, before the game's map (or a mod world's own map screen) opens: set [MapOpeningArgs.Cancel](MapOpeningArgs) to keep it from opening and show something else instead (a mod's screen, another map...). |
 | `PegPounded` | [PegArgs](PegArgs) | Raised at once when a peg is driven in, by Link's hammer or by a [Tool](Tool): where. |
+| `PotOpening` | [PotOpeningArgs](PotOpeningArgs) | Link opens a pot, or lifts a block, of a room: the handler may choose what comes out ([PotOpeningArgs](PotOpeningArgs)). Every pot is told, those the game hides nothing in too, each time it is opened. |
 | `PuzzleSolved` | [PuzzleArgs](PuzzleArgs) | A puzzle ([PuzzleRegistry](PuzzleRegistry)) is solved. |
 | `PuzzleUndone` | [PuzzleArgs](PuzzleArgs) | A puzzle that was solved no longer is. |
 | `RoomChanged` | [RoomArgs](RoomArgs) | The room Link is in is another one: raised with [WorldEvents.RoomEntered](EventHub.WorldEvents), and when he walks from a part to another of rooms joined into one ([RoomRegistry.SetBigRoom](RoomRegistry)), which are one room to enter. |

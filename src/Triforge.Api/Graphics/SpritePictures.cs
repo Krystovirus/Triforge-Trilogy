@@ -179,6 +179,11 @@ public sealed partial class SpritePictures
         _placedVersion = s_origVersion;
         _sourceStyle = null;
         if (_placement) { SelectDungeonSource(); return; }
+        if (_asked == null && _askedRoom < 0 && s_livesIn.TryGetValue(Id, out int home))
+        {
+            _room = home;
+            return;
+        }
         if (_asked == null && _askedRoom < 0 && s_origOw != null && PlaceIn(true))
             return;
         if (_askedRoom >= 0)
@@ -208,6 +213,10 @@ public sealed partial class SpritePictures
 
     // the first area (then room) that has it, in the original game data (true) or the one loaded
     private bool PlaceIn(bool original) => PlaceIn(original, (byte)Id) || s_kin.TryGetValue((byte)Id, out byte kin) && PlaceIn(original, kin);
+
+    // those whose first place in the game's lists shows something else: Zelda in her cell (in the sanctuary she is taken away until she was
+    // brought there), the smithy at home (outdoors there is only his partner as a frog, with other sheets)
+    private static readonly Dictionary<SpriteId, int> s_livesIn = new() { [SpriteId.Zelda] = 0x80, [SpriteId.Smithy] = (int)RoomId.Smithy };
 
     // the sprites the game never puts anywhere: their pictures where another lives. Ganon invincible, the form Ganon takes
     // between his phases; the soldier with a cannon, drawn with the same sheets as the one with a ball and chain
@@ -334,6 +343,7 @@ public sealed partial class SpritePictures
             if (Id == SpriteId.PurpleChest) Waiting();
             ZeldaGame.Sprite.SpriteModule_Initialize(k);
             if (sprite_state[k] != 9) return seen;
+            InCrystal(k);
             PrepareTrapPicture(k);
             sprite_flags3[k] &= unchecked((byte)~0x10);   // no shadow
             link_x_coord = x; link_y_coord = (ushort)(y + 40);
@@ -347,6 +357,7 @@ public sealed partial class SpritePictures
                 oam_ext_cur_ptr = 0xa20;
                 int bx = sprite_x_lo[k] | sprite_x_hi[k] << 8, by = sprite_y_lo[k] | sprite_y_hi[k] << 8;
                 ZeldaGame.Sprite.Sprite_ExecuteSingle(k);   // as the game's sprite loop: its timers, then its behavior
+                FollowerTiles();
                 int mx = (sprite_x_lo[k] | sprite_x_hi[k] << 8) - bx, my = (sprite_y_lo[k] | sprite_y_hi[k] << 8) - by;
                 // each picture it shows, once (as drawn this frame); the first side's frames: which one, in time
                 int vx = mx != 0 || my != 0 ? mx : (sbyte)sprite_x_vel[k];
@@ -400,6 +411,11 @@ public sealed partial class SpritePictures
         byte_7E04C5 = 2;
         dung_savegame_state_bits = (ushort)(dung_savegame_state_bits & ~0x8000 | 0x2000);
         if (follower_indicator == 6) follower_indicator = 0;
+        if (sprite_type[0] == (byte)SpriteId.Zelda)   // (not freed yet)
+        {
+            sram_progress_flags &= 0xfb;
+            if (follower_indicator is 1 or 7 or 8 or 12) follower_indicator = 0;
+        }
     }
 
     // the purple chest as when it waits to be taken (in the copy of the game's state): the smiths' quest at its step, the
@@ -408,6 +424,29 @@ public sealed partial class SpritePictures
     {
         sram_progress_indicator_3 = (byte)(sram_progress_indicator_3 & ~16 | 32);
         if (follower_indicator == 12) follower_indicator = 0;
+    }
+
+    // a crystal's maiden: her scene unpacks her and gives her her colors (CrystalCutscene_SpawnMaiden), not her own set-up
+    private static void InCrystal(int k)
+    {
+        if (sprite_type[k] != (byte)SpriteId.CrystalMaiden)
+            return;
+        byte follows = follower_indicator;
+        follower_indicator = 6;
+        LoadGfx.LoadFollowerGraphics();
+        follower_indicator = follows;
+        sprite_oam_flags[k] = 0xb;
+        sprite_D[k] = 1;
+    }
+
+    // the tiles of those who can follow Link (Zelda, the old man, the maidens) are not in a sheet of the room: their set-up unpacks them, and
+    // each frame the game copies the head and the body asked for to the video memory (Nmi, 0x4200 to 0x433F)
+    private static void FollowerTiles()
+    {
+        int head = 0xB940 + g_ram[0xAE8] * 2, body = 0xB940 + g_ram[0xAEA] * 2;
+        foreach (var (to, from) in new[] { (0x4200, head), (0x4220, body), (0x4300, head + 0x200), (0x4320, body + 0x200) })
+            for (int w = 0; w < 0x20; w++)
+                ZeldaRtl.Env.vram[to + w] = (ushort)(g_ram[from + w * 2] | g_ram[from + w * 2 + 1] << 8);
     }
 
     // ---- the frame, drawn by the game in a copy of its own state put back after
@@ -476,6 +515,7 @@ public sealed partial class SpritePictures
             sprite_delay_main[k] = sprite_delay_aux1[k] = sprite_delay_aux2[k] = sprite_delay_aux3[k] = 0;
         if (pass >= 2)
             sprite_E[k] = 0;
+        InCrystal(k);
         PrepareTrapPicture(k);
         if (behavior >= 0)
             sprite_ai_state[k] = (byte)behavior;
@@ -493,6 +533,7 @@ public sealed partial class SpritePictures
         oam_ext_cur_ptr = 0xa20;
         ZeldaGame.Sprite.Sprite_Get16BitCoords(k);
         SpriteMain.RunGameRoutine(k);
+        FollowerTiles();
 
         var drawn = Capture(sprite_graphics[k], sprite_D[k]);
         if (drawn == null && pass == 2)

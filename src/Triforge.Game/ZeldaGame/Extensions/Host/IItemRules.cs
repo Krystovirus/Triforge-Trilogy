@@ -67,6 +67,9 @@ public interface IItemRules
     byte[] SecretItems { get; }
     /// <summary>What a secret code (1-22) gives in place of the game's sprite (0: nothing), -1 the game's.</summary>
     int SecretSprite(int code);
+    /// <summary>What comes out of the pot at this place of the room (as the game stores it), opened by Link: a secret code (0: nothing),
+    /// <see cref="PotFinds.Find"/>, <see cref="PotFinds.OfSprite"/> and a type, or -1: the game's own.</summary>
+    int PotGives(int room, int place);
     /// <summary>The secret codes a bush with none may take (16: eight by turns in the light world, eight in the dark one), null the game's.</summary>
     byte[] BushSecrets { get; }
     /// <summary>Outdoors, a secret comes out when the random number and this are 0 (the game's 8: half the time; -1 never).</summary>

@@ -27,7 +27,8 @@ The test checks the start before making anything, and says why it cannot begin:
 | The map was made smaller than the start tile's place | Link's start is off the map, with the map's size |
 
 In each case, set the start tile again. Once the game runs, the status bar says when Link is there. If the game
-closes or stalls before that, the editor says so and gives its last step.
+closes or stalls before that, the editor says so and gives its last step. If it stops on an error later, the editor
+shows the error and where its report is.
 
 ### Your saves are never touched
 
@@ -77,8 +78,8 @@ map, and what the original game already has is not listed.
 
 | Group | What is checked |
 |---|---|
-| Doors and exits | A door that leads nowhere; an entrance to a room that is not there; a way out of a room that is not there; a way out to no place; a room you made that no way leads to |
-| Chests and keys | A chest with nothing in it; a dungeon with fewer small keys (chests, pots, enemies) than locked doors; a big key door or a big chest with no big key |
+| Doors and exits | A door that leads nowhere; an entrance to a room that is not there; a way out of a room that is not there; a way out to no place; a room you made that no way leads to; an event that leads to a room or a map that is not there |
+| Chests and keys | A chest with nothing in it; a dungeon with fewer small keys (chests, pots, enemies) than locked doors; a big key door or a big chest with no big key; a small key outside a dungeon, where the game counts none |
 | Sprites | More than 16 sprites in one room; sprites whose pictures the room's graphics set lacks, with **Fix** when one set has them all |
 | Events | An Autorun page that nothing stops, which would hold Link for ever |
 | The game's tables | Few pushable blocks or torches left free |

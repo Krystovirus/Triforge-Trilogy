@@ -53,6 +53,8 @@ internal sealed class ModItemRules : IItemRules
     public bool NoPrize(int sprite) => Triforge.Api.LootRunner.Any && Triforge.Api.LootRunner.ReplacesPrize(sprite);
     public bool NoSecret(int kind) => Triforge.Api.LootRunner.Any && Triforge.Api.LootRunner.ReplacesSecret(kind);
     public int SecretSprite(int code) => SecretGives?.Invoke(code) ?? -1;
+    public Func<int, int, int> PotOpening;
+    public int PotGives(int room, int place) => PotOpening?.Invoke(room, place) ?? -1;
     public byte[] BushSecrets { get; set; }
     public int SecretOutdoorMask { get; set; } = 8;
     public byte[] DigPrizes { get; set; }

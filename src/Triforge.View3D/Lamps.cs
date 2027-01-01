@@ -23,6 +23,10 @@ internal sealed class Lamps : Part
     private readonly List<(Vector3 At, float Size)> _flames = new();
     private int _read = -1;
 
+    /// <summary>How much it rains, 0 to 1: it comes and goes little by little. The game's own rain, or a mod's.</summary>
+    public float Rain { get; private set; }
+    private int _place = -1;
+
     /// <summary>Toward the light from above.</summary>
     public Vector3 ToKey = Vector3.Normalize(new(-0.5f, 1.0f, 0.35f));
     private readonly HalfSingle[] _heights = new HalfSingle[Shape.GridW * Shape.GridH];
@@ -49,10 +53,14 @@ internal sealed class Lamps : Part
         p["KeyColor"]?.SetValue(Key);
         p["ToKey"]?.SetValue(ToKey);
         p["Outdoors"]?.SetValue(s.Ground.Indoors ? 0f : 1f);
+        p["Rain"]?.SetValue(Rain);
     }
 
     private void Find(Ground g, Cast cast, Shape shape, uint frame)
     {
+        float rain = !g.Indoors && (GameRains() || SkyFx.Fall == FallKind.Rain) ? 1 : 0;
+        Rain = _place < 0 || _place < 0x10000 != g.Indoors ? rain : MathHelper.Clamp(rain, Rain - 0.01f, Rain + 0.01f);
+        _place = g.Place;
         if (_read != g.PixelVersion)
         {
             _read = g.PixelVersion;
@@ -81,9 +89,15 @@ internal sealed class Lamps : Part
             Colors[i] = i < Count ? new(_all[i].Color, 1) : Vector4.Zero;
         }
         if (!g.Indoors)
-            (Ambient, AmbientLow, Key) = (new(0.62f, 0.72f, 0.9f), new(0.36f, 0.38f, 0.42f), new(1.75f, 1.55f, 1.2f));
+        {
+            (Ambient, AmbientLow, Key) = (new(0.50f, 0.58f, 0.74f), new(0.28f, 0.30f, 0.34f), new(1.42f, 1.24f, 0.94f));
+            // the rain's night
+            Ambient = Vector3.Lerp(Ambient, new(0.24f, 0.31f, 0.46f), Rain);
+            AmbientLow = Vector3.Lerp(AmbientLow, new(0.13f, 0.16f, 0.24f), Rain);
+            Key = Vector3.Lerp(Key, new(0.26f, 0.34f, 0.50f), Rain);
+        }
         else if (dark)
-            (Ambient, AmbientLow, Key) = (new(0.05f, 0.06f, 0.11f), new(0.03f, 0.03f, 0.05f), new(0.03f, 0.04f, 0.07f));
+            (Ambient, AmbientLow, Key) = (new(0.13f, 0.15f, 0.25f), new(0.07f, 0.08f, 0.13f), new(0.08f, 0.10f, 0.17f));
         else if (_flames.Count > 0)
             (Ambient, AmbientLow, Key) = (new(0.42f, 0.46f, 0.66f), new(0.2f, 0.2f, 0.3f), new(0.34f, 0.38f, 0.5f));
         else
@@ -91,6 +105,12 @@ internal sealed class Lamps : Part
 
         void Add(Vector3 at, float reach, Vector3 color) => _all.Add((at, reach, color, (at.X - cx) * (at.X - cx) + (at.Z - cz) * (at.Z - cz)));
     }
+
+    // The game's own rain (as HdScene knows it: that one is made for the flat picture alone).
+    private static bool GameRains() =>
+        (ParallelWorlds.On ? ParallelWorlds.Rains() && (Overworld.ShownScreen & 0x40) == 0
+            : (Overworld.ShownScreen & 0xff) == 0x70 || GameHost.StoryAnswer(GameHost.kStoryRain, GameHost.Story.WorldStep() < 2))
+        && (Ram.Get_save_ow_event_info(0x70) & 0x20) == 0;
 
     // Flames in the picture: the game's own fire colors (as the HD lights know them), side by side.
     private void Flames(Ground g, Shape shape)

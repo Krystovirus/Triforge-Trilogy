@@ -1650,7 +1650,7 @@ namespace Triforge.ZeldaGame
 
                 // Port addition: IsChanOn = voices currently taken by sound effects, the others play music.
                 Dsp.MuteVoices = AudioMix.MuteMask(IsChanOn);
-                (Dsp.MusicVoices, Dsp.MusicLevel) = ((byte)~IsChanOn, AudioMix.MusicLevel);
+                (Dsp.MusicVoices, Dsp.MusicLevel) = ((byte)~IsChanOn, AudioMix.ChipMusicLevel);
                 AudioMix.Played(n);
                 AudioBus.VoiceSends(this);   // port (modding): the voices' send levels to the mods' sound buses
                 for (int i = 0; i < n; i++)

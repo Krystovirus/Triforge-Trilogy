@@ -2,6 +2,18 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.46
+
+- **The game in a scene.** `Game.Ui.Stage.Show(scene)`: a `PictureScene` says where the game's picture goes in the window (`GamePlace`) and draws what is around it or over it (`Draw`, a `UiPainter`): a
+  tracker beside the game, a frame, the room of a streamer's camera. The game takes the shape of its place unless `TakesShape` is false. `Hide()` gives it the whole window again.
+- **Windows beside the game's.** `Game.Ui.Windows.Open(title, width, height)`, on a computer (`AreSupported`): a `ModWindow` that shows pixels (`Show`), tells when the player makes it larger, clicks
+  in it or closes it (`Resized`, `Clicked`, `Closed`), and where it is (`Place`), to open it there the next time.
+- **Pages for a browser of this computer.** `Game.Ui.LocalPages.Open(port)`: a `LocalPage` with files (`Put`) and words every page open hears at once (`Say`, by `/live?what=NAME`): what a streaming
+  program shows as a browser source. On this computer only, unless the player opens it to the home. A page only shows: what comes from it is never read.
+- `HdPicture`: a picture in all its colors that a mod writes pixel by pixel, whole or in parts, drawn by `UiPainter.Picture(picture, dest)`.
+- `Game.Rules.World.LampLights` is asked outdoors too, for the light of Link's lamp in the storm the story opens with, drawn by Triforge or by a mod's sky: a mod can take it away.
+- The keys at the foot of a screen know `"Select"`, which `UiInput.Select` already told.
+
 ## 14.45
 
 - **Link's health, before it changes.** `Game.Events.Player.HealthChanging`, up or down, whoever changes it: a hit, a fall, a heart, a potion, a fairy, a new container, or a mod by any way it has.

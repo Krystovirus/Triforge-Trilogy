@@ -3444,7 +3444,8 @@ public static partial class Sprite
     {
         sprite_state[k] = 0;
         int t = sprite_type[k] - 0xd8;
-        Misc.SpriteSfx_QueueSfx3WithPan(k, kAbsorptionSfx[t]);
+        bool find = PotFinds.At(k) >= 0;   // port: what a mod put in a pot: it sounds as a key does
+        Misc.SpriteSfx_QueueSfx3WithPan(k, kAbsorptionSfx[find ? 12 : t]);
         int give = GameHost.ItemFlow.PickUpItem(k);   // port: a mod may make the pick-up an item shown over Link
         if (give >= 0)
         {
@@ -3453,6 +3454,8 @@ public static partial class Sprite
             if (t != 12 && t != 13)
                 return;
         }
+        if (find)
+            return;   // port: (given by the mod, or by none)
         switch (t) {
             case 0: link_hearts_filler += 8; break;
             case 1: case 2: case 3: link_rupees_goal += kRupeesAbsorption[t - 1]; break;
@@ -3851,6 +3854,7 @@ public static partial class Sprite
         if (player_is_indoors == 0 && (outdoorMask < 0 || (Misc.GetRandomNumber() & outdoorMask) != 0)) return;
         int b = Ram.g_ram[0xB9C]; // BYTE(dung_secrets_unk1)
         if (b == 0) return;
+        if (PotFinds.Spawn(k, b)) return;   // port: a mod's
         if (b != 8 && GameHost.Items.NoSecret(player_is_indoors != 0 ? 5 : sprite_C[k] switch { 3 => 1, 2 => 2, 4 => 3, >= 6 => 6, _ => 4 })) return;   // port: mods (a loot table in its place)
         int own = GameHost.Items.SecretSprite(b);   // port: a mod's (Game.Items.Functions.SecretGives)
         if (own < 0 && b == 4) b = 19 + (Misc.GetRandomNumber() & 3);

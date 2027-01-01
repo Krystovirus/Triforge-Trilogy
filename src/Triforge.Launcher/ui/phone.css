@@ -177,3 +177,9 @@
 .android .rmods { flex-wrap: wrap; } .android .rmods > div:first-child { flex: 1 0 100%; } .android .rmods .lt { flex: 1; }
 .m-line .badge { width: 48px; height: 48px; flex: none; } .m-line.ach.lock .badge { opacity: .85; } .m-none .btn { margin: 4px; }
 @media (min-width: 700px) { .android .achpick { grid-template-columns: 1fr 1fr; } }
+/* the save editor: one column, its bar over the pages' one */
+.android .sv .ptabbar { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 0 0 14px; } .android .sv .ptabbar button { white-space: nowrap; }
+.android .sv-groups { grid-template-columns: 1fr; } .android .sv-groups .panel, .android .sv-duns { padding: 12px; }
+.android .sv-num button, .android .sv-num input { height: 44px; } .android .sv-num button { width: 44px; } .android .sv .lrow { grid-template-columns: 1fr 54%; } .android .sv-num input { flex: 1; min-width: 0; font-size: 16px; }
+.android .sv-dun { grid-template-columns: 1fr; gap: 10px; padding: 14px 2px; } .android .sv-chip { min-height: 44px; }
+.android .sv-bar { position: sticky; bottom: 0; margin: 0 calc(var(--edge) * -1); padding: 10px var(--edge); } .android .m-page.sv { padding-bottom: 0; }

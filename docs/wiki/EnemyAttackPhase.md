@@ -23,31 +23,31 @@ A phase of an [EnemyAttackPlan](EnemyAttackPlan). Times are frames, angles degre
 | `AttackAim Aim { get; set; }` | Where it is aimed. |
 | `int Angle { get; set; }` | Its angle, or what is added to its aim. |
 | `int Arc { get; set; }` | The arc of a fan or of a stroke. |
-| `AttackArt Art { get; set; }` |  |
+| `AttackArt Art { get; set; }` | What its shots or its strike look like. |
 | `int Color { get; set; }` | Their color (0 to 4). |
 | `int Count { get; set; }` | The shots that leave together. |
 | `int Curve { get; set; }` | What they turn by. |
 | `int Damage { get; set; }` | The damage done (8: a heart). |
 | `int Duration { get; set; }` | The time it lasts. |
-| `AttackFlight Flight { get; set; }` |  |
+| `AttackFlight Flight { get; set; }` | How its shots fly. |
 | `AttackFormation Formation { get; set; }` | How its shots leave. |
 | `int Frames { get; }` | All of its time. |
 | `int Interval { get; set; }` | The time between two volleys. |
 | `AttackPhaseKind Kind { get; set; }` | What it does. |
 | `int Life { get; set; }` | The time they live. |
-| `AttackManeuver Maneuver { get; set; }` |  |
+| `AttackManeuver Maneuver { get; set; }` | How the enemy moves meanwhile, for a phase that is a maneuver. |
 | `MeleePattern Melee { get; set; }` | How it strikes. |
 | `string Name { get; set; }` | Its name. |
-| `int OrbitRadius { get; set; }` |  |
-| `int OrbitSpeed { get; set; }` |  |
+| `int OrbitRadius { get; set; }` | How far from the enemy its shots turn ([AttackFormation.Orbit](AttackFormation)). |
+| `int OrbitSpeed { get; set; }` | How fast they turn; the other way below 0. |
 | `int Radius { get; set; }` | Their size. |
 | `int Reach { get; set; }` | How far a strike reaches. |
 | `int Recovery { get; set; }` | The time the enemy rests after. |
 | `int Rotation { get; set; }` | What each volley turns by. |
-| `bool Shielded { get; set; }` |  |
+| `bool Shielded { get; set; }` | Nothing hurts the enemy while this phase plays. |
 | `int Shot { get; set; }` | What is shot: -3 plain bullets, -1 a fireball, -2 a bone, else one of the game's ([ProjectileId](ProjectileId)). |
 | `int Speed { get; set; }` | The shots' speed (16: a pixel a frame). |
-| `int SpeedVariation { get; set; }` |  |
+| `int SpeedVariation { get; set; }` | A maneuver is up to this much faster than its speed, another amount each time. |
 | `int Travel { get; set; }` | How far a lunge goes. |
 | `int Width { get; set; }` | How wide a strike is. |
 | `int Windup { get; set; }` | The time it warns before. |
