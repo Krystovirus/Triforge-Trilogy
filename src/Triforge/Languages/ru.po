@@ -12431,3 +12431,105 @@ msgstr "Нужна более новая версия"
 
 msgid "Triforge Trilogy only"
 msgstr "Только в Triforge Trilogy"
+
+msgid "Marks on the map"
+msgstr "Отметки на карте"
+
+msgid "Where you have been"
+msgstr "Где уже были"
+
+msgid "All within reach"
+msgstr "Всё, до чего можно дойти"
+
+msgid "The map of the lower screen shows the dungeons, towns, shops, hearts and treasures. What you have already taken is ticked. What you have not the means to come to yet is left out. Touch a mark to read what it is."
+msgstr "На карте нижнего экрана видны подземелья, города, лавки, сердца и сокровища. Взятое отмечено галочкой. То, до чего ещё не добраться, скрыто. Коснитесь отметки, чтобы узнать, что там."
+
+msgid "Dungeon {0}"
+msgstr "Подземелье {0}"
+
+msgid "Palace {0}"
+msgstr "Дворец {0}"
+
+msgid "The Great Palace"
+msgstr "Великий дворец"
+
+msgid "A way to another place"
+msgstr "Тайный ход в другое место"
+
+msgid "Potions"
+msgstr "Зелья"
+
+msgid "A shop"
+msgstr "Лавка"
+
+msgid "A heart container, or a potion"
+msgstr "Вместилище сердца или зелье"
+
+msgid "A heart container"
+msgstr "Вместилище сердца"
+
+msgid "A magic container"
+msgstr "Вместилище магии"
+
+msgid "A key"
+msgstr "Ключ"
+
+msgid "A sword"
+msgstr "Меч"
+
+msgid "A letter"
+msgstr "Письмо"
+
+msgid "The power bracelet"
+msgstr "Силовой браслет"
+
+msgid "A treasure"
+msgstr "Сокровище"
+
+msgid "Rauru, a town"
+msgstr "Город Рауру"
+
+msgid "Ruto, a town"
+msgstr "Город Руто"
+
+msgid "Saria, a town"
+msgstr "Город Сария"
+
+msgid "Mido, a town"
+msgstr "Город Мидо"
+
+msgid "Nabooru, a town"
+msgstr "Город Набуру"
+
+msgid "Darunia, a town"
+msgstr "Город Даруния"
+
+msgid "New Kasuto, a town"
+msgstr "Город Новый Касуто"
+
+msgid "Old Kasuto, a town"
+msgstr "Город Старый Касуто"
+
+msgid "A bag of experience"
+msgstr "Мешочек опыта"
+
+msgid "A Link doll: one more life"
+msgstr "Кукла Линка: ещё одна жизнь"
+
+msgid "The lost child"
+msgstr "Пропавший ребёнок"
+
+msgid "The stolen statue"
+msgstr "Украденная статуэтка"
+
+msgid "The water of life"
+msgstr "Живая вода"
+
+msgid "the spell is learned"
+msgstr "заклинание выучено"
+
+msgid "done"
+msgstr "пройдено"
+
+msgid "taken"
+msgstr "взято"

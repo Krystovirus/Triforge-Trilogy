@@ -51,6 +51,7 @@ internal sealed unsafe partial class World
     }
 
     [Triforge.Classic.Unkept] private ClassicPanel? _panel;
+    public static bool WantsMarks;
 
     private ClassicPanel NewPanel()
     {
@@ -88,6 +89,8 @@ internal sealed unsafe partial class World
         }
         panel.Map = MakeMap();
         panel.MapVersion = _mapVersion;
+        // (in a cave or a cellar the map is the one of before, and so are its marks)
+        if (WantsMarks) panel.Marks = IsPlayingCave() || !IsOverworld() && !IsUWMain(CurRoomId) ? _panel?.Marks ?? [] : Marks();
         return panel;
     }
 

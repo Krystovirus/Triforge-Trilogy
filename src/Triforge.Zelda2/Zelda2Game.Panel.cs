@@ -43,6 +43,7 @@ public sealed partial class Zelda2Game
                 Hearts = R[0x774] * 8, MostHearts = R[0x784], Magic = R[0x773] * 8, MostMagic = R[0x783],
                 Rupees = R[0x775] << 8 | R[0x776], Bombs = R[0x700], MostBombs = 9, Keys = R[0x793], AnyKey = R[Found + 7] != 0,
                 RupeePicture = s_star, BombPicture = _dollPicture, KeyPicture = _keyPicture,
+                Marks = WantsMarks ? Marks() : [],
                 Items = items, Gear = gear, Map = small.Picture, MapVersion = _mapVersion, MapId = Map.Id,
                 MapX = (_lastOnMap.X + 0.5f) / WorldArt.Across, MapY = (_lastOnMap.Y + 0.5f) / WorldArt.Down,
                 Crystals = Palaces - Math.Min(R[0x794], (byte)Palaces), MostCrystals = Palaces, Attack = R[0x777], MagicLevel = R[0x778], LifeLevel = R[0x779],

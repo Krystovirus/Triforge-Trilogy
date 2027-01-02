@@ -50,6 +50,8 @@ public sealed class ExtraSettings
     public int Season { get; set; }
     public bool WeatherSound { get; set; } = true;
     public bool Clock { get; set; }
+    /// <summary>The marks on the panel's map: 0 none, 1 where Link has been, 2 all he can come to.</summary>
+    public int MapMarks { get; set; }
 }
 
 public enum CounterPlace { Off, Title, Screen }

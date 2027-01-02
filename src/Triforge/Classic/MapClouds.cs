@@ -27,6 +27,9 @@ internal sealed class MapClouds
     /// <summary>The clouds, over the whole map; null: none yet.</summary>
     public Texture2D Texture { get; private set; }
 
+    /// <summary>No cloud is over that place of the map (0 to 1).</summary>
+    public bool Clear(float x, float y) => _clear[Math.Clamp((int)(y * kHigh), 0, kHigh - 1) * kWide + Math.Clamp((int)(x * kWide), 0, kWide - 1)];
+
     /// <summary>Before the map is drawn: what Link sees now is clear from now on.</summary>
     public void Follow(GraphicsDevice gd, IClassicGame game, ClassicPanel panel)
     {

@@ -169,7 +169,7 @@ internal static class GameSettings
         ("SYSTEM", "This device", new[] { "SpeedTest", "Benchmark" }),
         ("SYSTEM", "Debug", new[] { "DebugMode", "OpenReplay" }),
         ("MODS", "Living world", new[] { "Seasons", "Weather", "WeatherSound", "DayAndNight", "WorldClock" }),
-        ("MODS", "Help in the game", new[] { "HitsTake", "HeartsBack", "MagicBack", "StrongSword", "Experience" }),
+        ("MODS", "Help in the game", new[] { "MapMarks", "HitsTake", "HeartsBack", "MagicBack", "StrongSword", "Experience" }),
         ("MODS", "Never runs out", new[] { "EndlessMagic", "EndlessLives", "EndlessBombs", "EndlessRupees", "EndlessKeys" }),
         ("MODS", "Comfort", new[] { "FastTexts", "LitRooms" }),
     };
@@ -661,6 +661,8 @@ internal static class GameSettings
             "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play. Each game has its own switch."),
         Toggle("MODS", "WorldClock", "Clock", () => G.Extras.Clock, v => G.Extras.Clock = v,
             "The hour, the season and the weather of the game's world, in a corner of the picture."),
+        Pick("MODS", "MapMarks", "Marks on the map", new[] { "Off", "Where you have been", "All within reach" }, new[] { 0, 1, 2 }, () => Math.Clamp(G.Extras.MapMarks, 0, 2), v => G.Extras.MapMarks = v,
+            "The map of the lower screen shows the dungeons, towns, shops, hearts and treasures. What you have already taken is ticked. What you have not the means to come to yet is left out. Touch a mark to read what it is.", original: 0),
         Pick("MODS", "HitsTake", "A hit takes", new[] { "As in the game", "Half", "None at all" }, new[] { 0, 1, 2 }, () => Math.Clamp(G.Extras.Damage, 0, 2), v => G.Extras.Damage = v,
             "How much life an enemy's hit takes. A fall into a pit or into lava is still the end.", original: 0),
         Pick("MODS", "HeartsBack", "Hearts come back", new[] { "Off", "Slowly", "Steadily", "Fast" }, new[] { 0, 1, 2, 3 }, () => Math.Clamp(G.Extras.HeartsBack, 0, 3), v => G.Extras.HeartsBack = v,

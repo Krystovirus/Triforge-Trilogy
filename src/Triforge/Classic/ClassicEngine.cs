@@ -35,7 +35,7 @@ public sealed class ClassicEngine : Game
         "EnhWaterGlints", "EnhCaustics", "EnhLights", "LightStrength", "EnhAmbience", "EnhGlow", "EnhCloudShadows", "EnhShadows",
         "Volume", "AudioFrequency", "Buttons", "GameSpeed", "TurboKey", "TurboSpeed",
         "PadLayout", "SwapButtons", "StickAsDpad", "Deadzone", "ControllerInBackground", "Vibration",
-        "Seasons", "Weather", "WeatherSound", "WorldClock", "HitsTake", "HeartsBack", "StrongSword", "EndlessKeys", "Diorama", "DayAndNight",
+        "Seasons", "Weather", "WeatherSound", "WorldClock", "MapMarks", "HitsTake", "HeartsBack", "StrongSword", "EndlessKeys", "Diorama", "DayAndNight",
     };
 
     /// <summary>The options menu is that game's: its settings alone, and its mod menu; null: A Link to the Past's again (a phone's launcher reads one after the other).</summary>
@@ -54,6 +54,7 @@ public sealed class ClassicEngine : Game
         (to.Damage, to.HeartsBack, to.MagicBack, to.Experience) = (of.Damage, of.HeartsBack, of.MagicBack, Math.Clamp(of.Experience, 1, 4));
         (to.EndlessMagic, to.EndlessBombs, to.EndlessRupees, to.EndlessKeys, to.EndlessLives) = (of.EndlessMagic, of.EndlessBombs, of.EndlessRupees, of.EndlessKeys, of.EndlessLives);
         (to.StrongSword, to.FastTexts, to.LitRooms) = (of.StrongSword, of.FastTexts, of.LitRooms);
+        _game.WantsMarks = of.MapMarks != 0;
     }
 
     // --TF_PLACE=frame:place;...  (tests; places in hexadecimal)

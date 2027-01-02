@@ -29,6 +29,7 @@ internal sealed class ClassicSidePanel
     private Texture2D _map;
     private int _mapVersion = -1;
     private readonly MapClouds _clouds = new();
+    private readonly MapMarks _marks = new();
     private int _closer = 1;                                                // the map: 1, 2 or 4 times as large as fills the page
     private Vector2 _moved;                                                 // by the finger, from where Link is in the middle
     private Vector2? _drag;
@@ -186,7 +187,7 @@ internal sealed class ClassicSidePanel
             _map.SetData(map.Pixels);
             _mapVersion = panel.MapVersion;
         }
-        if (Cloudy(panel))
+        if (Cloudy(panel) || MapMarks.Shown == 1 && panel is { Level: 0, MapX: >= 0 })
             _clouds.Follow(gd, _game, panel);
         try
         {
@@ -420,6 +421,7 @@ internal sealed class ClassicSidePanel
         if (Cloudy(panel) && _clouds.Texture != null)
             p.Picture(_clouds.Texture, shown, over: true);
         p.Frame(shown, UiTheme.PanelLine, Math.Max(1, (int)p.S));
+        _marks.Draw(p, r, shown, panel, _clouds, _touch);
         if (panel.MapX < 0)
         {
             p.Clip(null);

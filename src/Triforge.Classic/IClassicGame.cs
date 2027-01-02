@@ -65,6 +65,9 @@ public interface IClassicGame
     /// <summary>The game's own sound of something found.</summary>
     void Cheer();
 
+    /// <summary>The panel's map has its marks (<see cref="ClassicPanel.Marks"/>).</summary>
+    bool WantsMarks { get; set; }
+
     /// <summary>What a panel beside the game shows; null while nothing is played.</summary>
     ClassicPanel? Panel { get; }
 
@@ -128,6 +131,8 @@ public sealed class ClassicPanel
     /// <summary>Which of its pieces: a bit each.</summary>
     public int TriforcePieces;
     public bool HasMap, HasCompass;
+    /// <summary>What there is on the map worth the way, as far as Link can come (made only when <see cref="IClassicGame.WantsMarks"/>).</summary>
+    public IReadOnlyList<ClassicMark> Marks = [];
     /// <summary>Another number for another map picture: the panel makes its texture again.</summary>
     public int MapVersion;
 }
