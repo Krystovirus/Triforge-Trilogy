@@ -1,11 +1,30 @@
 {
  "latest": {
-  "version": "1.15.0",
-  "date": "2027-01-01",
+  "version": "1.15.2",
+  "date": "2027-01-02",
   "url": "https://github.com/Krystovirus/Triforge-Trilogy/releases/latest",
-  "notes": "Zelda II in 3D, its map, its towns and its palaces, and all that is new in Triforge 1.15.0: a save editor, a light look for the launcher."
+  "notes": "A mod menu for each of the three games, open dungeons in The Legend of Zelda, marks on the map, seasons and weather, and Triforge 1.15.2."
  },
  "items": [
+  {
+   "date": "2027-01-02",
+   "kind": "Release",
+   "title": "Triforge Trilogy 1.15.2",
+   "link": "https://github.com/Krystovirus/Triforge-Trilogy",
+   "lead": "A mod menu for each of the three games, open dungeons in The Legend of Zelda, marks on the map, seasons and weather. Install it over the old one: your saves and settings stay as they are.",
+   "new": [
+    "A mod menu for each game, in its profile, under Mods. What is new in it is off at first: turn on what you like.",
+    "Open dungeons in The Legend of Zelda: the rooms you have been in stay around you, and the view goes with Link through the open doors without a stop. Needs the UHD 3D style.",
+    "Marks on the lower screen's map in The Legend of Zelda and Zelda II: dungeons, towns, shops, hearts and treasures. Touch one to read what it is. What you cannot come to yet is left out.",
+    "Seasons and weather in the 3D world of the two NES games: blossom, red leaves, snow, rain with puddles, storms and fog, and their sounds.",
+    "Help in the two NES games: softer hits, hearts and magic that come back, endless bombs, keys, rupees, magic or lives, more experience, fast texts.",
+    "A Link to the Past: its mod menu is made of the mods of Triforge's catalogue, each by its own author. New mods come into it by themselves."
+   ],
+   "better": [
+    "All that is new in Triforge 1.15.1 and 1.15.2 by Lejiww: a phone and a computer join each other again, and many corrections.",
+    "The Russian translation has all of 1.15.2's texts."
+   ]
+  },
   {
    "date": "2027-01-01",
    "kind": "Release",
