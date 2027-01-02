@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/Krystovirus/Triforge-Trilogy/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-Android-e8a33d"></a>
-  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.15.0" src="https://img.shields.io/badge/based%20on-Triforge%201.15.0-7a4fd1"></a>
+  <a href="https://github.com/Lejiww/Triforge"><img alt="Based on Triforge 1.15.2" src="https://img.shields.io/badge/based%20on-Triforge%201.15.2-7a4fd1"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
 </p>
 
@@ -26,6 +26,10 @@
 ![A Link to the Past in the Diorama style, in the rain](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-rain.jpg)
 
 ![Zelda II in 3D: its map, its towns and its palaces](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda2-3d.jpg)
+
+![The Legend of Zelda: open dungeons](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/open-dungeons.jpg)
+
+![Seasons, weather and the mod menus](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/mod-menu-seasons-weather.jpg)
 
 ![The Legend of Zelda in the four styles](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/three-games/zelda1-styles.jpg)
 
@@ -50,10 +54,12 @@ are read from your file.
 - **Zelda II in 3D**: its map from above, with mountains, woods and lava, and its towns, fields and palaces from their side, built of bricks, tiles and planks.
 - **A mod menu for each game**, in its profile. The two NES games have theirs built in: seasons, rain, storms, snow and fog in the 3D world, and help in the game
   (softer hits, hearts and magic that come back, and more). That of A Link to the Past brings in the mods of Triforge's catalogue, each by its own author.
+- **Open dungeons** in The Legend of Zelda: with UHD 3D, the rooms you have been in stay around you, and the view goes with Link through the open doors.
+- **Marks on the map** of the lower screen in the two NES games: dungeons, towns, shops, hearts and treasures, where you have been or as far as you can come.
 - **Day and night** in each, a whole day in an hour of play, with a switch for each game in the HD effects.
 - The Diorama of A Link to the Past is drawn with promptnpray's [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster);
   those of The Legend of Zelda and of Zelda II are made here.
-- **Several players** in A Link to the Past, as in Triforge 1.15.0 (a beta): on one screen, or each on their own device. Played together, the picture is the
+- **Several players** in A Link to the Past, as in Triforge 1.15.2 (a beta): on one screen, or each on their own device. Played together, the picture is the
   usual one, not the 3D world.
 - **The Legend of Zelda** can also be played as a remake of its first quest on A Link to the Past's engine, made from Cloudhaacker's
   [Link to the First](https://github.com/cloudhaacker/Link-to-the-First).
@@ -66,6 +72,7 @@ are read from your file.
 <details>
 <summary><b>More pictures</b></summary>
 
+![Marks on the lower screen's map](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/map-marks.jpg)
 ![Zelda II: the beach, a cave over lava, old pillars and a red palace](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda2-places.jpg)
 ![The Legend of Zelda: day, evening, night and the cellars](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/zelda1-day-night-cellars.jpg)
 ![Diorama: day, evening and night](https://raw.githubusercontent.com/Krystovirus/Triforge/pr-screenshots/trilogy/diorama-day-evening-night.jpg)

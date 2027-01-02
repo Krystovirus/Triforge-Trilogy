@@ -52,10 +52,15 @@ internal sealed unsafe partial class World
                 scene.Lights.Add((one.X + 8, one.Y + 8, 88, 1f));
     }
 
-    /// <summary>A place outside (0x00 to 0x7F), the dungeon of that number (0x101 to 0x109), or a cellar of the dungeon he is in (from 0x200). For the tests.</summary>
+    /// <summary>A place outside (0x00 to 0x7F), the dungeon of that number (0x101 to 0x109), a cellar (from 0x200) or a room (from 0x400) of the dungeon he is in. For the tests.</summary>
     public void Visit(int place)
     {
-        if (place >= 0x200)   // (the cellar of that number of the dungeon he is in)
+        if (place >= 0x400)   // (that room of the dungeon he is in, come to from its left)
+        {
+            (Game.Link.X, Game.Link.Y, Game.Link.Facing) = (0xF0, 0x8D, Direction.Right);
+            GotoScroll(Direction.Right, (place & 127) - 1);
+        }
+        else if (place >= 0x200)   // (the cellar of that number of the dungeon he is in)
         {
             var cellars = Enumerable.Range(0, _roomAttrs.Length).Where(r => IsUWCellar(r)).ToArray();
             LoadRoom(cellars[(place & 255) % cellars.Length], 0);
