@@ -502,6 +502,7 @@ internal sealed unsafe partial class World
         }
 
         GetUpdateFunction(_curMode)!();
+        FollowEye();
     }
 
     public void Draw()
@@ -3220,6 +3221,20 @@ internal sealed unsafe partial class World
 
     private void UpdateScroll()
     {
+        // (an open dungeon: no stop at the door, all there is to do at once)
+        if (Open)
+            for (int i = 0; i < 12 && _curMode == GameMode.Scroll && _state.Scroll.Substate != ScrollState.Substates.Scroll; i++)
+            {
+                _state.Scroll.Timer = 0;
+                ScrollStep();
+            }
+        if (_curMode != GameMode.Scroll) return;
+        if (Open) _state.Scroll.Timer = 0;
+        ScrollStep();
+    }
+
+    private void ScrollStep()
+    {
         switch (_state.Scroll.Substate)
         {
             case ScrollState.Substates.Start: ScrollStart(); break;
@@ -3389,6 +3404,12 @@ internal sealed unsafe partial class World
                 // JOE: TODO
             }
 
+            if (Open)
+            {
+                WalkOver();
+                return;
+            }
+
             _state.Scroll.OffsetX += _state.Scroll.SpeedX;
             _state.Scroll.OffsetY += _state.Scroll.SpeedY;
 
@@ -3432,7 +3453,7 @@ internal sealed unsafe partial class World
             }
         }
 
-        if (IsOverworld())
+        if (IsOverworld() || Open)
         {
             Game.Link.Draw();
         }
@@ -3467,7 +3488,7 @@ internal sealed unsafe partial class World
             return;
         }
 
-        if (_state.Leave.Timer == 0)
+        if (_state.Leave.Timer == 0 || Open)
         {
             Game.Link.Animator.AdvanceFrame();
             GotoScroll(_state.Leave.ScrollDir, _state.Leave.CurRoomId);
@@ -3624,6 +3645,7 @@ internal sealed unsafe partial class World
 
         void EnterFadeIn()
         {
+            if (Open) _state.Enter.Timer = 0;
             if (_darkRoomFadeStep == 0)
             {
                 _state.Enter.Substate = EnterState.Substates.Walk;

@@ -12533,3 +12533,9 @@ msgstr "пройдено"
 
 msgid "taken"
 msgstr "взято"
+
+msgid "Open dungeons"
+msgstr "Открытые подземелья"
+
+msgid "A dungeon is one place, not a room at a time: the rooms you have been in stay around you, and the view goes with Link through the open doors without a stop. Needs the UHD 3D style."
+msgstr "Подземелье стало единым целым, а не набором отдельных комнат: пройденные комнаты остаются вокруг вас, а камера идёт за Линком через открытые двери без остановок. Нужен стиль UHD 3D."

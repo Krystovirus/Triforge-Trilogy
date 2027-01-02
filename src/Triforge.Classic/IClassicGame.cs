@@ -68,6 +68,9 @@ public interface IClassicGame
     /// <summary>The panel's map has its marks (<see cref="ClassicPanel.Marks"/>).</summary>
     bool WantsMarks { get; set; }
 
+    /// <summary>A dungeon is one place: the rooms seen stay there, and one walks from one into the next (shown in three dimensions only).</summary>
+    bool OpenDungeons { get => false; set { } }
+
     /// <summary>What a panel beside the game shows; null while nothing is played.</summary>
     ClassicPanel? Panel { get; }
 

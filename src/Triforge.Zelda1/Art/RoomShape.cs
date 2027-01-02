@@ -3,18 +3,27 @@ using static Triforge.Classic.Paint;
 
 namespace Triforge.Zelda1.Art;
 
+/// <summary>What is around a room in an open dungeon, a bit for each side (right, left, down, up): a room one sees, and an open way into it.</summary>
+internal readonly record struct RoomSides(byte Beside, byte Ways)
+{
+    public bool Has(int side) => (Beside >> side & 1) != 0;
+    public bool Through(int side) => (Ways >> side & 1) != 0;
+}
+
 /// <summary>A dungeon's room in three dimensions (the Diorama): its floor, its four walls that lean back, its open doors with the way behind them, its blocks and statues.</summary>
 internal static class RoomShape
 {
     private const int Wide = World.TileMapWidth, High = World.TileMapHeight;
     private const int In = 32;                                   // how wide the walls are on the picture
+    private const float Half = 9.5f;                             // of a way's width
+    private const float Sill = 9, Rises = 0.72f;                 // (the wall before a way through it is low, or one would not see who goes there; from there on it comes up to the corner)
     private const float Tall = 31, Low = 19, Lean = 13, LeanSouth = 21;
     public const byte Block = 0xB0, StatueA = 0x94, StatueB = 0xB4, Stairs = 0x70, Water = 0xF4, Void = 0x24, Hollow = 0xF3, Ladder = 0x6F;
 
     /// <param name="picture">the room as it is drawn, without who is in it (256 x 176)</param>
     /// <param name="tiles">its tiles</param>
     /// <param name="open">its doors (right, left, down, up) that one can go through now</param>
-    public static ClassicPlace Make(uint[] picture, byte[] tiles, bool[] open, int worldX, int worldY)
+    public static ClassicPlace Make(uint[] picture, byte[] tiles, bool[] open, int worldX, int worldY, RoomSides sides = default)
     {
         var to = new Shaper();
         var water = new Shaper();
@@ -22,17 +31,47 @@ internal static class RoomShape
         picture = Array.ConvertAll(picture, Quiet);
         uint stone = Middle(picture, 8, 8, 24, 8);
         Floor(to, water, picture, tiles, stone);
-        Walls(to, picture, open);
+        uint ground = Dim(Middle(picture, 112, 72, 32, 32), 0.9f);
+        if ((ground & 255) + (ground >> 8 & 255) + (ground >> 16 & 255) < 120) ground = Dim(stone, 0.8f);   // (a floor of nothing but dark)
+        Walls(to, picture, open, sides, ground);
         // what is on top of the walls: their stone, as far as the room goes, into the dark
         uint rim = Dim(stone, 0.80f), end = Dim(stone, 0.10f);
         float l = In - Lean, r = Wide - In + Lean, t = In - Lean, b = High - In + LeanSouth;
-        void Rim((float X, float Z) a, (float X, float Z) b, (float X, float Z) outA, (float X, float Z) outB, float ya, float yb)
+        void Rim((float X, float Z) a, (float X, float Z) b, (float X, float Z) outA, (float X, float Z) outB, float ya, float yb, int side)
         {
-            const int n = 4;
-            int la = 0, lb = 0;
-            for (int i = 0; i <= n; i++)
+            bool on = sides.Has(side);   // (it goes on into the next room's)
+            if (on)
             {
-                float k = i / (float)n;
+                // flagstones, two rows of them to the border, each a little another colour, a dark joint around
+                (float X, float Y, float Z) At(float s, float k)
+                {
+                    float ix = a.X + (b.X - a.X) * s, iz = a.Z + (b.Z - a.Z) * s, ox = outA.X + (outB.X - outA.X) * s, oz = outA.Z + (outB.Z - outA.Z) * s;
+                    return (ix + (ox - ix) * k, ya + (yb - ya) * s, iz + (oz - iz) * k);
+                }
+                void Stone(float s0, float s1, float k0, float k1, float down, uint c)
+                {
+                    int V(float s, float k) { var (x, y, z) = At(s, k); return to.Add(x, y - down, z, 0, 1, 0, 0, 0, c, Matter.Plain, down > 0 ? 0.35f : 1); }
+                    to.Square(V(s0, k0), V(s1, k0), V(s0, k1), V(s1, k1));
+                }
+                float length = Math.Abs(b.X - a.X) + Math.Abs(b.Z - a.Z), deep = Math.Abs(outA.X - a.X) < 1 ? Math.Abs(outA.Z - a.Z) : Math.Abs(outA.X - a.X);
+                Stone(0, 1, 0, 1, 0.9f, Dim(stone, 0.34f));
+                for (int row = 0; row < 2; row++)
+                {
+                    int n = Math.Max(1, (int)MathF.Round(length / (row == 0 ? 15 : 19)));
+                    for (int i = 0; i < n; i++)
+                    {
+                        uint what = Chance((int)(a.X + a.Z * 3) + i, side * 2 + row, 411);
+                        float js = 0.5f / length, jk = 0.5f / deep;
+                        Stone(i / (float)n + js, (i + 1f) / n - js, row * 0.5f + jk, row * 0.5f + 0.5f - jk, 0, Dim(stone, 0.62f + (what & 255) / 255f * 0.16f));
+                    }
+                }
+                return;
+            }
+            const int steps = 4;
+            int la = 0, lb = 0;
+            for (int i = 0; i <= steps; i++)
+            {
+                float k = i / (float)steps;
                 uint c = Mix(rim, end, k);
                 int pa = to.Add(a.X + (outA.X - a.X) * k, ya, a.Z + (outA.Z - a.Z) * k, 0, 1, 0, 0, 0, c, Matter.Plain, 1 - 0.8f * k), pb = to.Add(b.X + (outB.X - b.X) * k, yb, b.Z + (outB.Z - b.Z) * k, 0, 1, 0, 0, 0, c, Matter.Plain, 1 - 0.8f * k);
                 if (i > 0) to.Square(la, lb, pa, pb);
@@ -41,11 +80,32 @@ internal static class RoomShape
         }
         // (the side walls come down to the one before the eye: Walls)
         float half = (High / 2f + (High / 2f - In + LeanSouth) * 0.5f);
-        Rim((l, t), (r, t), (0, 0), (Wide, 0), Tall, Tall);
-        Rim((l, t), (l, half), (0, 0), (0, half), Tall, Tall); Rim((l, half), (l, b), (0, half), (0, High), Tall, Low);
-        Rim((r, t), (r, half), (Wide, 0), (Wide, half), Tall, Tall); Rim((r, half), (r, b), (Wide, half), (Wide, High), Tall, Low);
-        Rim((l, b), (r, b), (0, High), (Wide, High), Low, Low);
-        to.Flat(0, Low, High, (Wide, 0, 0), (0, -Low - 4, 0), (0, 0, 1, 1), 0xFF000000, Matter.Dark, 0);
+        const float mx = Wide / 2f, mz = High / 2f;
+        // (cut where one goes through)
+        void Along(float z, float edge, float y, int side)
+        {
+            if (!sides.Through(side)) { Rim((l, z), (r, z), (0, edge), (Wide, edge), y, y, side); return; }
+            Rim((l, z), (mx - Half, z), (0, edge), (mx - Half, edge), y, y, side);
+            Rim((mx + Half, z), (r, z), (mx + Half, edge), (Wide, edge), y, y, side);
+        }
+        void Aside(float x, float edge, int side)
+        {
+            if (!sides.Through(side)) Rim((x, t), (x, half), (edge, 0), (edge, half), Tall, Tall, side);
+            else
+            {
+                Rim((x, t), (x, mz - Half), (edge, 0), (edge, mz - Half), Tall, Tall, side);
+                float up = mz + Rises * (b - mz);
+                Rim((x, mz + Half), (x, up), (edge, mz + Half), (edge, up), Sill, Sill, side);
+                Rim((x, up), (x, b), (edge, up), (edge, High), Sill, Low, side);
+                return;
+            }
+            Rim((x, half), (x, b), (edge, half), (edge, High), Tall, Low, side);
+        }
+        Along(t, 0, Tall, 3);
+        Aside(l, 0, 1);
+        Aside(r, Wide, 0);
+        Along(b, High, Low, 2);
+        if (!sides.Has(2)) to.Flat(0, Low, High, (Wide, 0, 0), (0, -Low - 4, 0), (0, 0, 1, 1), 0xFF000000, Matter.Dark, 0);
         return to.Made(picture, Wide, High, worldX, worldY, water);
     }
 
@@ -167,7 +227,7 @@ internal static class RoomShape
     private static int Far(uint a, uint b) => Math.Abs((int)(a & 255) - (int)(b & 255)) + Math.Abs((int)(a >> 8 & 255) - (int)(b >> 8 & 255)) + Math.Abs((int)(a >> 16 & 255) - (int)(b >> 16 & 255));
 
     // ---- the walls: the picture's own, stood up; each leans back a little, the one before the eye most
-    private static void Walls(Shaper to, uint[] picture, bool[] open)
+    private static void Walls(Shaper to, uint[] picture, bool[] open, RoomSides sides, uint ground)
     {
         for (int side = 0; side < 4; side++)
         {
@@ -181,7 +241,7 @@ internal static class RoomShape
                 float mine = mid + s * (inner + (flat ? Lean : s > 0 ? LeanSouth : Lean) * t), back = In - lean * t;
                 float y = flat ? tall * t : tall * t;
                 // (the side walls come down to the height of the one before the eye)
-                if (!flat && s > 0) y = (Tall + (Low - Tall) * Math.Max(0, s * 2 - 1)) * t;
+                if (!flat && s > 0) y = (sides.Through(side) ? Sill + (Low - Sill) * Math.Max(0, (s - Rises) / (1 - Rises)) : Tall + (Low - Tall) * Math.Max(0, s * 2 - 1)) * t;
                 return side switch
                 {
                     0 => (Wide - back, y, mine, Wide - out_, along),
@@ -192,7 +252,7 @@ internal static class RoomShape
             }
             var (nx, nz) = side switch { 0 => (-1f, 0f), 1 => (1f, 0f), 2 => (0f, -1f), _ => (0f, 1f) };
             float ny = lean / tall;
-            bool way = open[side];
+            bool way = open[side], through = way && sides.Through(side);
             int n = length / 4, m = 16;
             for (int i = 0; i < n; i++)
                 for (int j = 0; j < m; j++)
@@ -200,7 +260,7 @@ internal static class RoomShape
                     float s0 = i * 2f / n - 1, s1 = (i + 1) * 2f / n - 1, t0 = j / (float)m, t1 = (j + 1) / (float)m;
                     var c = P((s0 + s1) / 2, (t0 + t1) / 2);
                     float off = MathF.Abs((flat ? c.U : c.V) - mid);
-                    if (way && off < 9 && t1 <= 0.64f) continue;   // the way through
+                    if (way && off < 9 && (through || t1 <= 0.64f)) continue;   // the way through
                     int A(float s, float t)
                     {
                         var p = P(s, t);
@@ -209,6 +269,32 @@ internal static class RoomShape
                     to.Square(A(s0, t1), A(s1, t1), A(s0, t0), A(s1, t0));
                 }
             if (!way) continue;
+            if (through)
+            {
+                // cut through the wall, open above: its floor goes on into the next room's, its sides are of the wall's stone
+                uint foot = Dim(Middle(picture, 8, 8, 24, 8), 0.55f), head = Dim(Middle(picture, 8, 8, 24, 8), 0.85f);
+                int R(float a, float y, float d, float ux, float uy, float uz, uint c, float sky)
+                {
+                    float back = In - d, l = mid + a;
+                    var (x, z) = side switch { 0 => (Wide - back, l), 1 => (back, l), 2 => (l, High - back), _ => (l, back) };
+                    return to.Add(x, y, z, ux, uy, uz, x, z, c, Matter.Plain, sky);
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    float d0 = i * In / 4f, d1 = (i + 1) * In / 4f, m0 = 1 - 0.3f * MathF.Min(1, d0 / 16), m1 = 1 - 0.3f * MathF.Min(1, d1 / 16);
+                    int c0 = R(0, 0, d0, 0, 1, 0, Dim(ground, m0), 0.9f), c1 = R(0, 0, d1, 0, 1, 0, Dim(ground, m1), 0.9f);
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        float e = s * Half;
+                        to.Square(R(e, 0, d0, 0, 1, 0, Dim(ground, m0 * 0.66f), 0.55f), c0, R(e, 0, d1, 0, 1, 0, Dim(ground, m1 * 0.66f), 0.55f), c1);
+                        // (the wall leans back: its edge starts further in above)
+                        float top = !flat && s > 0 ? Sill : tall, y0 = top * Math.Min(1, d0 / lean), y1 = top * Math.Min(1, d1 / lean);
+                        float ux = flat ? -s : 0, uz = flat ? 0 : -s;
+                        to.Square(R(e, y0, d0, ux, 0.1f, uz, head, 0.9f), R(e, y1, d1, ux, 0.1f, uz, head, 0.9f), R(e, 0, d0, ux, 0.1f, uz, foot, 0.5f), R(e, 0, d1, ux, 0.1f, uz, foot, 0.5f));
+                    }
+                }
+                continue;
+            }
             // the way behind an open door: its floor, its sides and its roof, into the dark
             const float half = 9.5f, deep = 32;
             float roof = tall * 0.62f;

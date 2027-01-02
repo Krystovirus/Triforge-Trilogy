@@ -168,7 +168,7 @@ internal static class GameSettings
         ("SYSTEM", "Comfort", new[] { "DimFlashes" }),
         ("SYSTEM", "This device", new[] { "SpeedTest", "Benchmark" }),
         ("SYSTEM", "Debug", new[] { "DebugMode", "OpenReplay" }),
-        ("MODS", "Living world", new[] { "Seasons", "Weather", "WeatherSound", "DayAndNight", "WorldClock" }),
+        ("MODS", "Living world", new[] { "OpenDungeons", "Seasons", "Weather", "WeatherSound", "DayAndNight", "WorldClock" }),
         ("MODS", "Help in the game", new[] { "MapMarks", "HitsTake", "HeartsBack", "MagicBack", "StrongSword", "Experience" }),
         ("MODS", "Never runs out", new[] { "EndlessMagic", "EndlessLives", "EndlessBombs", "EndlessRupees", "EndlessKeys" }),
         ("MODS", "Comfort", new[] { "FastTexts", "LitRooms" }),
@@ -651,6 +651,8 @@ internal static class GameSettings
         Toggle("HD EFFECTS", "DayAndNight", "Day and night", () => PicturePresets.DayAndNight(G.Effects), v => PicturePresets.SetDayAndNight(G.Effects, v),
             "With the 3D world, the light outside goes from morning to evening and to night. A whole day takes an hour of play. Each game has its own switch."),
         // the two NES games' mod menu
+        Toggle("MODS", "OpenDungeons", "Open dungeons", () => G.Extras.OpenDungeons, v => G.Extras.OpenDungeons = v,
+            "A dungeon is one place, not a room at a time: the rooms you have been in stay around you, and the view goes with Link through the open doors without a stop. Needs the UHD 3D style."),
         Pick("MODS", "Seasons", "Seasons", new[] { "Off", "One after the other", "Spring", "Summer", "Autumn", "Winter" }, new[] { 0, 1, 2, 3, 4, 5 }, () => Math.Clamp(G.Extras.Season, 0, 5), v => G.Extras.Season = v,
             "The woods and the grass change with the season: blossom in spring, red and gold leaves in autumn, snow over everything in winter. One after the other: a new season each day of the game, which is an hour of play. Needs the UHD 3D style.", original: 0),
         Pick("MODS", "Weather", "Weather", new[] { "Off", "As it comes", "Rain", "Storm", "Snow", "Fog" }, new[] { 0, 1, 2, 3, 4, 5 }, () => Math.Clamp(G.Extras.Weather, 0, 5), v => G.Extras.Weather = v,

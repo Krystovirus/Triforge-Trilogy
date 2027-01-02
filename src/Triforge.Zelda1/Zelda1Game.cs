@@ -112,6 +112,8 @@ public sealed class Zelda1Game : IClassicGame
 
     public ClassicHelp Help => Game.Help;
 
+    public bool OpenDungeons { get => World.OpenDungeons; set => World.OpenDungeons = value; }
+
     public bool WantsMarks { get => World.WantsMarks; set => World.WantsMarks = value; }
 
     public ClassicScene Scene { get; } = new();

@@ -33,6 +33,7 @@ internal sealed unsafe partial class World
             (stage.Red, stage.Fade) = (1, _state.Death.Substate == DeathState.Substates.Turn ? 1 : _state.Death.Substate == DeathState.Substates.Fade ? _state.Death.Step / 4f : 0);
         if (stage.FromSide) Cellar(stage);
         else if (IsOverworld() && !cave) Outside(stage);
+        else if (Open) OneDungeon(stage);
         else foreach (var (room, map, x, y) in _drawnMaps)
         {
             if (cave) { stage.Places.Add((CaveShape(room, map).Result, x, y, 1)); continue; }
@@ -127,8 +128,12 @@ internal sealed unsafe partial class World
 
     // ---- a dungeon's room
 
-    private ClassicPlace RoomShapeOf(int room, int map, byte[]? tiles)
+    private ClassicPlace RoomShapeOf(int room, int map, byte[]? tiles) => RoomShapeMade(room, map, tiles, default).Result;
+
+    // (tiles: of a room that is not the one he is in)
+    private Task<ClassicPlace> RoomShapeMade(int room, int map, byte[]? tiles, RoomSides sides)
     {
+        bool away = tiles != null;
         if (tiles == null)
         {
             tiles = new byte[TileMap.Size];
@@ -137,19 +142,20 @@ internal sealed unsafe partial class World
         var look = new HashCode();
         look.AddBytes(tiles);
         foreach (int p in new[] { (int)_roomAttrs[room].GetOuterPalette(), (int)_roomAttrs[room].GetInnerPalette() }) look.AddBytes(Graphics.GetPalette((Palette)p));
-        look.Add(Graphics.IsColoured); look.Add(Graphics.Modern);
+        look.Add(Graphics.IsColoured); look.Add(Graphics.Modern); look.Add(sides);
         var open = new bool[4];
         for (int i = 0; i < 4; i++) look.Add(open[i] = DoorIsOpen(room, i));
         var key = new ShapeKey(2 + _infoBlock.LevelNumber, room, look.ToHashCode());
-        if (_shapes.TryGetValue(key, out var made)) return made.Result;
-        uint[] picture = PictureOf(room, map);
-        return Shape(key, () => () => RoomShape.Make(picture, tiles, open, (room & 15) * TileMapWidth, (room >> 4) * TileMapHeight)).Result;
+        if (_shapes.TryGetValue(key, out var made)) return made;
+        uint[] picture = PictureOf(room, map, away ? tiles : null);
+        return Shape(key, () => () => RoomShape.Make(picture, tiles, open, (room & 15) * TileMapWidth, (room >> 4) * TileMapHeight, sides));
     }
 
     // The room as it is drawn, without who is in it.
-    private uint[] PictureOf(int room, int map)
+    private uint[] PictureOf(int room, int map, byte[]? tiles = null)
     {
         _roomPicture ??= new ClassicPicture();
+        _picturesMade++;
         var (was, signs) = (Graphics.Picture, Graphics.OnSigns);
         (Graphics.Picture, Graphics.OnSigns) = (_roomPicture, false);
         uint[] picture = new uint[TileMapWidth * TileMapHeight];
@@ -160,7 +166,13 @@ internal sealed unsafe partial class World
             (_roomPicture.WorldX, _roomPicture.WorldY) = ((room & 15) * TileMapWidth, (room >> 4) * TileMapHeight - TileMapBaseY);
             _roomPicture.Into = ClassicLayer.Ground;
             _roomPicture.Fill(Colours.Black);
-            DrawMap(room, map, 0, 0);
+            if (tiles == null) DrawMap(room, map, 0, 0);
+            else
+            {
+                Graphics.DrawImage(_wallsBmp, 0, 0, TileMapWidth, TileMapHeight, 0, TileMapBaseY, _roomAttrs[room].GetOuterPalette(), 0);
+                DrawTiles(room, tiles, 0, 0);
+                DrawDoors(room, false, 0, 0);
+            }
             if (!IsUWCellar(room)) DrawDoors(room, true, 0, 0);
             _roomPicture.Finish();
             Array.Copy(_roomPicture.Pixels, TileMapBaseY * TileMapWidth, picture, 0, picture.Length);

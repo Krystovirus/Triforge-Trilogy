@@ -32,6 +32,10 @@ public sealed class ClassicStage
     public bool FromSide;
     /// <summary>Where the picture's first column, and the room's first line, are in the places (as it goes along): these, the lamps and the hearths stay where they are, the eye goes.</summary>
     public float ViewX, ViewZ;
+    /// <summary>How far from the room's middle the eye looks: it follows the hero through places that are one (a dungeon without the curtains between its rooms).</summary>
+    public float GlideX, GlideZ;
+    /// <summary>Its places have each a light of their own; that of its lamps falls in all the same.</summary>
+    public bool Lit;
     /// <summary>Who is among trees: where (as <see cref="HeroX"/>), those about him bend aside.</summary>
     public readonly List<(float X, float Z)> Among = new();
     /// <summary>How far back from the front its people go along (less than 0), seen from its side.</summary>
@@ -50,6 +54,7 @@ public sealed class ClassicStage
         Hearths.Clear();
         Lamps.Clear();
         Among.Clear();
+        (GlideX, GlideZ, Lit) = (0, 0, false);
         (Red, Fade, Curtain, Roofed, FromSide, Bare) = (0, 1, 0, false, false, false);
         (Along, ViewX, ViewZ, Far, FarAtNight, Air, WaterLevel) = (0, 0, 0, null, null, ClassicAir.Day, -2.6f);
     }

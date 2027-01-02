@@ -150,7 +150,7 @@ public sealed class Diorama : IDisposable
         }
         // it turns a little after the hero: the model is seen round him
         float lean = (stage.HeroX - w / 2) / w * 14;
-        var middle = new Vector3(stage.ViewX + w / 2 + lean * 0.35f, 0, stage.ViewZ + at);
+        var middle = new Vector3(stage.ViewX + stage.GlideX + w / 2 + lean * 0.35f, 0, stage.ViewZ + stage.GlideZ + at);
         _eye = middle - _ahead * far + new Vector3(lean, 0, 0);
         _ahead = Vector3.Normalize(middle - _eye);
         var right = Vector3.Normalize(Vector3.Cross(_ahead, Vector3.Up));
@@ -187,11 +187,12 @@ public sealed class Diorama : IDisposable
     // The sun sees what the eye does: the room and what is around it, no more.
     private void LookFromSun(ClassicStage stage, Vector3 toSun, float aspect)
     {
-        float half = Math.Clamp(150 + 88 * aspect, 220, 420) + (stage.ViewX != 0 || _sunX != 0 ? 32 : 0);
+        float half = Math.Clamp(150 + 88 * aspect, 220, 420) + (stage.ViewX != 0 || _sunX != 0 || _sunZ != 0 || stage.GlideX != 0 ? 32 : 0);
+        float alongX = stage.ViewX + stage.GlideX, alongZ = stage.ViewZ + stage.GlideZ;
         if (!_side) half *= Math.Max(1, stage.RoomHeight / 176);
         // (as the place goes along, its shadows are made again only now and then)
-        if (Math.Abs(stage.ViewX - _sunX) > 32) _sunX = MathF.Round(stage.ViewX / 48) * 48;
-        if (Math.Abs(stage.ViewZ - _sunZ) > 32) _sunZ = MathF.Round(stage.ViewZ / 48) * 48;
+        if (Math.Abs(alongX - _sunX) > 32) _sunX = MathF.Round(alongX / 48) * 48;
+        if (Math.Abs(alongZ - _sunZ) > 32) _sunZ = MathF.Round(alongZ / 48) * 48;
         var middle = _side ? new Vector3(_sunX + stage.RoomWidth / 2, stage.RoomHeight / 2, 0) : new Vector3(_sunX + stage.RoomWidth / 2, 0, _sunZ + stage.RoomHeight / 2 - 24);
         var view = Matrix.CreateLookAt(middle + toSun * 500, middle, _side ? Vector3.Up : new Vector3(0, 0, -1));
         // (it moves by whole points of its map: the shadows' edges stay still)
@@ -395,6 +396,13 @@ public sealed class Diorama : IDisposable
             p["Place"].SetValue(new Vector2(x, z));
             p["World0"].SetValue(new Vector2(place.WorldX, place.WorldY));
             p["PlaceLight"].SetValue(light);
+            if (stage.Lit)
+            {
+                // (the lamps' light is not the place's: it is as strong where that is dark)
+                float more = 1 / Math.Clamp(light, 0.04f, 1);
+                for (int i = 0; i < kLamps; i++) _lampsThere[i] = _lampColours[i] * more;
+                p["LampColours"].SetValue(_lampsThere);
+            }
             p["Picture"].SetValue(place.Sheet != null ? Of(place.Sheet) : made.Picture);
             p["PictureSize"].SetValue(new Vector2(place.PictureWidth, place.PictureHeight));
             _fx.CurrentTechnique.Passes[0].Apply();
@@ -402,6 +410,7 @@ public sealed class Diorama : IDisposable
             _gd.Indices = water ? made.WaterIndices : made.Indices;
             _gd.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, (water ? place.WaterIndices : place.Indices).Length / 3);
         }
+        if (stage.Lit) p["LampColours"].SetValue(_lampColours);
     }
 
     // Some of it may be on the picture: not all of its corners are past the same edge.
@@ -473,7 +482,7 @@ public sealed class Diorama : IDisposable
 
     // ---- the lights
 
-    private readonly Vector4[] _lamps = new Vector4[kLamps], _lampColours = new Vector4[kLamps];
+    private readonly Vector4[] _lamps = new Vector4[kLamps], _lampColours = new Vector4[kLamps], _lampsThere = new Vector4[kLamps];
 
     private void Lamps(ClassicStage stage, ClassicScene scene, IReadOnlyList<ClassicCard> cards, bool outdoors, float night, float time)
     {

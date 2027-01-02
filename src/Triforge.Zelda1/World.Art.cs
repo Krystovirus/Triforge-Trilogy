@@ -45,7 +45,7 @@ internal sealed unsafe partial class World
             return;
         // a dungeon: half-dark, a light around the hero; its dark rooms, nearly none until the candle burns
         bool dark = IsUWMain(CurRoomId) && !cave && !cellar && _darkRoomFadeStep > 0;
-        scene.Ambient = dark ? 0.35f : cave ? 0.55f : cellar ? 0.5f : 0.66f;
+        scene.Ambient = dark && !Open ? 0.35f : cave ? 0.55f : cellar ? 0.5f : 0.66f;
         scene.Lights.Add((link.X + 8, link.Y + 8, dark ? 60 : 96, dark ? 0.8f : 1f));
         foreach (var one in _objects)
             if (one is { IsDeleted: false } and (FireActor or StandingFireActor or GuardFireActor))

@@ -42,7 +42,7 @@ public sealed class ClassicEngine : Game
     internal static void UseSettings(ZeldaGameId? game)
     {
         bool second = game == ZeldaGameId.Zelda2, nes = game is ZeldaGameId.Zelda1 or ZeldaGameId.Zelda2;
-        GameSettings.Only = nes ? new HashSet<string>(s_settings.Concat<string>(second ? ["MagicBack", "Experience", "EndlessMagic", "EndlessLives"] : ["EndlessBombs", "EndlessRupees", "FastTexts", "LitRooms"])) : null;
+        GameSettings.Only = nes ? new HashSet<string>(s_settings.Concat<string>(second ? ["MagicBack", "Experience", "EndlessMagic", "EndlessLives"] : ["OpenDungeons", "EndlessBombs", "EndlessRupees", "FastTexts", "LitRooms"])) : null;
         Engine.Settings.PicturePresets.NewPictures = Engine.Settings.PicturePresets.HasDiorama = nes;
         Engine.Settings.PicturePresets.NesGame = !nes ? 0 : second ? 2 : 1;
     }
@@ -507,6 +507,7 @@ public sealed class ClassicEngine : Game
         {
             _game.Modern = !Engine.Settings.SettingsStore.General.Effects.OriginalPictures;
             _picture.KeepCards = _game.Stage != null && _diorama.Works && Engine.Settings.PicturePresets.ShowsDiorama(Engine.Settings.SettingsStore.General);
+            _game.OpenDungeons = _picture.KeepCards && Engine.Settings.SettingsStore.General.Extras.OpenDungeons;
             _game.Draw(_picture);
             if (_picture.KeepCards && _game.Stage is { Shown: true })   // (the Diorama draws it: no layer of the flat picture is needed)
             {
