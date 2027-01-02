@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "updated": "2027-01-02T00:00:00Z",
+  "mods": [],
+  "menu": [
+    { "id": "GoldenHandgun", "group": "Items and menus", "title": { "en": "A golden musket", "ru": "Золотой мушкет" } }
+  ]
+}

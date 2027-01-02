@@ -1377,23 +1377,68 @@ function overview(p) {
     </div></div>`;
 }
 
-// The mod menu of a profile of A Link to the Past: what can be added to the game, by what it does; each is a mod of the catalogue, with its author's name.
-// A switch turned on brings it in (from this device, else from the catalogue). The NES games have theirs built in (ownMods).
+// The mod menu of a profile of A Link to the Past: what can be added to the game, by what it does; each is a mod of Triforge's catalogue, with its
+// author's name, or one of this fork's own. A mod published there stands here by itself: under the words known for it (MOD_MENU, then our catalogue's
+// "menu"), else under its name, in the group its tags tell. A switch turned on brings it in (from this device, else from the catalogue).
+// The NES games have theirs built in (ownMods).
 const MOD_MENU = [
-  ['Living world', [['LivingWorld', 'Weather, seasons, day and night', 'Living World', 'Lejiww']]],
-  ['Help in the game', [['Cheats', 'Never get hurt, endless magic, every item', 'Cheats', 'Crono'], ['Regeneration', 'Hearts and magic come back', 'Regeneration', 'IRRDC'], ['ItemMapChecklist', 'What can be found, on the map', 'Item Map and Checklist', 'Ficus117']]],
-  ['The dungeons', [['OpenDungeons', 'Rooms without a change of screen', 'Open Dungeons', 'Beardmo']]],
-  ['Items and menus', [['EnhancedInventory', 'The items in a ring', 'Enhanced inventory', 'Lejiww'], ['QuickItemSelect', 'Change items as you play', 'Quick Item Select', 'squallsoft'], ['KeepTheShovel', 'The shovel stays beside the flute', 'Keep the Shovel', 'Ficus117']]],
-  ['Challenges', [['HerosTrial', 'One life, no healing, against the clock', "Hero's Trial", 'Lejiww'], ['Randomizer', 'The items are in other places', 'Randomizer', 'Lejiww'], ['StatTracker', 'The figures of your adventure', 'Stat Tracker', 'Ficus117']]],
-  ['Sound and looks', [['MusicPacks', 'Your own music', 'Music packs', 'Lejiww'], ['LinkSpriteSwap', 'Another look for Link', 'Link sprite swap', 'Lejiww']]],
+  ['Living world', [['LivingWorld', 'Weather, seasons, day and night', 'Living World', 'Triforge']]],
+  ['Help in the game', [['Cheats', 'Never get hurt, endless magic, every item', 'Cheats', 'Crono'], ['Regeneration', 'Hearts and magic come back', 'Regeneration', 'IRRDC'], ['ItemMapChecklist', 'What can be found, on the map', 'Item Map and Checklist', 'Ficus117'], ['TurtleRockFluteWarp', 'The flute goes to Turtle Rock too', 'Turtle Rock Flute Warp', 'DanJRio']]],
+  ['The dungeons', [['OpenDungeons', 'Rooms without a change of screen', "Beardmo's Open Dungeons", 'Beardmo']]],
+  ['Items and menus', [['EnhancedInventory', 'The items in a ring', 'Enhanced inventory', 'Triforge'], ['QuickItemSelect', 'Change items as you play', 'Quick Item Select', 'squallsoft'], ['KeepTheShovel', 'The shovel stays beside the flute', 'Keep the Shovel', 'Ficus117'], ['SongsOfHyrule', 'Songs to play on the flute', 'Songs of Hyrule', 'Ficus117']]],
+  ['New adventures', [['HyruleBelow', 'A tower of 100 floors', 'Hyrule Below', 'Crono'], ['LinkToTheFirst', "The first Zelda on this game's engine", 'Link to the First', 'cloudhaacker, Claude AI'], ['Valbois', 'A village in two worlds', 'Emberburrow · The Four Lanterns', 'Emberburrow']]],
+  ['Challenges', [['HerosTrial', 'One life, no healing, against the clock', "Hero's Trial", 'Triforge'], ['Randomizer', 'The items are in other places', 'Randomizer', 'Lejiww'], ['StatTracker', 'The figures of your adventure', 'Stat Tracker', 'Ficus117'], ['SNITracker', 'The tracker follows the game', 'SNI Tracker Connector', 'Kuba & Hutch755']]],
+  ['Sound and looks', [['MusicPacks', 'Your own music', 'Music packs', 'Triforge'], ['LinkSpriteSwap', 'Another look for Link', 'Link sprite swap', 'Triforge'], ['SpatialAudio', 'Steps and enemies are heard where they are', 'Spatial Audio', 'Azakaela Redfire'], ['MoonlitVoices', 'Voices for what people say', 'Moonlit Voices', 'Azakaela Redfire'], ['GbaSoundPack', "Link's voice from the GBA", 'GBA Sound Pack', 'bladernrfan2019'], ['Vertonung', 'The texts are read aloud in German', 'Vertonung', 'Vollstrecker1981']]],
+  ['Controls', [['KeybindManager', 'A button for each action', 'Keybind Manager', 'Ficus117'], ['DynamicControllerPrompts', "The prompts show your controller's buttons", 'Dynamic Controller Prompts', 'ItsH3x']]],
 ];
-const inMenu = m => MOD_MENU.some(([, l]) => l.some(x => x[0].toLowerCase() === m.id.toLowerCase()));
-const modIn = (p, id) => p.mods.find(m => m.id.toLowerCase() === id.toLowerCase());
-const menuSwitch = (p, [id, what]) => { const on = modIn(p, id) && !modIn(p, id).off; return `<button class="tgl ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${what}" data-act="modSwitch" data-id="${id}"></button>`; };
-const menuState = (p, [id]) => { const m = modIn(p, id); return !m ? '' : m.loads === false && !m.off ? notFor(m) : m.update ? `<span class="chip gold">Update: ${esc(m.update)}</span>` : ''; };
+const MENU_GROUPS = [...MOD_MENU.map(g => g[0]), 'New in the catalogue'];
+// (built in here, for all three games)
+const MENU_HIDDEN = ['startmenubelow', 'zeldaii'];
+// Where a mod not known yet stands, by its tags: the first group that has one of them.
+const MENU_TAGS = [
+  ['New adventures', /quest|total conversion|new game mode|roguelike|overworld|story|tower/], ['Challenges', /challenge|randomizer|hardcore|bingo|tracker|statistic|speedrun|archipelago/],
+  ['Controls', /control|keyboard|mouse|gamepad|touch/], ['Living world', /weather|season|atmosphere|ambience|wildlife/], ['The dungeons', /dungeon/],
+  ['Sound and looks', /audio|music|sound|voice|graphic|cosmetic|sprite|lighting|language|german|french|translation/], ['Help in the game', /cheat|accessib|difficulty|comfort|quality|travel|checklist|map/],
+  ['Items and menus', /item|inventor|menu|interface|weapon/],
+];
+const lower = x => String(x).toLowerCase();
+const modIn = (p, id) => p.mods.find(m => lower(m.id) === lower(id));
+// The menu's lines: [[group, [{ id, what, name, author, listed }]]]; the words known are ours to translate, a name is its author's.
+function menuLines() {
+  const listed = S.catalog?.mods || [], words = new Map(), hidden = new Set(MENU_HIDDEN), groups = new Map(MENU_GROUPS.map(g => [g, []]));
+  MOD_MENU.forEach(([group, list]) => list.forEach(([id, what, name, author]) => words.set(lower(id), { id, group, what, name, author })));
+  (S.catalog?.menu || []).forEach(l => {
+    const was = words.get(lower(l.id)), what = l.title?.[S.lang.code] || l.title?.[S.lang.code.split('-')[0]] || l.title?.en;
+    if (l.hidden) hidden.add(lower(l.id));
+    else words.set(lower(l.id), { id: l.id, group: l.group || was?.group, what: what || was?.what, name: was?.name, author: was?.author, said: !!what });
+  });
+  const put = x => (groups.get(x.group) || groups.get('New in the catalogue')).push(x);
+  // (the catalogue never read yet, without the internet: the lines known)
+  if (!listed.length) [...words.values()].filter(w => w.name && !hidden.has(lower(w.id))).forEach(put);
+  listed.filter(m => !hidden.has(lower(m.id))).sort((a, b) => words.has(lower(b.id)) - words.has(lower(a.id)) || b.downloads - a.downloads).forEach(m => {
+    const w = words.get(lower(m.id)), tags = (m.tags || []).join(' ').toLowerCase();
+    put({ id: m.id, group: w?.group || MENU_TAGS.find(([, is]) => is.test(tags))?.[0], what: w?.what, said: w?.said, name: m.name, author: m.author, listed: m });
+  });
+  return [...groups].filter(([, l]) => l.length);
+}
+const inMenu = m => menuLines().some(([, l]) => l.some(x => lower(x.id) === lower(m.id)));
+// a mod published in the last days
+const isNewMod = m => m?.first && Date.now() - Date.parse(m.first) < 3 * 864e5;
+const menuTitle = x => x.what && !x.said ? x.what : `<span translate="no">${esc(x.what || x.name)}</span>`;
+const menuSub = x => `<span translate="no">${x.what ? esc(x.name) : esc((x.listed?.description || '').split(/(?<=[.!?])\s|\n/)[0].slice(0, 110))}${x.author ? ` · ${esc(x.author)}` : ''}</span>`;
+const menuSwitch = (p, x) => { const m = modIn(p, x.id), on = m && !m.off; return !m && x.listed?.state === 'incompatible' ? '' : `<button class="tgl ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${esc(x.what || x.name)}" data-act="modSwitch" data-id="${esc(x.id)}"></button>`; };
+const menuState = (p, x) => {
+  const m = modIn(p, x.id);
+  return m ? m.loads === false && !m.off ? notFor(m) : m.update ? `<span class="chip gold">Update: ${esc(m.update)}</span>` : ''
+    : x.listed?.state === 'incompatible' ? '<span class="chip">Needs a newer version</span>' : x.listed?.own ? '<span class="chip gold">Triforge Trilogy only</span>' : isNewMod(x.listed) ? '<span class="chip gold">New</span>' : '';
+};
+const menuShown = () => S.page === 'profile' && S.ptab === 'mods' && !ownMods(profileById(S.profile));
+// (the catalogue is read as the menu is first shown, and again when the program has read a newer one)
+function askMenu() { if (!S.menuAsked) { S.menuAsked = true; loadCatalog(); } }
 function modMenu(p) {
-  return MOD_MENU.map(([group, list]) => `<div class="ogroup">${group}</div>${list.map(x => `<div class="pf-mrow menu-row"><div style="min-width:0"><div class="nm">${x[1]}</div><div class="ds">${esc(x[2])} <span class="au">${T(`by ${x[3]}`)}</span></div></div>${menuState(p, x)}${menuSwitch(p, x)}
-      <button class="ib" data-act="openMod" data-id="${x[0]}" data-tip="Its page">${I.eye}</button></div>`).join('')}`).join('');
+  askMenu();
+  return menuLines().map(([group, list]) => `<div class="ogroup">${group}</div>${list.map(x => `<div class="pf-mrow menu-row"><div style="min-width:0"><div class="nm">${menuTitle(x)}</div><div class="ds">${menuSub(x)}</div></div>${menuState(p, x)}${menuSwitch(p, x)}
+      <button class="ib" data-act="openMod" data-id="${esc(x.id)}" data-tip="Its page">${I.eye}</button></div>`).join('')}`).join('');
 }
 function modsTab(p) {
   const q = (S.pmodSearch || '').trim().toLowerCase();
@@ -1777,7 +1822,7 @@ async function loadCatalog(refresh) {
   try { S.catalog = await Bridge.call('catalog.list', { refresh: !!refresh }); }
   catch (e) { S.catalog = S.catalog || { known: false, offline: true, mods: [], problem: null }; }
   S.catBusy = false;
-  if (S.page === 'browse') { S.keepScroll = true; render(); }
+  if (S.page === 'browse' || menuShown()) { S.keepScroll = true; render(); }
 }
 // the cards' icons, a few at a time, each put in its card when it comes
 let catIconsBusy = 0;
@@ -3001,7 +3046,7 @@ Bridge.on((evt, data) => { if (evt === 'update.progress' && progressDlg) progres
 // a download going on: its dialog told how far it is; the catalogue read behind the page: the lists that show it again
 Bridge.on((evt, data) => {
   if (evt === 'download' && progressDlg) progressDlg.set(data.f, `${data.name} ${data.version}` + (data.count > 1 ? ` · ${data.index} of ${data.count}` : ''));
-  if (evt === 'catalog') { if (S.page === 'browse') loadCatalog(); if (S.page === 'mods') loadMods(); if (S.page === 'mod' && S.mod && !S.mod.remoteAsked) loadMod(S.modId); }
+  if (evt === 'catalog') { S.menuAsked = false; if (S.page === 'browse' || menuShown()) loadCatalog(); if (S.page === 'mods') loadMods(); if (S.page === 'mod' && S.mod && !S.mod.remoteAsked) loadMod(S.modId); }
 });
 
 // ------------------------------------------------------------------ the interface's pictures and font

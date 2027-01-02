@@ -233,6 +233,7 @@ internal static class ModsBridge
         return new
         {
             known = index != null, offline = Catalog.Offline, problem = Catalog.Problem, updated = index?.Updated,
+            menu = (index?.Menu ?? new()).Select(l => new { id = l.Id, group = l.Group, title = l.Title, hidden = l.Hidden }).ToArray(),
             mods = (index?.Mods ?? new()).Select(m =>
             {
                 var best = m.Latest(loadable: true);
@@ -243,6 +244,7 @@ internal static class ModsBridge
                 {
                     id = m.Id, name = m.Name, author = m.Author, description = m.Description, tags = m.Tags,
                     version = shown.Version, date = shown.Date, size = shown.Size, downloads = m.Downloads,
+                    own = m.Own, first = m.Versions.Select(v => v.Date).Where(d => !string.IsNullOrEmpty(d)).Min(StringComparer.Ordinal),
                     wants = GameApi.Wants(shown.Api),
                     state = best == null ? "incompatible" : have == null ? null : Versions.Compare(best.Version, have) > 0 ? "update" : "installed",
                     icon = Catalog.Picture(m.Icon, keptOnly: true), hasIcon = m.Icon != null,

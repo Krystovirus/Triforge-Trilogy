@@ -45,6 +45,8 @@ public sealed class CatalogMod
     /// <summary>How many times its versions were downloaded, counted once a day by the catalogue; 0: not told.</summary>
     public long Downloads { get; set; }
     public List<CatalogVersion> Versions { get; set; } = new();
+    /// <summary>From this fork's own catalogue: a mod for Triforge Trilogy alone.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Own { get; set; }
 
     public CatalogVersion Find(string version) => Versions.FirstOrDefault(v => Model.Versions.Same(v.Version, version));
 
@@ -59,6 +61,20 @@ public sealed class CatalogIndex
     public int Format { get; set; }
     public string Updated { get; set; }
     public List<CatalogMod> Mods { get; set; } = new();
+    /// <summary>This fork's own catalogue only: the mod menu's words for a mod, either catalogue's.</summary>
+    public List<MenuLine> Menu { get; set; } = new();
+}
+
+/// <summary>A line of the mod menu: where a mod stands in it and what it says there. A mod without one is put by its tags, under its own name.</summary>
+public sealed class MenuLine
+{
+    public string Id { get; set; }
+    /// <summary>"Living world", "Help in the game"... (the page's MENU_GROUPS).</summary>
+    public string Group { get; set; }
+    /// <summary>What it does, in a few words, by language ("en", "ru"...).</summary>
+    public Dictionary<string, string> Title { get; set; } = new();
+    /// <summary>Not in the menu (what it does is built in here).</summary>
+    public bool Hidden { get; set; }
 }
 
 /// <summary>
@@ -77,12 +93,15 @@ public static class Catalog
     private static readonly Regex s_id = new("^[A-Za-z][A-Za-z0-9_]{0,63}$", RegexOptions.CultureInvariant);
     private static readonly Regex s_sha = new("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
     private static readonly object s_lock = new();
-    private static CatalogIndex s_current;
+    // (the two catalogues as they were read, and as one)
+    private static CatalogIndex s_triforge, s_own, s_current;
+    private static string s_ownText;
     private static string s_text;   // (what Current was read from)
     private static bool s_loaded;
     private static DateTime s_tried = DateTime.MinValue;
 
     private static string CachePath => Path.Combine(ProfileStore.LauncherFolder, "catalog.json");
+    private static string OwnCachePath => Path.Combine(ProfileStore.LauncherFolder, "catalog-trilogy.json");
     private static string PicturesFolder => Path.Combine(ProfileStore.LauncherFolder, "catalog-pictures");
 
     /// <summary>The last read did not reach the catalogue (what is shown is the copy kept, or nothing).</summary>
@@ -101,16 +120,63 @@ public static class Catalog
                 if (!s_loaded)
                 {
                     s_loaded = true;
-                    try
-                    {
-                        if (File.Exists(CachePath))
-                            s_current = Parse(s_text = File.ReadAllText(CachePath));
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { }
+                    s_triforge = Kept(CachePath, ref s_text);
+                    s_own = Kept(OwnCachePath, ref s_ownText);
+                    s_current = AsOne(s_triforge, s_own);
                 }
                 return s_current;
             }
         }
+    }
+
+    private static CatalogIndex Kept(string file, ref string text)
+    {
+        try { return File.Exists(file) ? Parse(text = File.ReadAllText(file)) : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { return null; }
+    }
+
+    /// <summary>
+    /// Triforge's catalogue with this fork's own mods in it: whatever is published there is here at once. A mod that both have is Triforge's
+    /// (its author's; this fork never stands before one).
+    /// </summary>
+    internal static CatalogIndex AsOne(CatalogIndex triforge, CatalogIndex own)
+    {
+        if (triforge == null && own == null)
+            return null;
+        var there = new HashSet<string>((triforge?.Mods ?? new()).Select(m => m.Id), StringComparer.OrdinalIgnoreCase);
+        var mine = (own?.Mods ?? new()).Where(m => !there.Contains(m.Id)).ToList();
+        foreach (var m in mine)
+            m.Own = true;
+        return new CatalogIndex
+        {
+            Format = Format, Updated = triforge?.Updated ?? own?.Updated, Menu = own?.Menu ?? new(),
+            Mods = (triforge?.Mods ?? new()).Concat(mine).OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+        };
+    }
+
+    // This fork's own catalogue; whether it changed. Not reached: the copy kept stays, and Triforge's is read all the same.
+    private static bool RefreshOwn()
+    {
+        try
+        {
+            // (a test that gives a catalogue reads no other, unless it gives that one too)
+            string given = LaunchArgs.Get("OWN_CATALOG");
+            if (string.IsNullOrEmpty(given) && !string.IsNullOrEmpty(LaunchArgs.Get("CATALOG")))
+                return false;
+            string text = Net.Text(string.IsNullOrEmpty(given) ? Links.OwnCatalog : given, 6);
+            var index = Parse(text);
+            lock (s_lock)
+            {
+                if (text == s_ownText && s_own != null)
+                    return false;
+                (s_own, s_ownText) = (index, text);
+                s_current = AsOne(s_triforge, s_own);
+            }
+            Directory.CreateDirectory(ProfileStore.LauncherFolder);
+            File.WriteAllText(OwnCachePath, text);
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or HttpRequestException or IOException or UnauthorizedAccessException) { return false; }
     }
 
     /// <summary>
@@ -126,6 +192,7 @@ public static class Catalog
                 return false;
             s_tried = DateTime.UtcNow;
         }
+        bool own = RefreshOwn();
         string given = LaunchArgs.Get("CATALOG");
         try
         {
@@ -134,9 +201,10 @@ public static class Catalog
             bool changed;
             lock (s_lock)
             {
-                changed = before == null || text != s_text || Offline || Problem != null;
+                changed = own || before == null || text != s_text || Offline || Problem != null;
                 s_text = text;
-                s_current = index;
+                s_triforge = index;
+                s_current = AsOne(s_triforge, s_own);
                 s_loaded = true;
                 Offline = false;
                 Problem = null;
@@ -166,7 +234,7 @@ public static class Catalog
     {
         lock (s_lock)
         {
-            (s_current, s_text) = (null, null);
+            (s_current, s_triforge, s_own, s_text, s_ownText) = (null, null, null, null, null);
             s_loaded = false;
             s_tried = DateTime.MinValue;
             Offline = false;
@@ -204,6 +272,9 @@ public static class Catalog
             foreach (var v in m.Versions)
                 v.Dependencies ??= Array.Empty<string>();
         }
+        index.Menu = (index.Menu ?? new()).Where(l => l?.Id != null && s_id.IsMatch(l.Id)).ToList();
+        foreach (var l in index.Menu)
+            l.Title ??= new();
         index.Mods = index.Mods.Where(m => m.Versions.Count > 0).OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         return index;
     }

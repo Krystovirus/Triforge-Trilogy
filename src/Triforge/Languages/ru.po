@@ -12383,3 +12383,51 @@ msgstr "Погода, времена года, помощь в игре"
 #. the mod menu of the three games
 msgid "None at all"
 msgstr "Ничего"
+
+msgid "The flute goes to Turtle Rock too"
+msgstr "Флейта ведёт и к Черепашьей скале"
+
+msgid "Songs to play on the flute"
+msgstr "Мелодии для флейты"
+
+msgid "New adventures"
+msgstr "Новые приключения"
+
+msgid "A tower of 100 floors"
+msgstr "Башня в сто этажей"
+
+msgid "The first Zelda on this game's engine"
+msgstr "Первая Zelda на движке этой игры"
+
+msgid "A village in two worlds"
+msgstr "Деревня в двух мирах"
+
+msgid "The tracker follows the game"
+msgstr "Трекер следит за игрой"
+
+msgid "Steps and enemies are heard where they are"
+msgstr "Шаги и враги слышны оттуда, где они есть"
+
+msgid "Voices for what people say"
+msgstr "Голоса для диалогов"
+
+msgid "Link's voice from the GBA"
+msgstr "Голос Линка из версии для GBA"
+
+msgid "The texts are read aloud in German"
+msgstr "Озвучка текста на немецком"
+
+msgid "A button for each action"
+msgstr "Своя кнопка для каждого действия"
+
+msgid "The prompts show your controller's buttons"
+msgstr "Подсказки с кнопками вашего геймпада"
+
+msgid "New in the catalogue"
+msgstr "Новое в каталоге"
+
+msgid "Needs a newer version"
+msgstr "Нужна более новая версия"
+
+msgid "Triforge Trilogy only"
+msgstr "Только в Triforge Trilogy"

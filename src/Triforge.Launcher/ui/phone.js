@@ -232,7 +232,8 @@ function phPicture(p) {
 // ---- a profile's mods: each with its switch; a touch on one says what it is and what can be done
 function phProfileMods(p) {
   if (ownMods(p)) return phOptions(p, 'MODS');
-  const own = MOD_MENU.map(([group, list]) => phSec(group) + `<div class="m-lines">${list.map(x => `<div class="m-line mod" data-act="${modIn(p, x[0]) ? 'modMore' : 'openMod'}" data-m="${esc(modIn(p, x[0])?.folder || '')}" data-id="${x[0]}"><span class="tx" role="button" tabindex="0"><b>${x[1]}</b><small>${esc(x[2])} · ${esc(x[3])}</small>${menuState(p, x)}</span>${menuSwitch(p, x)}</div>`).join('')}</div>`).join('');
+  askMenu();
+  const own = menuLines().map(([group, list]) => phSec(group) + `<div class="m-lines">${list.map(x => `<div class="m-line mod" data-act="${modIn(p, x.id) ? 'modMore' : 'openMod'}" data-m="${esc(modIn(p, x.id)?.folder || '')}" data-id="${esc(x.id)}"><span class="tx" role="button" tabindex="0"><b>${menuTitle(x)}</b><small>${menuSub(x)}</small>${menuState(p, x)}</span>${menuSwitch(p, x)}</div>`).join('')}</div>`).join('');
   const updates = p.mods.filter(m => m.update).length, bad = p.mods.filter(m => !m.off && m.loads === false);
   const rows = p.mods.filter(m => !inMenu(m)).map(m => `<div class="m-line mod ${m.off ? 'off' : ''}" data-act="modMore" data-m="${esc(m.folder)}">${m.icon ? `<img class="ic px" src="${esc(m.icon)}" alt="">` : '<span class="ic noic"></span>'}
       <span class="tx" role="button" tabindex="0"><b>${esc(m.name)}</b><small>${esc(m.version || '')}${m.author ? ` · ${esc(m.author)}` : ''}</small>${m.loads === false ? notFor(m) : m.offWith ? offWith(m) : m.update ? `<span class="chip gold">Update: ${esc(m.update)}</span>` : m.waits ? waitsChip(m) : m.kept ? '<span class="chip">Kept at this version</span>' : ''}</span>

@@ -13,6 +13,8 @@ public static class Links
     public const string Releases = "https://github.com/Krystovirus/Triforge-Trilogy/releases/download/";
     /// <summary>The mod catalogue's index (its own repository: see its README).</summary>
     public const string Catalog = "https://raw.githubusercontent.com/Lejiww/Triforge-mods/main/index.json";
+    /// <summary>This fork's own catalogue, read beside it: mods for Triforge Trilogy alone, and the mod menu's words (see catalog/README.md).</summary>
+    public const string OwnCatalog = "https://raw.githubusercontent.com/Krystovirus/Triforge-Trilogy/main/catalog/index.json";
     /// <summary>Where a mod's author proposes it to the catalogue.</summary>
     public const string CatalogRepository = "https://github.com/Lejiww/Triforge-mods";
     /// <summary>RetroAchievements: its home, an account made there, a player's page (then the name), a game's (then its number).</summary>
