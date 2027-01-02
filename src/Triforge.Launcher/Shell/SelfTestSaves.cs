@@ -174,6 +174,16 @@ internal static class SelfTestSaves
 
     private static void Edited(Action<string, bool> check, Profile p)
     {
+        bool Marked() => File.Exists(Path.Combine(p.SavesFolder, "file1.edited"));
+        void Change(params (string Id, string Value)[] c) => SaveEditor.Save(p, 1, SaveEditor.Open(p, 1).Print, c.ToDictionary(x => x.Id, x => x.Value));
+        string hearts = Fields(SaveEditor.Open(p, 1)).First(x => x.Id == "hearts").Get();
+        Change(("name", "Malon"));
+        check("only the name changed: not marked as edited", SaveFile.Read(p.SavesFolder)[0].Name == "Malon" && !Marked());
+        Change(("name", "Zelda"), ("hearts", hearts == "3" ? "4" : "3"));
+        check("the name and something else: marked", Marked());
+        Change(("name", "Malon"));
+        check("the name of an edited file: it stays marked", Marked());
+        Change(("name", "Zelda"), ("hearts", hearts));
         string wrong = Wrong(p);
         check($"every field of the editor changed and read back: {wrong ?? "all right"}", wrong == null);
         var o = SaveEditor.Open(p, 1);
@@ -223,6 +233,14 @@ internal static class SelfTestSaves
                 { "at": "0x3F0", "bit": 2, "label": "The gate is open" } ]
             }
             """);
+        string edited = Path.Combine(p.SavesFolder, "file1.edited");
+        File.Delete(edited);
+        SaveEditor.Save(p, 1, SaveEditor.Open(p, 1).Print, new Dictionary<string, string> { ["name"] = "Malon" });
+        check("only the name changed, with a mod's values beside it: not marked, and they are still this file's", !File.Exists(edited) && (string)JsonNode.Parse(File.ReadAllText(kept))["$savedAs"] == GameFileData.MarkOf(SaveEditor.Open(p, 1).File));
+        SaveEditor.Save(p, 1, SaveEditor.Open(p, 1).Print, new Dictionary<string, string> { ["mod:tf.sample/gems"] = "4" });
+        check("only a mod's value changed: marked", File.Exists(edited));
+        SaveEditor.Save(p, 1, SaveEditor.Open(p, 1).Print, new Dictionary<string, string> { ["mod:tf.sample/gems"] = "3", ["name"] = "Zelda" });
+        mark = GameFileData.MarkOf(SaveEditor.Open(p, 1).File);
         var o = SaveEditor.Open(p, 1);
         check($"its save-editor.json: its groups, nothing left over ({Page()?.Note})", Page() is { Note: "The gems of the sample.", Groups: [{ Name: "Gems", Fields.Count: 5 }, { Fields: [{ Label: "The gate is open" }] }] });
         check("the game's items it renames, hides and adds to", Fields(o).Any(f => f.Label == "Bug Cannon") && Fields(o).All(f => f.Id != "b34E") && Fields(o).First(f => f.Id == "b355").Choices?.Length == 3);

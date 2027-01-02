@@ -311,7 +311,7 @@ public sealed partial class MainWindow
     private string[] ChoiceParts()
     {
         var parts = EventParts(_open).ToList();
-        if (OpenPaints) parts.Add(UpperPainting ? $"upper:{OpenKey}" : $"tiles:{OpenKey}");
+        if (OpenPaints) parts.Add(UpperPainting?AuthoredUpperPart:$"tiles:{OpenKey}");
         if (InRoomObjects) { parts.Add($"ro:{_open.Id}"); parts.Add($"rm:{_open.Id}"); }
         return parts.Distinct().ToArray();
     }
@@ -520,7 +520,7 @@ public sealed partial class MainWindow
         {
             if (packet != null) ValidateClipboardTarget(packet, clip, at, ours);
             bool room = InRoomObjects, area = _open.Kind == MapKind.Area;
-            var parts = ChoiceParts().AsEnumerable();
+            var parts = ChoiceParts().Select(p => UpperPainting && p == $"tiles:{OpenKey}" ? AuthoredUpperPart : p);
             if (packet?.Sources.Any(s => s.Recipe != null) == true) parts = parts.Append("world");
             step = Begin(label + (clip.From == _open.Name ? "" : "from " + clip.From), parts);
             var skipped = new List<string>();
@@ -538,7 +538,7 @@ public sealed partial class MainWindow
                     for (int y = 0; y < clip.Tiles.GetLength(0); y++)
                         for (int x = 0; x < clip.Tiles.GetLength(1); x++)
                             if (x0 + x >= 0 && y0 + y >= 0 && x0 + x < w && y0 + y < h && (put[y, x] >= 0 || UpperPainting)) changes.Add((x0 + x, y0 + y, put[y, x]));
-                    if (UpperPainting) { ApplyUpper(changes); ShowUpperView(); }   // (its tiles seen through, those new here too)
+                    if (UpperPainting) { ApplyAuthoredUpper(changes); ShowUpperView(); }
                     else Apply(changes);
                     if (!UpperPainting)
                     {

@@ -24,6 +24,7 @@ A picture for mods' sprites, cut into frames of the same size laid out left to r
 | `int FrameCount { get; }` | How many frames it holds. |
 | `int FrameHeight { get; }` | A frame's height, pixels. |
 | `int FrameWidth { get; }` | A frame's width, pixels. |
+| `bool HasSoftPixels { get; }` | Some of its pixels are half see-through (they show so only with a [PictureStyle](PictureStyle)). |
 | `int Height { get; }` | Its height, pixels. |
 | `int Width { get; }` | Its width, pixels. |
 

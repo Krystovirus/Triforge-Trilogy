@@ -2498,7 +2498,7 @@ public sealed class ProbeMod : Mod
                 (game[0x8a], game[0x11], game[0xf287], game[0x4c8], game[0x4c9]) = (area, module, flags, count.Item1, count.Item2);
             });
         }
-        // PMODMENU=LABEL[:FRAME]: at that frame (560) the screen or the menu of this label of a mod's page, opened.
+        // PMODMENU=LABEL[:FRAME]: at that frame (560) the screen or the menu of this label of a mod's page (or its first words), opened.
         if (Game.Launch.Get("PMODMENU") is { Length: > 0 } modMenu)
         {
             var words = modMenu.Split(':');
@@ -2511,7 +2511,7 @@ public sealed class ProbeMod : Mod
                 foreach (var entry in (System.Collections.IEnumerable)typeof(ModContext).Assembly.GetType("Triforge.Modding.ModLoader").GetProperty("MenuEntries", any).GetValue(null))
                 {
                     object Of(string name) => entry.GetType().GetProperty(name, any).GetValue(entry);
-                    if ((string)Of("Label") != words[0]) continue;
+                    if (!((string)Of("Label")).StartsWith(words[0])) continue;
                     if (Of("OpenHd") is Func<ModHdScreen> hd) Game.Ui.Screens.Open(hd());
                     else if (Of("Build") is Func<ModMenu> menu) Game.Ui.Screens.Open(menu());
                     ctx.Log($"menu: {words[0]} opened");

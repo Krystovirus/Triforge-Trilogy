@@ -13,7 +13,7 @@ public sealed partial class MainWindow
         // Never flatten a native stamp into a walkable custom tile. Its old
         // map16 still drives the object and its collision. Fill only the
         // exposed background pixels on the visual layer above it.
-        private static bool NativeDecoration(int id)=>FieldArt.Scenery(id) || id is 218 or 225 or 226 or 113;
+        private bool NativeDecoration(int id)=>FieldArt.Scenery(id) || NativeSkullTree && FieldArt.SkullTreeIndex(id)>=0 || id is 218 or 225 or 226 or 113;
         private static bool SceneryPlate(DecorBook.Mark m)=>m?.Terrain=="blend:decor";
         private bool GroundDetail(DecorBook.Mark m)=>m is { Terrain:null, Detail:>=0, Crown:<0, Stamp:null, Foot:0 }
             && RegionalGround(m.Tile);
@@ -84,8 +84,10 @@ public sealed partial class MainWindow
                 var tile=GroundPixels(original);
                 var grass=GroundPixels(52);
                 var patch=new uint[256];
-                for(int i=0;i<256;i++)
-                    if(tile[i]==_atlas.Colors[2][6] || grass!=null && tile[i]==grass[i])patch[i]=ground[i];
+                int skull=NativeSkullTree?FieldArt.SkullTreeIndex(original):-1;
+                if(skull>=0 && _regionTiles!=null)
+                {for(int i=0;i<256;i++)if(_regionTiles[28+skull][i]==0)patch[i]=ground[i];}
+                else for(int i=0;i<256;i++)if(tile[i]==_atlas.Colors[2][6] || grass!=null && tile[i]==grass[i])patch[i]=ground[i];
                 int detail=patch.Any(c=>c!=0)?Variant(patch):-1;
                 if(detail<0 && m.Biome==0)return;
                 Show(detail);

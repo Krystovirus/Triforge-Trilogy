@@ -56,6 +56,15 @@ public partial class Ppu
             (Right, Bottom) = ((int)MathF.Ceiling(Math.Clamp(x1, -kFar, kFar)), (int)MathF.Ceiling(Math.Clamp(y1, -kFar, kFar)));
         }
 
+        private ExtStyle(ExtStyle from,float opacity)
+        {
+            Opacity=opacity; Adds=from.Adds; Tint=from.Tint;
+            (PivotX,PivotY,Angle,ScaleX,ScaleY)=(from.PivotX,from.PivotY,from.Angle,from.ScaleX,from.ScaleY);
+            (Left,Top,Right,Bottom)=(from.Left,from.Top,from.Right,from.Bottom);
+            (Xx,Xy,X0,Yx,Yy,Y0)=(from.Xx,from.Xy,from.X0,from.Yx,from.Yy,from.Y0);
+        }
+        public ExtStyle WithOpacity(float factor) => new(this,Math.Clamp(Opacity*factor,0,1));
+
         /// <summary>The same for a picture <paramref name="times"/> as big (its pivot's place on the screen is the caller's).</summary>
         public ExtStyle Resized(int width, int height, float times) =>
             new(width, height, Opacity, Adds, Tint, PivotX, PivotY, Angle, ScaleX * times, ScaleY * times);

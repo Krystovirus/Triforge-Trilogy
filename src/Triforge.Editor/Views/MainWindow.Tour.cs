@@ -18,14 +18,14 @@ public sealed partial class MainWindow
 
     private static readonly (string Target, string Title, string Text)[] kTour =
     {
-        ("map", "Your first playable map", "Stamp places exact tiles. Paint draws paths, water and trees. Build places structures on your own fields. Generate previews larger changes. Try a guided edit below or choose Next for a tour."),
+        ("map", "Your first playable map", "Stamp places exact tiles. Paint draws paths, water and trees. Build places structures on your own fields. Generate previews larger changes. Open a guided walkthrough below to practice with the real editor tools, or choose Next to tour the workspace."),
         ("layers", "Ground, overhead and interactions", "Lower layer (F5) draws ground. Upper layer (F6) adds roofs and tree tops. Inspect (S) shows actions for a tile or object. Events (F7) shows people, doors and chests. F4 hides the inspector."),
         ("tabs", "Tiles and objects", "Choose a tile or drag across several. Stamp draws them on your map. Right-drag on the map to sample tiles. For a house with a working door, use Build and enable Generate interiors."),
         ("tools", "Drawing and undo", "Use the pencil, shapes or fill. Try Ctrl+Z to undo and Ctrl+Y to redo. In Paint, check whether a stroke applies on release or stays in a draft. Apply changes the map. Ctrl+S saves the project."),
         ("tree", "Find a map", "Find map (Ctrl+O) shows thumbnails. Right-click a map for properties and copies. Events (F7) opens map event authoring. Campaign holds progress flags, variables and shared events."),
         ("database", "Shared definitions (F8)", "The database holds enemies, items, shops, pictures and sounds. Changes here can affect many maps. To edit one event, select it on the Events layer instead."),
         ("test", "Test play (F9)", "F9 starts a new game with your applied edits, even before saving. On your maps, look for the gold star. On Events (F7), right-click a tile and choose Set Link's start here. Your player saves stay separate."),
-        ("menu", "Check, save and share", "Tools > Check my game finds problems. Tools > What I changed shows edits. File saves, restores and shares your project. View > Interface size changes text and controls. Help reopens the guides and keys (F1)."),
+        ("menu", "Check, save and share", "Tools > Check my game finds problems. Tools > What I changed shows edits. File saves, restores and shares your project. View > Interface size changes text and controls (70-300%). Stamp's layout switch offers side or bottom assets. The Learn button opens contextual help and demonstrations. F1 opens keys."),
     };
 
     private static string SettingsFile => Path.Combine(PlayerFiles, "LauncherData", "editor-settings.json");
@@ -85,6 +85,7 @@ public sealed partial class MainWindow
         UiSize.Choose(percent);
         UpdateLayout();
         SetScale(zoom);
+        Avalonia.Threading.Dispatcher.UIThread.Post(()=>{RefreshStampLayout();if(StampWorkshopActive&&_stampBottom)FitStampDock();});
         var s = ReadSettings();
         s.InterfaceSize = UiSize.Percent;
         WriteSettings(s);
@@ -149,8 +150,8 @@ public sealed partial class MainWindow
         next.Click += (_, _) => NextTourStep();
         var skip = new Button { Content = "Skip the tour", Classes = { "flat" }, Padding = new Thickness(10, 6) };
         skip.Click += (_, _) => EndTour();
-        var practice = new Button { Content = "Try a guided edit", IsVisible = _tourStep == 0 && CanGuideEdit, HorizontalAlignment = HorizontalAlignment.Stretch };
-        practice.Click += (_, _) => { EndTour(); StartFirstSteps(); };
+        var practice = new Button { Content = "Start a real editor walkthrough", IsVisible = _tourStep == 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+        practice.Click += (_, _) => { EndTour(); OpenLearningLab("Start"); };
         const double bw = 340;
         var bubble = new Border
         {

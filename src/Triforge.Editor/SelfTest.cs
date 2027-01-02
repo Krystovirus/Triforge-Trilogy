@@ -64,11 +64,11 @@ internal static partial class SelfTest
                     File.WriteAllText(Path.Combine(rootDir, "rom.json"), "{ \"sha1\": \"ROOT\", \"name\": \"A Link to the Past (USA)\", \"label\": \"USA\", \"language\": \"us\", \"builder\": 20 }");
                     File.WriteAllText(Path.Combine(dir, "rom.json"), "{ \"sha1\": \"TEST\", \"name\": \"My game\", \"label\": \"USA\", \"language\": \"us\", \"builder\": 20, \"edited\": true, \"base\": \"ROOT\" }");
                 }
-                if (Environment.GetCommandLineArgs().Contains("--biomematerials") || Environment.GetCommandLineArgs().Contains("--surfaceblends") || Environment.GetCommandLineArgs().Contains("--projects") || Environment.GetCommandLineArgs().Contains("--phase6") || Environment.GetCommandLineArgs().Contains("--phase7") || Environment.GetCommandLineArgs().Contains("--example8") || Environment.GetCommandLineArgs().Contains("--brushfield") || Environment.GetCommandLineArgs().Contains("--storyblank"))
+                if (Environment.GetCommandLineArgs().Contains("--biomematerials") || Environment.GetCommandLineArgs().Contains("--surfaceblends") || Environment.GetCommandLineArgs().Contains("--projects") || Environment.GetCommandLineArgs().Contains("--phase6") || Environment.GetCommandLineArgs().Contains("--phase7") || Environment.GetCommandLineArgs().Contains("--example8") || Environment.GetCommandLineArgs().Contains("--brushfield") || Environment.GetCommandLineArgs().Contains("--storyblank") || Environment.GetCommandLineArgs().Contains("--numberedlayers") || Environment.GetCommandLineArgs().Contains("--ocean"))
                     File.WriteAllText(Path.Combine(dir, Modding.WorldBook.FileName), kOneField.Replace("KIND", "Empty"));
                 if (Environment.GetCommandLineArgs().Contains("--tilesfrom") || Environment.GetCommandLineArgs().Contains("--secrets"))   // (beside the game's maps)
                     File.WriteAllText(Path.Combine(dir, Modding.WorldBook.FileName), kOneField.Replace("KIND", "Game"));
-                if (Environment.GetCommandLineArgs().Any(a => a is "--arrange" or "--corrections" or "--campaignstudio" or "--eventworkflow" or "--eventdraft" or "--inventorydungeon-blank" or "--placementtools-blank" or "--itemeffects-blank" or "--roompaint-blank" or "--roomfinish-blank"))
+                if (Environment.GetCommandLineArgs().Any(a => a is "--learning-gallery-blank" or "--arrange" or "--corrections" or "--campaignstudio" or "--eventworkflow" or "--eventdraft" or "--inventorydungeon-blank" or "--placementtools-blank" or "--itemeffects-blank" or "--roompaint-blank" or "--roomfinish-blank"))
                     File.WriteAllText(Path.Combine(dir, Modding.WorldBook.FileName), kOneField.Replace("KIND", "Empty"));
             }
             if (Environment.GetCommandLineArgs().Contains("--layers"))
@@ -80,6 +80,8 @@ internal static partial class SelfTest
             var w = new MainWindow(new GameDataChoice("A Link to the Past", "", assets)) { Width = 1400, Height = 860 };
             w.Show();
             Pump(w.Ready);
+            if (Environment.GetCommandLineArgs().Any(a=>a is "--learning-gallery" or "--learning-gallery-blank")) { LearningLabTest(w,folder,Log);w.Close();return 0; }
+            if (Environment.GetCommandLineArgs().Contains("--compact-stamp")) { CompactStampTest(w,folder,Log); w.Close(); return 0; }
             if (Environment.GetCommandLineArgs().Contains("--stamp-scratch")) { StampScratchTest(w,folder,Log); w.Close(); return 0; }
             if (Environment.GetCommandLineArgs().Contains("--clipboard"))
             {
@@ -109,6 +111,11 @@ internal static partial class SelfTest
             if(Environment.GetCommandLineArgs().Contains("--stamp-event-object"))
             {
                 StampEventObjectTest(w,folder,Log);
+                w.Close(); return 0;
+            }
+            if (Environment.GetCommandLineArgs().Contains("--ownworlds"))
+            {
+                OwnWorldsTest(w, folder, assets, Log);
                 w.Close(); return 0;
             }
             if(Environment.GetCommandLineArgs().Contains("--overview-direct"))
@@ -308,6 +315,8 @@ internal static partial class SelfTest
             if (Environment.GetCommandLineArgs().Contains("--ow4play")) Ow4Play(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--dbui")) DbUi(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--dbtime")) DbTime(w, folder, Log);
+            if (Environment.GetCommandLineArgs().Contains("--imported-hurt-art")) ImportedHurtArtTest(folder, Log);
+            if (Environment.GetCommandLineArgs().Contains("--story-follower-art")) StoryFollowerArtTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--npcpair")) StoryArtTest(w, folder, assets, Log);
             if (Environment.GetCommandLineArgs().Contains("--db7")) Db7(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--db7b")) Db7B(w, folder, assets, Log);
@@ -320,6 +329,7 @@ internal static partial class SelfTest
             if (Environment.GetCommandLineArgs().Contains("--enemyactions")) EnemyActionsTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--enemyplans")) EnemyAttackPlansTest(w, folder, Log);
             if (Environment.GetCommandLineArgs().Contains("--enemywalking")) EnemyWalkingTest(folder, Log);
+            if (Environment.GetCommandLineArgs().Contains("--quickmaterial")) QuickNativeMaterialTest(w,folder,Log);
             if (Environment.GetCommandLineArgs().Contains("--enemycombatlibrary")) EnemyCombatLibraryTest(w, folder, assets, Log);
             if (Environment.GetCommandLineArgs().Contains("--enemyintegration")) EnemyIntegrationTest(w, folder, assets, Log);
             if (Environment.GetCommandLineArgs().Contains("--spritepreviews")) SpritePreviewsTest(w, folder, Log);
@@ -347,6 +357,8 @@ internal static partial class SelfTest
             if (Environment.GetCommandLineArgs().Contains("--example8")) Example8(w, folder, assets, Log);
             if (Environment.GetCommandLineArgs().Contains("--layers")) Layers(w, folder, assets, Log);
             if (Environment.GetCommandLineArgs().Contains("--layersgame")) LayersGame(w, folder, assets, Log);
+            if (Environment.GetCommandLineArgs().Contains("--numberedlayers")) NumberedLayersTest(w,folder,assets,Log);
+            if (Environment.GetCommandLineArgs().Contains("--ocean")) OceanTest(w,folder,Log);
             if (Environment.GetCommandLineArgs().Contains("--layersgamecheck")) LayersGameCheck(w, folder, Log);
             if (lists) Lists(w, folder, Log);
             if (Environment.GetCommandLineArgs().Any(a => a is "--campaignstudio" or "--campaign-native"))

@@ -9,6 +9,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. the launcher
+msgid "{0} profile"
+msgstr "{0} Profil"
+
+#. the launcher
+msgid "{0} profiles"
+msgstr "{0} Profile"
+
+#. the launcher
 msgid "{0} mod"
 msgstr "{0} Mod"
 
@@ -71,14 +79,6 @@ msgstr "{0} Download"
 #. the launcher
 msgid "{0} downloads"
 msgstr "{0} Downloads"
-
-#. the launcher
-msgid "{0} profile"
-msgstr "{0} Profil"
-
-#. the launcher
-msgid "{0} profiles"
-msgstr "{0} Profile"
 
 #. the launcher
 msgid "{0} item"
@@ -191,6 +191,30 @@ msgstr "Drücke Play, um zu wählen, was zu tun ist, oder schalte es aus."
 #. the launcher
 msgid "Press Play to choose what to do, or turn them off."
 msgstr "Drücke Play, um zu wählen, was zu tun ist, oder schalte sie aus."
+
+#. the launcher
+msgid "{0} needs a newer Triforge"
+msgstr ""
+
+#. the launcher
+msgid "How to get it"
+msgstr ""
+
+#. the launcher
+msgid "Install {0}…"
+msgstr "{0} installieren…"
+
+#. the launcher
+msgid "Install in another profile…"
+msgstr ""
+
+#. the launcher
+msgid "Install…"
+msgstr "Installieren…"
+
+#. the launcher
+msgid "In {0}"
+msgstr "In {0}"
 
 #. the launcher
 msgid "{0} {1} will not load with this version of Triforge."
@@ -885,10 +909,6 @@ msgid "Let's go"
 msgstr "Los geht's"
 
 #. the launcher
-msgid "“{0}” has been added."
-msgstr "„{0}“ wurde hinzugefügt."
-
-#. the launcher
 msgid "Other versions of the game can be added at any time from"
 msgstr "Andere Versionen des Spiels können jederzeit hinzugefügt werden von"
 
@@ -903,6 +923,14 @@ msgstr "Jedes Profil wählt, welche Spieldaten es spielt, neben seinem"
 #. the launcher
 msgid "button."
 msgstr "Button."
+
+#. the launcher
+msgid "“{0}” was there already."
+msgstr ""
+
+#. the launcher
+msgid "“{0}” has been added."
+msgstr "„{0}“ wurde hinzugefügt."
 
 #. the launcher
 msgid "✓ “{0}” is on."
@@ -1119,6 +1147,10 @@ msgstr "Die Mods konnten nicht aktualisiert werden"
 #. the launcher; a game file saved with other mods
 msgid "Play anyway"
 msgstr "Trotzdem spielen"
+
+#. the launcher
+msgid "Your phone may ask whether Triforge can install apps: allow it, then come back here."
+msgstr ""
 
 #. the launcher
 msgid "✓ Triforge {0} is installed"
@@ -1388,7 +1420,7 @@ msgstr "Mods"
 msgid "Manage"
 msgstr "Verwalten"
 
-#. the launcher
+#. the launcher; Link's look, the page of his colors: the name of the line of the player's pictures on the shields
 msgid "Picture"
 msgstr "Bild"
 
@@ -1885,10 +1917,6 @@ msgid "Built here"
 msgstr "Hier gebaut"
 
 #. the launcher
-msgid "Install…"
-msgstr "Installieren…"
-
-#. the launcher
 msgid "No mod yet."
 msgstr "Noch kein Mod."
 
@@ -1965,10 +1993,6 @@ msgid "Not in the catalogue"
 msgstr "Nicht im Katalog"
 
 #. the launcher
-msgid "Install {0}…"
-msgstr "{0} installieren…"
-
-#. the launcher
 msgid "What is new in {0}"
 msgstr "Was ist neu in {0}"
 
@@ -1983,6 +2007,10 @@ msgstr "Das Installieren einer älteren Version hält ein Profil bei dieser Vers
 #. the launcher
 msgid "No notes about its versions."
 msgstr "Keine Notizen über seine Versionen."
+
+#. the launcher
+msgid "{0} {1} needs a newer Triforge"
+msgstr "{0} {1} benötigt ein neueres Triforge"
 
 #. the launcher
 msgid "Picture {0}, bigger"
@@ -2537,6 +2565,10 @@ msgid "Not shown"
 msgstr "Nicht angezeigt"
 
 #. the launcher
+msgid "You have Triforge {0}."
+msgstr ""
+
+#. the launcher
 msgid "Its author wrote nothing about it."
 msgstr "Sein Autor hat nichts darüber geschrieben."
 
@@ -2635,10 +2667,6 @@ msgstr "Von RetroAchievements ausloggen?"
 #. the launcher
 msgid "What you earned stays on your account."
 msgstr "Was du verdient hast, bleibt auf deinem Konto."
-
-#. the launcher
-msgid "{0} {1} needs a newer Triforge"
-msgstr "{0} {1} benötigt ein neueres Triforge"
 
 #. the launcher
 msgid "Install {0} instead"
@@ -3176,7 +3204,7 @@ msgstr ""
 msgid "{0} crystals"
 msgstr ""
 
-#. the launcher; the game
+#. the launcher; the game; the screen where the player draws on a shield: a button
 msgid "Undo"
 msgstr "Rückgängig"
 
@@ -3467,10 +3495,6 @@ msgstr "Finde Mods in Durchsuchen, oder füge eine .tfmod-Datei hinzu, die du sc
 #. the launcher
 msgid "Update{0}"
 msgstr "Update{0}"
-
-#. the launcher
-msgid "In {0}"
-msgstr "In {0}"
 
 #. the launcher
 msgid "Search my mods…"
@@ -4102,6 +4126,10 @@ msgstr "Dieses Profil hat noch keinen Spielstand."
 
 #. the launcher
 msgid "{0}: this value cannot be used."
+msgstr ""
+
+#. the launcher
+msgid "Changing only the name keeps the achievements clean."
 msgstr ""
 
 #. the launcher
@@ -4937,6 +4965,26 @@ msgid "Your game's data is not the same as on {0}."
 msgstr "Die Daten deines Spiels sind nicht dieselben wie auf {0}."
 
 #. the game
+msgid "Turn off the patch {0}, or turn it on on {1} too: both need the same patches."
+msgstr ""
+
+#. the game
+msgid "The patch {0} is on on {1}: turn it on here too, or off there."
+msgstr ""
+
+#. the game
+msgid "The file {0} is only here."
+msgstr ""
+
+#. the game
+msgid "The file {0} is only on {1}."
+msgstr ""
+
+#. the game
+msgid "The file {0} is not the same."
+msgstr ""
+
+#. the game
 msgid "You need the mod {0} {1}."
 msgstr "Du brauchst den Mod {0} {1}."
 
@@ -5133,6 +5181,14 @@ msgid "Page / X Y"
 msgstr "Seite / X Y"
 
 #. the keys' help
+msgid "PgUp / Y"
+msgstr ""
+
+#. the keys' help
+msgid "PgDn / X"
+msgstr ""
+
+#. the keys' help
 msgid "Scroll"
 msgstr "Scrollen"
 
@@ -5264,9 +5320,181 @@ msgstr "Links verwendete Grafiken haben ihre eigenen Farben: sein Haar behält s
 msgid "Heart color"
 msgstr "Herzfarbe"
 
-#. the colors of his clothes: the title; the options, tab VIDEO, "Link's clothes"
-msgid "Link's clothes"
-msgstr "Links Kleidung"
+#. Link's look, the page of his colors: the title; the options, tab VIDEO, "Link's look"
+msgid "Link's look"
+msgstr ""
+
+#. Link's look, the page of his colors: a tab
+msgid "Clothes"
+msgstr ""
+
+#. Link's look, the page of his colors: a tab
+msgid "Swords"
+msgstr ""
+
+#. Link's look, the page of his colors: a tab
+msgid "Shields"
+msgstr ""
+
+#. Link's look, the page of his colors
+msgid "Choose a color to change it. The tunics Link is given in the game have it too."
+msgstr ""
+
+#. Link's look, the page of his colors
+msgid "Choose a color to change it. The sword Link is given and the item menu have it too."
+msgstr ""
+
+#. Link's look, the page of his colors
+msgid "Choose a color to change it. Each shield can also have a picture of yours."
+msgstr ""
+
+#. Link's look, the page of his colors
+msgid "The graphics in use have their own colors: they are kept."
+msgstr ""
+
+#. Link's look, the page of his colors: the first sword
+msgid "Fighter's Sword"
+msgstr ""
+
+#. Link's look, the page of his colors: the second sword
+msgid "Master Sword"
+msgstr ""
+
+#. Link's look, the page of his colors: the third sword
+msgid "Tempered Sword"
+msgstr ""
+
+#. Link's look, the page of his colors: the fourth sword
+msgid "Golden Sword"
+msgstr ""
+
+#. Link's look, the page of his colors: the first shield
+msgid "Fighter's Shield"
+msgstr ""
+
+#. Link's look, the page of his colors: the second shield
+msgid "Red Shield"
+msgstr ""
+
+#. Link's look, the page of his colors: the third shield
+msgid "Mirror Shield"
+msgstr ""
+
+#. Link's look, the page of his colors: a part of a sword
+msgid "Blade"
+msgstr ""
+
+#. Link's look, the page of his colors: the light on a blade
+msgid "Shine"
+msgstr ""
+
+#. Link's look, the page of his colors: a part of a sword
+msgid "Hilt"
+msgstr ""
+
+#. Link's look, the page of his colors: a part of a shield
+msgid "Edge"
+msgstr ""
+
+#. Link's look, the page of his colors: the middle of a shield
+msgid "Face"
+msgstr ""
+
+#. Link's look, the page of his colors: what is drawn on a shield
+msgid "Pattern"
+msgstr ""
+
+#. Link's look, the page of his colors: a button under a shield, to draw on it or to put a picture on it
+msgid "Draw or import"
+msgstr ""
+
+#. Link's look, the page of his colors: a button under a shield that has the player's picture
+msgid "Change it"
+msgstr ""
+
+#. Link's look, the page of his colors: a button, draws all the page's colors at random
+msgid "All random"
+msgstr ""
+
+#. Link's look, the page of his colors: the button "All original" once pressed, gives the colors taken away back
+msgid "Put mine back"
+msgstr ""
+
+#. the screen where the player draws on a shield: the title, {0} the shield's name
+msgid "{0}: your picture"
+msgstr ""
+
+#. the screen where the player draws on a shield
+msgid "Draw on the shield, or import a picture. The eraser gives the shield back."
+msgstr ""
+
+#. the screen where the player draws on a shield: a tool
+msgid "Pencil"
+msgstr ""
+
+#. the screen where the player draws on a shield: a tool
+msgid "Fill"
+msgstr ""
+
+#. the screen where the player draws on a shield: a tool
+msgid "Eraser"
+msgstr ""
+
+#. the screen where the player draws on a shield: a button
+msgid "More colors"
+msgstr ""
+
+#. the screen where the player draws on a shield: the title of the color picker
+msgid "A color to draw with"
+msgstr ""
+
+#. the screen where the player draws on a shield: a button, and the title of the choice of a file
+msgid "Import a picture"
+msgstr ""
+
+#. the screen where the player draws on a shield: a button, draws something at random; the colors of Link's clothes: a button under each tunic, gives it, its cap and its sleeves colors drawn at random
+msgid "Random"
+msgstr ""
+
+#. the screen where the player draws on a shield: a button
+msgid "Save as a PNG"
+msgstr ""
+
+#. the screen where the player draws on a shield: a button, takes the whole drawing away
+msgid "Start again"
+msgstr ""
+
+#. the screen where the player draws on a shield
+msgid "This file cannot be read as a picture."
+msgstr ""
+
+#. the screen where the player draws on a shield: {0} the name of the file
+msgid "Saved as {0}."
+msgstr ""
+
+#. the screen where the player draws on a shield: a picture was imported, the two ways to lay it are shown
+msgid "Where should it go?"
+msgstr ""
+
+#. the screen where the player draws on a shield: a way to lay a picture
+msgid "Inside the frame"
+msgstr ""
+
+#. the screen where the player draws on a shield: a way to lay a picture
+msgid "On the whole shield"
+msgstr ""
+
+#. the keys' help, the screen where the player draws on a shield
+msgid "Draw"
+msgstr ""
+
+#. the keys' help, the screen where the player draws on a shield
+msgid "Color"
+msgstr ""
+
+#. the keys' help, the screen where the player draws on a shield
+msgid "Take this color"
+msgstr ""
 
 #. the colors of Link's clothes: his first tunic
 msgid "Green mail"
@@ -8088,7 +8316,7 @@ msgstr "Fehlerbehebungen, die das Spielen ändern"
 msgid "Fixes deeper bugs of the original game. Some well-known tricks and glitches that speedrunners use will no longer work."
 msgstr "Behebt tiefere Fehler des Originalspiels. Einige bekannte Tricks und Glitches, die Speedrunner nutzen, werden nicht mehr funktionieren."
 
-#. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's clothes"
+#. the options, tab VIDEO, "Picture quality"; the options, tab VIDEO, "Heart color"; the options, tab VIDEO, "Hair color"; the options, tab VIDEO, "Link's look"
 msgid "Custom"
 msgstr "Benutzerdefiniert"
 
@@ -8580,9 +8808,9 @@ msgstr "Haarfarbe"
 msgid "The color of Link's hair, picked among the colors the Super Nintendo can show. Original is the game's own pink. Link drawn from other graphics keeps his own colors."
 msgstr "Die Farbe von Links Haar, gewählt unter den Farben, die das Super Nintendo zeigen kann. Original ist das eigene Rosa des Spiels. Link, gezeichnet aus anderen Grafiken, behält seine eigenen Farben."
 
-#. the options, tab VIDEO, "Link's clothes"
-msgid "The colors of Link's tunic, cap and sleeves, for each of the three mails, and of his two gloves. Picked among the colors the Super Nintendo can show; the darker shade follows by itself. Link drawn from other graphics keeps his own colors."
-msgstr "Die Farben von Links Tunika, Mütze und Ärmeln, für jede der drei Rüstungen, und von seinen zwei Handschuhen. Gewählt unter den Farben, die das Super Nintendo zeigen kann; der dunklere Schatten folgt von selbst. Link, gezeichnet aus anderen Grafiken, behält seine eigenen Farben."
+#. the options, tab VIDEO, "Link's look"
+msgid "Link in your colors: his clothes, his four swords and his three shields, each with its own. You can also draw on his shields, or put pictures of yours on them. What he receives and the item menu follow. Graphics of a mod keep their own colors."
+msgstr ""
 
 #. the options, tab VIDEO, "Show FPS"
 msgid "Show FPS"

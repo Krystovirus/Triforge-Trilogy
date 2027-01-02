@@ -506,7 +506,7 @@ public static partial class PlayerOam
     internal readonly record struct Piece(int X, int Y, int Size, bool IsBody, int[] Tiles, int Palette, bool FlipX, bool FlipY);
 
     /// <summary>Port: the pieces the game draws him with in a pose, back to front, without his shadow. The game is as it was after.</summary>
-    internal static List<Piece> PiecesOf(int pose, int step, int facing, byte sword, byte shield)
+    internal static List<Piece> PiecesOf(int pose, int step, int facing, byte sword, byte shield, bool armed = false)
     {
         const int at = 96;
         var pieces = new List<Piece>();
@@ -517,6 +517,8 @@ public static partial class PlayerOam
             for (int e = 0; e < 128; e++)
                 g[OAM_BASE + e * 4 + 1] = 0xf0;
             Ram.enhanced_features0 &= ~(Features.kFeatures0_WidescreenVisualFixes | Features.kFeatures0_LeftHanded);   // (the game's own pieces)
+            if (armed)
+                sram_progress_indicator = 3;   // (his sword and his shield shown, wherever the story is)
             s_pose = pose << 8 | step;
             (link_sword_type, link_shield_type, link_direction_facing) = (sword, shield, (byte)facing);
             (link_x_coord, link_y_coord, link_z_coord) = ((ushort)(BG2HOFS_copy2 + at), (ushort)(BG2VOFS_copy2 + at), 0);
@@ -580,6 +582,7 @@ public static partial class PlayerOam
             FarObjects.End();    // port
         }
         OamOwners.End(0);    // port
+        LinkGear.Drawn();    // port: his sword and his shield in the colors chosen
         LinkTinted.End();    // port
         LinkParts.ColorHookGrip();
     }

@@ -78,6 +78,8 @@ public class PixelGrid : Control
 
     /// <summary>The right button pressed is a press of its own (RPG Maker's: it takes what is under it), not a menu.</summary>
     public bool RightPicks { get; set; }
+    public bool ModifiedContext { get; set; }
+    private bool _rightMenu;
     // A stationary right click is a menu; a right drag samples only when the map allows it.
     private PixelPoint? _rightStart;
     private Point _rightAt;
@@ -147,6 +149,9 @@ public class PixelGrid : Control
     /// <summary>The animated tiles at another frame (the same size as the map's picture, see-through elsewhere): drawn on it.</summary>
     public IImage Anim { get => _anim; set { _anim = value; InvalidateVisual(); } }
     private IImage _anim;
+    public sealed record Prop(int X,int Y,IImage Art);
+    private IReadOnlyList<Prop> _prefabs=Array.Empty<Prop>();
+    public IReadOnlyList<Prop> Prefabs {get=>_prefabs;set{_prefabs=value??Array.Empty<Prop>();InvalidateVisual();}}
     private IReadOnlyList<Marker> _markers = Array.Empty<Marker>();
     private PixelPoint? _markedCell;
 
@@ -247,6 +252,7 @@ public class PixelGrid : Control
             ctx.DrawImage(painted, new Rect(painted.Size), new Rect(size));
             if (PaintDraft.Overlay is { } mask) ctx.DrawImage(mask, new Rect(mask.Size), new Rect(size));
         }
+        foreach(var p in _prefabs)ctx.DrawImage(p.Art,new Rect(p.Art.Size),new Rect(p.X*16*_zoom,p.Y*16*_zoom,16*_zoom,16*_zoom));
         double c = _cell * _zoom;
         if (_grid)
         {
@@ -445,7 +451,7 @@ public class PixelGrid : Control
 
     private void Moved(PixelPoint? c)
     {
-        if (_rightStart is { } start && RightPicks && c is { } end && end != start)
+        if (_rightStart is { } start && RightPicks && !_rightMenu && c is { } end && end != start)
         {
             _rightStart = null; _pressed = true; CellPressed?.Invoke(start, true);
         }
@@ -522,6 +528,7 @@ public class PixelGrid : Control
             {
                 if (CellAt(p) is not { } rc) return false;
                 _rightStart = _hover = rc; _rightAt = p;
+                _rightMenu = ModifiedContext && RightPicks && (Modifiers & (KeyModifiers.Control | KeyModifiers.Shift)) != 0;
                 return true;
             }
             if (button != MouseButton.Left && !(button == MouseButton.Right && pick)) return false;
@@ -563,7 +570,8 @@ public class PixelGrid : Control
         {
             if (anyDown) return;
             _rightStart = null;
-            if (RightPicks && c is { } end && end != start) { CellPressed?.Invoke(start,true); CellReleased?.Invoke(end); }
+            if (RightPicks && !_rightMenu && c is { } end && end != start) { CellPressed?.Invoke(start,true); CellReleased?.Invoke(end); }
+            else if (RightPicks && ModifiedContext && !_rightMenu) { CellPressed?.Invoke(start,true); CellReleased?.Invoke(start); }
             else ContextAt?.Invoke(start, _rightAt);
             InvalidateVisual(); return;
         }

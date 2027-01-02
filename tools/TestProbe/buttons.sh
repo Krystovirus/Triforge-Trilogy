@@ -10,6 +10,8 @@ R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R" || exit 1
 W=$(pwd -W); out=local/buttons/runs; mkdir -p "$out"
 [ -n "$NO_FETCH" ] || bash tools/TestProbe/published-mods.sh local/buttons/mods || exit 1
 rm -rf local/buttons/mods/LinkToTheFirst   # (another game by itself: it opens its page at the start and waits for its own ROM)
+rm -rf local/buttons/mods/GoldenHandgun   # (its gun takes the bow's place: the bow is what Y is tried with, and what opens the eye)
+rm -rf local/buttons/mods/QuickItemSelect   # (L and R are its own: held, they open its list, and pressed they change nothing)
 for m in $NEW; do rm -rf "local/buttons/mods/$m"; cp -r "src/Triforge/bin/Debug/net9.0/Mods/$m" local/buttons/mods/ || exit 1; done   # (the mods not published yet: as built here)
 export TF_USERCOPY=${TF_USERCOPY:-$W/local/Triforge_test}
 only=$1

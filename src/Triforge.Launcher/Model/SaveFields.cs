@@ -152,7 +152,7 @@ public sealed class GameFields
         var p = new SavePage { Id = "link", Name = "Link" };
         var him = new List<SaveField>();
         if (canName)
-            him.Add(new SaveField { Id = "name", Label = "Name", Type = "text", Max = 6, Get = () => GameFileData.NameOf(_f), Set = null });
+            him.Add(new SaveField { Id = "name", Label = "Name", Help = "Changing only the name keeps the achievements clean.", Type = "text", Max = 6, Get = () => GameFileData.NameOf(_f), Set = null });
         him.Add(new SaveField
         {
             Id = "hearts", Label = "Heart containers", Type = "number", Min = 1, Max = 20, Get = () => (_f[0x36C] >> 3).ToString(),

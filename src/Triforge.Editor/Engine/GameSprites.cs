@@ -96,6 +96,8 @@ public sealed class SpriteEntry
     [System.Text.Json.Serialization.JsonInclude] internal EnemyCombatSettings Combat { get; set; }
     /// <summary>The game data's own sprite made from this type (its number in the database's "variants"), 0: the game's own type.</summary>
     public int Variant { get; init; }
+    public int? BehaviorType { get; set; }
+    public EntityMaterial Material { get; set; }
     public LookModel Look { get; set; }
     public int Id { get; init; }
     /// <summary>Its name: the game's, or the game data's own.</summary>
@@ -252,7 +254,7 @@ public sealed partial class GameSprites
         {
             Variant = id, Id = s.Id, Kind = b.Kind, Name = NextName(s.Name), OriginalName = b.OriginalName,
             OriginalHealth = b.OriginalHealth, OriginalDamage = b.OriginalDamage, OriginalPrize = b.OriginalPrize,
-            Health = s.Health, Damage = s.Damage, Prize = s.Prize, Speed = s.Speed, Size = s.Size, Traits = s.Traits.ToArray(), Colors = s.Colors?.ToArray(), Look = s.Look?.Clone(), Combat = s.Combat?.Copy(),
+            Health = s.Health, Damage = s.Damage, Prize = s.Prize, Speed = s.Speed, Size = s.Size, Traits = s.Traits.ToArray(), BehaviorType = s.BehaviorType, Material = s.Material, Colors = s.Colors?.ToArray(), Look = s.Look?.Clone(), Combat = s.Combat?.Copy(),
         };
         Variants.Add(v);
         return v;
@@ -279,7 +281,7 @@ public sealed partial class GameSprites
                 return new SpriteEntry
                 {
                     Traits = v.Traits?.Where(t=>!string.IsNullOrWhiteSpace(t)).Distinct().ToArray() ?? Array.Empty<string>(),
-                    Variant = int.Parse(kv.Key), Id = v.Base, Kind = b.Kind, Name = string.IsNullOrWhiteSpace(v.Name) ? b.OriginalName + " " + kv.Key : v.Name, OriginalName = b.OriginalName,
+                    Variant = int.Parse(kv.Key), Id = v.Base, BehaviorType = v.BehaviorType, Material = v.Material?.Clean(), Kind = b.Kind, Name = string.IsNullOrWhiteSpace(v.Name) ? b.OriginalName + " " + kv.Key : v.Name, OriginalName = b.OriginalName,
                     OriginalHealth = b.OriginalHealth, OriginalDamage = b.OriginalDamage, OriginalPrize = b.OriginalPrize,
                     Health = v.Health ?? b.OriginalHealth, Damage = v.Damage ?? b.OriginalDamage, Prize = v.Prize ?? b.OriginalPrize, Speed = v.Speed ?? 100, Size = v.Size ?? 100,
                     Colors = v.Colors is { Length: 15 } c ? c.ToArray() : null,
@@ -289,8 +291,8 @@ public sealed partial class GameSprites
 
     private SortedDictionary<string, GameDatabase.VariantData> VariantsData() => Variants.Count == 0 ? null : new(Variants.ToDictionary(v => v.Variant.ToString(), v => new GameDatabase.VariantData
     {
-        Base = v.Id, Name = v.Name, Health = v.Health != v.OriginalHealth ? v.Health : null, Damage = v.Damage != v.OriginalDamage ? v.Damage : null,
-        Prize = v.Prize != v.OriginalPrize ? v.Prize : null, Speed = v.Speed != 100 ? v.Speed : null, Size = v.Size != 100 ? v.Size : null, Colors = v.Colors?.ToArray(),
+        Base = v.Id, BehaviorType = v.BehaviorType, Material = v.Material, Name = v.Name, Health = v.BehaviorType != null || v.Health != v.OriginalHealth ? v.Health : null, Damage = v.BehaviorType != null || v.Damage != v.OriginalDamage ? v.Damage : null,
+        Prize = v.BehaviorType != null || v.Prize != v.OriginalPrize ? v.Prize : null, Speed = v.BehaviorType != null || v.Speed != 100 ? v.Speed : null, Size = v.Size != 100 ? v.Size : null, Colors = v.Colors?.ToArray(),
         Traits = v.Traits.Length > 0 ? v.Traits.ToArray() : null,
         Look = v.Look?.Data(VariantPicture(v.Variant)), Combat = v.Combat?.Copy(),
     }));
@@ -759,6 +761,14 @@ public sealed partial class GameSprites
         _timelines[id] = pics.Timeline.Select(i => i >= 0 && i < at.Length ? at[i] : -1).ToArray();
         return list;
     });
+
+    public Task<List<FramePicture>> DirectionalFrames(int id, Facing way) => GameEngine.Run(() =>
+        SpritePictures.ForPlacement((SpriteId)id).Walking(way).Select(f =>
+        {
+            var picture = FramePicture.FromFrame(f, f.Graphics, f.Direction);
+            if (f.Mirrored) for (int y = 0; y < picture.Height; y++) Array.Reverse(picture.Pixels, y * picture.Width, picture.Width);
+            return picture;
+        }).ToList());
 
     private readonly Dictionary<int, int[]> _timelines = new();
 

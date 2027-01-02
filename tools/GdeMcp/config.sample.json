@@ -1,5 +1,13 @@
+// gde-mcp's settings. Write every path with /, not \. Is it right? gde-mcp.exe --check --config THIS-FILE
 {
-  "root": "C:/path/to/my-gde-projects",
-  "assets": "C:/path/to/zelda3_assets.dat",
-  "game": "C:/path/to/Triforge"
+  // the folder your mods and worlds are kept in (make it first)
+  "root": "C:/TriforgeAI/projects",
+  // the game data the launcher made from your ROM: in the Triforge you play with, LauncherData/roms, in the folder that also has rom.sfc
+  "assets": "C:/path/to/LauncherData/roms/LONG-NAME/zelda3_assets.dat",
+  // a second Triforge, only for tests: the folder with Triforge.exe
+  "game": "C:/TriforgeAI/game"
+
+  // more, if you want it (put a comma after the line before):
+  // "folders": ["C:/path/to/LauncherData/roms"]     projects in these folders may be opened too
+  // "tools": "mod"                                  or "world": only that half of the tools
 }

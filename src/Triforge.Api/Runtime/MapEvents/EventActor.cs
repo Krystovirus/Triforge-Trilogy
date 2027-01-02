@@ -36,6 +36,7 @@ internal sealed class EventActorType : ModSpriteType
         // its page's options (RPG Maker's): through walls and Link, under / like / over Link, stepping, fixed facing, hidden
         public bool Through, Stepping = true, FixedFacing, Hidden, FieldFigure;
         public int Priority = (int)EventPriority.Same, Variant;
+        public string StandingAnimation;
         // a move route: its steps, the one at work, over and over, a blocked step skipped; a step's walk, jump or wait
         public List<string> Route;
         public int RouteAt, RouteWait, Blocked, JumpT, JumpLen, JumpFromX, JumpFromY, JumpToX, JumpToY, Z;
@@ -52,6 +53,8 @@ internal sealed class EventActorType : ModSpriteType
         (st.Through, st.Priority, st.Stepping, st.FixedFacing) = (page.Through, (int)page.Priority, page.Stepping, page.FixedFacing);
         st.FieldFigure = fieldFigure;
         st.Variant = page.EnemyVariant;
+        st.StandingAnimation = page.StandingAnimation;
+        s.Material=page.Material??FigureVariant(st,(SpriteId)look)?.Material??Game.Sprites[(SpriteId)look].Material;
         if (fieldFigure || st.Variant > 0)
         {
             if (fieldFigure && page.GameBehavior) st.Stepping = false;
@@ -266,7 +269,24 @@ internal sealed class EventActorType : ModSpriteType
         if (st.Look < 0 || st.Hidden) return;
         var type = (SpriteId)st.Look;
         var pictures = Game.Sprites[type].Pictures;
+        bool standing = st.Stepping && !st.Walking && st.JumpT == 0;
+        string clip = standing ? st.StandingAnimation : null;
         SpriteFrame f = null;
+        bool nativeOverride = false;
+        if (clip == "native:motion")
+        {
+            if (pictures.HasMotion)
+            {
+                f = pictures.MotionAt(st.Step);
+                if (f == null) return;
+                nativeOverride = true;
+            }
+        }
+        else if (clip?.StartsWith("native:pose:", StringComparison.Ordinal) == true && int.TryParse(clip[12..], out int pose))
+        {
+            f = pictures.Seen(pose >> 8, pose & 255);
+            nativeOverride = f != null;
+        }
         if (st.FieldFigure && !st.Walking && st.JumpT == 0 && !st.Stepping)
             f = SpritePlacementArt.Reference(type)?.Frame;
         if (f == null)
@@ -278,19 +298,27 @@ internal sealed class EventActorType : ModSpriteType
                 f = frames[(st.Walking ? st.MotionTicks / 8 : st.JumpT > 0 ? st.Step / 8 : st.Stepping ? st.Step / 16 : 0) % frames.Count];
         }
         f ??= SpritePlacementArt.Reference(type, Game.World.IsIndoors)?.Frame;
-        if (f == null) return;
         // a text box open: drawn as the game's sprites are, under the box (in front of Link it would cover the box)
         bool boxed = Game.Memory.main_module_index == 0x0e;
         int foot = s.Y + st.Priority switch { (int)EventPriority.Below => -64, (int)EventPriority.Above => 96, _ => 16 };
         if ((FigureVariant(st, type)?.Look ?? Game.Sprites[type].Look) is DatabaseLook look
-            && (look.DrawWay(s, 2, (Facing)st.Facing, st.Walking ? st.MotionTicks : st.JumpT > 0 ? st.Step : st.Stepping ? st.Step / 2 : 0, st.Z, boxed ? null : foot)
-                || look.DrawPose(s, 2, $"{f.Graphics}:{f.Direction}", st.Z, boxed ? null : foot))) return;
+            && ((clip?.StartsWith("custom:", StringComparison.Ordinal) == true && look.DrawNamed(s, 2, clip[7..], st.Step, st.Z, boxed ? null : foot))
+                || (!nativeOverride && (look.DrawWay(s, 2, (Facing)st.Facing, st.Walking ? st.MotionTicks : st.JumpT > 0 ? st.Step : st.Stepping ? st.Step / 2 : 0, st.Z, boxed ? null : foot)
+                || look.DrawPose(s, 2, f == null ? null : $"{f.Graphics}:{f.Direction}", st.Z, boxed ? null : foot))))) return;
+        if (f == null) return;
         ModImage image = FigureImage(s, st, type, f);
         int x = s.X - f.OriginX, y = s.Y - f.OriginY - st.Z;
         if (boxed)
             Game.Graphics.DrawWorld(image, 0, x, y - s.Z, 2, f.Mirrored);
         else
             Game.Graphics.DrawWorldStanding(image, 0, x, y, foot, 2, f.Mirrored);
+    }
+
+    internal static ILook FigureLook(Sprite s)
+    {
+        if (s?.Data<State>() is not { } st || st.Look < 0) return null;
+        var type = (SpriteId)st.Look;
+        return FigureVariant(st, type)?.Look ?? Game.Sprites[type].Look;
     }
 
     private static SpriteVariant FigureVariant(State st, SpriteId type) =>

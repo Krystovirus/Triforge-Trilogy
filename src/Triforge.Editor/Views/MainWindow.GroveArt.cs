@@ -174,7 +174,7 @@ public sealed partial class MainWindow
 
         internal uint[] RegionalTree(int family,int variant,bool giant=false,bool crownOnly=false)
         {
-            if(ClassicDark && family>=8)return ClassicTree(giant?96:64,giant?96:80);
+            if(ClassicDark && family>=8)return ClassicTree(giant?96:64,giant?112:80);
             var key=(family,crownOnly?3:giant?1:0,variant);
             if(_groveImages.TryGetValue(key,out var image))return image;
             // Keep the two broad steps of the field canopy. The bright
@@ -392,7 +392,7 @@ public sealed partial class MainWindow
         }
         internal uint[] RegionalProp(int family,int kind,int variant)
         {
-            if(ClassicDark && family>=8)return ClassicProp(kind==Flint?1:0);
+            if(ClassicDark && family>=8)return ClassicProp(kind==Flint?1:2);
             if(family==11)return FenProp(kind,variant);
             var key=(family,kind,variant);
             if(_groveImages.TryGetValue(key,out var image))return image;

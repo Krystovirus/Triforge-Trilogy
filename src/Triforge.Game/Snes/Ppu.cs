@@ -2036,6 +2036,10 @@ namespace Triforge.Snes
         // the stamp matches; none in the original game.
         public readonly ushort[][] oamColors = new ushort[128][];
         public readonly int[] oamColorsStamp = new int[128];
+        // Port: the OAM entries written this frame with a picture laid over them (ZeldaGame.LinkGear: the player's own on Link's
+        // shields), 16 pixels a row, an entry of 8 x 8 its first eight: 256 pixels, BGR555 | 0x8000, 0 the sprite's own. Valid when the stamp matches.
+        public readonly ushort[][] oamPicture = new ushort[128][];
+        public readonly int[] oamPictureStamp = new int[128];
 
         /// <summary>Extra lines below the 224 the current frame can show (16 with the 240-line flag).</summary>
         public int extraBottomMax => ownBottomMax + moreRows;
@@ -3015,6 +3019,7 @@ namespace Triforge.Snes
                 if (obank != null && own == null)
                     own = obank.ObjRows[(oam1 & 0xe00) >> 9];
                 bool fire = oamHasFire && oamFire[index >> 1];
+                ushort[] over = spriteSize <= 16 && oamPictureStamp[index >> 1] == oamStamp ? oamPicture[index >> 1] : null;
 
                 for (int col = 0; col < spriteSize; col += 8)
                 {
@@ -3062,6 +3067,13 @@ namespace Triforge.Snes
                                 (PassageCover==null || !UnderRoof(index>>1,x+col+px+viewShiftX,line)))
                             {
                                 objFire[dstIdx] = fire;
+                                if (over != null && over[row * 16 + (usedCol & 8) + 7 - shift] is > 0 and var laid)
+                                {
+                                    objBuffer[dstIdx] = z;
+                                    extObjColor[dstIdx] = ObjColor(laid, paletteBase | 8);
+                                    trueColorLine = true;
+                                    continue;
+                                }
                                 if (own != null && (own[pixel] & 0x8000) != 0)
                                 {
                                     // port (modding): the sprite's own color, marked as its palette's color 0
@@ -3260,6 +3272,8 @@ namespace Triforge.Snes
         public Triforge.ZeldaGame.HudSheet hudSheet;
         /// <summary>The pieces show whatever the layers, the windows and the brightness are (the player moves them).</summary>
         public bool hudAlways;
+        /// <summary>A piece is on the item menu, seen once the menu is all the way down too (ZeldaGame/MailPicture).</summary>
+        public bool menuPieces;
         private System.Collections.Generic.List<ExtObj> HudPictures => hudKept ?? hudObjs;
 
         /// <summary>How the HUD's layer is now: false when nothing of it shows; how far it has slid, the squares of its mosaic (1: none).</summary>
@@ -3276,7 +3290,7 @@ namespace Triforge.Snes
             if (slidY >= 0x200) slidY -= 0x400;
             if (IsMosaicEnabled(2))
                 squares = Math.Max(1, (int)mosaicSize);
-            return slidY > -224;   // (the item menu all the way down: the HUD is past the picture's foot)
+            return menuPieces || slidY > -224;   // (the item menu all the way down: the HUD is past the picture's foot)
         }
 
         private void DrawHudPieces(int line)

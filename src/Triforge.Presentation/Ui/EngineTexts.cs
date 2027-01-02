@@ -208,6 +208,8 @@ internal static class EngineTexts
     public static readonly EngineText HintFilter = Add("hints.filter", "Filter", "the keys' help");
     public static readonly EngineText HintPage = Add("hints.page", "Page", "the keys' help");
     public static readonly EngineText KeysPages = Add("keys.pages", "Page / X Y", "the keys' help");
+    public static readonly EngineText KeysPageUp = Add("keys.pageup", "PgUp / Y", "the keys' help");
+    public static readonly EngineText KeysPageDown = Add("keys.pagedown", "PgDn / X", "the keys' help");
 
     // the achievements (the pause menu's Achievements, the card of one unlocked)
     public static readonly EngineText HintScroll = Add("hints.scroll", "Scroll", "the keys' help");
@@ -261,8 +263,53 @@ internal static class EngineTexts
 
     public static readonly EngineText HeartsTitle = Add("hearts.title", "Heart color", "the heart color picker's title");
 
-    // the colors of Link's clothes (the options' Link's clothes)
-    public static readonly EngineText ClothesTitle = Add("clothes.title", "Link's clothes", "the colors of his clothes: the title");
+    // Link's look (the options' Link's look): his clothes, his swords, his shields, and the picture on the Mirror Shield
+    public static readonly EngineText LookTitle = Add("look.title", "Link's look", "Link's look, the page of his colors: the title");
+    public static readonly EngineText LookClothes = Add("look.clothes", "Clothes", "Link's look, the page of his colors: a tab");
+    public static readonly EngineText LookSwords = Add("look.swords", "Swords", "Link's look, the page of his colors: a tab");
+    public static readonly EngineText LookShields = Add("look.shields", "Shields", "Link's look, the page of his colors: a tab");
+    public static readonly EngineText LookClothesHelp = Add("look.clothes.help", "Choose a color to change it. The tunics Link is given in the game have it too.", "Link's look, the page of his colors");
+    public static readonly EngineText LookSwordsHelp = Add("look.swords.help", "Choose a color to change it. The sword Link is given and the item menu have it too.", "Link's look, the page of his colors");
+    public static readonly EngineText LookShieldsHelp = Add("look.shields.help", "Choose a color to change it. Each shield can also have a picture of yours.", "Link's look, the page of his colors");
+    public static readonly EngineText LookOtherGear = Add("look.othergear", "The graphics in use have their own colors: they are kept.", "Link's look, the page of his colors");
+    public static readonly EngineText LookFighterSword = Add("look.sword1", "Fighter's Sword", "Link's look, the page of his colors: the first sword");
+    public static readonly EngineText LookMasterSword = Add("look.sword2", "Master Sword", "Link's look, the page of his colors: the second sword");
+    public static readonly EngineText LookTemperedSword = Add("look.sword3", "Tempered Sword", "Link's look, the page of his colors: the third sword");
+    public static readonly EngineText LookGoldenSword = Add("look.sword4", "Golden Sword", "Link's look, the page of his colors: the fourth sword");
+    public static readonly EngineText LookFighterShield = Add("look.shield1", "Fighter's Shield", "Link's look, the page of his colors: the first shield");
+    public static readonly EngineText LookRedShield = Add("look.shield2", "Red Shield", "Link's look, the page of his colors: the second shield");
+    public static readonly EngineText LookMirrorShield = Add("look.shield3", "Mirror Shield", "Link's look, the page of his colors: the third shield");
+    public static readonly EngineText LookBlade = Add("look.blade", "Blade", "Link's look, the page of his colors: a part of a sword");
+    public static readonly EngineText LookShine = Add("look.shine", "Shine", "Link's look, the page of his colors: the light on a blade");
+    public static readonly EngineText LookHilt = Add("look.hilt", "Hilt", "Link's look, the page of his colors: a part of a sword");
+    public static readonly EngineText LookEdge = Add("look.edge", "Edge", "Link's look, the page of his colors: a part of a shield");
+    public static readonly EngineText LookFace = Add("look.face", "Face", "Link's look, the page of his colors: the middle of a shield");
+    public static readonly EngineText LookPattern = Add("look.pattern", "Pattern", "Link's look, the page of his colors: what is drawn on a shield");
+    public static readonly EngineText LookDraw = Add("look.draw", "Draw or import", "Link's look, the page of his colors: a button under a shield, to draw on it or to put a picture on it");
+    public static readonly EngineText LookDrawAgain = Add("look.drawagain", "Change it", "Link's look, the page of his colors: a button under a shield that has the player's picture");
+    public static readonly EngineText LookPicture = Add("look.picture", "Picture", "Link's look, the page of his colors: the name of the line of the player's pictures on the shields");
+    public static readonly EngineText LookAllRandom = Add("look.allrandom", "All random", "Link's look, the page of his colors: a button, draws all the page's colors at random");
+    public static readonly EngineText LookPutBack = Add("look.putback", "Put mine back", "Link's look, the page of his colors: the button \"All original\" once pressed, gives the colors taken away back");
+    public static readonly EngineText PaintTitle = Add("paint.title", "{0}: your picture", "the screen where the player draws on a shield: the title, {0} the shield's name");
+    public static readonly EngineText PaintHelp = Add("paint.help", "Draw on the shield, or import a picture. The eraser gives the shield back.", "the screen where the player draws on a shield");
+    public static readonly EngineText PaintPencil = Add("paint.pencil", "Pencil", "the screen where the player draws on a shield: a tool");
+    public static readonly EngineText PaintFill = Add("paint.fill", "Fill", "the screen where the player draws on a shield: a tool");
+    public static readonly EngineText PaintEraser = Add("paint.eraser", "Eraser", "the screen where the player draws on a shield: a tool");
+    public static readonly EngineText PaintUndo = Add("paint.undo", "Undo", "the screen where the player draws on a shield: a button");
+    public static readonly EngineText PaintMoreColors = Add("paint.morecolors", "More colors", "the screen where the player draws on a shield: a button");
+    public static readonly EngineText PaintColor = Add("paint.color", "A color to draw with", "the screen where the player draws on a shield: the title of the color picker");
+    public static readonly EngineText PaintImport = Add("paint.import", "Import a picture", "the screen where the player draws on a shield: a button, and the title of the choice of a file");
+    public static readonly EngineText PaintRandom = Add("paint.random", "Random", "the screen where the player draws on a shield: a button, draws something at random");
+    public static readonly EngineText PaintSave = Add("paint.save", "Save as a PNG", "the screen where the player draws on a shield: a button");
+    public static readonly EngineText PaintClear = Add("paint.clear", "Start again", "the screen where the player draws on a shield: a button, takes the whole drawing away");
+    public static readonly EngineText PaintNotAPicture = Add("paint.notapicture", "This file cannot be read as a picture.", "the screen where the player draws on a shield");
+    public static readonly EngineText PaintSaved = Add("paint.saved", "Saved as {0}.", "the screen where the player draws on a shield: {0} the name of the file");
+    public static readonly EngineText PaintFit = Add("paint.fit", "Where should it go?", "the screen where the player draws on a shield: a picture was imported, the two ways to lay it are shown");
+    public static readonly EngineText PaintInside = Add("paint.inside", "Inside the frame", "the screen where the player draws on a shield: a way to lay a picture");
+    public static readonly EngineText PaintWhole = Add("paint.whole", "On the whole shield", "the screen where the player draws on a shield: a way to lay a picture");
+    public static readonly EngineText PaintHintDraw = Add("paint.hint.draw", "Draw", "the keys' help, the screen where the player draws on a shield");
+    public static readonly EngineText PaintHintColor = Add("paint.hint.color", "Color", "the keys' help, the screen where the player draws on a shield");
+    public static readonly EngineText PaintHintTake = Add("paint.hint.take", "Take this color", "the keys' help, the screen where the player draws on a shield");
     public static readonly EngineText ClothesGreenMail = Add("clothes.green", "Green mail", "the colors of Link's clothes: his first tunic");
     public static readonly EngineText ClothesBlueMail = Add("clothes.blue", "Blue mail", "the colors of Link's clothes: his second tunic");
     public static readonly EngineText ClothesRedMail = Add("clothes.red", "Red mail", "the colors of Link's clothes: his third tunic");
@@ -271,6 +318,7 @@ internal static class EngineTexts
     public static readonly EngineText ClothesSleeves = Add("clothes.sleeves", "Sleeves", "the colors of Link's clothes");
     public static readonly EngineText ClothesPowerGlove = Add("clothes.powerglove", "Power Glove", "the colors of Link's clothes: the item");
     public static readonly EngineText ClothesTitansMitt = Add("clothes.titansmitt", "Titan's Mitt", "the colors of Link's clothes: the item");
+    public static readonly EngineText ClothesRandom = Add("clothes.random", "Random", "the colors of Link's clothes: a button under each tunic, gives it, its cap and its sleeves colors drawn at random");
     public static readonly EngineText ClothesAllOriginal = Add("clothes.original", "All original", "the colors of Link's clothes: a button, puts all the game's colors back");
     public static readonly EngineText ClothesDone = Add("clothes.done", "Done", "the colors of Link's clothes: the button that closes them");
     public static readonly EngineText ClothesOtherLook = Add("clothes.otherlook", "Link's graphics in use have their own colors: his clothes keep them.", "the colors of Link's clothes");

@@ -23,6 +23,7 @@
     <Compile Include="NotYet.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\GameDatabase.cs" Link="GameDatabase.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\WorldBook.cs" Link="WorldBook.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\NumberedMapLayers.cs" Link="NumberedMapLayers.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\SurfaceRecipe.cs" Link="SurfaceRecipe.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\BlendArt.cs" Link="BlendArt.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\RegionMaterial.cs" Link="RegionMaterial.cs" />
@@ -41,6 +42,6 @@
     <Compile Include="..\..\src\Triforge.Api\Runtime\ItemFlairRunner.cs" Link="ItemFlairRunner.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\ItemSummon.cs" Link="ItemSummon.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\ItemAlly.cs" Link="ItemAlly.cs" />
-    <Compile Include="..\..\src\Triforge.Api\Runtime\MapEvents\*.cs" Exclude="..\..\src\Triforge.Api\Runtime\MapEvents\EventBook.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EventCommands.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EnemyAttackPlan.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EnemyCombatSettings.cs" LinkBase="MapEvents" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\MapEvents\*.cs" Exclude="..\..\src\Triforge.Api\Runtime\MapEvents\EventBook.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EventCommands.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EnemyAttackPlan.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EnemyCombatSettings.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EventEffects.cs;..\..\src\Triforge.Api\Runtime\MapEvents\MapPrefabs.cs" LinkBase="MapEvents" />
   </ItemGroup>
 </Project>

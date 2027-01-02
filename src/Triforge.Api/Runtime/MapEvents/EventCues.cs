@@ -88,7 +88,7 @@ internal static class EventCues
         if (StopsAnimation(c)) return $"Restore {who}'s animation";
         string animation = c.Arg(3) switch
         {
-            NativeMotion => "captured native motion",
+            NativeMotion => c.Arg(4) is >= 1 and <= 4 ? $"directional stepping ({(Facing)(c.Arg(4) - 1)})" : "captured native motion",
             NativePose => $"native pose {c.Arg(4) >> 8} (direction {c.Arg(4) & 255})",
             _ => $"‘{c.T}’",
         };

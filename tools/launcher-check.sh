@@ -13,6 +13,9 @@ stop() { powershell -NoProfile -Command "
   for (\$i = 0; \$i -lt 12 -and (Get-Ours msedgewebview2.exe); \$i++) { Start-Sleep -Milliseconds 250 }
   Get-Ours msedgewebview2.exe | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }"; }
 trap 'stop; [ -n "$site" ] && kill $site 2>/dev/null' EXIT
+# (a build made before the version changed asks for its look again, over every page: 11 FAIL for nothing, 02/01/2027)
+built=$(powershell -NoProfile -Command "(Get-Item '$W/src/Triforge.Launcher/bin/Debug/net9.0/TriforgeLauncher.dll').VersionInfo.ProductVersion" | tr -d '\r' | sed 's/[+-].*//')
+[ "$built" = "$(tr -d ' \r\n' < docs/release/VERSION)" ] || { echo "the Debug launcher is $built, docs/release/VERSION says $(cat docs/release/VERSION): build it first"; exit 1; }
 [ $# -gt 0 ] || set -- look look-again options way-back controller patch retro editor
 for steps in "$@"; do
   stop; port=$((9300 + RANDOM % 600)); more=

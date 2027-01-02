@@ -115,12 +115,16 @@ public sealed partial class MainWindow
     {
         if (!CanEditEvents || ev.Source == null) return;
         int id = _open.Id;
+        bool isNative=ev.Source is OverworldSprite or RmSprite;
+        if(isNative)await CombatModel();
         bool isNew = before != null;
-        before ??= Snapshot(id);
+        Step Take()=>isNative?Begin("Change sprite settings",EventParts(_open).Append("db")):Snapshot(id);
+        if(before!=null&&isNative&&!before.Before.ContainsKey("db"))before.Before["db"]=Capture("db");
+        before ??= Take();
         var w = MakeEventWindow(ev);
         if (w == null) { if (isNew) PushEventStep(before); else Discard(before); return; }
         // Apply (RPG Maker's): the changes so far kept as a step to undo and shown on the map, the window left open
-        w.Apply = () => { PushEventStep(before); before = Snapshot(id); isNew = false; _ = RefreshEvents(true); };
+        w.Apply = () => { PushEventStep(before); before = Take(); isNew = false; _ = RefreshEvents(true); };
         _openEventWindow = w;
         if (TestEventWindow != null) TestEventWindow(w);
         else await w.ShowDialog(this);
@@ -406,6 +410,7 @@ public sealed partial class MainWindow
             var g = w.Page("Sprite");
             g.Children.Add(EventWindow.Row("Type", w.Choice(SpriteChoices, cur.Type, v => { _lastSpriteType = v; Set(cur with { Type = v, Variant = 0 }); }, true)));
             if (VariantOf(cur.Variant) is { } own) g.Children.Add(EventWindow.Row("Its own", new TextBlock { Text = own.Name + " (the database's)", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }));
+            g.Children.Add(EventWindow.Action("Material & shader…",async()=>{if(await PickPlacedMaterial(w,cur.Type,cur.Variant) is int v){Set(cur with{Variant=v});w.Rebuild();}}));
             int n = MapCatalog.IsLarge(area) ? 63 : 31;
             g.Children.Add(EventWindow.Row("Place, x", w.Number(cur.X, 0, n, v => Set(cur with { X = v })), "The tile (16 pixels) from the area's left"));
             g.Children.Add(EventWindow.Row("Place, y", w.Number(cur.Y, 0, n, v => Set(cur with { Y = v })), "The tile from the area's top"));
@@ -470,6 +475,7 @@ public sealed partial class MainWindow
             g.Children.Add(w.Check("On the lower floor (a room with two floors)", (cur.B0 & 0x80) != 0, on => Set(cur with { B0 = (byte)(cur.B0 & 0x7f | (on ? 0x80 : 0)) })));
             if (!cur.IsOverlord)
             {
+                g.Children.Add(EventWindow.Action("Material & shader…",async()=>{if(await PickPlacedMaterial(w,cur.Type,cur.Variant) is int v){Set(cur with{Variant=v});w.Rebuild();}}));
                 int sub = (cur.B0 >> 5 & 3) << 3 | cur.B1 >> 5;
                 g.Children.Add(EventWindow.Row("Its setting", w.Number(sub, 0, 30, v => Set(cur with { B0 = (byte)(cur.B0 & 0x9f | (v >> 3 & 3) << 5), B1 = (byte)(cur.B1 & 0x1f | (v & 7) << 5) })),
                     "The sprite's own setting (a soldier's walk, a switch's kind...): what it means is the sprite's"));

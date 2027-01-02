@@ -37,7 +37,7 @@ internal static class MapTools
         if (a.Has("folder"))
         {
             var f = a["folder"];
-            if (f.GetValueKind() == JsonValueKind.Number) { folder = (int)f; if (folder != 0 && W.World.Folder(folder) == null) throw new ToolException($"no folder {folder}"); }
+            if (f.GetValueKind() == JsonValueKind.Number) { folder = (int)f; if (folder != 0 && W.World.Folder(folder) == null) throw new ToolException($"no folder {folder}: world_status lists them, a name makes a new one"); }
             else folder = W.World.Folders.FirstOrDefault(x => x.Name == (string)f)?.Id ?? -2;
         }
         if (folder == -2) WorldHost.Run(() => W.RemoteWorld($"New folder {a["folder"]}", w => folder = w.AddFolder((string)a["folder"], 0).Id));
@@ -69,7 +69,7 @@ internal static class MapTools
         }
         else
         {
-            if (!a.Has("name")) throw new ToolException("A new map needs a name.");
+            if (!a.Has("name")) throw new ToolException("A new map needs a name (map: the number or name of one that is there, to change it).");
             id = WorldHost.Run(() => Task.FromResult(W.MakeField(a.Text("name"), Math.Max(0, folder), Math.Clamp(a.Int("width", 64), WorldBook.MinWidth, WorldBook.MaxSize), Math.Clamp(a.Int("height", 64), WorldBook.MinHeight, WorldBook.MaxSize),
                 look < 0 ? 0x2c : look, Math.Max(0, music), Math.Max(0, weather), Math.Max(0, set), over)));
         }
@@ -118,7 +118,7 @@ internal static class MapTools
         return o.Length == 0 ? "\nno map beside it in its region yet" : o.ToString();
     }
 
-    internal static BookMap Field(JsonNode v) => WorldTools.MapOf(v) is var m && m.Kind == MapKind.Field ? W.World.Map(m.Id) : throw new ToolException("a map of the project's own");
+    internal static BookMap Field(JsonNode v) => WorldTools.MapOf(v) is var m && m.Kind == MapKind.Field ? W.World.Map(m.Id) : throw new ToolException("A map of the world's own is wanted here, not one of the game's: its number or name (world_status lists them).");
 
     [Tool("map_delete", "Deletes a map of the project's own with its events (world_undo brings it back), or a folder with all in it.", World = true)]
     [Arg("map", "any?", "number or name")]
@@ -128,7 +128,7 @@ internal static class MapTools
         if (a.Has("folder"))
         {
             int f = a.Int("folder");
-            var row = Nodes(W.Maps).FirstOrDefault(n => n.OwnFolder && n.Id == f) ?? throw new ToolException($"no folder {f}");
+            var row = Nodes(W.Maps).FirstOrDefault(n => n.OwnFolder && n.Id == f) ?? throw new ToolException($"no folder {f}: world_status lists them");
             WorldHost.Run(() => W.DeleteNode(row));
         }
         else { var m = Field(a["map"]); WorldHost.Run(() => W.DeleteNode(W.Find(MapKind.Field, m.Id))); }
@@ -141,7 +141,7 @@ internal static class MapTools
     [Arg("map", "any?", "a map's number or name, or \"room:200\"")]
     [Arg("x", "integer?", "tile")]
     [Arg("y", "integer?", "tile")]
-    [Arg("with", "object?", "{\"hearts\": 6, \"magic\": 128, \"rupees\": 50, \"bombs\": 5, \"arrows\": 10, \"items\": {\"Lamp\": 1}, \"equipment\": {\"Sword\": 1, \"Shield\": 1}, \"progress\": the story's step 1-3}: in place of what he had")]
+    [Arg("with", "object?", "{\"hearts\": 6 (whole ones), \"magic\": 128, \"rupees\": 50, \"bombs\": 5, \"arrows\": 10, \"items\": {\"Lamp\": 1}, \"equipment\": {\"Sword\": 1, \"Shield\": 1}, \"progress\": the story's step 1-3}: in place of what he had")]
     internal static Answer StartSet(Args a)
     {
         string has = "";
@@ -159,9 +159,9 @@ internal static class MapTools
             has = $" He has {with.ToJsonString()}.{step}";
             if (!a.Has("map")) return "Set." + has;
         }
-        if (!a.Has("map") || !a.Has("x") || !a.Has("y")) throw new ToolException("map, x and y; or \"with\"");
+        if (!a.Has("map") || !a.Has("x") || !a.Has("y")) throw new ToolException("Give map, x and y (where he starts), or \"with\" (what he has), or both.");
         var (kind, id) = WorldTools.MapOf(a["map"]);
-        if (kind == MapKind.Area) throw new ToolException("the project's own maps and rooms only");
+        if (kind == MapKind.Area) throw new ToolException("He starts on a map or in a room of the world's own, not in an area of the game: world_status lists them.");
         WorldHost.Run(() => W.RemoteWorld("Link starts here", w => w.Start = new BookStart { Map = kind == MapKind.Field ? id : 0, Room = kind == MapKind.Room ? id : null, X = a.Int("x"), Y = a.Int("y") }));
         return W.StartProblem() is { } why ? $"Set, but: {why}" : $"Link starts on {a["map"]} at {a.Int("x")},{a.Int("y")}.{has}";
     }
@@ -181,9 +181,12 @@ internal static class MapTools
     internal static BookTileset TilesetOf(JsonNode v)
     {
         if (v == null) return null;
-        if (v.GetValueKind() == JsonValueKind.Number) return (int)v == 0 ? null : W.World.Tilesets?.FirstOrDefault(t => t.Id == (int)v) ?? throw new ToolException($"no tileset {v}");
+        if (v.GetValueKind() == JsonValueKind.Number) return (int)v == 0 ? null : W.World.Tilesets?.FirstOrDefault(t => t.Id == (int)v) ?? throw new ToolException($"no tileset {v}: world_status lists them, tileset_set makes one");
         return W.World.Tilesets?.FirstOrDefault(t => t.Name == (string)v) ?? throw new ToolException($"no tileset \"{v}\": {string.Join(", ", (W.World.Tilesets ?? new()).Select(t => $"{t.Id} {t.Name}"))}");
     }
+
+    /// <summary>A file to read, from the server's root.</summary>
+    private static string There(string file) => Project.InsideRoot(file) is var full && File.Exists(full) ? full : throw new ToolException($"There is no file {full}.");
 
     private static int Columns(BookTileset t)
     {
@@ -212,7 +215,7 @@ internal static class MapTools
     internal static Answer TilesetSet(Args a)
     {
         var t = TilesetOf(a["tileset"]);
-        if (a.Flag("delete")) { if (t == null) throw new ToolException("which tileset?"); WorldHost.Run(() => W.RemoteWorld($"Take away the tileset {t.Name}", _ => W.RemoveTileset(t.Id))); return $"Tileset {t.Id} is gone."; }
+        if (a.Flag("delete")) { if (t == null) throw new ToolException("tileset: which one? world_status lists them."); WorldHost.Run(() => W.RemoteWorld($"Take away the tileset {t.Name}", _ => W.RemoveTileset(t.Id))); return $"Tileset {t.Id} is gone."; }
         string png = null;
         if (a.Has("sprite"))
         {
@@ -221,8 +224,8 @@ internal static class MapTools
             var bytes = Png.Write(d.Frame(0), d.W, d.H);
             png = Project.Scratch($"tilesets/{a.Text("sprite")}-{Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(bytes))[..8]}.png", bytes);
         }
-        else if (a.Has("png")) png = Project.InsideRoot(a.Text("png"));
-        if (t == null && png == null) throw new ToolException("A new tileset needs a sprite or a png.");
+        else if (a.Has("png")) png = There(a.Text("png"));
+        if (t == null && png == null) throw new ToolException("A new tileset needs a picture: sprite (a drawing of the project) or png (a file in the server's root).");
         int id = WorldHost.Run(() => W.RemoteTileset(t?.Id ?? 0, png, a.Text("name")));
         t = TilesetOf(id);
         int cols = Columns(t), count = t.Types.Length;
@@ -559,11 +562,11 @@ internal static class MapTools
         var m = Field(a["map"]);
         var set = m.Tileset == 0 ? throw new ToolException("the map has no tileset: map_set tileset") : TilesetOf(JsonValue.Create(m.Tileset));
         int own = set.Types.Length, key = 0x100000 + m.Id;
-        var o = JsonNode.Parse(File.ReadAllText(Project.InsideRoot(a.Text("file")))) as JsonObject ?? throw new ToolException("not an object");
+        var o = JsonNode.Parse(File.ReadAllText(There(a.Text("file")))) as JsonObject ?? throw new ToolException($"{a.Text("file")} holds no object: {{\"lower\": [[..]], \"upper\": [[..]], \"cells\": [..]}} is wanted.");
         int[,] Layer(string name)
         {
-            var rows = o[name]?.AsArray() ?? throw new ToolException($"\"{name}\" is missing");
-            if (rows.Count != m.Height || rows.Any(r => r.AsArray().Count != m.Width)) throw new ToolException($"{name}: {m.Height} rows of {m.Width} tiles");
+            var rows = o[name]?.AsArray() ?? throw new ToolException($"\"{name}\" is missing in the file: {m.Height} rows of {m.Width} tiles.");
+            if (rows.Count != m.Height || rows.Any(r => r.AsArray().Count != m.Width)) throw new ToolException($"{name}: {m.Height} rows of {m.Width} tiles are wanted, the map's size (map_set changes it).");
             var t = new int[m.Height, m.Width];
             for (int y = 0; y < m.Height; y++)
                 for (int x = 0; x < m.Width; x++)

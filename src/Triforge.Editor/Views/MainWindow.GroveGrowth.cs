@@ -17,6 +17,7 @@ public sealed partial class MainWindow
         {
             if(Generating)return FloraFamily(Climate.SelectedIndex);
             if(!Shuffling && GrovePicker.SelectedIndex>0)return FloraFamily(GrovePicker.SelectedIndex-1);
+            if(DarkField && _known.GetValueOrDefault(p)?.Biome is not >0)return FloraFamily(DefaultDarkClimate);
             return Habitat(p) switch {
                 Stone or Upland or 34 or 35=>5, Marsh or Reeds or 37=>4,
                 Sand or Dunes or 36=>6, Woods=>3, Glade=>7,

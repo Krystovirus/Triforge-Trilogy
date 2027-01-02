@@ -99,11 +99,13 @@ public sealed partial class MainWindow
                 bool region=mark?.Biome>0 && mark.Terrain is null or "wild:soil";
                 if(!editable(p) || !region && (land(p)!=null || !_ground.Contains(mark?.Tile??_w.Painted[y,x]))
                     || !(Road(x-1,y)||Road(x+1,y)) || !(Road(x,y-1)||Road(x,y+1)))continue;
+                int ground=mark?.Tile??_w.Painted[y,x];
+                var floor=region || MatchGround.IsChecked==true && GrassOf(ground)!=GreenGrass?GroundPixels(ground):null;
                 for(int j=0;j<16;j++)for(int i=0;i<16;i++)
                 {
                     int wx=x*16+i,wy=y*16+j;
                     double d=road.Sample(wx,wy).d;
-                    uint under=region?GroundPixels(mark.Tile)[j*16+i]:_atlas.Colors[2][6];
+                    uint under=floor?[j*16+i]??_atlas.Colors[2][6];
                     uint c=RoadInk(wx,wy,d,under);
                     if(c!=under)canvas(p)[j*16+i]=c;
                 }
@@ -212,7 +214,7 @@ public sealed partial class MainWindow
                 // only the contacted leaves into transparent foreground tiles.
                 int mid=prop.Cells.Min(p=>p.X)+prop.Cells.Max(p=>p.X);
                 bool lift=CustomField && AutoTerrain && Blends.IsChecked==true && prop.Tree && !prop.Fragment &&
-                    hits.All(p=>(p.Y!=prop.Base-2 || Math.Abs(2*p.X-mid)>1) &&
+                    hits.All(p=>(NativeSkullTree && Triforge.Modding.FieldArt.SkullTreeIndex(map[p.Y,p.X]) is >=0 and var skull?skull is not (17 or 18):p.Y!=prop.Base-2 || Math.Abs(2*p.X-mid)>1) &&
                         (top[p.Y,p.X]<0 || top[p.Y,p.X]==_known.GetValueOrDefault(p)?.Detail) &&
                         _w._openPicture.TilePictures.ContainsKey(map[p.Y,p.X]));
                 foreach(var p in prop.Cells)
@@ -228,8 +230,9 @@ public sealed partial class MainWindow
                         }
                         if(mark?.Crown>=0)continue;
                         var px=(uint[])_w._openPicture.TilePictures[map[p.Y,p.X]].Clone();
-                        uint grass=_atlas.Colors[2][6];
-                        for(int i=0;i<px.Length;i++)if(px[i]==grass)px[i]=0;
+                        int skull=NativeSkullTree?Triforge.Modding.FieldArt.SkullTreeIndex(map[p.Y,p.X]):-1;
+                        if(skull>=0 && _regionTiles!=null)px=_regionTiles[28+skull];
+                        else { uint grass=_atlas.Colors[2][6];for(int i=0;i<px.Length;i++)if(px[i]==grass)px[i]=0; }
                         int crown=Canopy[p]=Variant(px);
                         Output[p]=target with {Stamp=prop.Key,Crown=crown};
                     }

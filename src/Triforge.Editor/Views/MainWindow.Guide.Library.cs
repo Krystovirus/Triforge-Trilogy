@@ -75,7 +75,7 @@ public sealed partial class MainWindow
             "Use Undo to remove the last placement. Test play the room to check that a block moves, a torch can be reached and the traps leave room to dodge."),
         new("Events", "Make your first map event", "A map event combines a location, one or more state pages, and the actions each page performs.",
             "Open the map and press F7. On this map lists authored events alongside loaded map objects. Search by name or select an entry to locate it; double-click an event to open its full editor.",
-            "Drag Person, Enemy, Chest or Travel onto an empty tile, or select a template and click the map. + New event also offers a message, touch reaction and blank event. Escape cancels placement. Right-click a tile for more actions.",
+            "Drag Person, Enemy, Chest or Travel onto an empty tile, or select a template and click the map. The event tool row (Browse placeables in the Events & Maps dock on smaller windows) opens native sprites, traps, secrets, rewards and optional ambient effects. + New event offers templates. Escape cancels placement. Right-click a tile for more actions.",
             "Give the event a useful name. Check X and Y against the map preview. Read When it runs, Only if… and What happens · in order from top to bottom.",
             "Choose the trigger, appearance and commands. Use Add command to insert an action. The right-side map preview keeps the event's location visible while you edit.",
             "Apply keeps the window open; Done returns to the map. Save writes the project to disk. Cancel discards the current draft, including a draft you have tested."),

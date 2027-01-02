@@ -21,19 +21,12 @@ public sealed partial class MainWindow
         {
             string terrainTag=nativeTag??TerrainTag;
             var model = _w._tiles;
-            var ids = new Dictionary<(ushort,ushort,ushort,ushort),int>();
-            for (int i=0; i<model.Count; i++)
-                ids.TryAdd((model.Square(i,0),model.Square(i,1),model.Square(i,2),model.Square(i,3)),i);
-            for(int i=0;i<NewTiles.Count;i++)
-            {
-                var tile=NewTiles[i];
-                ids.TryAdd((tile[0],tile[1],tile[2],tile[3]),model.Count+i);
-            }
+            var ids = TilesByWords();
             int Tile(ushort[] words)
             {
                 int tile;
                 var key = (words[0],words[1],words[2],words[3]);
-                if(_w.VanillaOnly)
+                if(_w.VanillaOnly&&!_w.NativeComposite)
                 {
                     tile=NativeCorner(words,terrainTag);
                     // Draw the actual native tile chosen, not the requested synthetic corner.
@@ -42,31 +35,21 @@ public sealed partial class MainWindow
                 else if (!ids.TryGetValue(key,out tile))
                 {
                     tile = model.Count+NewTiles.Count;
-                    if (tile>=OverworldTiles.MaxTiles)
-                        throw new InvalidOperationException("No room for more edge tiles. Simplify this outline or reuse existing edges.");
-                    NewTiles.Add(words);
-                    ids.Add(key,tile);
-                }
-                if (!Has(tile) && !TerrainPictures.ContainsKey(tile))
-                {
-                    var pixels = new uint[256];
-                    for (int q=0; q<4; q++)
+                                        if (tile>=OverworldTiles.MaxTiles)
                     {
-                        int w=words[q];
-                        var square=_atlas.Squares[w&511];
-                        var colors=_atlas.Colors[(w>>10)&7];
-                        for (int j=0;j<64;j++)
-                        {
-                            int src=j ^ ((w&0x4000)!=0?7:0) ^ ((w&0x8000)!=0?56:0);
-                            pixels[(q/2*8+j/8)*16+q%2*8+j%8]=colors[square[src]];
-                        }
+                        if(!_w.NativeComposite)throw new InvalidOperationException("No room for more edge tiles. Simplify this outline or reuse existing edges.");
+                        tile=NativeCorner(words,terrainTag);
+                        words=Enumerable.Range(0,4).Select(q=>model.Square(tile,q)).ToArray();
+                        _nativeApproxUsed=true;
                     }
-                    TerrainPictures.Add(tile,pixels);
+                    else {NewTiles.Add(words);ids.Add(key,tile);}
                 }
+                if (!Has(tile) && !TerrainPictures.ContainsKey(tile)) TerrainPictures.Add(tile,PixelsOf(words));
                 return tile;
             }
 
-            var t = SourceMap;
+            ReadPlainTerrain();
+            var t = _plainMap;
             var events = ActorCells();
             if(!erasing && terrainTag!="auto:path" && nativeMask==null && !Refining && (nativeMask??_mask).Any(events.Contains))
             {
@@ -81,13 +64,15 @@ public sealed partial class MainWindow
             {
                 ["auto:path"]=new(),["auto:lake"]=new(),["auto:cliff"]=new()
             };
-            var old=SourceMarks??new();
+            var besides=surfaces.Keys.ToDictionary(k=>k,_=>new HashSet<PixelPoint>());
+            var old=_plainMarks;
             foreach(var (key,m) in old)
             {
                 var p=new PixelPoint(key&65535,key>>16);
                 if((uint)p.X>=_width || (uint)p.Y>=_height || t[p.Y,p.X]!=m.Tile) continue;
                 string kind=m.Terrain=="158,159,380,169,198,377,173,165,172"?"auto:path":m.Terrain;
-                if(kind!=null && (!_w.VanillaOnly || _w.NativeAuthoringTile(m.Tile)) && surfaces.TryGetValue(kind,out var mask)) mask.Add(p);
+                if(kind!=null && (!_w.VanillaOnly || _w.NativeAuthoringTile(m.Tile)) && surfaces.TryGetValue(kind,out var mask))
+                    (FitsBanks && m.Bank==BesideBank?besides[kind]:mask).Add(p);
                 if(m.Rise>0 && m.Ramp)hillPaths.Add(p);
                 reserved.Add(p);
             }
@@ -95,9 +80,10 @@ public sealed partial class MainWindow
             bool protect=_protect.IsChecked==true;
             bool NativeSafe(PixelPoint p)=>!_w.VanillaOnly || (_w.NativeAuthoringTile(t[p.Y,p.X]) && SourceTop[p.Y,p.X]<0);
             bool Paintable(PixelPoint p)=>(uint)p.X<_width&&(uint)p.Y<_height&&!_clearingBlocked.Contains(p)&&(terrainTag=="auto:path" || !events.Contains(p))&&NativeSafe(p)&&
+                (nativeMask==null || Output.GetValueOrDefault(p)?.Terrain is null) &&
                 (!protect || current.Contains(p) || (!reserved.Contains(p) && _ground.Contains(t[p.Y,p.X])));
             var paint=erasing ? Output.Keys.Where(NativeSafe).ToHashSet() : (nativeMask??_mask).Where(Paintable).ToHashSet();
-            if(_w.VanillaOnly && !erasing && nativeMask==null && terrainTag=="auto:path")
+            if(FitsPaths && !erasing && terrainTag=="auto:path")
             {
                 // A diagonal mouse stroke otherwise creates isolated corner-touching
                 // dirt tiles. Add one safe cardinal connector where possible.
@@ -112,7 +98,10 @@ public sealed partial class MainWindow
                             if(Paintable(a)){paint.Add(a);route.Add(a);}
                             else if(Paintable(b)){paint.Add(b);route.Add(b);}
                         }
+                FitNativePath(route,paint,Paintable);
             }
+            if(FitsBanks && !erasing && terrainTag!="auto:path")
+                Widen(current.Concat(paint).ToHashSet(),paint,Paintable,LeastBank(terrainTag=="auto:lake"));
             if(!erasing && Style=="Dirt path" && CustomField)
             {
                 foreach(var p in paint.ToArray())
@@ -126,13 +115,24 @@ public sealed partial class MainWindow
                 }
             }
             if(!erasing) current.UnionWith(paint);
-            foreach(var (tag,occupied) in surfaces)
+            // (what was cut gives its ground back first: the new bank may need it)
+            foreach(var (tag,occupied) in surfaces.OrderBy(s=>FitsBanks && !erasing && s.Key==terrainTag?1:0))
             {
                 bool selected=!erasing && tag==terrainTag;
                 var removed=selected?paint:occupied.Intersect(paint).ToHashSet();
-                if(!selected && removed.Count==0)continue;
+                var beside=besides[tag];
+                var cut=beside.Intersect(paint).ToHashSet();
+                if(!selected && removed.Count+cut.Count==0)continue;
                 if(!selected)occupied.ExceptWith(removed);
                 bool path=tag=="auto:path", lake=tag=="auto:lake";
+                if(FitsBanks && !path)
+                {
+                    if(!selected && !erasing && terrainTag!="auto:path")LeaveRoom(occupied,beside,removed,cut,paint,lake);
+                    if(!selected)DropThinBank(occupied,beside,removed,lake);
+                    var changed=selected && Refining?occupied.Concat(beside).ToHashSet():removed.Concat(cut).ToHashSet();
+                    if(PlanNativeBank(tag,occupied,beside,changed,paint,selected,
+                        p=>!reserved.Contains(p) && _ground.Contains(t[p.Y,p.X]),NativeSafe))continue;
+                }
                 var route=path && hillPaths.Count>0?occupied.Concat(hillPaths).ToHashSet():occupied;
                 var road=path?new Contour((x,y)=>route.Contains(new(x,y)),true):null;
                 var dirty=selected && Refining ? new HashSet<PixelPoint>(occupied) : new();
@@ -159,7 +159,8 @@ public sealed partial class MainWindow
                         dirty.Remove(p);occupied.Remove(p);
                     }
                 }
-                var nativeBank=_w.VanillaOnly&&!path;
+                var nativeBank=_w.VanillaOnly&&!_w.NativeComposite&&!path;
+                var composite=_w.NativeComposite?CompleteNativeContour(dirty,route,tag):null;
                 var nativePlan=new Dictionary<PixelPoint,DecorBook.Mark>();
                 var nativeChoices=new Dictionary<PixelPoint,NativeChoice[]>();
                 foreach(var p in dirty.OrderBy(p=>p.Y).ThenBy(p=>p.X))
@@ -170,9 +171,10 @@ public sealed partial class MainWindow
                 if(under<0 && mark==null && (_ground.Contains(t[p.Y,p.X]) || t[p.Y,p.X]>=OverworldTiles.OwnTileBase))
                     under=t[p.Y,p.X];
                 var words = new ushort[4];
-                for(int q=0;q<4;q++) words[q]=Edge(p,q,route,path,lake);
+                if(composite!=null)words=composite[p];
+                else for(int q=0;q<4;q++) words[q]=Edge(p,q,route,path,lake);
                 int id;
-                if(path && _w.VanillaOnly && NativePathTile(p,route) is >=0 and var nativePath)
+                if(path && _w.VanillaOnly && !_w.NativeComposite && NativePathTile(p,route) is >=0 and var nativePath)
                     id=nativePath;
                 else if (lake && words.All(w=>w==0x1dfe))
                 {
@@ -185,15 +187,16 @@ public sealed partial class MainWindow
                     id=Has(171) && Noise(p.X,p.Y)<_density.Value*14 ? 171 : 198;
                     if(!paint.Contains(p) && t[p.Y,p.X] is 171 or 198) id=t[p.Y,p.X];
                 }
-                else if(path && CustomField && Blends.IsChecked==true && (selected || t[p.Y,p.X]>=OverworldTiles.OwnTileBase))
+                else if(path && !_w.VanillaOnly && CustomField && Blends.IsChecked==true && (selected || t[p.Y,p.X]>=OverworldTiles.OwnTileBase))
                     id=PathBlend(p,route,under,road);
                 else if(nativeBank)
                 {
-                    var list=NativeChoices(words,tag);
+                    var list=NativeShapeChoices(words,tag,p,route);
                     id=list[0].Tile;
                     _nativeApproxUsed|=list[0].Approximate;
                     // Full grass at the top of a cliff is never turned into a
                     // wall to satisfy a neighboring seam.
+                    // Even a whole exact piece can need a different native corner next to a diagonal step.
                     if(list.Length>1&&!words.All(w=>w==0x08aa))nativeChoices[p]=list;
                 }
                 else id=Tile(words);

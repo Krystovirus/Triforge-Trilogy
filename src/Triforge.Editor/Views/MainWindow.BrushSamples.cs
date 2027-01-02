@@ -99,12 +99,18 @@ public sealed partial class MainWindow
             {
                 int tree=name=="Wilderness"?1:0;
                 (cols,rows)=TreeSize(tree);
-                house=WildTree(tree,0);
+                house=DarkField && ClassicDark?DarkTreePicture():WildTree(tree,0);
+            }
+            if(NatureBrushes.TryGetValue(name,out int darkSpecies) && darkSpecies is >=19 and <=26)
+            {
+                cols=darkSpecies==19?4:darkSpecies==23?2:1;rows=darkSpecies==19?5:cols;
+                house=darkSpecies switch {19=>DarkTreePicture(),20=>_regionTiles[87],23=>ClassicBoulder(2),
+                    21=>ClassicProp(0),22=>ClassicProp(3),24=>ClassicProp(2),25=>ClassicProp(1),_=>ClassicProp(2)};
             }
             if(name=="Saplings")
             {
                 cols=rows=3;
-                house=Sapling(_w._decor.WorldPairs?.Any(pair=>pair.Dark==_w._open.Id)==true?8:0,0);
+                house=Sapling(DarkField?8:0,0);
             }
             if(name is "Wildflowers" or "Ferns")cols=rows=2;
             if(name=="Structures")

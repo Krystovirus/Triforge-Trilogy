@@ -94,6 +94,21 @@ internal static partial class SelfTest
         phase = new() { Formation = AttackFormation.Stream, Flight = AttackFlight.Homing, Windup = 0, Duration = 1, Life = 60, Aim = AttackAim.Fixed };
         sim = new(One(phase)); sim.Advance(0,0,100,0); sim.Advance(0,0,0,100);
         Check(sim.Bullets[0].Angle > 0 && sim.Bullets[0].Angle <= 6, "homing projectile turns gradually toward target");
+        phase = new() { Formation = AttackFormation.GapRing, Count=12, Arc=90, Aim=AttackAim.Fixed, Windup=0, Duration=1 };
+        sim=new(One(phase)); sim.Advance(0,0,100,0);
+        Check(sim.Emitted.Count==12&&sim.Emitted.All(b=>Math.Abs(Math.IEEERemainder(b.Angle,360))>45),"gap ring has a real empty escape lane");
+        phase.Formation=AttackFormation.AlternatingFan;phase.Count=4;phase.Arc=60;phase.Duration=3;phase.Interval=2;
+        sim=new(One(phase));sim.Advance(0,0,100,0);var firstVolley=sim.Emitted.Select(b=>b.Angle).ToArray();sim.Advance(0,0,100,0);sim.Advance(0,0,100,0);
+        Check(sim.Emitted.Count==4&&!sim.Emitted.Select(b=>b.Angle).SequenceEqual(firstVolley),"alternating fan staggers shots");
+        phase=new(){Kind=AttackPhaseKind.Projectiles,Formation=AttackFormation.Stream,Aim=AttackAim.Feint,Windup=3,Duration=2,Interval=1,LaunchOffset=12};
+        sim=new(One(phase));sim.Advance(0,0,100,0);sim.Advance(0,0,0,100);sim.Advance(0,0,0,100);sim.Advance(0,0,0,100);
+        Check(Math.Abs(sim.Emitted.Single().Angle-90)<.01&&Math.Abs(sim.Emitted.Single().Y-12)<.01,"feint reacquires Link and launches from authored muzzle");
+        sim.Advance(0,0,-100,0);Check(Math.Abs(sim.Emitted.Single().Angle-90)<.01,"feint locks the true strike rather than chasing indefinitely");
+        phase=new(){Formation=AttackFormation.Stream,Aim=AttackAim.Fixed,Flight=AttackFlight.DelayedHoming,SeekDelay=3,TurnRate=2,Windup=0,Duration=1};
+        sim=new(One(phase));sim.Advance(0,0,100,0);sim.Advance(0,0,0,100);sim.Advance(0,0,0,100);
+        Check(sim.Bullets.Single().Angle==0,"delayed seeking initially travels straight");sim.Advance(0,0,0,100);Check(sim.Bullets.Single().Angle==2,"delayed seeking obeys custom turn rate");
+        Check(Colors.ShiftSnes(31,120,0)==31<<5&&Colors.ShiftSnes(31,240,0)==31<<10,"shared palette grade rotates red to green and blue exactly");
+        int grey=Colors.ShiftSnes(31,-180,-100);Check((grey&31)==(grey>>5&31)&&(grey&31)==(grey>>10&31)&&Colors.ShiftSnes(-1,90,20)==-1,"desaturation is neutral and sentinel stays untouched");
         var command = EventCommands.Make("enemyplan")[0];
         w.TestCommandWindow = win =>
         {
@@ -127,6 +142,18 @@ internal static partial class SelfTest
             Snap(win, Path.Combine(folder, "attack-plan-melee.png"));
             only.IsChecked = false;
             Check(preview.Simulation.Plan.Phases.Count == list.ItemCount, "whole-sequence rehearsal restores all phases");
+            // Load game-sourced body pictures off the UI thread; wait for the sample once in the fixture.
+            for(int i=0;i<100&&!preview.ActorPictureAvailable;i++){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            Check(preview.ActorPictureAvailable,"rehearsal loads real native enemy pictures");
+            presets.SelectedIndex=7; Click(win,"AttackPlanUsePreset"); Dispatcher.UIThread.RunJobs();
+            var countBefore=list.ItemCount; Click(win,"AttackAppendPreset");
+            Check(list.ItemCount==countBefore*2,"append combo preserves prior phases");
+            int timeBefore=preview.Simulation.Plan.Phases.Sum(p=>p.Frames);Click(win,"AttackFaster");
+            Check(preview.Simulation.Plan.Phases.Sum(p=>p.Frames)<timeBefore,"combo pace changes all phase timings");
+            presets.SelectedIndex=7;Click(win,"AttackPlanUsePreset");scrub.Value=38;Snap(win,Path.Combine(folder,"combat-duelist.png"));
+            presets.SelectedIndex=0;Click(win,"AttackPlanUsePreset");Click(win,"AttackAddMelee");
+            win.GetVisualDescendants().OfType<TextBox>().Single(c=>c.Name=="AttackPhaseName").Text="Testing slash"; Dispatcher.UIThread.RunJobs();
+            win.GetVisualDescendants().OfType<NumericUpDown>().Single(c=>c.Name=="AttackReach").Value=88;
             Check(win.TestOk() == null, "planner saves a valid modular sequence");
         };
         try
@@ -197,6 +224,43 @@ internal static partial class SelfTest
             EnemyAttackPlan One(EnemyAttackPhase p) => new() { Loops = 1, Range = 0, Phases = new() { p } };
             EventCommand Play(EnemyAttackPlan plan, bool wait = false) => new("enemyplan", plan.ToJson(), 2, wait ? 1 : 0);
             EventCommand Stop() => new("enemyplanstop", "", 2);
+            Check(EntityShader.Problem("rgb(b,g,r)")==null&&new EntityMaterial{Shader="rgb(b,g,r)"}.Preview(0xff0000ff)==0xffff0000,
+                "safe shader swaps channels on opaque source pixels");
+            Check(EntityShader.Problem("System.IO.File.Delete()")!=null&&EntityShader.Problem("rgb(r,g)")!=null&&
+                new EntityMaterial{Shader="rgb(b,g,r)"}.Preview(0)==0,"unsafe or malformed shader rejected and empty pixels remain transparent");
+            Check(Triforge.Editor.Controls.PixelCanvas.CompositeChecker(0x800000ff,0xff000000)==0xff000080,"preview checker composites partial alpha instead of thresholding");
+            var material=new EntityMaterial{Opacity=40,Hue=120,Saturation=0};
+            Check(material.Preview(0)==0 && material.Preview(0xff0000ff)==0x6600ff00 &&
+                material.Preview(0x800000ff)>>24==51,"entity material uses a transparent mask and hue/opacity on the same source pixels");
+            actor.Material=material;Frame(3);
+            Check(actor.IsAlive && actor.ActiveLook==null && ZeldaRtl.Env.ppu.extObjs.Any(o=>o.Style is {Opacity:>=0.399f and <=0.401f}),"native enemy is captured and rendered through material opacity");
+            Capture("entity-native-material");
+            var nativeMaterial=actor.Material;
+            Run(new EventCommand("enemymaterial","",2,65,0,-100,10,0,2,70));
+            Check(actor.Material is {Opacity:65,Saturation:-100,Effect:EntityPixelEffect.Spectral},"event applies masked material independently of native palette");
+            Run(new EventCommand("enemymaterial","",2,-1));
+            Check(actor.Material==nativeMaterial,"material restore preserves previous API setting");
+            var imported=new Look(new ModImage(2,2,new uint[]{0xff0000ff,0x400000ff,0,0x800000ff}));
+            actor.Look=imported;actor.Scale=2;Frame(2);
+            Check(ZeldaRtl.Env.ppu.extObjs.Any(o=>o.Style is {Opacity:>=0.399f and <=0.401f} && o.Image.Alpha!=null && o.Image.Alpha.Contains((byte)64) && o.Image.Alpha.Contains((byte)0)),
+                "custom image alpha survives scaling, color grading and opacity");
+            Capture("entity-imported-material");
+            actor.Look=look;actor.Scale=null;actor.Material=null;
+            Check(actor.ActiveMaterial==null && !actor.HasMaterial,"clearing material restores unchanged native rendering");
+            var palettes=Game.Graphics.SpritePalettes;
+            int row=palettes.Of(actor.GameType);
+            palettes.SetColors(actor,row,new[]{31});
+            palettes.SetHueSaturation(actor,120,0);
+            var graded=ModHost.Enemies.ColorsOf(actor.Slot);
+            Check(graded!=null&&(graded[row][1]&0x7fff)==31<<5&&graded.All(p=>p[0]==0),"runtime grade transforms all indexed rows, preserves transparency");
+            palettes.SetHueSaturation(actor,120,0);
+            Check((ModHost.Enemies.ColorsOf(actor.Slot)[row][1]&0x7fff)==31<<5,"repeated runtime hue does not accumulate");
+            Run(new EventCommand("enemygrade","",2,240,0,0,0));
+            Check((ModHost.Enemies.ColorsOf(actor.Slot)[row][1]&0x7fff)==31<<10,"event grade applies the same transform in live game");
+            Run(new EventCommand("enemygrade","",2,0,0,0,0));
+            Check((ModHost.Enemies.ColorsOf(actor.Slot)[row][1]&0x7fff)==31<<5,"event restores prior mod grade without touching palette override");
+            palettes.ClearHueSaturation(actor);Check(palettes.ColorsSet(actor,row)[0]==31,"clearing grade preserves authored palette");
+            palettes.SetColors(actor,row,null);
             var dense = One(new() { Formation = AttackFormation.Ring, Count = 32, Windup = 10, Duration = 90, Interval = 2, Speed = 12, Life = 120, Damage = 0 });
             int actors = Game.Actors.Sprites.Count();
             Run(Play(dense)); Frame(7);
@@ -357,6 +421,67 @@ internal static partial class SelfTest
             Capture("orbit-in-game"); Frame(34); Capture("claw-in-game");
             Run(Stop()); Check(actor.Invincible == originalShield && actor.Behavior == null && actor.ActiveLook == null,
                 "stopping layered tactics restores native AI, shield state and art");
+
+            // The donor must be prepared as its actual native type, not get another type's update delegate.
+            var borrowed = new SpriteVariant((SpriteId)EnemyId.GreenSwordSoldier)
+            {
+                BehaviorType=(SpriteId)EnemyId.Stalfos, Health=40, ContactDamage=3, PrizePack=4, Speed=150, Scale=1.25,
+                Colors=Enumerable.Repeat(0x3e0,15).ToArray()
+            };
+            borrowed.Register(993);
+            Check(borrowed.NativeType==(SpriteId)EnemyId.Stalfos &&
+                new SpriteVariant((SpriteId)EnemyId.GreenSwordSoldier) { BehaviorType=(SpriteId)BossId.Ganon }.NativeType==(SpriteId)EnemyId.GreenSwordSoldier,
+                "supported native donor resolves while multipart boss is rejected");
+            runner.Use(new EventBook { Events =
+            {
+                new() { Id=1, Name="Borrowed behavior controller", Map="area:2C", Pages=new(){controller} },
+                new() { Id=2, Name="Stalfos soldier", Map="area:2C", X=16,Y=24, Pages=new(){new(){Trigger=EventTrigger.Call,Sprite=(int)EnemyId.GreenSwordSoldier,EnemyVariant=993,GameBehavior=true,Material=new EntityMaterial{Opacity=70,Shader="rgb(b,g,r)"}} } },
+                new() { Id=3, Name="Ghost NPC", Map="area:2C", X=15,Y=24, Pages=new(){new(){Trigger=EventTrigger.Call,Sprite=(int)SpriteId.KakarikoAdult,GameBehavior=false,Material=new EntityMaterial{Opacity=45}} } },
+            }}); Frame(12);
+            actor=runner.LookOf(2);
+            Check(actor is { IsAlive:true, GameType:SpriteId.Stalfos, Health:40, Scale:1.25 } &&
+                SpriteVariant.Of(actor)==borrowed && actor.ActiveLook is EnemySkinLook { Source:SpriteId.GreenSwordSoldier } &&
+                actor.Behavior==null,"event variant initializes actual Stalfos AI and keeps soldier look and custom numbers");
+            Check(actor.Material is {Opacity:70,Shader:"rgb(b,g,r)"} && runner.LookOf(3)?.Material is {Opacity:45},
+                "native and scripted NPC event pages have independent materials");
+            Check(palettes.ColorsSet(actor,palettes.Of(actor.GameType))?.All(c=>c==0x3e0)==true,"borrowed look receives independent variant palette");
+            int startX=actor.X,startY=actor.Y, startZ=actor.Z;
+            bool moved=false; for(int i=0;i<100;i++){Frame();if(actor.X!=startX||actor.Y!=startY||actor.Z!=startZ)moved=true;}
+            Check(moved && actor.IsAlive && actor.GameType==SpriteId.Stalfos,"borrowed native behavior actually runs for 100 frames");
+            Capture("stalfos-soldier");
+            Run(new EventCommand("enemyspawn","",EventCombat.VariantOffset+993,18,24));
+            Check(Game.Actors.Sprites.Count(a=>a.IsAlive&&SpriteVariant.Of(a)==borrowed)>=2,"spawn enemy command uses same donor and preserves variant identity");
+            actor.Remove(); Frame(2);
+            // Test the map placement hook with the same metadata a native area sprite receives.
+            int placeX=20,placeY=24, area=Game.Memory.overworld_area_index;
+            borrowed.PlaceInArea((AreaId)area,placeX,placeY);
+            var placement=Game.Sprites[(SpriteId)EnemyId.GreenSwordSoldier].Spawn(Game.Link.X+48,Game.Link.Y);
+            int slot=placement.Slot;
+            sprite_N_word[slot]=(ushort)((placeX&15)|((placeY&15)<<4)|((placeX>>4)<<8)|((placeY>>4)<<10));
+            Frame(5);
+            var fromMap=ActorTable.At(slot);
+            Check(fromMap is {IsAlive:true,GameType:SpriteId.Stalfos,Health:40} && SpriteVariant.Of(fromMap)==borrowed &&
+                fromMap.ActiveLook is EnemySkinLook {Source:SpriteId.GreenSwordSoldier},"placed sprite chooses donor before native prep, without changing map identity");
+            SpriteVariant.ClearAreaPlace((AreaId)area,placeX,placeY);
+            fromMap?.Remove(); Frame(2);
+
+            // Previously excluded appearances really instantiate the donor and retain their own source pictures.
+            foreach (var (appearance,donor) in new[] {
+                (SpriteId.Raven,SpriteId.Stalfos), (SpriteId.Buzzblob,SpriteId.GreenSwordSoldier),
+                (SpriteId.Poe,SpriteId.Wizzrobe), (SpriteId.Hinox,SpriteId.Keese),
+                (SpriteId.Octorok,SpriteId.Buzzblob), (SpriteId.GreenSwordSoldier,SpriteId.Raven),
+                (SpriteId.Gibdo,SpriteId.Kodongo) })
+            {
+                var mix = new SpriteVariant(appearance) { BehaviorType=donor, Health=60, Material=material };
+                var actual = mix.Spawn(Game.Link.X+32, Game.Link.Y+16, a=>a.Floor=Game.Link.Floor);
+                Frame(8);
+                Check(actual is {IsAlive:true} && actual.GameType==donor && SpriteVariant.Of(actual)==mix
+                    && actual.Material==material && actual.ActiveLook is EnemySkinLook skin && skin.Source==appearance && skin.HasPictures,
+                    $"{appearance} can borrow {donor} while retaining its real appearance");
+                Frame(24);
+                Check(actual.Exists && actual.GameType==donor,$"{appearance} with {donor} AI runs safely");
+                actual?.Remove(); Frame(2);
+            }
 
         }
         finally { Game.Actors.AreHeld = false; runner.Use(new EventBook()); ZeldaRtl.RestoreState(snapshot); }

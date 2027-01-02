@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         return _spritePreviewLoads[key] = ReadSpritePreview(sprite, variant, _spritePreviewGeneration);
     }
 
-    private async Task<WriteableBitmap> ReadSpritePreview(int sprite, int variant, int generation)
+    private async Task<WriteableBitmap> ReadSpritePreview(int sprite,int variant,int generation,EntityMaterial overrideMaterial=null,bool cache=true)
     {
         await Task.Yield();
         WriteableBitmap result = null;
@@ -60,8 +60,9 @@ public sealed partial class MainWindow
                 for (int i = 0; i < Math.Min(own.Length, colors.Length); i++)
                     if (own[i] >= 0) colors[i] = own[i];
             }
+            var material=overrideMaterial??entry?.Material??source?.Material;
             int size = Math.Clamp(entry?.Size ?? 100, 25, 400);
-            if (look == null && colors == null && size == 100)
+            if (look == null && colors == null && size == 100 && (material==null||material.IsNeutral))
                 result = await SpritePicture(sprite);
             else
             {
@@ -80,23 +81,23 @@ public sealed partial class MainWindow
                             sh >= 0 && sh < _sheets.Sprites.Count ? _sheets.Sprites[sh].Indexes : null);
                     }
                     if (width > 0 && height > 0 && pixels.Length >= width * height)
-                        result = PreviewBitmap(pixels, width, height, size, mirrored);
+                        result = PreviewBitmap(material is {IsNeutral:false}?material.PreviewPixels(pixels):pixels,width,height,size,mirrored);
                 }
                 else result = await SpritePicture(sprite);
             }
             if (generation != _spritePreviewGeneration) return null;
-            _spritePreviews[(sprite, variant)] = result;
+            if(cache)_spritePreviews[(sprite, variant)] = result;
             return result;
         }
         catch (Exception error)
         {
             System.Diagnostics.Debug.WriteLine(error);
-            if (generation == _spritePreviewGeneration) _spritePreviews[(sprite, variant)] = null;
+            if (cache&&generation == _spritePreviewGeneration) _spritePreviews[(sprite, variant)] = null;
             return null;
         }
         finally
         {
-            if (generation == _spritePreviewGeneration) _spritePreviewLoads.Remove((sprite, variant));
+            if (cache&&generation == _spritePreviewGeneration) _spritePreviewLoads.Remove((sprite, variant));
         }
     }
 
@@ -129,15 +130,18 @@ public sealed partial class MainWindow
 
     private async Task ShowSpritePreview(Image image, EventPage page, TextBlock caption)
     {
-        image.Source = await SpritePreview(page.Sprite, page.EnemyVariant);
+        image.Source = await PageSpritePreview(page);
         await DescribeSpritePreview(caption, page, true);
     }
+
+    private Task<WriteableBitmap> PageSpritePreview(EventPage page)=>page.Prefab is {} prefab?Task.FromResult(PrefabArt(prefab)):page.Sprite<0?Task.FromResult<WriteableBitmap>(null):
+        page.Material==null?SpritePreview(page.Sprite,page.EnemyVariant):ReadSpritePreview(page.Sprite,page.EnemyVariant,_spritePreviewGeneration,page.Material,false);
 
     private string SpritePreviewCaption(EventPage page)
     {
         var entry = VariantOf(page.EnemyVariant);
         if (entry?.Id != page.Sprite) entry = _sprites?.All.FirstOrDefault(s => s.Id == page.Sprite);
-        return page.Sprite < 0 ? "Invisible event" : $"{entry?.Name ?? Engine.Events.SpriteName(page.Sprite)} · {entry?.Size ?? 100}% size";
+        return MapPrefabs.Find(page.Prefab) is {} prefab?prefab.Name:page.Sprite < 0 ? "Invisible event" : $"{entry?.Name ?? Engine.Events.SpriteName(page.Sprite)} · {entry?.Size ?? 100}% size";
     }
 
     private async Task DescribeSpritePreview(TextBlock caption, EventPage page, bool detail = false)
@@ -150,7 +154,8 @@ public sealed partial class MainWindow
     private void InvalidateSpritePreviews()
     {
         _spritePreviewGeneration++;
-        _spritePreviews.Clear(); _spritePreviewLoads.Clear();
+        _spritePreviews.Clear();
+        _eventMaterialPreviews.Clear();_eventMaterialPending.Clear(); _spritePreviewLoads.Clear();
         _spritePictures.Clear(); _portraitLoads.Clear(); _picturesAsked.Clear();
     }
 

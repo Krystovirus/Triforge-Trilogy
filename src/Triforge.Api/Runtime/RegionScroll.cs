@@ -93,10 +93,10 @@ internal static class RegionScroll
         public Exit Landing;
         public int X,Y,EndX,EndY,Tick,Time;
         public int ViewX,ViewY;
-        public bool Arrived,Protected;
+        public bool Arrived,Protected,Swim;
     }
 
-    internal static bool Start(ModWorld from,ModWorld to,Facing side,int x,int y,bool road)
+    internal static bool Start(ModWorld from,ModWorld to,Facing side,int x,int y,bool road,bool swim=false)
     {
         if(_walk!=null)return false;
         if(main_module_index!=9 || player_is_indoors!=0 || Next(from,to,side) is not {} n)return false;
@@ -111,7 +111,7 @@ internal static class RegionScroll
         int distance=Math.Max(Math.Abs(bx+n.X-ax),Math.Abs(by+n.Y-ay));
         if(distance>288 || distance==0)return false;
         _walk=new(){From=from,Target=n,Side=side,X=ax,Y=ay,EndX=bx,EndY=by,
-            Landing=to.AddExit(0,x,y-1),Time=Math.Max(2,(distance*2+1)/3)};
+            Landing=to.AddExit(0,x,y-1),Swim=swim,Time=Math.Max(2,(distance*2+1)/3)};
         return true;
     }
 
@@ -162,12 +162,13 @@ internal static class RegionScroll
             link_x_coord=(ushort)w.EndX;
             link_y_coord=(ushort)w.EndY;
             w.Arrived=true;
+            if(w.Swim)link_player_handler_state=4;
         }
         if(link_disable_sprite_damage==0){link_disable_sprite_damage=1;w.Protected=true;}
         link_direction_facing=(byte)((int)w.Side*2);
         w.ViewX=x-(w.Arrived?n.X:0);
         w.ViewY=y-(w.Arrived?n.Y:0);
-        ZeldaRtl.WalkPose=(w.Tick/5)%6;
+        ZeldaRtl.WalkPose=w.Swim?-1:(w.Tick/5)%6;
         return w.Tick==w.Time ? inputs&0xf0 : 0;
     }
 

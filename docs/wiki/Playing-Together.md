@@ -45,7 +45,7 @@ Computers with Windows, Linux or macOS, a Steam Deck, Android phones, tablets an
 
 - The **same network**: the same Wi-Fi, or the same box. A phone on its mobile network is not on it.
 - The **same version of Triforge**.
-- The **same game**: a ROM of the same version (American, European, Japanese...), with the same patch if there is one.
+- The **same game**: a ROM of the same version (American, European, Japanese...), with the same patch if there is one (a translation is a patch: on for everybody, or off for everybody).
 - The **same mods**, at the same versions, turned on.
 
 Triforge never sends a game nor a mod from one player to another: each brings their own. When something is not the same, the one who joins is told what, line by line:
@@ -128,6 +128,7 @@ The same when a phone's player leaves the app for more than fifteen seconds. If 
 |---|---|
 | **No game is found** | Is **The others play on their own device** on, and the game past the title? Are both devices on the same Wi-Fi? Some boxes and hotels keep the devices apart ("guest network", "AP isolation"): use another network, or the Wi-Fi hotspot of a phone. On Windows, see the question above |
 | **"Your game's ROM is not the same version"** | One plays the American game, another the European one, for example. Choose the same ROM in the profile |
+| **"Turn off the patch..."**, **"The patch ... is on on..."** | A patch, a translation most often, is on for one of you only. Turn the same one on for everybody, or off for everybody: the launcher, **Profiles**, your profile, **Patches** |
 | **"You need the mod..."**, **"Turn off the mod..."** | The two profiles do not have the same mods. Make them the same in the launcher |
 | **"The network is weak"** | The Link of that player stands still for a moment. Come nearer to the box, or use a cable |
 | **"Four players: everybody is here"** | Four is the most |

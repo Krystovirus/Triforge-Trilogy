@@ -643,7 +643,7 @@ internal static class TouchPad
         }
 
         var freeDown = new HashSet<int>();
-        var touches = Scripted?.Invoke() ?? TouchPanel.GetState();
+        var touches = Scripted?.Invoke() ?? WindowPicture.OnPicture(TouchPanel.GetState());
         if (Elsewhere is { } other)
         {
             ReadWindow(touches, ended);

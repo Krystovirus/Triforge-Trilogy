@@ -7,11 +7,11 @@ namespace Triforge.Modding;
 
 // Store topology independently of folder and display name. The two planes
 // have different groups even where their coordinates coincide.
-internal sealed record RegionAddress(int Group,int Column,int Row,bool Open,int District=0,int Route=0,int Stage=0);
+internal sealed record RegionAddress(int Group,int Column,int Row,bool Open,int District=0,int Route=0,int Stage=0,bool Sea=false);
 
 internal sealed class OpenBorders
 {
-    internal readonly record struct Landing(int Map,int X,int Y);
+    internal readonly record struct Landing(int Map,int X,int Y,bool Swim=false);
     internal readonly Dictionary<(int map,Facing side,int along),Landing> Paths=new();
     private static readonly Dictionary<ModWorld,int> Origins=new();
     private static OpenBorders _active;
@@ -65,6 +65,7 @@ internal sealed class OpenBorders
         Origins.Clear();
         RegionScroll.Load(world,Addresses(world,events));
         var floor=new Dictionary<int,bool>();
+        var water=new Dictionary<int,bool>();
         bool Native(int tile)
         {
             if(!floor.TryGetValue(tile,out bool ok))
@@ -72,12 +73,17 @@ internal sealed class OpenBorders
                     Game.World.Overworld.Map16Behaviors(tile).All(a=>a is 0 or 4);
             return ok;
         }
-        _active=Build(world,events,terrain,Native,actors:true);
+        bool NativeWater(int tile)
+        {
+            if(!water.TryGetValue(tile,out bool ok))water[tile]=ok=tile>=0&&tile<Game.World.Overworld.Map16Count&&Game.World.Overworld.Map16Behaviors(tile).All(a=>a==8);
+            return ok;
+        }
+        _active=Build(world,events,terrain,Native,actors:true,nativeWater:NativeWater);
         foreach(var map in world.Maps)
             if(WorldBook.WorldOf(map.Id) is {} w)Origins[w]=map.Id;
     }
 
-    internal static OpenBorders Build(WorldBook world,EventBook events,FieldTerrain.Book terrain,Func<int,bool> native=null,bool actors=false)
+    internal static OpenBorders Build(WorldBook world,EventBook events,FieldTerrain.Book terrain,Func<int,bool> native=null,bool actors=false,Func<int,bool> nativeWater=null)
     {
         var routes=new OpenBorders();
         var grid=Addresses(world,events);
@@ -91,6 +97,7 @@ internal sealed class OpenBorders
                 banned.Add((ev.Map,ev.X,ev.Y));
         }
         var samples=new Dictionary<int,Func<int,int,int>>();
+        var seaSamples=new Dictionary<int,Func<int,int,bool>>();
         var villages=actors?events.Events.Where(e=>e.Name?.StartsWith("Enter · ")==true)
             .Select(e=>e.Map).ToHashSet():null;
         foreach(var map in actors ? world.Maps.Where(m=>grid.ContainsKey(m.Id) || villages.Contains(EventBook.FieldKey(m.Id))) : positions.Values.AsEnumerable())
@@ -119,6 +126,14 @@ internal sealed class OpenBorders
                 return mark?.Rise??0;
             }
             samples[map.Id]=(x,y)=>banned.Contains((key,x,y))?-1:Sample(x,y);
+            if(grid.TryGetValue(map.Id,out var address)&&address.Sea)seaSamples[map.Id]=(x,y)=>{
+                if((uint)x>=map.Width||(uint)y>=map.Height||banned.Contains((key,x,y)))return false;
+                int cell=y*map.Width+x,tile=lower[cell];
+                if(upper[cell]>=0&&world.UpperSolid?.Contains(upper[cell])==true)return false;
+                var m=marks?.GetValueOrDefault(y<<16|x);
+                if(m?.Tile==tile&&m.Surface==0x8888&&m.Crossing==null&&m.Cascade==null)return true;
+                return nativeWater?.Invoke(tile)==true;
+            };
             if(actors)routes._ground[map.Id]=Sample;
         }
         foreach(var (address,a) in positions)
@@ -137,7 +152,14 @@ internal sealed class OpenBorders
                 // Include a full tile inside both fields. An exit is only
                 // published when the same lane also works in reverse.
                 int z=atA(x,y);
-                if(z<0 || atB(u,v)!=z || atA(x-dx,y-dy)!=z || atB(u+dx,v+dy)!=z)continue;
+                if(z<0 || atB(u,v)!=z || atA(x-dx,y-dy)!=z || atB(u+dx,v+dy)!=z)
+                {
+                    if(!seaSamples.TryGetValue(a.Id,out var seaA)||!seaSamples.TryGetValue(b.Id,out var seaB)||
+                        !seaA(x,y)||!seaA(x-dx,y-dy)||!seaB(u,v)||!seaB(u+dx,v+dy)||(!east&&!seaB(u,2)))continue;
+                    routes.Paths[(a.Id,east?Facing.Right:Facing.Down,i)]=new(b.Id,u+dx,v+2*dy,true);
+                    routes.Paths[(b.Id,east?Facing.Left:Facing.Up,i)]=new(a.Id,x-dx,y-dy,true);
+                    continue;
+                }
                 // The actor origin is 16px above the feet. Arriving with
                 // origin Y=0 can wrap to 65535 on an immediate turn north.
                 if(!east && atB(u,2)!=z)continue;
@@ -155,7 +177,8 @@ internal sealed class OpenBorders
         if(!_active.Paths.TryGetValue((id,side,along),out var p) || WorldBook.WorldOf(p.Map) is not {} to)return false;
         if(_active._grid.TryGetValue(p.Map,out var dest) && dest.Route!=0 &&
             !_active.Unlocked(p.Map,ModLoader.CoreFileData.Get("Roads.Reached."+dest.Route,0)))return false;
-        if(!RegionScroll.Start(from,to,side,p.X,p.Y,false))
+        if(p.Swim&&(Game.Memory.link_item_flippers==0||Game.Memory.link_player_handler_state!=4))return false;
+        if(!RegionScroll.Start(from,to,side,p.X,p.Y,false,p.Swim))
             Game.World.ModWorlds.CrossBorder(to,to.AddExit(0,p.X,p.Y-1),side);
         return true;
     }

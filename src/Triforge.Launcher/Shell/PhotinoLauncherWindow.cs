@@ -19,7 +19,12 @@ internal sealed class PhotinoLauncherWindow(PhotinoWindow window) : ILauncherWin
     });
     public void Grow(int dw, int dh) => window.Invoke(() => window.SetSize(Math.Max(window.MinWidth, window.Width + dw), Math.Max(window.MinHeight, window.Height + dh)));
     public void Minimize() => window.Invoke(() => window.SetMinimized(true));
-    public void Restore() => window.Invoke(() => window.SetMinimized(false));
+    public void Restore() => window.Invoke(() =>
+    {
+        window.SetMinimized(false);
+        if (OperatingSystem.IsLinux())
+            LinuxDesktop.Present(window.Title);
+    });
     public void ToggleMaximized() => window.Invoke(() => window.SetMaximized(!window.Maximized));
     public void Close() => window.Invoke(() => window.Close());
 

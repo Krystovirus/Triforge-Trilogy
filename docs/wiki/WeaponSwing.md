@@ -34,5 +34,6 @@ A stroke as it goes on ([ModWeapon.Swing](ModWeapon)).
 |---|---|
 | `void DrawReady()` | Draws the weapon as it would be without a [WeaponStroke.Draw](WeaponStroke). |
 | `void End()` | Ends it with this frame. |
+| `void GoOn()` | The weapon's next stroke follows this one, as if the player pressed the button again. |
 
 **Types used here:** [Facing](Facing), [ModWeapon](ModWeapon), [WeaponStroke](WeaponStroke)

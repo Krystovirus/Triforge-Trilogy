@@ -277,7 +277,9 @@ textarea { resize: vertical; min-height: 128px; font: italic 16.5px/1.55 Fraunce
 .mpage h1 { font-size: 40px; line-height: 1.05; }
 .mpage .by { font-size: 13px; opacity: .8; margin: 4px 0 8px; }
 .mpage .tags { display: flex; gap: 6px; flex-wrap: wrap; }
-.mpage .acts { margin-left: auto; padding-bottom: 6px; }
+.mpage .acts { margin-left: auto; padding-bottom: 6px; text-align: right; }
+.isin { margin-top: 7px; font-size: 13px; color: var(--ok, #9fd6a0); text-shadow: 0 1px 3px #000a; }
+.m-id ~ .isin { text-align: center; margin: 8px 0 2px; }
 .mpage .cols { display: grid; grid-template-columns: 1fr 300px; gap: 22px; padding: 28px 0 20px 14px; }
 .mpage .desc { font-size: 14px; line-height: 1.6; margin-bottom: 18px; white-space: pre-line; }
 .mpage .gal { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -993,3 +995,9 @@ button.plc.new { border: 0; cursor: pointer; font: inherit; }
 .sv-found { display: grid; gap: 10px; padding: 12px 0; } .sv-found + .sv-found { border-top: 2px solid var(--frame); }
 .sv-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .sv-who b { font-size: 19px; } .sv-who small { margin-left: auto; } .sv-who .hearts { flex-basis: 100%; }
 .sv-found .seg2 button { padding: 8px 6px; } .sv-over { margin: 8px 0 0; font-size: 13.5px; }
+
+/* the launcher's version, quiet: under the window's buttons; at the end of a phone's first page */
+.vmark { font-size: 11px; line-height: 1; opacity: .6; text-align: center; pointer-events: none; white-space: nowrap; }
+.nav .vmark { position: fixed; top: 41px; right: 14px; font-size: 10.5px; z-index: 30; }
+:root:not(.new, .light) .nav .vmark { color: #241a10; opacity: .8; }
+.m-home .vmark { grid-column: 1 / -1; padding: 18px 0 8px; }

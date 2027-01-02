@@ -79,7 +79,7 @@ The **Story** page only says how far the story is. Doors opened, chests emptied 
 
 With [Autosave](#autosave) on, the game would go on from before your changes: the editor puts that autosave away, and the game begins from the file select next time. Save states you made yourself (`F1` to `F10`) hold the game file as it was then: loading one brings the old one back.
 
-What is earned afterwards in an edited file counts, but is not [clean](Achievements#clean-achievements).
+What is earned afterwards in an edited file counts, but is not [clean](Achievements#clean-achievements). Changing only the name keeps the file clean.
 
 In a profile that plays [Parallel Worlds](Parallel-Worlds), the editor has the names of its items, its jewels and its dungeons.
 

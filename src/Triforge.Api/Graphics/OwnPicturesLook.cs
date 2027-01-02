@@ -79,6 +79,7 @@ internal static class OwnGraphics
         if (shot.ModType != null) return;
         SpriteId? source = shot.GameType switch
         {
+            SpriteId.FireballZora => SpriteId.WalkingZora, SpriteId.Stalfos when sprite_A[shot.Slot] == 1 => SpriteId.Stalfos,
             SpriteId.OctorokRock => SpriteId.Octorok, SpriteId.Arrow => SpriteId.BlueArcher,
             SpriteId.Cannonball => SpriteId.CannonTrooper, SpriteId.HelmasaurFireball => SpriteId.HelmasaurKing,
             SpriteId.AgahnimBalls => SpriteId.Agahnim, SpriteId.KodongoFire => SpriteId.Kodongo,

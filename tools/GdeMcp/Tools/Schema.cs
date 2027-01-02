@@ -8,13 +8,15 @@ namespace GdeMcp;
 /// <summary>What a creature's, an effect's and a spell's file may say: checked before it is written, and told by the guide tool. (Runtime/GdeKit.cs plays it.)</summary>
 internal static class Schema
 {
+    public const string Damage = "0 none, 1 half a heart, 2 one heart, 3 two, 4 three, 5 four, 6 eight (less with better mail)";
+
     // kind: n number, s text, b yes/no, p [x, y], "a|b" one of, @sprite/@effect/@creature/@spell/@sound/@weapon a name that exists, Type one of these below, []Type a list; then what it is for
     public static readonly Dictionary<string, (string Name, string Kind, string Help)[]> Types = new()
     {
         ["creature"] = new[]
         {
             ("name", "s", "shown to the player (a boss's bar)"), ("kind", "enemy|boss|npc|prop", ""), ("sprite", "@sprite", "its drawing (Art/NAME.aseprite)"),
-            ("health", "n", "the first sword takes 2, the best 8 or so; enemies 4-16, a boss 40-120"), ("damage", "n", "on touch: 0 none, 1 half a heart, 2 one, 3 two, 4 three, 5 four, 6 eight (less with better mail)"),
+            ("health", "n", "the first sword takes 2, the best 8 or so; enemies 4-16, a boss 40-120"), ("damage", "n", "on touch: " + Damage),
             ("faces", "right|left|none", "the way it is drawn: mirrored for the other; none: never mirrored"), ("body", "p", "[width, height] of what can be hit, from the ground up; default 5/8 of the canvas"),
             ("shadow", "b", ""), ("flies", "n", "pixels above the ground (no walls then)"), ("ghost", "b", "through walls, see-through"), ("armored", "b", "weapons only hurt it in steps with \"open\": true"),
             ("knockback", "b", "hits push it (default true; a boss: false)"), ("wake", "n", "a boss: sleeps (tag \"sleep\") until Link is that near, 160"), ("light", "light", "it glows"),
@@ -42,7 +44,7 @@ internal static class Schema
             ("when", "s", "first, again, always, flag:NAME, notflag:NAME, beaten:CREATURE"), ("text", "[]s", "each one a text box (it wraps at 28 letters, 3 lines at once)"), ("pick", "all|random", "random: one of the texts"),
             ("ask", "s", "a question after the text"), ("answers", "[]s", "2 or 3 short ones"), ("replies", "[]s", "to each answer"), ("gives", "gift", ""), ("giftFor", "n", "only for this answer (0 the first)"), ("flag", "s", "raised after"),
         },
-        ["gift"] = new[] { ("rupees", "n", ""), ("hearts", "n", ""), ("magic", "n", ""), ("spell", "@spell", ""), ("text", "s", "") },
+        ["gift"] = new[] { ("rupees", "n", ""), ("hearts", "n", "whole hearts healed"), ("magic", "n", "of 128"), ("spell", "@spell", ""), ("text", "s", "") },
         ["effect"] = new[]
         {
             ("sprite", "@sprite", ""), ("tag", "s", "which animation (default: the first)"), ("speed", "n", "pixels a frame"), ("life", "n", "frames; default: the tag's length"), ("damage", "n", "to Link as a creature's, to enemies in health"),

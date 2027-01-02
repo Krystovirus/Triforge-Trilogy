@@ -362,6 +362,7 @@ internal sealed class Bridge
                 ProfileStore.Reload();
                 return State.Of(_playing, true);
             case "state":
+                ReadCatalogue();   // (behind the page, when it was not read lately: the page is seen again)
                 ProfileStore.Reload();
                 return State.Of(_playing, true);
 
@@ -733,6 +734,7 @@ internal sealed class Bridge
 
             // ------------------------------------------------------------ the mods of this computer
             case "mods.list":
+                ReadCatalogue();   // (behind the page: a launcher left open tells the updates that came since)
                 return ModsBridge.List();
             case "mod.details":
                 return ModsBridge.Details(Str(a, "id"));
@@ -1086,6 +1088,7 @@ internal sealed class Bridge
         string mode = GameSystem.Current.Name == "android" ? "stay" : LauncherSettings.Current.WhilePlaying;   // (a phone: the game covers it)
         bool comeBack = mode == "minimize";
         bool gameOpensIt = comeBack && GameSystem.Current.IsSteamDeck;   // hidden there: closed, and opened again by the game as it ends
+        GameSystem.ListensToGame = mode != "close" && !gameOpensIt;
         var game = GameInstall.Play(p, out string problem, gameOpensIt, replay);
         if (game == null)
             throw new InvalidOperationException(problem);
@@ -1101,7 +1104,7 @@ internal sealed class Bridge
             _window.Minimize();
         game.WhenOver(() =>
         {
-            CrashReports.GameOver(p, started, game.ExitCode);
+            CrashReports.GameOver(p, started, game.ExitCode, game.LastWords);
             ProfileStore.TellOthers(p);
             _game = null;
             _playing = null;

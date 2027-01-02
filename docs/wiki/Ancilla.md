@@ -46,6 +46,6 @@ An actor living in one of the game's ancilla slots: what Link's items and the sc
 | `override string ToString()` | Its kind, name and slot, for logs. |
 | `override bool TouchesWall()` | The game's walls where it is now, as its own flight checks them. |
 
-**From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveScale`, `Behavior`, `BreakTerrain()`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `ShownAt`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
+**From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveMaterial`, `ActiveScale`, `Behavior`, `BreakTerrain()`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Material`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `ShownAt`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
 
 **Types used here:** [ActorKind](ActorKind), [ActorType](ActorType), [AncillaId](AncillaId), [AncillaType](AncillaType), [Box](Box), [Facing](Facing)

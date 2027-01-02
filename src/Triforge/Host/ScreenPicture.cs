@@ -27,7 +27,7 @@ internal static class ScreenPicture
     {
         try
         {
-            int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
+            var (w, h) = WindowPicture.Size(gd);
             var pixels = new Color[w * h];
             WindowPicture.Read(gd, pixels);
             string path = Path.Combine(Folder, $"screenshot_{DateTime.Now:yyyyMMdd_HHmmss_fff}.png");

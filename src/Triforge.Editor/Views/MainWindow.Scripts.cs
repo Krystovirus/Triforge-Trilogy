@@ -111,6 +111,8 @@ public sealed partial class MainWindow
             if (!_book.Common.Any(x => x.Id == c)) l.Add($"it calls the common event {c:D3}, deleted");
         foreach (var c in cmds.Where(c => EventCombat.IsCommand(c.Op)))
             if (EnemyCommandProblem(c) is { } why) l.Add(why);
+        if (cmds.Any(c => c.Op == "if" && c.Arg(0) == 21 && c.Arg(1) > 0 && !EnemyChoices(ParamKind.EnemyTarget).Any(t => t.Item1 == c.Arg(1))))
+            l.Add("a condition asks for an enemy's health, and its event is not an enemy with game behavior");
         foreach (var c in cmds.Where(c => EventCues.IsCommand(c.Op)))
             if ((EventCues.Problem(c) ?? CueTargetProblem(c)) is { } why) l.Add(why);
         // an Autorun ends when its own conditions change: a switch, a self switch, a variable, its erasing, Link sent elsewhere
@@ -208,6 +210,10 @@ public sealed partial class MainWindow
         // the left: conditions, look, start
         var left = new StackPanel { Spacing = 12 };
         left.Children.Add(EventDisclosure("EventAppearance", EventAppearanceHeading(page), GraphicOf(w, ev, page), false));
+        left.Children.Add(EventDisclosure("EventMaterial",new StackPanel {Spacing=3,Children={
+            new TextBlock{Text="Entity material",FontWeight=FontWeight.SemiBold},
+            EventWindow.Note(page.Material==null?"Inherits its database appearance":"Custom material for this page")
+        }},EventMaterialPanel(w,page),page.Material!=null));
         left.Children.Add(EventEnemyCombatCard(w, page));
         var start = new StackPanel { Spacing = 6 };
         start.Children.Add(w.Choice(kTriggers, (int)page.Trigger, v => page.Trigger = (EventTrigger)v, true));
@@ -244,9 +250,17 @@ public sealed partial class MainWindow
         // the right: the commands
         var right = new DockPanel();
         var context = EventDraftContext(w, ev, page);
-        DockPanel.SetDock(context, Dock.Top);
-        right.Children.Add(context);
-        right.Children.Add(Box("What happens · in order", CommandList(w, page.Commands, ev), fill: true));
+        // (slim: what is under it, the commands, is what the window is for)
+        var mapPreview=new Expander{Header=new TextBlock{Text="Map preview & test draft (F9)",FontSize=12},Content=context,IsExpanded=!_eventEffectsTab,HorizontalAlignment=HorizontalAlignment.Stretch,
+            MinHeight=26,Resources={["ExpanderMinHeight"]=26d,["ExpanderHeaderPadding"]=new Thickness(10,0,0,0),["ExpanderContentPadding"]=new Thickness(0),["ExpanderChevronButtonSize"]=22d}};
+        DockPanel.SetDock(mapPreview,Dock.Top);
+        right.Children.Add(mapPreview);
+        var effectTabs=new TabControl{Name="EventDetailTabs",Items={
+            new TabItem{Header="What happens · in order",FontSize=14,MinHeight=30,Padding=new Thickness(10,2),Content=new Border{Padding=new Thickness(0,6,0,0),Child=CommandList(w,page.Commands,ev)}},
+            new TabItem{Header="Effects & ambience",FontSize=14,MinHeight=30,Padding=new Thickness(10,2),Content=new ScrollViewer{Content=EventEffectsPanel(w,page),HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled}}
+        },SelectedIndex=_eventEffectsTab?1:0};
+        effectTabs.SelectionChanged+=(_,_)=>{if(effectTabs.SelectedIndex>=0){_eventEffectsTab=effectTabs.SelectedIndex==1;mapPreview.IsExpanded=!_eventEffectsTab;}};
+        right.Children.Add(effectTabs);
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,14,*"), Margin = new Thickness(18, 0, 18, 0) };
         body.Children.Add(leftScroll);
         Grid.SetColumn(right, 2);
@@ -315,14 +329,14 @@ public sealed partial class MainWindow
         var caption = new TextBlock { Name = "EventGraphicCaption", Classes = { "muted" }, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Width = 230, VerticalAlignment = VerticalAlignment.Center };
         _ = ShowSpritePreview(img, p, caption);
         var looks = new[] { (-1, "(none: an invisible event)") }.Concat(SpriteChoices.Select(c => (c.Type, c.Name))).ToList();
-        var list = WithFind(w, w.Choice(looks, p.Sprite, v => { if (p.Sprite != v) p.EnemyVariant = 0; p.Sprite = v; w.Rebuild(); }), looks, async v => await SpritePreview(v), "sprite");
+        var list = WithFind(w, w.Choice(looks, p.Sprite, v => { if (p.Sprite != v) { p.EnemyVariant = 0; p.StandingAnimation = null; } p.Sprite = v; w.Rebuild(); }), looks, async v => await SpritePreview(v), "sprite");
         var move = w.Choice(new[] { ((int)EventMove.Fixed, "Stays where it is"), ((int)EventMove.Random, "Walks about at random"), ((int)EventMove.TowardLink, "Comes toward Link"), ((int)EventMove.Route, "Follows its route") }, (int)p.Move, v => p.Move = (EventMove)v, true);
         bool fieldFigure = ev.Map.StartsWith("map:", StringComparison.Ordinal) && SpritePlacementArt.UseFieldFigure((SpriteId)p.Sprite);
         var speed = w.Choice(new[] { (1, "Slow"), (2, "Normal"), (3, "Fast"), (4, "Very fast") }, p.Speed, v => p.Speed = v);
         var priority = w.Choice(new[] { ((int)EventPriority.Below, "Under Link (a rug: never in his way)"), ((int)EventPriority.Same, "Like Link (in his way)"), ((int)EventPriority.Above, "Over Link (a bird)") }, (int)p.Priority, v => p.Priority = (EventPriority)v);
         var through = w.Check("Through (walls and Link do not stop it)", p.Through, v => p.Through = v);
         var stepping = w.Check("Stepping (its steps shown standing)", p.Stepping && !(fieldFigure && p.GameBehavior),
-            v => { if (fieldFigure) p.GameBehavior = false; p.Stepping = v; });
+            v => { if (fieldFigure) p.GameBehavior = false; p.Stepping = v; w.Rebuild(); });
         var fixedFacing = w.Check("Fixed facing", p.FixedFacing, v => p.FixedFacing = v);
         ToolTip.SetTip(fixedFacing, "It keeps facing the same way as it moves");
         var routeSummary = new TextBlock { Text = EventRoute.Short(p.Route ?? new(), 4), Classes = { "muted" }, FontSize = 12, TextWrapping = TextWrapping.Wrap };
@@ -337,7 +351,55 @@ public sealed partial class MainWindow
         return new StackPanel { Spacing = 8, Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { frame,
             caption } }, list,
             fieldFigure ? EventWindow.Note("Uses this page’s movement on custom fields.") : ai,
-            EventWindow.Row("Movement", move), routeRow, EventWindow.Row("Speed", speed), EventWindow.Row("Priority", priority), through, stepping, fixedFacing } };
+            EventWindow.Row("Movement", move), routeRow, EventWindow.Row("Speed", speed), EventWindow.Row("Priority", priority), through, stepping, StandingAnimationField(p), fixedFacing } };
+    }
+
+    private Control EventMaterialPanel(EventWindow w,EventPage page,bool placed=false)
+    {
+        var panel=new StackPanel{Spacing=7};
+        var img=new Image{Name="EventMaterialPreview",Width=96,Height=96,Stretch=Stretch.Uniform};
+        RenderOptions.SetBitmapInterpolationMode(img,Avalonia.Media.Imaging.BitmapInterpolationMode.None);
+        panel.Children.Add(new Border{Height=80,Background=Ui.Deep,Child=img});
+        img.Width=72;img.Height=72;
+        int request=0;
+        async void Refresh()
+        {
+            int id=++request;
+            var bitmap=placed ? await ReadSpritePreview(page.Sprite,page.EnemyVariant,_spritePreviewGeneration,page.Material??new EntityMaterial(),false) : await PageSpritePreview(page);
+            if(id==request)img.Source=bitmap;
+        }
+        var inherited=placed?null:VariantOf(page.EnemyVariant)?.Material;
+        EntityMaterial Current()=>page.Material??inherited??new EntityMaterial();
+        panel.Children.Add(w.Check(placed?"Override material for this placement":"Override material for this page",page.Material!=null,v=>
+        {page.Material=v?Current():null;w.Rebuild();}));
+        if(page.Material==null){panel.Children.Add(EventWindow.Note("Enable to change this event without changing its enemy or NPC definition."));Refresh();return panel;}
+        void Change(EntityMaterial m){page.Material=m.Clean();Refresh();}
+        var fields=new WrapPanel();panel.Children.Add(fields);
+        void Field(string id,string label,int min,int max,Func<EntityMaterial,int> read,Func<EntityMaterial,int,EntityMaterial> write)
+        {
+            var field=w.Number(read(Current()),min,max,value=>Change(write(Current(),value)));
+            field.Name="EventMaterial"+id;
+            fields.Children.Add(new StackPanel{Width=168,Margin=new Thickness(0,0,7,3),Spacing=2,Children={new TextBlock{Text=label,FontSize=12},field}});
+        }
+        Field("Opacity","Opacity (%)",0,100,m=>m.Opacity,(m,v)=>m with{Opacity=v});
+        Field("Hue","Hue (degrees)",-360,360,m=>m.Hue,(m,v)=>m with{Hue=v});
+        Field("Saturation","Saturation (%)",-100,100,m=>m.Saturation,(m,v)=>m with{Saturation=v});
+        Field("Contrast","Contrast (%)",-100,100,m=>m.Contrast,(m,v)=>m with{Contrast=v});
+        Field("Brightness","Brightness (%)",-100,100,m=>m.Brightness,(m,v)=>m with{Brightness=v});
+        var effect=w.Choice(new[]{(0,"None"),(1,"Pulse light"),(2,"Spectral blue"),(3,"White silhouette")},(int)Current().Effect,v=>Change(Current() with{Effect=(EntityPixelEffect)v}));
+        effect.Name="EventMaterialEffect";panel.Children.Add(EventWindow.Row("Masked effect",effect));
+        Field("Strength","Effect strength (%)",0,100,m=>m.Strength,(m,v)=>m with{Strength=v});
+        var shader=new TextBox{Name="EventMaterialShader",Text=Current().Shader??"",AcceptsReturn=true,MinHeight=65,TextWrapping=TextWrapping.Wrap,
+            FontFamily=new FontFamily("Consolas"),Watermark="rgb(r, g, b)"};
+        var validity=EventWindow.Note("");
+        var apply=EventWindow.Action("Apply shader",()=>{if(EntityShader.Problem(shader.Text)==null)Change(Current() with{Shader=shader.Text??""});});
+        apply.Name="EventMaterialShaderApply";
+        void Validate(){var error=EntityShader.Problem(shader.Text);validity.Text=error??"Use r, g, b, time (0–1), sin, cos, mix, clamp. Example: rgb(b, g, r)";apply.IsEnabled=error==null;}
+        shader.TextChanged+=(_,_)=>Validate();Validate();
+        panel.Children.Add(new Expander{Header="Optional pixel shader",IsExpanded=!string.IsNullOrWhiteSpace(Current().Shader),Content=new StackPanel{Spacing=6,Children={shader,validity,apply}}});
+        panel.Children.Add(EventWindow.Action(placed?"Clear this placement material":"Reset to inherited material",()=>{page.Material=null;w.Rebuild();}));
+        panel.Children.Add(EventWindow.Note("Still preview. Test draft shows time-based effects in motion."));
+        Refresh();return panel;
     }
 
     private readonly Dictionary<int, Avalonia.Media.Imaging.WriteableBitmap> _spritePictures = new();
@@ -383,13 +445,32 @@ public sealed partial class MainWindow
     /// yet are made, then the marks shown again.</summary>
     private IImage EventPicture(MapEvent ev)
     {
+        if(ev.Source is ScriptRef prefabRef&&Script(prefabRef.Id)?.Pages.FirstOrDefault()?.Prefab is {} prefab&&PrefabArt(prefab) is {} propArt)return propArt;
         var (sprite, variant) = EventSprite(ev);
         if (sprite < 0) return null;
+        if(ev.Source is ScriptRef r && Script(r.Id) is {Pages.Count:>0} script && script.Pages[0].Material is {} material)
+        {
+            var key=(sprite,variant,material);
+            if(_eventMaterialPreviews.TryGetValue(key,out var rendered))return rendered;
+            if(_eventMaterialPending.Add(key))_ = MaterialThenMarks(key);
+            return null;
+        }
         if (_spritePreviews.TryGetValue((sprite, variant), out var bmp)) return bmp;
         _ = PictureThenMarks(sprite, variant);
         return null;
     }
 
+    private readonly Dictionary<(int Sprite,int Variant,EntityMaterial Material),Avalonia.Media.Imaging.WriteableBitmap> _eventMaterialPreviews=new();
+    private readonly HashSet<(int Sprite,int Variant,EntityMaterial Material)> _eventMaterialPending=new();
+    private async Task MaterialThenMarks((int Sprite,int Variant,EntityMaterial Material) key)
+    {
+        int generation=_spritePreviewGeneration;
+        var result=await ReadSpritePreview(key.Sprite,key.Variant,generation,key.Material,false);
+        _eventMaterialPending.Remove(key);
+        if(generation!=_spritePreviewGeneration)return;
+        if(_eventMaterialPreviews.Count>256)_eventMaterialPreviews.Clear();
+        _eventMaterialPreviews[key]=result;ShowMarkers();
+    }
     private async Task PictureThenMarks(int sprite, int variant)
     {
         if (!_picturesAsked.Add((sprite, variant))) return;
@@ -1026,7 +1107,7 @@ public sealed partial class MainWindow
                 }
                 break;
             case "if":
-                p.Children.Add(EventWindow.Row("Condition", w.Choice(EventCommands.IfKinds.Select((s, i) => (i, s)), n[0], v => { n[0] = v; n[1] = v is 0 or 2 ? (v == 0 ? 1 : 0) : v == 12 ? -1 : v is 15 or 16 ? 1 : v == 20 && ev != null ? -1 : v == 20 ? RouteTargets(ev).FirstOrDefault(x => x.Item1 > 0).Item1 : 0; n[4] = 0; n[2] = v == 12 ? 0 : 1; n[3] = 0; }, true)));
+                p.Children.Add(EventWindow.Row("Condition", w.Choice(EventCommands.IfKinds.Select((s, i) => (i, s)), n[0], v => { n[0] = v; n[1] = v is 0 or 2 ? (v == 0 ? 1 : 0) : v == 12 ? -1 : v is 15 or 16 ? 1 : v == 20 && ev != null ? -1 : v == 20 ? RouteTargets(ev).FirstOrDefault(x => x.Item1 > 0).Item1 : v == 21 ? ev != null ? EventCombat.ThisEvent : EventCombat.Selected : 0; n[4] = 0; n[2] = v == 12 ? 0 : v == 21 ? 50 : 1; n[3] = 0; }, true)));
                 switch (n[0])
                 {
                     case 0:
@@ -1079,6 +1160,11 @@ public sealed partial class MainWindow
                     case 20:
                         p.Children.Add(EventWindow.Row("Event", w.Choice(RouteTargets(ev).Where(x => x.Item1 != 0), n[1], v => n[1] = v)));
                         p.Children.Add(EventWindow.Row("Faces", w.Choice(EventCommands.Ways.Select((t, i) => (i, t)), n[2], v => n[2] = v)));
+                        break;
+                    case 21:
+                        n[2] = Math.Clamp(n[2], 1, 100);   // (shown is kept)
+                        p.Children.Add(EventWindow.Row("Enemy", w.Choice(EnemyChoices(ParamKind.EnemyTarget), n[1], v => n[1] = v)));
+                        p.Children.Add(EventWindow.Row("Health at most (%)", w.Number(n[2], 1, 100, v => n[2] = v), "Of its full health (50: half of it). Not true while the enemy is not there, or once it is beaten"));
                         break;
                     case 15: p.Children.Add(EventWindow.Row("At least", w.Number(Math.Max(1, n[1]), 1, 16, v => n[1] = v), "The game's and the events' enemies there now, alive")); break;
                     case 14:
@@ -1313,6 +1399,11 @@ public sealed partial class MainWindow
                     chosen = _book.Common.Count - 1;
                     win.Rebuild();
                 }, "A new common event"),
+                EventWindow.Action("From template", async () => {
+                    int index=await PickCommonRecipe(win);if(index<0)return;
+                    var recipe=CommonRecipes[index];_book.Common.Add(new CommonEvent{Id=_book.NewCommonId(),Name=recipe.Name,Commands=recipe.Make()});
+                    chosen=_book.Common.Count-1;win.Rebuild();
+                }, "A reusable recipe, editable like any common event"),
                 EventWindow.Action("Delete", () => { if (chosen >= 0) { _book.Common.RemoveAt(chosen); chosen = Math.Min(chosen, _book.Common.Count - 1); win.Rebuild(); } }, "The common event chosen"));
             var leftDock = new DockPanel { Width = 300 };
             DockPanel.SetDock(buttons, Dock.Bottom);
@@ -1364,6 +1455,7 @@ public sealed partial class MainWindow
     {
         ("person", "a person who talks"), ("sign", "a sign to read"), ("chest", "a chest (an item, once)"), ("door", "a door to elsewhere"), ("enemy", "an enemy encounter"),
         ("touchreaction", "a touch reaction"),
+
     };
 
     /// <summary>
@@ -1386,6 +1478,10 @@ public sealed partial class MainWindow
         EventCommand Cmd(string op, string text, params int[] n) => new() { Op = op, N = n, T = text ?? "" };
         switch (kind)
         {
+            case "torch": case "crystal": case "smoke": case "fairy": case "leaves": case "fountain":
+                e.Name=EffectPresets.First(p=>p.Key==kind).Name;
+                e.Pages[0]=new EventPage{Sprite=-1,Trigger=EventTrigger.Call,Effects=EventEffects.Preset(kind)};
+                break;
             case "enemy":
                 e.Name = "Enemy encounter";
                 e.Pages[0] = new EventPage { Sprite = (int)EnemyId.Octorok, GameBehavior = true, Trigger = EventTrigger.Enter };

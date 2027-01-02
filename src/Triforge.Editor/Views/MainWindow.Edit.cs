@@ -334,6 +334,7 @@ public sealed partial class MainWindow
         {
             for (int st = 0; st < 3; st++) { var l = _ow.Sprites(area, st).ToList(); if (l.Remove(s)) _ow.SetSprites(area, st, l); }
         });
+        _editHost.Children.Add(MaterialQuickAction("Edit this placed sprite's opacity, colors and shader",()=>CampaignAction=EditNativeMaterial(s)));
         _editHost.Children.Add(Rows(("What", box), ("In the story", steps), ("Behaviour", behavior)));
         if (BossAway(s.Type) is { } away) _editHost.Children.Add(Muted(away));
         _editHost.Children.Add(Muted("Its life, its damage, its look: the Database (F8), Characters."));
@@ -396,6 +397,7 @@ public sealed partial class MainWindow
             if (k + 1 < l.Count && l[k + 1].IsKeyDrop) l.RemoveAt(k + 1);   // (its key with it)
             l.RemoveAt(k);
         }));
+        if(!s.IsOverlord&&!s.IsKeyDrop)_editHost.Children.Add(MaterialQuickAction("Edit this placed sprite's opacity, colors and shader",()=>CampaignAction=EditNativeMaterial(s)));
         _editHost.Children.Add(Rows(("What", box), ("Floor", floor), ("Drops when beaten", drops), ("Its setting", subtype), ("Behaviour", behavior)));
         if (BossAway(s.Type) is { } away) _editHost.Children.Add(Muted(away));
         _editHost.Children.Add(Muted("Its life, its damage, its look: the Database (F8), Characters."));
@@ -543,6 +545,8 @@ public sealed partial class MainWindow
         _editHost.Children.Add(pages);
 
         var page = e.Pages[_editPage];
+        int materialPage=_editPage;
+        _editHost.Children.Add(MaterialQuickAction("Material and shader for this state page only",()=>CampaignAction=EditScriptMaterial(e.Id,materialPage)));
         string starts = kTriggers.FirstOrDefault(t => t.Item1 == (int)page.Trigger).Item2 ?? page.Trigger.ToString();
         var summary = new TextBlock { Name = "EventInspectorAppearance", TextWrapping = TextWrapping.Wrap, FontSize = 12.5, Foreground = Ui.Muted };
         var appearance = new Avalonia.Controls.Documents.Run(page.Sprite >= 0 ? SpritePreviewCaption(page) : "nothing") { Foreground = Ui.Cream, FontWeight = FontWeight.Bold };

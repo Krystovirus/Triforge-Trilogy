@@ -21,8 +21,8 @@ internal static class HealthRunner
     /// <summary>What slot <paramref name="k"/> has after a frame; <paramref name="isNew"/>: another sprite than before it.</summary>
     public static void See(int k, bool isNew)
     {
-        if (k < s_most.Length)
-            s_most[k] = sprite_state[k] == 0 ? (byte)0 : isNew ? sprite_health[k] : Math.Max(s_most[k], sprite_health[k]);
+        if (k < s_most.Length)   // (8: about to be set up, the slot still has the health of the one before it)
+            s_most[k] = sprite_state[k] is 0 or 8 ? (byte)0 : isNew ? sprite_health[k] : Math.Max(s_most[k], sprite_health[k]);
     }
 
     /// <summary>Its whole health became that many times as much (its traits changed).</summary>

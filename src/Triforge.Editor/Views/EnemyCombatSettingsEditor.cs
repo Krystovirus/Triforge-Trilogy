@@ -15,13 +15,15 @@ internal sealed class EnemyCombatSettingsEditor : StackPanel
     private readonly Action _changed;
     private readonly string _inheritLabel, _localLabel;
     private readonly Action<EventWindow> _test;
+    private readonly int _previewType;
+    private readonly int[] _previewColors;
     private readonly StackPanel _patterns = new() { Spacing = 10 };
 
     internal EnemyCombatSettingsEditor(Window owner, GameSprites model, Func<EnemyCombatSettings> get, Action<EnemyCombatSettings> set,
-        Func<EnemyCombatSettings> inherited, string inheritLabel, string localLabel, Action changed, Action<EventWindow> test = null)
+        Func<EnemyCombatSettings> inherited, string inheritLabel, string localLabel, Action changed, Action<EventWindow> test = null, int previewType = (int)SpriteId.GreenSwordSoldier, int[] previewColors = null)
     {
         _owner = owner; _model = model; _get = get; _set = set; _inherited = inherited;
-        _inheritLabel = inheritLabel; _localLabel = localLabel; _changed = changed; _test = test;
+        _inheritLabel = inheritLabel; _localLabel = localLabel; _changed = changed; _test = test; _previewType=previewType; _previewColors=previewColors;
         Name = "EnemyCombatSettings"; Spacing = 10; Refresh();
     }
 
@@ -91,7 +93,7 @@ internal sealed class EnemyCombatSettingsEditor : StackPanel
         {
             var draft = Effective();
             if (await EnemyAttackPlanDialog.Edit(_owner, draft.Resolve(_model.AttackPatterns) ?? EnemyAttackPlan.Preset(0), _test,
-                "Save keeps a local pattern for this enemy or encounter. The reusable source stays unchanged.") is not { } edited) return;
+                "Save keeps a local pattern for this enemy or encounter. The reusable source stays unchanged.", _previewType, _previewColors) is not { } edited) return;
             draft.Plan = edited; draft.PatternId = ""; Change(draft);
         }));
         _patterns.Children.Add(buttons);

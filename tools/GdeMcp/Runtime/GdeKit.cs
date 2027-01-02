@@ -186,7 +186,7 @@ public sealed class SpellData
     public ShootData Shoot { get; set; }
 }
 
-public sealed class PlaceData { public string Creature { get; set; } public string Room { get; set; } public string Area { get; set; } public int X { get; set; } public int Y { get; set; } }
+public sealed class PlaceData { public string Creature { get; set; } public string Room { get; set; } public string Area { get; set; } public string Map { get; set; } public int X { get; set; } public int Y { get; set; } }
 
 // ---------------------------------------------------------------- the mod's side
 
@@ -216,7 +216,18 @@ public static class Kit
         foreach (var p in Book.Places)
         {
             var type = Creatures[p.Creature];
-            if (p.Room != null) Game.World.Rooms[(RoomId)Convert.ToInt32(p.Room, 16)].Change(r => r.ModSprites.Add(new RoomModSprite(type, p.X * 16, p.Y * 16)));
+            if (p.Map != null)   // a map of a world made in the GD Editor, by number or name: only in that game
+            {
+                if ((int.TryParse(p.Map, out int n) ? Game.World.Project.Map(n) : Game.World.Project.Map(p.Map)) is not { } map) context.Log($"gde: {p.Creature} not placed: this game has no map \"{p.Map}\"");
+                else if (p.X >= map.Width || p.Y >= map.Height) context.LogError($"gde: {p.Creature} not placed: {map.Name} is {map.Width} x {map.Height} tiles");
+                else map.AddSprite(p.X, p.Y, type);
+            }
+            else if (p.Room != null && Convert.ToInt32(p.Room, 16) is >= 0x128 and var own)
+            {
+                if (Game.World.Project.Room((RoomId)own) is { } hall) hall.AddSprite(p.X, p.Y, type);
+                else context.Log($"gde: {p.Creature} not placed: this game has no room {p.Room}");
+            }
+            else if (p.Room != null) Game.World.Rooms[(RoomId)Convert.ToInt32(p.Room, 16)].Change(r => r.ModSprites.Add(new RoomModSprite(type, p.X * 16, p.Y * 16)));
             else Game.World.Areas[(AreaId)Convert.ToInt32(p.Area, 16)].AddSprite(p.X, p.Y, type);
         }
         Game.Events.Frame.Ended.Subscribe(_ => Frame());

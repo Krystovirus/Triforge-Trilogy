@@ -334,6 +334,7 @@ public sealed partial class MainWindow
                 if(!free.Contains(p))continue;
                 int kind=Output[p].Biome;
                 bool tree=kind==10 || kind==12 && Noise(p.X,p.Y,849)<2600 ||
+                    ClassicDark && kind==14 && Noise(p.X,p.Y,849)<5400 ||
                     Output[p].Rise>0 && (a.Forest.Contains(p) || kind is 11 or 14 && Noise(p.X,p.Y,849)<3000);
                 bool cap=!tree && !ClassicDark && kind==14 && Noise(p.X,p.Y,3096)<5200;
                 if((tree || cap) && Clearing(a,p,scale))continue;
@@ -354,7 +355,7 @@ public sealed partial class MainWindow
                 if(!fits)continue;
                 if(tree && WorldStand(a,p,kind==12?10:8,young,free,buffer,Nearby,Claim))continue;
                 if(tree || cap)SpaceTrees(buffer,p,w,h,a.Geography.TreeGap);
-                var art=cap?Mushroom(w,v%4):young?Sapling(kind==12?10:8,v%4):tree?null:Formation(w,v);
+                var art=cap?Mushroom(w,v%4):young?Sapling(kind==12?10:8,v%4):tree?null:ClassicDark?ClassicBoulder(2):Formation(w,v);
                 string stamp=Guid.NewGuid().ToString("N");
                 for(int j=0;j<h;j++)for(int i=0;i<w;i++)
                 {

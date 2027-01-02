@@ -34,6 +34,34 @@ public sealed partial class GraphicsRegistry
     /// </summary>
     public void DrawGamePicture() => DrawPieces(LookRunner.Pieces, PieceImage);
 
+    // Capture the actor's own decoded pixels, never the camera/background, and maintain OAM order.
+    // Compose only if all body pieces have the same priority and blend mode. Other actors and
+    // differently layered pieces retain the original rendering path.
+    internal void DrawCapturedGamePicture()
+    {
+        var pieces=LookRunner.Pieces;
+        static bool Shadow(LookRunner.Piece p)=>p.Char is 0x6c or 0x38 && (p.Attr&0x0e)==0x08;
+        var body=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(pieces,p=>!Shadow(p)));
+        if(body.Length<2 || System.Linq.Enumerable.Any(body,p=>(p.Attr&0x38)!=(body[0].Attr&0x38)))
+        { DrawGamePicture(); return; }
+        int left=System.Linq.Enumerable.Min(body,p=>p.X),top=System.Linq.Enumerable.Min(body,p=>p.Y);
+        int right=System.Linq.Enumerable.Max(body,p=>p.X+p.Size),bottom=System.Linq.Enumerable.Max(body,p=>p.Y+p.Size);
+        if(right-left>256||bottom-top>256){DrawGamePicture();return;}
+        var recipe=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Reverse(body),p=>
+            (PieceImage(p),0,0,p.Size,p.Size,p.X-left,p.Y-top,(p.Attr&0x40)!=0,(p.Attr&0x80)!=0)));
+        // Cache the surface by its actual decoded graphics and relative arrangement, not map coordinates.
+        string key=string.Join(";",System.Linq.Enumerable.Select(System.Linq.Enumerable.Reverse(body),p=>
+            $"{CharsKey(p.Char,p.Size,p.Attr>>1&7)}:{p.X-left}:{p.Y-top}:{p.Attr&0xc0}"));
+        if(!_captured.TryGetValue(key,out var image))
+        {
+            if(_captured.Count>=256)_captured.Clear();
+            _captured[key]=image=ModImage.Compose(right-left,bottom-top,recipe);
+        }
+        DrawPieces(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(pieces,Shadow)),PieceImage);
+        Queue(image,0,left,top,body[0].Attr>>4&3,false,false,false,bottom,blended:(body[0].Attr&8)!=0);
+    }
+    private readonly System.Collections.Generic.Dictionary<string,ModImage> _captured=new();
+
     // One pivot for the entire native projectile, so its two tiles cannot separate as it turns.
     internal void DrawGamePictureTurned(double angle)
     {
@@ -404,9 +432,39 @@ public sealed partial class GraphicsRegistry
 
     /// <summary>Where the pictures drawn from now on start in this frame's queue (<see cref="ScaleSince"/>).</summary>
     internal int QueueMark => s_queue.Count;
+    internal void DiscardSince(int mark){if(mark>=0&&mark<s_queue.Count)s_queue.RemoveRange(mark,s_queue.Count-mark);}
 
     private readonly System.Collections.Generic.Dictionary<(Ppu.ExtImage, int, int, int, int, int, int), Ppu.ExtImage> s_scaled = new();
     private readonly System.Collections.Generic.Dictionary<(Ppu.ExtImage, Func<uint, uint>), Ppu.ExtImage> _painted = new();
+    private readonly System.Collections.Generic.Dictionary<(EntityMaterial,int),Func<uint,uint>> _materialColors = new();
+
+    // The queue mark isolates the actor from the rest of the frame. Native OAM, a custom PNG,
+    // a borrowed look and authored effects use the same material; no shared palette is mutated.
+    internal void MaterialSince(int mark,EntityMaterial material,int tick)
+    {
+        if(material==null||material.IsNeutral)return;
+        var m=material.Clean();int phase=m.Phase(tick);
+        if(!_materialColors.TryGetValue((m,phase),out var color))
+        {
+            if(_materialColors.Count>=256)_materialColors.Clear();
+            _materialColors[(m,phase)]=color=c=>m.Color(c,phase);
+        }
+        RecolorSince(mark,color);
+        for(int i=s_queue.Count-1;i>=mark;i--)
+        {
+            var (depth,seq,o)=s_queue[i];
+            if(o.Shadow)continue;
+            if(m.Opacity==0)
+            {
+                o.Style=new Ppu.ExtStyle(o.Width,o.Height,0,false,System.Numerics.Vector3.One,0,0,0,1,1);
+                s_queue[i]=(depth,seq,o);continue;
+            }
+            if(m.Opacity<100||o.Image.Alpha!=null)
+                o.Style=o.Style is {} existing ? existing.WithOpacity(m.Opacity/100f)
+                    : new Ppu.ExtStyle(o.Width,o.Height,m.Opacity/100f,false,System.Numerics.Vector3.One,0,0,0,1,1);
+            s_queue[i]=(depth,seq,o);
+        }
+    }
 
     /// <summary>The pictures queued since <paramref name="mark"/>, each of their colors through a function (0xAABBGGRR); the game's shadows as they are.</summary>
     internal void RecolorSince(int mark, Func<uint, uint> color)
@@ -468,13 +526,20 @@ public sealed partial class GraphicsRegistry
                 if (s_scaled.Count > 1024)
                     s_scaled.Clear();
                 var px = new ushort[w * h];
+                var soft=o.Image.Soft==null?null:new ushort[w*h];
+                var alpha=o.Image.Alpha==null?null:new byte[w*h];
                 for (int y = 0; y < h; y++)
                 {
                     int sy = o.SrcY + Math.Min(o.Height - 1, y * o.Height / h);
                     for (int x = 0; x < w; x++)
-                        px[y * w + x] = o.Image.Pixels[sy * o.Image.Width + o.SrcX + Math.Min(o.Width - 1, x * o.Width / w)];
+                    {
+                        int src=sy*o.Image.Width+o.SrcX+Math.Min(o.Width-1,x*o.Width/w);
+                        int dst=y*w+x;px[dst]=o.Image.Pixels[src];
+                        if(soft!=null)soft[dst]=o.Image.Soft[src];
+                        if(alpha!=null)alpha[dst]=o.Image.Alpha[src];
+                    }
                 }
-                s_scaled[k] = img = new Ppu.ExtImage(w, h, px);
+                s_scaled[k] = img = new Ppu.ExtImage(w, h, px,soft,alpha);
             }
             o.Image = img;
             o.SrcX = o.SrcY = 0;

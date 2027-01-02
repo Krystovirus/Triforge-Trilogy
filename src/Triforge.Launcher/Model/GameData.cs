@@ -51,6 +51,7 @@ public static partial class GameData
         internal string OwnSaves => IsNes ? NesRom.OwnSavesOf(Enum.TryParse<ZeldaGameId>(Game, out var id) ? id : default) : Hack?.OwnSaves;
         internal RomVersion Hack => RomVersions.Hacks.FirstOrDefault(v => v.Language == Language);
 
+        // (a file added here that is no part of the game: named in SessionFingerprint's s_beside too, or two devices that have the same game refuse each other)
         internal string Folder => Path.Combine(RomsFolder, Sha1);
         [System.Text.Json.Serialization.JsonIgnore] public bool IsNes => Game != null;
         internal string DataPath => IsNes ? RomPath : Path.Combine(Folder, GameDataBuilder.FileName);

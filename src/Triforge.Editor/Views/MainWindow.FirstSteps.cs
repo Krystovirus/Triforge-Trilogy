@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.VisualTree;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -21,7 +23,8 @@ public sealed partial class MainWindow
         var root = _workspaceRoot;
         var hint = new TextBlock { Name = "FirstEditHint", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Cream };
         var skip = new Button { Content = "End guide", Classes = { "flat" }, Padding = new Thickness(8, 4) };
-        var row = new DockPanel { Children = { Docked(skip, Dock.Right), hint } };
+        var badge=new Border{Background=Ui.Gold,CornerRadius=new CornerRadius(6),Padding=new Thickness(8,4),Margin=new Thickness(0,0,12,0),Child=new TextBlock{Text="WALKTHROUGH",Foreground=Ui.Ink,FontWeight=FontWeight.Bold,FontSize=11}};
+        var row = new DockPanel { Children = { Docked(skip, Dock.Right),Docked(badge,Dock.Left), hint } };
         var bar = new Border { Background = Ui.Island2, Child = row, Padding = new Thickness(10, 4) };
         root.Children.Insert(0, Docked(bar, Dock.Top));
         long baseline = Position;
@@ -30,10 +33,21 @@ public sealed partial class MainWindow
         bool sawPicker = false;
         Step change = null;
         bool undone = false, reviewed = false;
+        Control highlighted=null; Border outline=null;
+        void Highlight(Control target)
+        {
+            if(target!=null&&!target.IsEffectivelyVisible)target=null;
+            if(highlighted==target)return;
+            if(highlighted!=null&&AdornerLayer.GetAdorner(highlighted)==outline)AdornerLayer.SetAdorner(highlighted,null);
+            highlighted=null;outline=null;
+            if(target==null||AdornerLayer.GetAdorner(target)!=null)return;
+            outline=new Border{BorderBrush=Ui.Gold,BorderThickness=new Thickness(3),CornerRadius=new CornerRadius(6),IsHitTestVisible=false};
+            AdornerLayer.SetAdorner(target,outline);highlighted=target;
+        }
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         void Stop()
         {
-            timer.Stop();
+            timer.Stop(); Highlight(null);
             root.Children.Remove(bar);
             _endPractice = _practiceChanged = null;
         }
@@ -61,7 +75,7 @@ public sealed partial class MainWindow
                 if(Shapes!=null||GeneratorsOpen)return "Choose Stamp. Keep or discard any existing draft before switching.";
                 if(lesson=="Context")
                 {
-                    if (_contextSequence==baselineMenu) return "1 / 2   Right-click a tile. The action menu opens on release, and does not stamp a tile.";
+                    if (_contextSequence==baselineMenu) return _modifierMapMenu && _map.RightPicks ? "1 / 2   Ctrl+right-click a tile (or Shift+right-click). The action menu opens on release." : "1 / 2   Right-click a tile. The action menu opens on release, and does not stamp a tile.";
                     skip.Content="Finish";
                     return "2 / 2   The menu offers Place here / spawn, clipboard commands, and Play from here. Click outside to close. Press S to return to Select.";
                 }
@@ -71,7 +85,7 @@ public sealed partial class MainWindow
                     if(Position>baseline){skip.Content="Finish";return "Placed! Select is active unless Repeat is enabled. Click the object to inspect it, or Ctrl+Z to undo.";}
                     if(_placing!=null)return "3 / 3   Click an empty tile once. The sprite returns to Select unless Repeat is on.";
                     if(PlacementPaletteWindow!=null)return "2 / 3   Search the thumbnail grid and choose a valid sprite.";
-                    return sawPicker?"Choose another thumbnail, or click Enemies to reopen the palette.":"1 / 3   Click Enemies or People on the sprite toolbar, or right-click and choose Place here / spawn.";
+                    return sawPicker?"Choose another thumbnail, or click Enemies to reopen the palette.":"1 / 3   Click Enemies or People in Place events (F7), on the second toolbar row or the compact event dock, or right-click and choose Place here / spawn.";
                 }
                 if (EventsOn||!CanPaint||InRoomObjects)return "Use F5 on an editable outdoor map for this practice.";
                 if(Position>baseline){skip.Content="Finish";return "Applied one edit. Ctrl+Z undoes this stroke, Ctrl+Y restores it.";}
@@ -81,7 +95,7 @@ public sealed partial class MainWindow
                     if(!TerrainSampleReady)return "2 / 3   Right-drag a connected 3 x 3 tile patch, including borders and corners.";
                     return "3 / 3   Drag on open ground to grow the sampled terrain.";
                 }
-                return "Choose a palette tile, press B and drag a short line. Right-click opens actions, Alt-click or right-drag samples.";
+                return "Choose a palette tile, press B and drag a short line. Ctrl or Shift+right-click opens actions; right-click or right-drag samples.";
             }
             if (!TerrainTools) return "Enable Paint and Generate workflows in Tools to practice painting.";
             if (!CanGuideEdit) return "Open one of your outdoor maps or choose New map > Outside to practice. Your existing maps stay available.";
@@ -148,11 +162,30 @@ public sealed partial class MainWindow
         }
         void Refresh()
         {
-            if (bar.IsEffectivelyVisible && !_committingPaint && !_preparingPaint && !_painting) hint.Text = Prompt();
+                        if (bar.IsEffectivelyVisible && !_committingPaint && !_preparingPaint && !_painting)
+            {
+                hint.Text=Prompt();
+                Control target=null;
+                if(lesson=="Placement"&&_placing==null&&Position==baseline&&PlacementPaletteWindow==null)
+                    target=this.GetVisualDescendants().OfType<Button>().FirstOrDefault(b=>b.Name=="QuickSpawnEnemies"&&b.IsEffectivelyVisible)??(Control)EventMode;
+                else if(lesson=="Build"&&Shapes==null)target=BuildMode;
+                else if(lesson=="Generate"&&Shapes==null)target=GeneratorsOpen&&GeneratorButtons.TryGetValue("Wilderness",out var wild)?wild:GenerateMode;
+                else if(lesson is "Build" or "Generate"&&Shapes?.ApplyButton.IsEnabled==true)target=Shapes.PaintPanel?.GetVisualDescendants().OfType<Button>().FirstOrDefault(b=>b.Content?.ToString()=="Cancel"&&b.IsEffectivelyVisible);
+                else if(lesson is "Paint" or "Terrain paint" or "Hills"&&Shapes==null&&Position==baseline)target=PaintMode;
+                                else if(lesson is "Stamp" or "Stamp tiles" or "Terrain sample"&&Shapes!=null)target=StampMode;
+                else if(lesson=="Stamp tiles"&&Position==baseline)
+                    target=this.GetVisualDescendants().OfType<Border>().FirstOrDefault(b=>b.Name=="StampBottomDock"&&b.IsEffectivelyVisible);
+                else if(lesson is "Paint" or "Terrain paint" or "Hills"&&Shapes?.PaintPanel!=null&&Position==baseline)
+                {
+                    string label=lesson=="Hills"?"Hills / ramps":lesson=="Terrain paint"?"Lake":"Path";
+                    target=Shapes.PaintPanel.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault(b=>b.IsEffectivelyVisible&&b.IsChecked!=true&&b.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text==label));
+                }
+                Highlight(target);
+            }
         }
         skip.Click += (_, _) => Stop();
         timer.Tick += (_, _) => Refresh();
-        bar.DetachedFromVisualTree += (_, _) => timer.Stop();
+        bar.DetachedFromVisualTree += (_, _) => {timer.Stop();Highlight(null);};
         _endPractice = Stop;
         _practiceChanged = () => hint.Text = Prompt();
         Refresh();

@@ -158,7 +158,7 @@ internal sealed partial class MapEventRunner
                 {
                     int type = c.Arg(0, -1), radius = c.Arg(3, 3) * 16;
                     _selectedEnemy = Game.Actors.Sprites.Where(s => s.IsAlive && s.Kind is ActorKind.Enemy or ActorKind.Boss
-                        && s.Floor == Game.Link.Floor && (type < 0 || (int)s.GameType == type) && s.DistanceTo(x, y) <= radius)
+                        && s.Floor == Game.Link.Floor && (type < 0 || (int)(SpriteVariant.Of(s)?.Base ?? s.GameType) == type) && s.DistanceTo(x, y) <= radius)
                         .OrderBy(s => s.DistanceTo(x, y)).ThenBy(s => s.Slot).FirstOrDefault();
                     if (_selectedEnemy == null) CombatMiss("no matching enemy in the selection radius");
                     return true;
@@ -170,7 +170,7 @@ internal sealed partial class MapEventRunner
                 { CombatMiss($"enemy template {template} is missing or is not an enemy"); return true; }
                 bool ready = false;
                 int floor = Game.Link.Floor;
-                var actor = Game.Sprites[(SpriteId)baseType].Spawn(x, y, s =>
+                var actor = Game.Sprites[variant?.NativeType ?? (SpriteId)baseType].Spawn(x, y, s =>
                 {
                     s.Floor = floor;
                     OwnGraphics.GiveActor(s);

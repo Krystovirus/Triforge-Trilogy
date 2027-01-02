@@ -182,6 +182,10 @@ A ready-made plan is a good start: **Spiral barrage**, **Aimed fan & ring**, **M
 - **Pixel FX** chooses the picture of an attack: slash, bite, claw, impact, spark, fire, ice, orb, blade, rock or seed. Small gold sparks warn Link
   before it can hurt.
 - **Shield during active phase**: nothing hurts the enemy during that phase.
+- **Begins at health at most** and **Only while health is above**, in percent of its full health, make it fight another way once it is hurt. An attack
+  with 50 in the first begins only at half its health or less; an attack with 50 in the second is left out from then on. 0: whatever its health.
+  An attack that has begun goes to its end. When no phase may begin, the plan waits; with **Replace native AI** the enemy stands still meanwhile.
+  **Enemy health**, under the picture, shows the plan at any health.
 - **Replace native AI**, off, keeps the enemy's own way of moving and fighting, and adds the plan to it. On, only the plan moves it.
 - The picture at the right plays the plan: drag the green target to try to dodge. It shows no walls: **Test play** (F9) shows the fight as it is.
 

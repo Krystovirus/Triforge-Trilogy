@@ -22,6 +22,8 @@ public sealed partial class MainWindow
             Action<PixelPoint,Growth> put,WalkMap access=null,WorldGeography atlas=null,Func<PixelPoint,bool> blocked=null)
         {
             if(family==11)return;
+            bool nativeDark=ClassicDark && family>=8;
+            if(nativeDark)giant=false;
             int x=at.X,y=at.Y,level=mark(at).Rise,gap=atlas==null?TreeGap:atlas.TreeGap*20;
             var planted=new List<(int left,int top,int width,int height,int variant,int bottom)>();
             var trunks=new HashSet<PixelPoint>();
@@ -29,7 +31,7 @@ public sealed partial class MainWindow
             {
                 int height=width==3?3:width+1,stem=width==6?2:1;
                 int thick=width==3?1:2,depth=width==6?2:1;
-                int bottom=top+(width==4?4:height);
+                int bottom=top+(width==4 && !nativeDark?4:height);
                 var anchor=new PixelPoint(x+left+stem,y+bottom-depth);
                 // Keep a whole tile around each trunk free, even diagonally.
                 // Crowns may touch or overlap anywhere in the stand.
@@ -78,7 +80,7 @@ public sealed partial class MainWindow
                         int trunkWidth=(side>0?parent.width==3:small)?1:2;
                         int next=stem+side*(trunkWidth+extra);
                         if(next==stem)continue;
-                        int top=parent.bottom+sign*rise-(small?3:4);
+                        int top=parent.bottom+sign*rise-(small?3:nativeDark?5:4);
                         added=Fits(next-1,top,width,v);
                     }
                     if(!added)break;

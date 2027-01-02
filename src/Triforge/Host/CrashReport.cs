@@ -14,7 +14,8 @@ namespace Triforge.Host;
 /// The game ending on an error nobody caught: written whole in the profile played (crash-report.txt), for the player to
 /// send - what happened, the system, the graphics card, the mods that were on, the last lines of the game's log. The
 /// launcher tells the player (its CrashReports). The player's own folder is written "~": a report is read by others.
-/// Tests: --TF_CRASH=start (before the window's content is loaded) or --TF_CRASH=N (at game frame N).
+/// Tests: --TF_CRASH=start (before the window's content is loaded) or --TF_CRASH=N (at game frame N);
+/// --TF_CRASH=stack (at frame 60: calls without end, which no program can catch: only .NET's own last words tell it, LastWords in the launcher).
 /// </summary>
 internal static class CrashReport
 {
@@ -57,8 +58,12 @@ internal static class CrashReport
     {
         if (s_at is { } at && frame >= at)
             throw new InvalidOperationException("--TF_CRASH: a test of the crash report");
+        if (s_stack && frame >= 60)
+            WithoutEnd(frame);
     }
 
+    private static uint WithoutEnd(uint n) => WithoutEnd(n + 1) + 1;
+    private static readonly bool s_stack = LaunchArgs.Get("TF_CRASH") == "stack";
     private static readonly uint? s_at = uint.TryParse(LaunchArgs.Get("TF_CRASH"), out uint n) ? n : null;
 
     internal static string Version => typeof(CrashReport).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "?";

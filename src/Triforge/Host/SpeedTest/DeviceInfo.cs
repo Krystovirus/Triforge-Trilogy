@@ -28,10 +28,10 @@ internal sealed record DeviceInfo(string Triforge, string System, string Archite
     public static DeviceInfo Read(GraphicsDevice gd, Display display)
     {
         var mode = gd.Adapter.CurrentDisplayMode;
-        var window = gd.PresentationParameters;
+        var window = Presentation.WindowPicture.Size(gd);
         return new DeviceInfo(CrashReport.Version, RuntimeInformation.OSDescription.Trim(), RuntimeInformation.ProcessArchitecture.ToString(), CrashReport.Device ?? "",
             Try(ReadProcessor), Environment.ProcessorCount, Try(ReadCoreSpeeds), ReadMemory(), Try(() => string.IsNullOrWhiteSpace(gd.Adapter.Description) ? GraphicsCard?.Invoke() : gd.Adapter.Description), $"{mode.Width} x {mode.Height}",
-            $"{window.BackBufferWidth} x {window.BackBufferHeight}", Modding.ModLoader.Loaded.Count());
+            $"{window.X} x {window.Y}", Modding.ModLoader.Loaded.Count());
     }
 
     private static string Try(Func<string> read)

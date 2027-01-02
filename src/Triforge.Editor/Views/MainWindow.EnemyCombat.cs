@@ -70,7 +70,7 @@ public sealed partial class MainWindow
             var variant = win.Choice(options.Select(v => (v.Id, v.Name)), variantId, n => { variantId = n; win.Rebuild(); }); variant.Name = "EventEnemyDefinition";
             panel.Children.Add(EventWindow.Row("Enemy definition", variant));
             var settings = new EnemyCombatSettingsEditor(win, model, () => draft, value => draft = value,
-                () => model.CombatDefault(page.Sprite, variantId), "Use the enemy's database default", "Local override for this encounter", null, TestEnemyPatternWindow) { IsEnabled = enabled };
+                () => model.CombatDefault(page.Sprite, variantId), "Use the enemy's database default", "Local override for this encounter", null, TestEnemyPatternWindow, page.Sprite, model.Variants.FirstOrDefault(v=>v.Id==page.Sprite&&v.Variant==variantId)?.Colors ?? model.All.FirstOrDefault(v=>v.Id==page.Sprite)?.Colors) { IsEnabled = enabled };
             active.IsCheckedChanged += (_, _) => { enabled = active.IsChecked == true; settings.IsEnabled = enabled; };
             panel.Children.Add(settings);
             if (page.Commands.Any(LegacyEnemySetup)) panel.Children.Add(EventWindow.Note("Saving replaces the old Native AI setup command with these page settings. Other commands stay in place."));

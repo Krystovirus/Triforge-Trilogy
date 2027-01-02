@@ -14,11 +14,53 @@ public sealed partial class MainWindow
     private bool _eventCatalog;
     private bool _trapCatalog;
     private bool _eventCreationPending;
+    private bool _eventTemplatesExpanded;
+    private int _eventListFilter;
+    private bool? _eventMapTreeOverride;
+    private bool _eventSoloApplied;
+    private GridLength[] _eventSplitBefore;
+    private Button _eventMapsButton;
+    private bool EventListSolo=>EventsOn&&(_eventMapTreeOverride??((_workspaceRoot?.Bounds.Height??650)<540));
+    private void ApplyEventListDockLayout()
+    {
+        if(_stampSideGrid==null||_stampMapTree==null)return;
+        bool solo=EventListSolo;
+        if(solo&&!_eventSoloApplied)
+        {
+            _eventSplitBefore=_stampSideGrid.RowDefinitions.Select(r=>r.Height).ToArray();
+            _stampSideGrid.RowDefinitions[0].Height=new GridLength(1,GridUnitType.Star);
+            _stampSideGrid.RowDefinitions[1].Height=new GridLength(0);
+            _stampSideGrid.RowDefinitions[2].Height=new GridLength(0);
+            _stampMapTree.IsVisible=false;_stampSideSplitter.IsVisible=false;_eventSoloApplied=true;
+        }
+        else if(!solo&&_eventSoloApplied)
+        {
+            _stampMapTree.IsVisible=true;
+            // Bottom Stamp may have already rearranged the rows; restore the
+            // user's splitter only when the map tree actually belongs below.
+            if(Grid.GetRow(_stampMapTree)==2)
+            {
+                for(int i=0;i<3;i++)_stampSideGrid.RowDefinitions[i].Height=_eventSplitBefore[i];
+                _stampSideSplitter.IsVisible=true;
+            }
+            _eventSoloApplied=false;
+        }
+        if(_eventMapsButton!=null)_eventMapsButton.Content=solo?"Show maps":"Focus list";
+    }
+    private bool MatchesEventFilter(MapEvent ev)=>_eventListFilter switch
+    {
+        1=>ev.Source is ScriptRef,
+        2=>ev.Kind==EventKind.Sprite||EventSprite(ev).Item1>=0,
+        3=>ev.Kind==EventKind.Secret,
+        4=>ev.Kind is EventKind.Entrance or EventKind.Hole or EventKind.Exit or EventKind.Door or EventKind.Travel or EventKind.Start or EventKind.GameStart or EventKind.Gate,
+        5=>ev.Source is not ScriptRef,
+        _=>true
+    };
     private readonly List<(MapEvent Event, ToggleButton Button)> _eventRows = new();
     private Border _eventPlacementNotice;
     private TextBlock _eventPlacementText;
     internal bool EventPlacementActive => _placing is { Kind: PlaceKind.Script, Value: >= 0 } or { Kind: PlaceKind.InventoryChest or PlaceKind.RewardChest }
-        || _placing?.Kind is PlaceKind.Sprite or PlaceKind.DungeonTrap;
+        || _placing?.Kind is PlaceKind.Sprite or PlaceKind.DungeonTrap or PlaceKind.Prefab;
 
     private static (string Title, string Detail, (string, bool) Icon) EventPreset(string kind) => kind switch
     {
@@ -54,17 +96,13 @@ public sealed partial class MainWindow
         var create = new Button { Name = "MapNewEvent", Content = "+ New event", Flyout = flyout, Classes = { "gold" },
             IsEnabled = CanEditEvents, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         ToolTip.SetTip(create, "Choose a starting point, then click its place on the map. Escape cancels placement.");
-        var tabs = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,Auto"), ColumnSpacing = 4 };
-        void Tab(string title, string name, bool catalog, bool traps, int col)
-        {
-            var tab = new ToggleButton { Content = title, Name = name, IsChecked = _eventCatalog == catalog && _trapCatalog == traps,
-                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, FontSize = 12 };
-            tab.Click += (_, _) => SelectEventCatalog(catalog, traps);
-            Grid.SetColumn(tab, col); tabs.Children.Add(tab);
-        }
-        Tab("On this map", "MapEventBrowse", false, false, 0);
-        Tab("Objects", "MapEventCatalog", true, false, 1);
-        Tab("Traps", "MapTrapCatalog", true, true, 2);
+        // The primary view is an actual map-event list. Keep the classic asset
+        // catalogs accessible without three competing toolbars occupying its space.
+        var view=Combo(new[]{"Map event list","Native object catalog","Trap catalog"},_trapCatalog?2:_eventCatalog?1:0);
+        view.Name="MapDockView";view.SelectionChanged+=(_,_)=>{int i=view.SelectedIndex;if(i>=0&&(_eventCatalog!=(i!=0)||_trapCatalog!=(i==2)))SelectEventCatalog(i!=0,i==2);};
+        var filter=Combo(new[]{"All events","Authored events","Actors & sprites","Secrets","Travel & starts","Native map objects"},_eventListFilter);
+        filter.Name="MapEventFilter";filter.IsVisible=!_eventCatalog;filter.SelectionChanged+=(_,_)=>{if(filter.SelectedIndex>=0&&filter.SelectedIndex!=_eventListFilter){_eventListFilter=filter.SelectedIndex;BuildPalette();}};
+        ToolTip.SetTip(filter,"Filter the placed events on this map without changing their data.");
         _eventPlacementText = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
         var cancel = new Button { Content = "Cancel placement", Name = "CancelEventPlacement", FontSize = 12 };
         cancel.Click += (_, _) => CancelEventPlacement();
@@ -72,13 +110,25 @@ public sealed partial class MainWindow
             Spacing = 7, Children = { _eventPlacementText, cancel } } };
         UpdateEventPlacementHint();
         var header = new StackPanel { Spacing = 5, Margin = new Thickness(0, 2, 0, 4) };
+        _eventDockPlacementSlot=new StackPanel{Name="DockPlaceables",IsVisible=false};
         if (!_compactPalette || string.IsNullOrWhiteSpace(_search.Text))
         {
-            header.Children.Add(create);
-            header.Children.Add(QuickEventBar());
+            var templateShortcuts=new Expander{Name="EventTemplates",Header="Drag event templates",IsExpanded=_eventTemplatesExpanded,Content=QuickEventBar(),HorizontalAlignment=HorizontalAlignment.Stretch};
+            templateShortcuts.PropertyChanged+=(_,e)=>{if(e.Property==Expander.IsExpandedProperty)_eventTemplatesExpanded=templateShortcuts.IsExpanded;};
+            _eventMapsButton=new Button{Name="EventListFocus",Content=EventListSolo?"Show maps":"Focus list",Padding=new Thickness(6,4),FontSize=11.5};
+            ToolTip.SetTip(_eventMapsButton,"Show or collapse the independent map tree to give the event list more space.");
+            _eventMapsButton.Click+=(_,_)=>{_eventMapTreeOverride=!EventListSolo;ApplyEventListDockLayout();};
+            var actionRow=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto"),ColumnSpacing=4};actionRow.Children.Add(create);Grid.SetColumn(_eventMapsButton,1);actionRow.Children.Add(_eventMapsButton);
+            header.Children.Add(actionRow);
+            header.Children.Add(_eventDockPlacementSlot);
+            header.Children.Add(templateShortcuts);
         }
+        else header.Children.Add(_eventDockPlacementSlot);
+        UpdateQuickPlacementBar();
         header.Children.Add(_eventPlacementNotice);
-        header.Children.Add(tabs);
+        header.Children.Add(view);
+        header.Children.Add(filter);
+        Avalonia.Threading.Dispatcher.UIThread.Post(ApplyEventListDockLayout);
         return header;
     }
 
@@ -156,6 +206,7 @@ public sealed partial class MainWindow
             if (created != null)
             {
                 _eventCatalog = _trapCatalog = false;
+                _eventListFilter=0;
                 _search.Text = "";
                 FocusMapEvent(created, false);
             }
@@ -166,12 +217,12 @@ public sealed partial class MainWindow
     private void BuildMapEventBrowser(string query)
     {
         _eventRows.Clear();
-        _paletteHost.Children.Add(new TextBlock { Text = _open.Label, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(4, 7, 4, 5) });
-        var found = _events.Where(e => $"{e.Title} {KindName(e.Kind)} {e.X},{e.Y}".Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        var found = _events.Where(e=>MatchesEventFilter(e)&&$"{e.Title} {e.Detail} {KindName(e.Kind)} {e.X},{e.Y} {e.X}, {e.Y}".Contains(query,StringComparison.OrdinalIgnoreCase)).ToList();
+        _paletteHost.Children.Add(new TextBlock { Text=$"{_open.Label} · {found.Count}/{_events.Count} events", FontWeight=FontWeight.Bold,TextWrapping=TextWrapping.Wrap,
+            Margin=new Thickness(4,7,4,5) });
         if (found.Count == 0)
         {
-            _paletteHost.Children.Add(new TextBlock { Text = query.Length > 0 ? "No matching events on this map. Try another name or clear the search."
+            _paletteHost.Children.Add(new TextBlock { Text = query.Length > 0 || _eventListFilter!=0 ? "No matching events on this map. Clear the search or change the filter."
                 : "This map is ready for its first event. Choose New event, then click where it belongs.",
                 TextWrapping = TextWrapping.Wrap, Foreground = Ui.Muted, Margin = new Thickness(4, 10) });
         }
@@ -185,7 +236,7 @@ public sealed partial class MainWindow
             {
                 string note = $"{KindName(ev.Kind)} · {ev.X}, {ev.Y}";
                 if (ev.Source is ScriptRef reference && Script(reference.Id) is { } script && script.Pages.Count > 0)
-                    note = (kTriggers.FirstOrDefault(t => t.Item1 == (int)script.Pages[0].Trigger).Item2 ?? "Event") + $" · {script.Pages.Count} " + (script.Pages.Count == 1 ? "page" : "pages");
+                    note = (kTriggers.FirstOrDefault(t => t.Item1 == (int)script.Pages[0].Trigger).Item2 ?? "Event") + $" · {script.Pages.Count} " + (script.Pages.Count == 1 ? "page" : "pages") + $" · {ev.X}, {ev.Y}";
                 var text = new StackPanel { Spacing = 3, Children = {
                     new TextBlock { Text = ev.Title, TextWrapping = TextWrapping.Wrap },
                     new TextBlock { Text = note, TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Opacity = .85 }
@@ -196,7 +247,7 @@ public sealed partial class MainWindow
                 var button = new ToggleButton { Name = "MapEventRow", Tag = ev, IsChecked = ev == _chosenEvent,
                     Content = new DockPanel { Children = { Docked(icon, Dock.Left), text } },
                     HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(8) };
+                    Margin = new Thickness(0, 0, 0, 3), Padding = new Thickness(6) };
                 button.Click += (_, _) => FocusMapEvent(ev);
                 button.DoubleTapped += (_, e) => { if (HasEventWindow(ev)) CampaignAction = EditEvent(ev); e.Handled = true; };
                 ToolTip.SetTip(button, HasEventWindow(ev) ? "Click to find and inspect. Double-click to edit." : "Click to find and inspect this map object.");

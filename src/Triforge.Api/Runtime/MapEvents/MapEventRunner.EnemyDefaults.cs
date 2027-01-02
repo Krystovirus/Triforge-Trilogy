@@ -18,15 +18,14 @@ internal sealed partial class MapEventRunner
     }
     private void EnemyDefaultHandled(Api.Sprite actor) { CheckEnemyDefaultsMap(); _enemyDefaultsSeen.Add(actor); }
 
-    private Api.Sprite SpawnNativeEventActor(Live live, EventPage page, int x, int y) =>
-        Game.Sprites[(SpriteId)page.Sprite].Spawn(x, y, actor =>
-        {
-            OwnGraphics.GivePlacedActor(actor);
-            if (page.EnemyVariant <= 0) return;
-            var variant = SpriteVariant.Find(page.EnemyVariant);
-            if (variant?.Base == actor.GameType) variant.GiveTo(actor);
-            else Game.Log.Write("Enemies", $"Event {live.Event.Name}: enemy variant {page.EnemyVariant} is missing or has a different base enemy.");
-        });
+    private Api.Sprite SpawnNativeEventActor(Live live, EventPage page, int x, int y)
+    {
+        var variant = page.EnemyVariant > 0 ? SpriteVariant.Find(page.EnemyVariant) : null;
+        if (variant?.Base == (SpriteId)page.Sprite) return variant.Spawn(x, y,actor=>{if(page.Material!=null)actor.Material=page.Material;});
+        if (page.EnemyVariant > 0)
+            Game.Log.Write("Enemies", $"Event {live.Event.Name}: enemy variant {page.EnemyVariant} is missing or has a different base enemy.");
+        return Game.Sprites[(SpriteId)page.Sprite].Spawn(x,y,actor=>{OwnGraphics.GivePlacedActor(actor);if(page.Material!=null)actor.Material=page.Material;});
+    }
 
     private void EnemyDefaultsFrame()
     {

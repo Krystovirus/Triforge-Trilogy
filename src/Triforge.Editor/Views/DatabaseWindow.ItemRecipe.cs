@@ -25,6 +25,8 @@ public sealed partial class DatabaseWindow
                 if (cast.Shape == ItemCast.Hook) contact.Add("Pull to hookable terrain");
                 if (cast.Pierce && cast.Shape != ItemCast.Hook) contact.Add("Pass through enemies");
                 if (cast.Damage > 0) contact.Add($"{cast.Damage} damage");
+                if(cast.Flight!=ItemFlight.Straight)contact.Add(cast.Flight.ToString());
+                if(cast.ShotGap>0)contact.Add($"staggered {cast.ShotGap}f");
                 if (!string.IsNullOrEmpty(cast.Status)) contact.Add(Game.Statuses.Find(cast.Status)?.Name ?? cast.Status);
                 if (cast.ReelPickups) contact.Add("reel pickups");
                 if (cast.CreateBlock) contact.Add("create a block");
@@ -40,7 +42,7 @@ public sealed partial class DatabaseWindow
             else yield return new(RecipePart.Action, kOwnDoes.FirstOrDefault(a => a.Does == item.Does).Words ?? item.Does, "Game action");
         }
         if (item.Parts is not { } p) yield break;
-        if (p.Stroke != ItemStroke.None) yield return new(RecipePart.Weapon, p.Stroke.ToString(), $"Weapon · {p.StrokeReach} px reach");
+        if (p.Stroke != ItemStroke.None) yield return new(RecipePart.Weapon, string.Join(" → ",new[]{p.Stroke,p.FollowUp,p.Finisher}.Where(x=>x!=ItemStroke.None)), $"Weapon · {p.StrokeReach} px reach");
         if (p.Deflect && p.Stroke != ItemStroke.None) yield return new(RecipePart.Combat, "Deflect incoming shots", "During the weapon stroke");
         if (p.GatherRadius > 0) yield return new(RecipePart.Tool, "Gather pickups", $"{p.GatherRadius} px around the player");
         if (p.Terrain != 0) yield return new(RecipePart.Terrain, "Work the terrain", string.Join(" · ", GroundActions.Where(x => p.Terrain.HasFlag(x.Work)).Select(x => x.Name)));
@@ -263,7 +265,7 @@ public sealed partial class DatabaseWindow
             switch (part)
             {
                 case RecipePart.Action: _item.Does = ""; break;
-                case RecipePart.Weapon: p.Stroke = ItemStroke.None; p.Deflect = false; break;
+                case RecipePart.Weapon: p.Stroke = p.FollowUp = p.Finisher = ItemStroke.None; p.Deflect = false; break;
                 case RecipePart.Combat: p.Deflect = false; break;
                 case RecipePart.Terrain: p.Terrain = ToolWork.None; break;
                 case RecipePart.Tool: p.GatherRadius = 0; break;

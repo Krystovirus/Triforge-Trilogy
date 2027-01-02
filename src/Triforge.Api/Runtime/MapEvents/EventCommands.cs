@@ -159,7 +159,7 @@ public static class EventCommands
     /// <summary>What an "if" command can test, in words, by its first number (N[0]).</summary>
     public static readonly string[] IfKinds = { "Switch", "Variable", "Self switch", "Link has an item", "Rupees at least", "Health at least (eighths)", "The answer chosen", "Link faces", "Link is in the map",
         "A chest is opened", "A room's boss is beaten", "The story's step is at least", "Link has a dungeon's map, compass or big key", "Link has a pendant or a crystal", "Pendants or crystals counted, at least", "Enemies left in the map, at least",
-        "A button is held", "The timer", "Link's equipment at least", "Link has at least", "An event faces" };
+        "A button is held", "The timer", "Link's equipment at least", "Link has at least", "An event faces", "An enemy's health at most (%)" };
     /// <summary>The buttons a command can name, by their number in the command (0: any button).</summary>
     public static readonly string[] ButtonNames = { "Any", "Down", "Left", "Right", "Up", "A", "B", "X", "Y", "L", "R", "Start", "Select" };
     /// <summary>The equipment the "Link's equipment at least" test of an "if" names, by its number (0 sword, 1 shield, 2 mail).</summary>
@@ -243,6 +243,7 @@ public static class EventCommands
                     18 => $"Link's {Equipment[Math.Clamp(c.Arg(1), 0, 2)].ToLowerInvariant()} >= {c.Arg(2)}",
                     19 => $"{Counts[Math.Clamp(c.Arg(1), 0, 5)].ToLowerInvariant()} >= {c.Arg(2)}",
                     20 => $"{(c.Arg(1) < 0 ? "this event" : (book?.Events.FirstOrDefault(e => e.Id == c.Arg(1))?.Name is { Length: > 0 } nm ? nm : $"event {c.Arg(1)}"))} faces {Ways[Math.Clamp(c.Arg(2), 0, 3)].ToLowerInvariant()}",
+                    21 => $"the health of {(c.Arg(1) == EventCombat.Selected ? "the selected enemy" : c.Arg(1) < 0 ? "this event's enemy" : book?.Events.FirstOrDefault(e => e.Id == c.Arg(1))?.Name is { Length: > 0 } en ? en : $"event {c.Arg(1)}")} <= {c.Arg(2)} %",
                     _ => "?",
                 };
             case "else": return "Else";

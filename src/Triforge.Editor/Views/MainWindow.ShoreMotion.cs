@@ -108,7 +108,11 @@ public sealed partial class MainWindow
         _tidePhase=(_tidePhase+1)%ShoreMotion.Frames;
         if(Shapes!=null)Shapes.TickShore(_tidePhase);
         else if(_open?.Kind==MapKind.Field && _upper.TryGetValue(OpenKey,out var upper) &&
-            Ripple(_bankMotion,_luminous,_upperPic,_upperBmp,_tidePhase,upper))_map.InvalidateVisual();
+            Ripple(_bankMotion,_luminous,_upperPic,_upperBmp,_tidePhase,upper))
+        {
+            if(_extraComposite!=null)RefreshExtraCells(_bankMotion.Select(p=>new PixelPoint(p.X/16,p.Y/16)).Concat(_luminous.Select(p=>new PixelPoint(p.X/16,p.Y/16))));
+            _map.InvalidateVisual();
+        }
     }
 
     internal sealed partial class ShapeWindow

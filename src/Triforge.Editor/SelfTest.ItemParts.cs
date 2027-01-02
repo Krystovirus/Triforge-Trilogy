@@ -48,6 +48,12 @@ internal static partial class SelfTest
             check(Find<CheckBox>(db, "PartWieldIcon").IsChecked == false, "new weapon parts start with the game's in-hand sprite");
             var sword = w.SpritesModel.ItemArt.Menu(Item().Does, Item().Effect, Item().Parts).GetPixels();
             Find<NumericUpDown>(db, "PartStrokeReach").Value = 36;
+            Find<ComboBox>(db,"PartFollowUp").SelectedItem=ItemStroke.Slash;
+            Find<ComboBox>(db,"PartFinisher").SelectedItem=ItemStroke.Spin;Pump(Task.Delay(100));
+            check(Item().Parts is {FollowUp:ItemStroke.Slash,Finisher:ItemStroke.Spin},"weapon inspector authors a three-step combo");
+            // Restore the original fixture's single-strike behavior for the existing assertions.
+            Find<ComboBox>(db,"PartFollowUp").SelectedItem=ItemStroke.None;
+            Find<ComboBox>(db,"PartFinisher").SelectedItem=ItemStroke.None;Pump(Task.Delay(100));
             Find<CheckBox>(db, "PartWieldIcon").IsChecked = true;
             Add("Tool");
             check(string.IsNullOrEmpty(Item().Icon) && w.SpritesModel.ItemArt.Menu(Item().Does, Item().Effect, Item().Parts).GetPixels().SequenceEqual(sword),

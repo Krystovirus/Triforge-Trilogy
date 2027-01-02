@@ -18,7 +18,7 @@ internal static class DataTools
     private static Triforge.Editor.Views.MainWindow W => WorldHost.W;
     private static readonly string[] kParts = { "world", "events", "rooms", "objects", "database" };
 
-    private static string Json(string part) => part == "database" ? WorldHost.Run(() => W.RemoteDatabaseJson()) : W.RemoteJson(part switch { "events" => "book", "objects" => "decor", _ => part });
+    internal static string Json(string part) => part == "database" ? WorldHost.Run(() => W.RemoteDatabaseJson()) : W.RemoteJson(part switch { "events" => "book", "objects" => "decor", _ => part });
 
     [Tool("data_get", "The project's own data as JSON, whole or at a path: world (maps, folders, tilesets, start), events (also enemy groups, gates, switches), rooms (places, puzzles, effects), objects (water, depth, saved things), database (creatures, items, shops, prizes, names, music, the start's items, own items, effects... only what differs from the game).", ReadOnly = true, World = true)]
     [Arg("part", "string", "which", OneOf = new[] { "world", "events", "rooms", "objects", "database" })]
@@ -30,48 +30,99 @@ internal static class DataTools
         int most = Math.Clamp(a.Int("most", 12000), 200, 200000);
         if (!a.Has("path"))
             return string.Join("\n", o.AsObject().Select(p => $"{p.Key}: {p.Value switch { null => "null", JsonArray l => $"list of {l.Count}", JsonObject d => $"{d.Count} entries{(d.Count is > 0 and < 30 ? ": " + string.Join(", ", d.Select(x => x.Key)) : "")}", var v => Short(v.ToJsonString(Rpc.Json), 200) }}"));
-        foreach (string s in Steps(a.Text("path"))) o = Child(o, s) ?? throw new ToolException($"nothing at \"{s}\" of {a.Text("path")}");
+        var steps = Steps(a.Text("path"));
+        Type t = Checks.Root(a.Text("part")), of = null; string at = "", key = null;
+        foreach (string s in steps)
+        {
+            var (now, _) = Step(o, ref t, ref of, ref key, s, at, false);
+            o = Child(o, now) ?? throw new ToolException($"Nothing is set at \"{at}{now}\" yet{(a.Text("part") == "database" ? " (it is as in the game)" : "")}. It holds: {Checks.Shape(t)}");
+            at += now + "/";
+        }
         return Short(o.ToJsonString(Project.Indented), most);
     }
 
     private static string Short(string s, int most) => s.Length <= most ? s : s[..most] + $"\n... ({s.Length} characters: ask for a deeper path)";
     private static string[] Steps(string path) => path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-    private static JsonNode Child(JsonNode o, string s) => o switch { JsonArray l => int.TryParse(s, out int i) && i >= 0 && i < l.Count ? l[i] : null, JsonObject d => d[s], _ => null };
+    internal static JsonNode Child(JsonNode o, string s) => o switch { JsonArray l => int.TryParse(s, out int i) && i >= 0 && i < l.Count ? l[i] : null, JsonObject d => d[s], _ => null };
 
-    [Tool("data_set", "Changes the project's data at any path (one step to undo); the editor reads the whole again, so a wrong shape is refused. For what has no tool of its own.", World = true)]
+    // one step of a path: the key as the data has it, and what type is there; an unknown one is refused
+    private static (string Key, bool End) Step(JsonNode o, ref Type t, ref Type of, ref string prop, string s, string at, bool last)
+    {
+        string here = at.TrimEnd('/');
+        if (t == null || Checks.Shape(t) == "anything") { t = null; return (s, s == "-"); }
+        if (Checks.Leaf(t)) throw new ToolException($"{here} is {Checks.Shape(t)}: there is nothing in it to go on to (\"{s}\").");
+        if (Checks.Map(t) is { } each) { s = Checks.Entry(of, prop, s, here); t = each; return ((o as JsonObject)?.FirstOrDefault(p => p.Key.Equals(s, StringComparison.OrdinalIgnoreCase)).Key ?? s, false); }
+        if (Checks.List(t) is { } item)
+        {
+            int n = (o as JsonArray)?.Count ?? 0;
+            if (s == "-" && !last) throw new ToolException($"{here}: \"-\" ends a path (the whole new one is its value: {Checks.Shape(item)}).");
+            if (s != "-" && !(int.TryParse(s, out int i) && i >= 0 && i < n)) throw new ToolException($"{here} is a list{(n == 0 ? " with nothing in it yet" : $": 0 to {n - 1}")}; \"{here}/-\" adds one at its end: {Checks.Shape(item)}.");
+            t = item;
+            return (s, s == "-");
+        }
+        var f = Checks.Key(t, s, here);
+        (of, prop, t) = (t, f.Name, f.Type);
+        return (f.Name, false);
+    }
+
+    [Tool("data_set", "Changes the project's data at any path (one step to undo). Paths and keys as data_get has them; an unknown one, a name that stands for nothing, a file that is not there or a plan the game would skip is refused. For what has no tool of its own.", World = true)]
     [Arg("part", "string", "which", OneOf = new[] { "world", "events", "rooms", "objects", "database" })]
-    [Arg("changes", "array", "[{\"path\": \"Shops/0/Price\", \"value\": anything}]: a list's end is \"-\"; {\"path\": .., \"remove\": true}")]
+    [Arg("changes", "array", "[{\"path\": \"shops/0/prices/0\", \"value\": anything}]: a list's end is \"-\" (it makes the list too); {\"path\": .., \"remove\": true}. A number that stands for a choice may be its name (\"Tactic\": \"Rush\", \"damage\": \"1 heart\"); a file: its path from the server's root")]
     internal static Answer Set(Args a)
     {
         string part = a.Text("part");
-        var root = JsonNode.Parse(Json(part));
+        var was = JsonNode.Parse(Json(part));
+        var database = part == "database" ? was : JsonNode.Parse(Json("database"));
+        var root = was.DeepClone();
+        var files = Checks.Files();
+        var walk = new Checks.Walk(part, files, Checks.Patterns(database));
+        var put = new List<(string Path, JsonNode Value)>();
         foreach (var c in a.List("changes"))
         {
-            var steps = Steps((string)c["path"]);
-            if (steps.Length == 0) { root = c["value"].DeepClone(); continue; }
+            if (c is not JsonObject given || given["path"]?.GetValueKind() != JsonValueKind.String) throw new ToolException("changes: {\"path\": \"..\", \"value\": ..} each");
+            bool gone = (bool?)given["remove"] ?? false;
+            if (!gone && !given.ContainsKey("value")) throw new ToolException($"{given["path"]}: \"value\", or \"remove\": true");
+            var steps = Steps((string)given["path"]);
+            Type t = Checks.Root(part), of = null; string key = null, path = "";
+            if (steps.Length == 0) { root = walk.Go(given["value"], t, "", null, null) ?? throw new ToolException("path: which place? data_get without a path has the outline."); continue; }
             var at = root;
-            for (int i = 0; i < steps.Length - 1; i++)
+            for (int i = 0; i < steps.Length; i++)
             {
-                var next = Child(at, steps[i]);
-                if (next == null) { if (at is not JsonObject d) throw new ToolException($"nothing at \"{steps[i]}\" of {c["path"]}"); d[steps[i]] = next = new JsonObject(); }
-                at = next;
+                bool last = i == steps.Length - 1;
+                var (now, end) = Step(at, ref t, ref of, ref key, steps[i], path, last);
+                path += (path == "" ? "" : "/") + now;
+                if (!last)
+                {
+                    var next = Child(at, now);
+                    if (next == null)
+                    {
+                        if (gone) throw new ToolException($"{path}: nothing is there to remove.");
+                        next = t != null && Checks.List(t) != null ? new JsonArray() : new JsonObject();
+                        if (at is JsonArray above) above[int.Parse(now)] = next; else at[now] = next;
+                    }
+                    at = next;
+                    continue;
+                }
+                if (gone && (end || Child(at, now) == null && !(at is JsonObject there && there.ContainsKey(now)))) throw new ToolException($"{path}: nothing is there to remove.");
+                if (gone) { if (at is JsonArray l) l.RemoveAt(int.Parse(now)); else at.AsObject().Remove(now); continue; }
+                var value = t == null ? given["value"]?.DeepClone() : walk.Go(given["value"], t, path, of, key);
+                if (at is JsonArray list) { if (end) list.Add(value); else list[int.Parse(now)] = value; }
+                else at[now] = value;
+                if (!end) put.Add((path, value));
             }
-            bool gone = (bool?)c["remove"] ?? false;
-            if (at is JsonArray l)
-            {
-                if (steps[^1] == "-") l.Add(c["value"]?.DeepClone());
-                else { int i = int.Parse(steps[^1]); if (i < 0 || i >= l.Count) throw new ToolException($"{c["path"]}: 0 to {l.Count - 1}"); if (gone) l.RemoveAt(i); else l[i] = c["value"]?.DeepClone(); }
-            }
-            else if (at is JsonObject o) { if (gone) o.Remove(steps[^1]); else o[steps[^1]] = c["value"]?.DeepClone(); }
-            else throw new ToolException($"{c["path"]}: nothing to put it in");
         }
+        // what was wrong before stays as it is; what is new of it is not taken
+        var before = Checks.Part(part, was, files, database).Select(b => b.Text).GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
+        var bad = Checks.Part(part, root, files, part == "database" ? root : database).Where(b => !before.TryGetValue(b.Text, out int n) || (before[b.Text] = n - 1) < 0).ToList();
+        if (bad.Count > 0) throw new ToolException($"Not changed:\n{string.Join("\n", bad.Take(8).Select(b => b.Lost ? b.Text : $"{b.At}: {b.Text}"))}{(bad.Count > 8 ? $"\n... ({bad.Count})" : "")}");
         string json = root.ToJsonString();
         if (part != "database") WorldHost.Run(() => W.RemotePutJson($"Change the {part}", part switch { "events" => "book", "objects" => "decor", _ => part }, json));
         else WorldHost.Run(() => W.RemoteDatabaseChange("Change the database", async g =>
         {
             // read by the editor's own reader, from a copy with the pictures: what it makes of it is put in
-            string dir = Path.Combine(WorldHost.Home, "database");
-            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            // (a folder of its own each time: music, sounds and icons are read from it until they are saved)
+            string all = Path.Combine(WorldHost.Home, "database"), dir = Path.Combine(all, $"{++s_copies}");
+            if (s_copies == 1 && Directory.Exists(all)) Directory.Delete(all, true);
             Directory.CreateDirectory(dir);
             File.Copy(WorldHost.Data, Path.Combine(dir, Path.GetFileName(WorldHost.Data)));
             g.WriteTo(Path.Combine(dir, Path.GetFileName(WorldHost.Data)), copy: true);
@@ -80,8 +131,12 @@ internal static class DataTools
             var read = await GameSprites.Load(Path.Combine(dir, Path.GetFileName(WorldHost.Data)));
             g.Restore(read.Snapshot());
         }));
-        return $"Changed. {W.RemoteState}";
+        // read back: what is as in the game is not kept
+        var after = JsonNode.Parse(Json(part));
+        var left = put.Where(p => p.Value != null && Steps(p.Path).Aggregate(after, (o, s) => o == null ? null : Child(o, s)) == null).Select(p => p.Path).ToList();
+        return $"Changed. {W.RemoteState}{(left.Count > 0 ? $"\nNot kept, as it is the same as without it: {string.Join(", ", left.Take(8))}" : "")}{string.Concat(walk.Notes.Distinct().Take(8).Select(n => "\nNote: " + n))}";
     }
+    private static int s_copies;
 
     [Tool("text_set", "The game's texts (what its people and signs say): find them, read or change them. Your own events' texts are in the events.", World = true)]
     [Arg("find", "string?", "words: their numbers and texts")]
@@ -128,12 +183,16 @@ internal static class DataTools
         return $"row {row}: " + string.Join(", ", t.Columns.Select(c => $"{Short(c.Asset)}={string.Join("/", Enumerable.Range(0, c.PerRow).Select(k => t.Get(c.Asset, row, k)))}"));
     }
 
+    // 0 to 6 as Schema.Damage says, or words
+    private static int Damage(JsonNode v) => v.GetValueKind() == JsonValueKind.Number ? EditorBridge.DamageClass((int)Choices.Number(v))
+        : v.GetValueKind() == JsonValueKind.String && (Choices.Hurts.Find((string)v) ?? (Choices.Hearts((string)v) is { } h ? Choices.Hurts.Find($"{h} heart{(h == 1 ? "" : "s")}") : null)) is { } c ? c : throw new ToolException("damage: " + Schema.Damage + "; or " + string.Join(", ", Choices.Hurts.All.Select(x => $"\"{x.Name}\"")));
+
     [Tool("look_set", "Puts a drawing of the project into the world as an own look: a creature or person of the world's own, with the ways of a game creature (or none, as an event's figure). Its number goes into an event's page as EnemyVariant, with Sprite = like; into room_set and area_set as variant.", World = true)]
     [Arg("sprite", "string", "the drawing; its tags are its animations. A person who walks: tags walk_up, walk_down, walk_left, walk_right (or walk), idle...")]
     [Arg("name", "string?", "its name in the database (the drawing's)")]
     [Arg("like", "string?", "the game creature it is like, hexadecimal (default 16, an old man)")]
-    [Arg("health", "integer?", "1-255")]
-    [Arg("damage", "integer?", "0-6: a full heart is 3")]
+    [Arg("health", "integer?", "1-255 (the first sword takes 2)")]
+    [Arg("damage", "any?", "when Link touches it: " + Schema.Damage + "; or in words, \"1 heart\"")]
     [Arg("foot", "array?", "[x, y]: the pixel of the picture between its feet (default: the drawing's own)")]
     internal static Answer LookSet(Args a)
     {
@@ -150,7 +209,7 @@ internal static class DataTools
             var own = g.Variants.FirstOrDefault(v => v.Name == name && v.Id == like) ?? g.Duplicate(from);
             own.Name = name;
             if (a.Has("health")) own.Health = Math.Clamp(a.Int("health"), 1, 255);
-            if (a.Has("damage")) own.Damage = new[] { 2, 1, 3, 5, 8, 6, 9 }[Math.Clamp(a.Int("damage"), 0, 6)];
+            if (a.Has("damage")) own.Damage = Damage(a["damage"]);
             var tags = d.Tags.Count > 0 ? d.Tags : new() { new() { Name = "still", From = 0, To = d.Frames - 1 } };
             own.Look = new LookModel
             {
@@ -195,18 +254,18 @@ internal static class DataTools
         string file = Project.InsideRoot(a.Text("file")), what = a.Text("what");
         if (what == "export_game")
         {
-            if (W.RemoteUnsaved) throw new ToolException("The game is shared as it is saved: world_save first.");
+            if (W.RemoteUnsaved) throw new ToolException("The game is shared as it is saved: world_save first, then this again.");
             W.TestShareGamePath = file;
             try { WorldHost.Run(() => W.ShareMyGame()); } finally { W.TestShareGamePath = null; }
-            return W.RemoteState;
+            return W.RemoteState + (File.Exists(file) ? $"\nThe file: {file}\nTo play it, or to open it in the GD Editor: Triforge's launcher, Game data, \"Add a shared game...\", this file. Others do the same, with their own ROM." : "");
         }
         if (a.Has("map")) { var (kind, id) = WorldTools.MapOf(a["map"]); WorldHost.Run(() => W.Open(W.Find(kind, id))); }
         if (what == "import")
         {
-            var m = Triforge.Editor.Views.MainWindow.ReadShared(file) ?? throw new ToolException("It is no map or events written by the editor.");
+            var m = Triforge.Editor.Views.MainWindow.ReadShared(file) ?? throw new ToolException($"{file} is no map or events written by the editor (.tfmap, .tfevents). A whole game (.tfgame) is added in Triforge's launcher: Game data, \"Add a shared game...\".");
             return WorldHost.Run(() => W.Import(m, a.Has("map") ? Triforge.Editor.Views.MainWindow.ImportTo.Open : Triforge.Editor.Views.MainWindow.ImportTo.New));
         }
-        if (!a.Has("map")) throw new ToolException("which map?");
+        if (!a.Has("map")) throw new ToolException("map: which one? world_status lists them.");
         WorldHost.Run(() => W.RemoteExport(file, what == "export_events"));
         return $"Written: {file}";
     }
@@ -219,7 +278,9 @@ internal static class DataTools
     [Arg("shots", "array?", "frames to take a picture of (8 at most)")]
     [Arg("gif", "object?", "{\"from\": n, \"to\": n, \"every\": 4, \"name\": \"walk\"}")]
     [Arg("wide", "boolean?", "true: the 16:9 picture")]
-    [Arg("kit", "string?", "what he carries (TF_TESTKIT: sword=1;shield=1;hearts=3)")]
+    [Arg("kit", "string?", "what he carries (TF_TESTKIT: sword=1;shield=1;hearts=3, whole hearts)")]
+    [Arg("mod", "boolean?", "true: with the mod project that is open, its creatures on this world's maps too")]
+    [Arg("do", "array?", "with the mod: what happens, as in play ([\"60 hp Boss 20\"])")]
     internal static Answer Play(Args a)
     {
         string root = Project.IsOpen ? Project.PathOf(".gde/world-test") : Path.Combine(WorldHost.Home, "test");

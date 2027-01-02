@@ -76,6 +76,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `SpriteType MakerType { get; }` | The game's type of the one that made it, even when that one is gone since; null: none did. |
 | `int MaxHealth { get; }` | The most health it has had since it came: what its [Sprite.Health](Sprite) is a part of. 255 at most, as its health. |
 | `ModSpriteType ModType { get; }` | A mod's sprite type, null for the game's own. |
+| `Facing MovesTo { get; }` | The way it goes, by its speed; as it stands, the way it faces. |
 | `override string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
 | `bool NeverStaysDead { get; set; }` | It comes back every time (its death is never kept in the room). |
 | `bool NotAnEnemy { get; set; }` | It does not count as an enemy: a room's "beat every enemy" doors and chests open without it. |
@@ -176,6 +177,6 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 
 **From [Creature](Creature):** `Damage()`, `Damaged`, `Died`, `Health`, `Kill()`, `Statuses`
 
-**From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveScale`, `Behavior`, `BreakTerrain()`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `ShownAt`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
+**From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveMaterial`, `ActiveScale`, `Behavior`, `BreakTerrain()`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Material`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `ShownAt`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
 
 **Types used here:** [Abilities](Abilities), [ActorKind](ActorKind), [ActorType](ActorType), [BigRoomPart](BigRoomPart), [Box](Box), [Breed](Breed), [CreatureType](CreatureType), [Facing](Facing), [HitBoxShape](HitBoxShape), [IPlaced](IPlaced), [ModImage](ModImage), [ModSpriteType](ModSpriteType), [Room](Room), [SoundEffect](SoundEffect), [SpriteDrop](SpriteDrop), [SpriteField](SpriteField), [SpriteId](SpriteId), [SpriteState](SpriteState), [SpriteType](SpriteType), [TraitSet](TraitSet), [WalkState](WalkState), [WallSides](WallSides), [Way](Way), [Weapon](Weapon)

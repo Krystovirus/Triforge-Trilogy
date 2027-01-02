@@ -963,6 +963,8 @@ public sealed class UiPainter
         if (Is(EngineTexts.KeysArrows)) return new[] { "Cross" };
         if (Is(EngineTexts.KeysTab)) return new[] { "PrevTab", "NextTab" };
         if (Is(EngineTexts.KeysPages)) return new[] { "PageUp", "PageDown" };
+        if (Is(EngineTexts.KeysPageUp)) return new[] { "PageUp" };
+        if (Is(EngineTexts.KeysPageDown)) return new[] { "PageDown" };
         if (Is(EngineTexts.KeysClear)) return new[] { "Clear" };
         return null;
     }

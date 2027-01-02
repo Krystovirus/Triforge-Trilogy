@@ -48,6 +48,28 @@ internal static partial class SelfTest
                 (kind is ItemCast.Volley or ItemCast.Cone ? motion.Rays.Length >= 5 && motion.Rays[0].Sin != motion.Rays[^1].Sin : motion.Rays.Length == 1),
                 $"{ItemEffect.ShapeName(kind)} covers its authored angles and stops at a wall without tunneling");
         }
+        var ring=new ItemCastMotion(ItemEffect.Preset(6).ForPlay(),100,100,0);
+        ring.Step((x,y,xx,yy)=>CastContact.Pass,null);
+        Check(ring.Rays.Length==12&&ring.Rays.Any(r=>r.X<100)&&ring.Rays.Any(r=>r.Y<100)&&ring.Rays.Any(r=>r.Y>100),"radial halo fires around all sides of the caster");
+        var stagger=new ItemCastMotion(ItemEffect.Preset(11).ForPlay(),0,0,0);
+        stagger.Step(null,null);
+        Check(stagger.Rays[0].Distance>0&&stagger.Rays.Skip(1).All(r=>r.Distance==0),"staggered barrage launches one shot before the rest");
+        for(int i=0;i<15;i++)stagger.Step(null,null);
+        Check(stagger.Rays.Count(r=>r.Distance>0)==4&&stagger.Rays[0].Y!=0,"wave volley bends and releases on the authored timing");
+        var homing=new ItemCastMotion(ItemEffect.Preset(7).ForPlay(),0,0,0);
+        for(int i=0;i<8;i++)homing.Step(null,null,(x,y)=>(30,100));
+        Check(homing.Rays[0].Y>12&&homing.Rays[0].Heading>0,"seeking wisp steers toward an off-axis target");
+        var returning=new ItemCastMotion(ItemEffect.Preset(9).ForPlay(),0,0,0);
+        for(int i=0;i<16;i++)returning.Step(null,null);
+        Check(returning.Rays[0].Returning&&returning.Rays[0].X>60,"returning crescent reverses after its authored distance");
+        for(int i=0;i<50&&!returning.Done;i++)returning.Step(null,null,null,()=>(0,0));
+        Check(returning.Done&&Math.Abs(returning.Rays[0].X)<7,"return path terminates at the caster");
+        foreach(int index in new[]{8,10,11})
+        {
+            var m=new ItemCastMotion(ItemEffect.Preset(index).ForPlay(),0,0,0);double swept=0;
+            for(int t=0;t<400&&!m.Done;t++)m.Step((x,y,xx,yy)=>{swept=Math.Max(swept,Math.Sqrt((xx-x)*(xx-x)+(yy-y)*(yy-y)));return xx>27?CastContact.Wall:CastContact.Pass;},null);
+            Check(m.Done&&swept<=4.001&&m.Rays.All(r=>r.X<=27.001),$"{ItemEffect.PresetNames[index]} uses swept collision without tunneling");
+        }
         var sanitized = new ItemEffect { Range = -1, Speed = 1000, Damage = 0, Shape = (ItemCast)91, Terrain = (ToolWork)(-1) }.ForPlay();
         Check(sanitized is { Range: 16, Speed: 12, Damage: 0, Shape: ItemCast.Projectile } && sanitized.Terrain == ItemEffect.AllowedTerrain, "invalid saved geometry is bounded and a utility item can deal zero damage");
 
@@ -92,7 +114,14 @@ internal static partial class SelfTest
                                 "Wind Grapple starts as a utility hook that retrieves pickups");
                             Snap(win, Path.Combine(folder, "wind-hook-designer.png"));
                         }
-                        if (index == 1) Snap(win, Path.Combine(folder, "stone-beam-designer.png"));
+                        if (index == 1)
+                        {
+                            Click(FindControl<Button>(win,"Technique_10"));
+                            Check(FindControl<ComboBox>(win,"EffectFlight").SelectedIndex==(int)ItemFlight.Curve&&FindControl<ComboBox>(win,"EffectShape").SelectedIndex==(int)ItemCast.Ring,"technique card configures ringing spiral and its visible flight controls");
+                            Snap(win,Path.Combine(folder,"spiral-bloom-designer.png"));
+                            FindControl<ComboBox>(win,"EffectPreset").SelectedIndex=preset[index];Click(FindControl<Button>(win,"ApplyEffectPreset"));
+                            Snap(win, Path.Combine(folder, "stone-beam-designer.png"));
+                        }
                         if (index == 4)
                         {
                             FindControl<ComboBox>(win, "EffectElement").SelectedIndex = Array.FindIndex(ItemEffectArt.All, a => a.Id == "flowers");
@@ -346,7 +375,36 @@ internal static partial class SelfTest
                 Frame(Buttons.Y); Frames(2);
                 results.Add((MapEventRunner.MapNow() == "area:2C" && ItemEffectRunner.Count != 0,
                     "the same saved item also casts directly on an original game area"));
+                ItemEffectRunner.Clear(); Game.World.ModWorlds.Warp(world, world.AddExit(0, 12, 14), Facing.Right);   // (back on the field of the trials)
+                for (int i = 0; i < 600 && !(main_module_index == 9 && submodule_index == 0 && i > 55); i++) Frame();
+                link_player_handler_state = 0; Frames(25);
             }
+            ItemEffectRunner.Clear();
+            var testItem=Game.Items.Mods.Types.Values.OfType<ProjectItems.Item>().Single(it=>it.Number==ids[4]);
+            var oldEffect=testItem.Effect;var oldArt=testItem.CastArt;var oldParts=testItem.Parts;
+            try
+            {
+                testItem.Effect=ItemEffect.Preset(6).ForPlay();testItem.CastArt=null;testItem.Parts=null;
+                if(!nativeMaps)Stand(15,14);   // (on the game's area he stands in the picture already; the test map's place is far outside it)
+                Frames(130);Equip(ids[4]);Game.Link.Magic=128;
+                Frame(Buttons.Y);Frames(4);
+                results.Add((ItemEffectRunner.Count==1&&ZeldaRtl.Env.ppu.extObjs.Count(o=>ReferenceEquals(o.Image,testItem.CastArt?.Pixels))>=6,"equipped radial item draws multiple real projectiles from its actual Y-button cast"));
+                Capture("star-halo-ingame");Frames(160);
+                results.Add((ItemEffectRunner.Count==0,"radial cast and impacts expire without leaking runtime effects"));
+                foreach(var foe in Game.Actors.Sprites.ToArray())foe.Remove();
+                link_player_handler_state=0;Game.Link.Health=Game.Link.MaxHealth;
+                testItem.Parts=new ItemParts{Stroke=ItemStroke.Thrust,FollowUp=ItemStroke.Slash,Finisher=ItemStroke.Spin,ComboPace=75};
+                if(!nativeMaps)Stand(15,14);
+                Frame();Frame(Buttons.Y);Frames(2);
+                var first=WeaponRunner.Swing;
+                results.Add((first?.Weapon.Strokes.Count==3&&first.Stroke.Name=="thrust","runtime equips the three authored melee combo stages"));
+                bool second=false,third=false;
+                for(int i=0;i<100&&WeaponRunner.Swing!=null;i++)
+                {Frame();second|=WeaponRunner.Swing?.Stroke.Name=="slash";third|=WeaponRunner.Swing?.Stroke.Name=="spin";}
+                results.Add((second&&third&&WeaponRunner.Swing==null,"one equipped item use chains the actual second strike and finisher, then stops"));
+                ItemEffectRunner.Clear();
+            }
+            finally{ItemEffectRunner.Clear();testItem.Effect=oldEffect;testItem.CastArt=oldArt;testItem.Parts=oldParts;}
             CheckArrowPalette(results, Frame);
         }
         finally { ItemEffectRunner.Clear(); foreach (int id in ids.Append(partsId)) ProjectItems.Give(id, false); runner.Use(new()); ZeldaRtl.RestoreState(snapshot); }

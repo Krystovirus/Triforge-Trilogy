@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Triforge.ZeldaGame;
@@ -92,7 +93,101 @@ internal static class LinkHeads
     }
 
     /// <summary>His graphics may be others now (a mod's sprite): the pictures are made again.</summary>
-    public static void ForgetBodies() => s_bodies.Clear();
+    public static void ForgetBodies()
+    {
+        s_bodies.Clear();
+        s_armed.Clear();
+    }
+
+    // ---------------------------------------------------------------- Link with his sword and his shield
+
+    // A pose of his, every step of it in the same frame: each pixel's place in his colors, or in his gear's (+ kGear); and where it
+    // is on his shield's picture (from the front, from beside), -1 elsewhere.
+    private const int kGear = 16;
+    private sealed record Pose(int Width, int Height, byte[][] Places, short[][] OnShield, LinkGear.Seen[] Seen);
+    private static readonly Dictionary<(int Row, int Facing, GearPiece? Sword, GearPiece? Shield), Pose> s_armed = new();
+
+    /// <summary>The row of his poses where he walks, and the one where he swings his sword.</summary>
+    public const int Walking = 0, Swinging = 39;
+
+    /// <summary>
+    /// Link in a pose with a sword and a shield (null: none), facing 0 up, 2 down, 4 left, 6 right, in his colors chosen, those in those
+    /// colors (as <see cref="LinkGear.AllChosen"/>), the shield with that picture on it: RGBA, and its size, the same at every step.
+    /// </summary>
+    public static (uint[] Pixels, int Width, int Height) Armed(int row, int step, int facing, GearPiece? sword, GearPiece? shield, int[] gear, ushort[] picture)
+    {
+        if (Assets.kLinkGraphics == null)
+            return (new uint[1], 1, 1);
+        if (!s_armed.TryGetValue((row, facing, sword, shield), out var pose))
+            s_armed[(row, facing, sword, shield)] = pose = ArmedPose(row, facing, sword, shield);
+        step %= pose.Places.Length;
+        var (places, on) = (pose.Places[step], pose.OnShield[step]);
+        var colors = new uint[32];
+        for (int i = 1; i < 16; i++)
+            colors[i] = Rgba(LinkColors.Shown(Mail, i - 1, Ram.link_item_gloves, LinkColors.ClothesChosen, Config.Instance?.LinkHairColor ?? -1));
+        for (int place = 9; place < 16; place++)
+            colors[kGear + place] = Rgba(LinkGear.ColorOf(sword ?? GearPiece.FighterSword, shield ?? GearPiece.FighterShield, place, gear));
+        var laid = shield is not { } held || picture == null ? null
+            : pose.Seen[step] == LinkGear.Seen.Front ? picture : pose.Seen[step] == LinkGear.Seen.Side ? LinkGear.SideOf(held, picture) : null;
+        var px = new uint[places.Length];
+        for (int i = 0; i < px.Length; i++)
+            if (places[i] != 0)
+                px[i] = laid != null && on[i] >= 0 && laid[on[i]] is > 0 and var own ? Rgba(own) : colors[places[i]];
+        return (px, pose.Width, pose.Height);
+    }
+
+    // The steps of the swing shown, up to the sword right before him (the others have a point of their own, the longer swords').
+    private static readonly int[] kSwing = { 0, 1, 2, 5 };
+
+    /// <summary>How many steps of a row of his poses are shown.</summary>
+    public static int StepsOf(int row) => row == Swinging ? kSwing.Length : PlayerOam.StepsOfPose(row);
+
+    private static Pose ArmedPose(int row, int facing, GearPiece? sword, GearPiece? shield)
+    {
+        const int side = 128, middle = 56;
+        int steps = StepsOf(row);
+        var (places, on, seen) = (new byte[steps][], new short[steps][], new LinkGear.Seen[steps]);
+        int left = side, top = side, right = 0, bottom = 0;
+        for (int step = 0; step < steps; step++)
+        {
+            (places[step], on[step], seen[step]) = (new byte[side * side], new short[side * side], LinkGear.Seen.None);
+            foreach (var piece in PlayerOam.PiecesOf(row, row == Swinging ? kSwing[step] : step, facing, (byte)(sword + 1 ?? 0), (byte)(shield - LinkGear.kSwords + 1 ?? 0), armed: true))
+                for (int y = 0; y < piece.Size; y++)
+                    for (int x = 0; x < piece.Size; x++)
+                    {
+                        int fx = piece.FlipX ? piece.Size - 1 - x : x, fy = piece.FlipY ? piece.Size - 1 - y : y;
+                        int tile = piece.Tiles[fy / 8 * 2 + fx / 8], to = piece.X + x + middle, down = piece.Y + y + middle;
+                        if (tile < 0 || to is < 0 or >= side || down is < 0 or >= side)
+                            continue;
+                        int v = piece.IsBody ? BodyPixel(tile, fx & 7, fy & 7)
+                            : LinkGear.Tile(tile, sword ?? GearPiece.FighterSword, shield ?? GearPiece.FighterShield)?[(fy & 7) * 8 + (fx & 7)] ?? 0;
+                        if (v == 0)
+                            continue;
+                        bool ofShield = !piece.IsBody && tile >= 0x9300;
+                        if (ofShield)
+                            seen[step] = (LinkGear.Seen)((piece.Tiles[0] - 0x9300) / 0x40);
+                        int i = down * side + to;
+                        (places[step][i], on[step][i]) = ((byte)(piece.IsBody ? v : kGear + v), (short)(ofShield ? fy * LinkGear.kSide + fx : -1));
+                        (left, top, right, bottom) = (Math.Min(left, to), Math.Min(top, down), Math.Max(right, to + 1), Math.Max(bottom, down + 1));
+                    }
+        }
+        int width = Math.Max(1, right - left), height = Math.Max(1, bottom - top);
+        T[] Cut<T>(T[] from)
+        {
+            var cut = new T[width * height];
+            for (int y = 0; y < height && right > left; y++)
+                Array.Copy(from, (top + y) * side + left, cut, y * width, width);
+            return cut;
+        }
+        return new Pose(width, height, Array.ConvertAll(places, Cut), Array.ConvertAll(on, Cut), seen);
+    }
+
+    private static int BodyPixel(int tile, int x, int y)
+    {
+        byte[] gfx = Assets.kLinkGraphics;
+        int row = tile + y * 2, bit = 7 - x;
+        return row + 17 >= gfx.Length ? 0 : gfx[row] >> bit & 1 | (gfx[row + 1] >> bit & 1) << 1 | (gfx[row + 16] >> bit & 1) << 2 | (gfx[row + 17] >> bit & 1) << 3;
+    }
 
     private static byte[] Places(int facing, int step)
     {

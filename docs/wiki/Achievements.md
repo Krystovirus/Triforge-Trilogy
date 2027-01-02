@@ -45,7 +45,7 @@ An achievement is *clean* when it was earned with none of these since the game f
 - a state loaded: a save state (`F1` … `F10`), a replay, or the resume of **Autosave**;
 - the game run faster than the console: the turbo key, or **Game speed** x2;
 - **Debug mode**;
-- a change made with the launcher's [save editor](Saves-and-Backups#editing-a-game-file), whenever that was: an edited file stays so.
+- a change made with the launcher's [save editor](Saves-and-Backups#editing-a-game-file), whenever that was: an edited file stays so. A change of the name alone does not count.
 
 An achievement found already done when the game file opened is not clean either.
 

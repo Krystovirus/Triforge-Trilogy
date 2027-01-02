@@ -32,7 +32,7 @@ internal static partial class SelfTest
         Check(footprint!=null,"a generated building footprint exposes its real linked interior without guessing at artwork");
         var current=w.BookModel.ToJson();int journal=w.JournalAt,back=w.TravelBackCount;
         MainWindow.Filming=true;try{
-            w.MapGrid.TestButton(MouseButton.Right,new(7,9));w.MapGrid.TestUp(new(7,9));Pump(Task.Delay(100));
+            w.MapGrid.TestButton(MouseButton.Right,new(7,9),KeyModifiers.Control);w.MapGrid.TestUp(new(7,9));Pump(Task.Delay(100));
             Check(w.LastMenu.Any(s=>s.StartsWith("Enter "))&&w.FilmMenu?.IsOpen==true,"actual right-click menu on a scripted doorway offers Enter");
             Snap(w,Path.Combine(folder,"interior-context.png"));w.TestMenuClick("Enter ");w.FilmMenu?.Close();Done(w.InteriorNavigation);
         }finally{MainWindow.Filming=false;}

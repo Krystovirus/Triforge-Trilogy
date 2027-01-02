@@ -66,6 +66,12 @@ public sealed class PixelCanvas : Control
         InvalidateVisual();
     }
 
+    internal static uint CompositeChecker(uint c,uint background)
+    {
+        uint a=c>>24;
+        uint Blend(int shift)=>((((c>>shift)&255)*a+((background>>shift)&255)*(255-a)+127)/255)<<shift;
+        return 0xff000000u|Blend(0)|Blend(8)|Blend(16);
+    }
     private void Paint()
     {
         using var fb = _bmp.Lock();
@@ -76,7 +82,7 @@ public sealed class PixelCanvas : Control
             {
                 uint c;
                 if (_rgba != null)
-                    c = (_rgba[y * _w + x] >> 24) < 0x80 ? (((x + y) & 1) == 0 ? 0xFF3A2C36u : 0xFF2C2129u) : _rgba[y * _w + x];
+                    c = CompositeChecker(_rgba[y * _w+x],((x+y)&1)==0?0xff3a2c36u:0xff2c2129u);
                 else
                 {
                     int v = _px[y * _w + x];

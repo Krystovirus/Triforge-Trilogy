@@ -161,6 +161,8 @@ public sealed class WeaponSwing
     /// <summary>Its far end, world pixels: where a shot leaves it.</summary>
     public (double X, double Y) Tip => Path[^1];
 
+    /// <summary>The weapon's next stroke follows this one, as if the player pressed the button again.</summary>
+    public void GoOn() => Next = true;
     /// <summary>Ends it with this frame.</summary>
     public void End() => Weapon.Move.End();
     /// <summary>Draws the weapon as it would be without a <see cref="WeaponStroke.Draw"/>.</summary>

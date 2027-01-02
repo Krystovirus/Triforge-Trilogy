@@ -65,6 +65,7 @@ internal static class ItemEffectRunner
         private readonly Tool _tool;
         private readonly HashSet<(int X, int Y)> _ground = new();
         private readonly HashSet<Sprite> _hit = new();
+        private readonly Dictionary<Sprite,int> _lastHit = new();
         private readonly List<Sprite> _reeling = new();
         private readonly WalkMap.Walker _shot;
         private Sprite[] _actors = Array.Empty<Sprite>();
@@ -100,13 +101,13 @@ internal static class ItemEffectRunner
             }
             else
             {
-                if (!_motion.Done) _motion.Step(Contact, Impact);
+                if (!_motion.Done) _motion.Step(Contact, Impact, SeekTarget, ()=> (Game.Link.X+8.0,Game.Link.Y+8.0));
                 visible = !_motion.Done;
                 if (visible) ItemCastDrawing.Draw(_motion, Line, Stamp);
             }
             Reel();
             PlaceBlock();
-            return _age < 360 && (visible || _reeling.Count != 0 || _blockSite.HasValue);
+            return _age < 720 && (visible || _reeling.Count != 0 || _blockSite.HasValue);
         }
 
         private bool AdvanceHook()
@@ -168,6 +169,18 @@ internal static class ItemEffectRunner
                 Triforge.ZeldaGame.LinkParts.HookPalette = null;
         }
 
+        private (double X,double Y)? SeekTarget(double x,double y)
+        {
+            Sprite best=null;double distance=160*160;
+            foreach(var a in _actors)
+            {
+                if(!a.Exists||a.Floor!=Floor||!PerkRunner.IsFoe(a)||(_hit.Contains(a)&&_effect.HitInterval==0))continue;
+                double dx=a.X+8-x,dy=a.Y+8-y,d=dx*dx+dy*dy;
+                if(d<distance){best=a;distance=d;}
+            }
+            return best==null?null:(best.X+8.0,best.Y+8.0);
+        }
+
         private CastContact Contact(double x, double y, double xx, double yy)
         {
             int px = (int)Math.Round(xx), py = (int)Math.Round(yy);
@@ -188,7 +201,7 @@ internal static class ItemEffectRunner
             bool hit = false;
             foreach (var actor in _actors)
             {
-                if (!actor.Exists || actor.Floor != Floor || _hit.Contains(actor)) continue;
+                if (!actor.Exists || actor.Floor != Floor || (_hit.Contains(actor)&&(_effect.HitInterval==0||actor.Kind==ActorKind.Pickup||_age-_lastHit.GetValueOrDefault(actor)<_effect.HitInterval))) continue;
                 if (!EnemyAttackSimulation.SegmentTouches(x, y, xx, yy, _effect.Radius, PerkRunner.BodyOf(actor))) continue;
                 if (actor.Kind == ActorKind.Pickup)
                 {
@@ -196,7 +209,7 @@ internal static class ItemEffectRunner
                     continue;
                 }
                 if ((_effect.Damage <= 0 && _status == null) || !PerkRunner.IsFoe(actor)) continue;
-                _hit.Add(actor);
+                _hit.Add(actor);_lastHit[actor]=_age;
                 double mult = _element == null ? 1 : TraitRunner.TimesAgainst(actor.Slot, _element);
                 if (mult > 0)
                 {

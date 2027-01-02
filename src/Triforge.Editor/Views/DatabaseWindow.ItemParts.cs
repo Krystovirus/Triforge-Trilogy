@@ -68,6 +68,14 @@ public sealed partial class DatabaseWindow
                 var motion = new ComboBox { Name = "PartStroke", ItemsSource = strokes, SelectedItem = p.Stroke };
                 motion.SelectionChanged += (_, _) => { if (motion.SelectedItem is ItemStroke selected) { p.Stroke = selected; changed(); } };
                 panel.Children.Add(RowOf("Motion", motion));
+                var follow=new ComboBox{Name="PartFollowUp",ItemsSource=Enum.GetValues<ItemStroke>(),SelectedItem=p.FollowUp};
+                follow.SelectionChanged+=(_,_)=>{if(follow.SelectedItem is ItemStroke v){p.FollowUp=v;changed();}};
+                panel.Children.Add(RowOf("Second strike",follow));
+                var finish=new ComboBox{Name="PartFinisher",ItemsSource=Enum.GetValues<ItemStroke>(),SelectedItem=p.Finisher};
+                finish.SelectionChanged+=(_,_)=>{if(finish.SelectedItem is ItemStroke v){p.Finisher=v;changed();}};
+                panel.Children.Add(RowOf("Finisher",finish));
+                Number(panel,"ComboPace","Chain point (%)",p.ComboPace,40,100,v=>p.ComboPace=v);
+                panel.Children.Add(EventWindow.Note("One use plays the authored strike sequence. Chain point controls when the next motion begins (100% finishes each stroke). Each uses your selected weapon art, reach and power."));
                 Number(panel, "StrokeReach", "Reach (px)", p.StrokeReach, 12, 80, v => { p.StrokeReach = v; changed(); });
                 Number(panel, "StrokePower", "Power (%)", p.StrokePower, 0, 400, v => p.StrokePower = v);
                 panel.Children.Add(Flag("PartDeflect", "Deflect incoming shots", p.Deflect, v => { p.Deflect = v; weaponChanged(); }));

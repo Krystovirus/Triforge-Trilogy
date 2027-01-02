@@ -46,6 +46,6 @@ Another player's shared actor ([NetSession.Share](NetSession)), as this side see
 | `override void Move()` | Does nothing: it moves on its player's side. |
 | `override string ToString()` | Its name, place in pixels and the room or area it is in, for logs. |
 
-**From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveScale`, `Behavior`, `BreakTerrain()`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `ShownAt`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
+**From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveMaterial`, `ActiveScale`, `Behavior`, `BreakTerrain()`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Material`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `ShownAt`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
 
 **Types used here:** [ActorKind](ActorKind), [ActorType](ActorType), [Box](Box), [Facing](Facing), [IPlace](IPlace), [Peer](Peer)

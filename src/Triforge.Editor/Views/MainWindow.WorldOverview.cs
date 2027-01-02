@@ -41,13 +41,24 @@ public sealed partial class MainWindow
         ToolTip.SetTip(DungeonTab,"Browse all floors and linked exterior maps.");
         Closed+=(_,_)=>_overview?.Stop();
         var guide = Ui.IconButton(("M2 4 Q7 2 12 5 Q17 2 22 4 V20 Q17 18 12 21 Q7 18 2 20 Z M12 5V21",true),
-            "Guide", "Open the editor guide for this page (Ctrl+F1)", () => OpenGuide());
+            "Learn", "Open illustrated guide, start real editor walkthroughs or search help (Ctrl+F1)", () => OpenGuide(home:true));
         guide.Margin = new Thickness(0,4,8,4);
         guide.Padding = new Thickness(8,4);
-        // Page tabs and tools have their own measured rows. A narrow window scrolls tools rather than painting them over the map.
-        var row=new DockPanel{LastChildFill=false,Children={
-            Docked(new DockPanel{Children={Docked(guide,Dock.Right),tabs}},Dock.Top),
-            Docked(new ScrollViewer{Content=tools,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled},Dock.Top)}};
+        // One navigation/tool row. On a smaller window keep all page commands
+        // in a compact picker rather than permanently stealing a second row.
+        var pageFlyout=new Flyout();
+        var picker=new Button{Name="CompactPagePicker",Content="Pages ▾",Flyout=pageFlyout,Margin=new Thickness(8,3,4,3),IsVisible=false};
+        ToolTip.SetTip(picker,"Map, Events, World Overview, Dungeon Overview and Campaign");
+        var tabHost=new ContentControl{Content=tabs};
+        var navigation=new StackPanel{Orientation=Orientation.Horizontal,Children={tabHost,picker}};
+        var scroll=new ScrollViewer{Content=tools,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};
+        var row=new DockPanel{Name="SingleNavigationRibbon",LastChildFill=true,Children={Docked(guide,Dock.Right),Docked(navigation,Dock.Left),scroll}};
+        foreach(var b in tabs.Children.OfType<Button>())b.Click+=(_,_)=>pageFlyout.Hide();
+        row.SizeChanged+=(_,e)=>{
+            bool compact=e.NewSize.Width<1740;
+            if(compact&&tabHost.Content==tabs){tabHost.Content=null;tabs.Orientation=Orientation.Vertical;pageFlyout.Content=tabs;picker.IsVisible=true;}
+            else if(!compact&&pageFlyout.Content==tabs){pageFlyout.Hide();pageFlyout.Content=null;tabs.Orientation=Orientation.Horizontal;tabHost.Content=tabs;picker.IsVisible=false;}
+        };
         return new DockPanel{Background=Ui.Head,Children={Docked(title,Dock.Top),Docked(row,Dock.Top),_pages}};
     }
     internal void ShowOverview()

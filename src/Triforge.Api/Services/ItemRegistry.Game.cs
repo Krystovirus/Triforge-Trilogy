@@ -283,9 +283,12 @@ public sealed partial class ItemRegistry
         if ((pal & 0x80) != 0)
             pal = 5;   // animated items (kReceiveItem_Tab0): their first colors
         pal &= 7;
+        var (chosen, laid) = (GearPicture.ColorsOfReceipt(item), GearPicture.PictureOfReceipt(item));   // (a piece of Link's gear: the player's colors, their picture)
         ulong colors = 1469598103934665603UL;
         for (int c = 1; c < 16; c++)
             colors = (colors ^ cgram[128 + pal * 16 + c]) * 1099511628211UL;
+        foreach (ushort c in (chosen ?? Array.Empty<ushort>()).Concat(laid ?? Array.Empty<ushort>()))
+            colors = (colors ^ c) * 1099511628211UL;
         if (s_receipts.TryGetValue(item, out var hit) && hit.colors == colors)
             return hit.image;
 
@@ -318,6 +321,8 @@ public sealed partial class ItemRegistry
                         if (c == 0)
                             continue;
                         ushort col = cgram[128 + pal * 16 + 8 + c];
+                        if (chosen != null && chosen[8 + c] != 0) col = chosen[8 + c];
+                        if (laid != null && laid[(row * 8 + y) * 16 + tile * 8 + x] is > 0 and var own) col = own;
                         uint r = (uint)(col & 31) * 255 / 31, g = (uint)(col >> 5 & 31) * 255 / 31, bl = (uint)(col >> 10 & 31) * 255 / 31;
                         px[(row * 8 + y) * w + tile * 8 + x] = 0xff000000 | bl << 16 | g << 8 | r;
                     }
@@ -398,14 +403,19 @@ public sealed partial class ItemRegistry
         Func<int, ushort> vram = fromData ? HudCharFromData : a => ppu.vram[a & 0x7fff];
         int hearts = !fromData && HeartColors.Is(t[0]) ? HeartColors.Chosen : -1;   // (the color the player chose for Link's hearts)
         Func<int, ushort> cgram = fromData ? HudColorFromData : i => hearts >= 0 && i == HeartColors.Inside ? (ushort)hearts : ppu.cgram[i];
+        bool gear = t.Length == 4 && cols == 2;   // (a piece of Link's gear: in the colors the player chose for it)
+        ushort Color(int q, int c) => gear && GearPicture.InMenu(t[0], q, c) is >= 0 and var chosen ? (ushort)chosen : cgram((t[q] >> 10 & 7) * 4 + c);
+        ushort[] whole = gear ? GearPicture.WholeInMenu(t[0]) : null;
         ulong key = fromData ? 0x5eedUL : 0;
         foreach (var w in t)
             key = key * 1000003UL ^ w;
         key = key * 31 + (ulong)(cols * 4 + rows);
         ulong colors = 1469598103934665603UL;
-        foreach (var w in t)
+        for (int q = 0; q < t.Length; q++)
             for (int c = 1; c < 4; c++)
-                colors = (colors ^ cgram(((w >> 10) & 7) * 4 + c)) * 1099511628211UL;
+                colors = (colors ^ Color(q, c)) * 1099511628211UL;
+        foreach (ushort c in whole ?? Array.Empty<ushort>())
+            colors = (colors ^ c) * 1099511628211UL;
         if (s_pictures.TryGetValue(key, out var hit) && hit.colors == colors)
             return hit.image;
         int pw = cols * 8, ph = rows * 8;
@@ -413,9 +423,9 @@ public sealed partial class ItemRegistry
         for (int q = 0; q < t.Length; q++)
         {
             ushort w = t[q];
-            int tile = w & 0x3ff, pal = (w >> 10) & 7;
+            int tile = w & 0x3ff;
             bool hflip = (w & 0x4000) != 0, vflip = (w & 0x8000) != 0;
-            for (int y = 0; y < 8; y++)
+            for (int y = 0; y < 8 && whole == null; y++)
             {
                 ushort row = vram(0x7000 + tile * 8 + (vflip ? 7 - y : y));
                 for (int x = 0; x < 8; x++)
@@ -424,13 +434,16 @@ public sealed partial class ItemRegistry
                     int c = (row >> bit & 1) | (row >> (8 + bit) & 1) << 1;
                     if (c == 0)
                         continue;
-                    ushort col = cgram(pal * 4 + c);
+                    ushort col = Color(q, c);
                     uint r = (uint)(col & 31) * 255 / 31, g = (uint)(col >> 5 & 31) * 255 / 31, b = (uint)(col >> 10 & 31) * 255 / 31;
                     px[(q / cols * 8 + y) * pw + q % cols * 8 + x] = 0xff000000 | b << 16 | g << 8 | r;
                 }
             }
         }
-        ClearBackground(px, pw, ph);
+        if (whole == null)
+            ClearBackground(px, pw, ph);
+        else
+            px = Array.ConvertAll(whole, c => c == 0 ? 0u : 0xff000000u | (uint)(c >> 10 & 31) * 255 / 31 << 16 | (uint)(c >> 5 & 31) * 255 / 31 << 8 | (uint)(c & 31) * 255 / 31);
         var image = new ModImage(pw, ph, px);
         s_pictures[key] = (image, colors);
         return image;

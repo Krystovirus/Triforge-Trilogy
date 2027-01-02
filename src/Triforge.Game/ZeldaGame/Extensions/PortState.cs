@@ -469,6 +469,8 @@ public static partial class PortState
                 }
                 return d;
             }
+            if (t == typeof(Triforge.Snes.Ppu.ExtImage))
+                into = null;   // (never written over: the one there may be a picture of the game's, an item's icon)
             var o = into != null && into.GetType() == t ? into : RuntimeHelpers.GetUninitializedObject(t);
             _seen[id] = o;
             foreach (var f in InstanceFields(t))

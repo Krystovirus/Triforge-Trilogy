@@ -40,6 +40,8 @@ public sealed class UiInput
     public bool PageDown { get; internal set; }
     /// <summary>Y or Page up is down now, since this frame or before (for what shows only while it is held).</summary>
     public bool HoldsPageUp { get; internal set; }
+    /// <summary>Confirm is down now, since this frame or before (a line drawn while it is held).</summary>
+    internal bool HoldsConfirm { get; set; }
     /// <summary>Where the left mouse button or a finger is down now, in window pixels; null: nowhere. A finger that moves is
     /// where it is now.</summary>
     public Point? PressedAt { get; internal set; }
@@ -693,7 +695,7 @@ internal static partial class UiScreens
             s_prevMenu = menu;
         }
         s_bindings = Input.InputBindings.Changes;
-        var mouse = Input.InputDevice.ScriptedMouse?.Invoke() ?? (active ? Mouse.GetState() : s_prevMouse);
+        var mouse = Input.InputDevice.ScriptedMouse?.Invoke() ?? (active ? WindowPicture.OnPicture(Mouse.GetState()) : s_prevMouse);
         bool K(Keys k) => kb.IsKeyDown(k) && !s_prevKb.IsKeyDown(k);
         bool Held(Input.SnesButton b) => (bits & 1 << Input.InputBindings.Bit[(int)b]) != 0;
         int Way(Keys k, Input.SnesButton b) => kb.IsKeyDown(k) || Held(b) ? 1 : 0;
@@ -730,6 +732,7 @@ internal static partial class UiScreens
             PageUp = fire && dir == 4, PageDown = fire && dir == 5,
             Held = new Point(Way(Keys.Right, Input.SnesButton.Right) - Way(Keys.Left, Input.SnesButton.Left), Way(Keys.Down, Input.SnesButton.Down) - Way(Keys.Up, Input.SnesButton.Up)),
             HoldsPageUp = kb.IsKeyDown(Keys.PageUp) || Held(Input.SnesButton.Y),
+            HoldsConfirm = kb.IsKeyDown(Keys.Enter) || kb.IsKeyDown(Keys.Space) || Held(Input.SnesButton.A),
             PressedAt = mouse.LeftButton == ButtonState.Pressed ? mouse.Position : null,
             // SNES A confirms, B goes back, L / R switch tabs; Enter / Space, Escape / Backspace and Q / E always do.
             Confirm = K(Keys.Enter) || K(Keys.Space) || P(Input.SnesButton.A),

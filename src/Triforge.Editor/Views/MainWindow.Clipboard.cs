@@ -167,11 +167,11 @@ public sealed partial class MainWindow
         Step step = null;
         try
         {
-            step = Begin("Cut " + SelectionName(), upper ? new[] { $"upper:{OpenKey}" } : ChoiceParts());
+            step = Begin("Cut " + SelectionName(), upper ? new[] { AuthoredUpperPart } : ChoiceParts());
             if (_selTiles is { } t)
             {
                 var cells = Enumerable.Range(0, t.Width * t.Height).Select(i => new PixelPoint(t.X + i % t.Width, t.Y + i / t.Width));
-                if (upper) ApplyUpper(cells.Select(p => (p.X, p.Y, -1)));
+                if (upper) ApplyAuthoredUpper(cells.Select(p => (p.X, p.Y, -1)));
                 else { EraseTiles(cells); TestClipboardBeforeStore?.Invoke(); StoreTiles(OpenKey, _work[OpenKey]); }
             }
             foreach (var ev in _selEvents.ToList()) DeleteNow(ev);

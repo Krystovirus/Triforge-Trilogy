@@ -12,6 +12,41 @@ namespace Triforge.Editor;
 
 internal static partial class SelfTest
 {
+    private static void QuickNativeMaterialTest(MainWindow w,string folder,Action<string> log)
+    {
+        void Settle()=>Pump(Task.Delay(120));
+        void Check(bool ok,string name){if(!ok)throw new InvalidOperationException(name);log("PASS Native material: "+name);}
+        var map=Find(w.Maps,MapKind.Area,0x2c);
+        Pump(w.Open(map));Pump(w.EnterMapEvents());Settle();
+        // Choose a free cell, add a real native sprite rather than a scripted event.
+        var free=Enumerable.Range(5,20).Select(x=>new PixelPoint(x,8)).First(c=>!w.OpenEvents.Any(e=>e.X==c.X&&e.Y==c.Y));
+        w.TestAdd(EventKind.Sprite,free);Settle();Pump(w.Open(map));Settle();
+        var original=w.OpenEvents.Single(e=>e.X==free.X&&e.Y==free.Y&&e.Source is OverworldSprite);
+        var old=(OverworldSprite)original.Source;
+        w.TestChooseCell(free);w.ShowTab(SideTab.Edit);Settle();
+        var button=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="MapEventMaterial"&&b.IsEffectivelyVisible);
+        w.TestMaterialWindow=win=>{
+            win.Show();Settle();
+            var check=win.GetVisualDescendants().OfType<CheckBox>().Single(c=>c.Content as string=="Override material for this placement");
+            check.IsChecked=true;Settle();
+            win.GetVisualDescendants().OfType<NumericUpDown>().Single(c=>c.Name=="EventMaterialOpacity").Value=43;
+            Settle();win.TestOk();
+        };
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Settle();
+        for(int i=0;i<30&&!w.OpenEvents.Any(e=>e.X==free.X&&e.Y==free.Y&&e.Source is OverworldSprite{Variant:>0});i++)Settle();
+        w.TestMaterialWindow=null;
+        var added=w.OpenEvents.Single(e=>e.X==free.X&&e.Y==free.Y&&e.Source is OverworldSprite);
+        var placed=(OverworldSprite)added.Source;
+        Check(placed.Type==old.Type&&placed.Variant>0&&w.SpritesModel.Variants.Single(v=>v.Variant==placed.Variant).Material is {Opacity:43},
+            "native sidebar uses a private variant without conversion to scripted event");
+        Check(w.SpritesModel.All.Single(v=>v.Id==old.Type).Material==null,"original enemy definition untouched");
+        Pump(w.UndoStep(true));Settle();
+        Check(w.OpenEvents.Any(e=>e.X==free.X&&e.Y==free.Y&&e.Source is OverworldSprite{Variant:0})&&w.SpritesModel.Variants.All(v=>v.Variant!=placed.Variant),"one undo removes both placement assignment and private variant");
+        Pump(w.UndoStep(false));Settle();
+        Check(w.Save()&&Triforge.Modding.GameDatabase.Read(w.DataPath).Variants[placed.Variant.ToString()].Material is {Opacity:43},"native placement material persists through save");
+        Snap(w,Path.Combine(folder,"map-native-material.png"));
+    }
+
     private static void EventWorkflowTest(MainWindow w, string folder, Action<string> log)
     {
         int count = 0;
@@ -33,8 +68,10 @@ internal static partial class SelfTest
         });
         Pump(w.Open(map)); Settle();
         string before = w.BookModel.ToJson();
-        Check(FindControl<ToggleButton>("MapEventBrowse").IsChecked == true && Rows().Any(b => b.Tag is MapEvent { Source: ScriptRef r } && r.Id == id), "map events are discoverable without opening the object catalog");
+        Check(FindControl<ComboBox>("MapDockView").SelectedIndex == 0 && Rows().Any(b => b.Tag is MapEvent { Source: ScriptRef r } && r.Id == id), "map events are discoverable without opening the object catalog");
         Check(Rows().Count == w.OpenEvents.Count, "the browser retains all loaded map objects and references");
+        FindControl<ComboBox>("MapEventFilter").SelectedIndex=1;Settle();Check(Rows().Count>0&&Rows().All(b=>b.Tag is MapEvent {Source:ScriptRef}),"Authored events filter isolates project-authored entries");
+        FindControl<ComboBox>("MapEventFilter").SelectedIndex=0;Settle();Check(Rows().Count==w.OpenEvents.Count&&w.BookModel.ToJson()==before,"All events restores the complete unmodified list");
         var search = w.GetVisualDescendants().OfType<TextBox>().Single(b => b.Watermark as string == "Find an event on this map…");
         search.Text = "Gate keeper"; Settle();
         Check(Rows().Count == 1, "search narrows the current map without changing it");
@@ -42,9 +79,9 @@ internal static partial class SelfTest
         Check(w.ChosenEventTitle == "Gate keeper" && FindControl<Button>("MapEventCommands").IsEnabled, "selecting a list entry finds it and opens its inspector");
         Check(Rows().Single().IsChecked == true && w.BookModel.ToJson() == before, "selection stays synchronized and browsing preserves data");
         search.Text = ""; Settle();
-        Click(FindControl<ToggleButton>("MapEventCatalog"));
-        Check(FindControl<ToggleButton>("MapEventCatalog").IsChecked == true && Rows().Count == 0, "the full object catalog remains directly available");
-        Click(FindControl<ToggleButton>("MapEventBrowse"));
+        FindControl<ComboBox>("MapDockView").SelectedIndex=1; Settle();
+        Check(FindControl<ComboBox>("MapDockView").SelectedIndex == 1 && Rows().Count == 0, "the full object catalog remains directly available");
+        FindControl<ComboBox>("MapDockView").SelectedIndex=0; Settle();
         Check(Rows().Count == w.OpenEvents.Count, "returning from the catalog restores the event list");
         var menu = (StackPanel)((Flyout)FindControl<Button>("MapNewEvent").Flyout).Content;
         Check(menu.Children.OfType<Button>().Count() == MainWindow.QuickEvents.Length + 1, "new event offers all existing templates plus a blank event");
@@ -76,7 +113,7 @@ internal static partial class SelfTest
             Check(Words(win, "for an adventure.") && Words(win, "The path leads to the next map."), "dialogue shows every authored line rather than only the first line");
             win.TestOk();
         };
-        Click(FindControl<ToggleButton>("MapEventCatalog"));
+        FindControl<ComboBox>("MapDockView").SelectedIndex=1; Settle();
         w.GetVisualDescendants().OfType<TextBox>().Single(b => b.Watermark as string == "Find tiles and objects…").Text = "Octorok";
         Settle();
         w.BeginEventPlacement(person);
@@ -84,7 +121,7 @@ internal static partial class SelfTest
         w.TestEventWindow = null; w.TestPickCommand = null; w.TestCommandWindow = null;
         string created = w.BookModel.ToJson();
         Check(!w.EventPlacementActive && w.ChosenEventTitle == "Person" && w.BookModel.Events.Last().Pages[0].Commands.Count == 2, "Done returns to the newly created event in selection mode");
-        Check(FindControl<ToggleButton>("MapEventBrowse").IsChecked == true, "creating from a filtered catalog returns to the map event list");
+        Check(FindControl<ComboBox>("MapDockView").SelectedIndex == 0, "creating from a filtered catalog returns to the map event list");
         Check(Rows().Any(b => b.Tag is MapEvent { Title: "Person" } && b.IsChecked == true), "the newly created event appears selected in the browser");
         Pump(w.UndoStep(true)); Settle();
         Check(w.BookModel.ToJson() == before && !Rows().Any(b => b.Tag is MapEvent { Title: "Person" }), "one undo removes the complete new event and refreshes the list");
@@ -104,6 +141,42 @@ internal static partial class SelfTest
         Pump(w.EditEvent(w.OpenEvents.Single(e => e.Source is ScriptRef r && r.Id == id))); Settle(); w.TestEventWindow = null;
         Check(w.BookModel.ToJson() == created, "inspecting state pages does not change saved commands");
         Check(w.Save() && EventBook.Beside(w.DataPath).ToJson() == created, "new events survive saving and reloading");
+        var personEvent=w.BookModel.Events.Last();
+        int personId=personEvent.Id;
+        w.TestEventWindow=win=>
+        {
+            win.Show();Settle();
+            win.GetVisualDescendants().OfType<Expander>().Single(e=>e.Name=="EventMaterial").IsExpanded=true;Settle();
+            var toggle=win.GetVisualDescendants().OfType<CheckBox>().Single(b=>b.Content as string=="Override material for this page");
+            toggle.IsChecked=true;Settle();
+            win.GetVisualDescendants().OfType<NumericUpDown>().Single(c=>c.Name=="EventMaterialOpacity").Value=35;
+            win.GetVisualDescendants().OfType<NumericUpDown>().Single(c=>c.Name=="EventMaterialHue").Value=120;
+            var shaderBox=win.GetVisualDescendants().OfType<Expander>().Single(e=>e.Header as string=="Optional pixel shader");
+            shaderBox.IsExpanded=true;Settle();
+            var code=win.GetVisualDescendants().OfType<TextBox>().Single(c=>c.Name=="EventMaterialShader");
+            var apply=win.GetVisualDescendants().OfType<Button>().Single(c=>c.Name=="EventMaterialShaderApply");
+            code.Text="garbage()";Settle();Check(!apply.IsEnabled,"invalid shader cannot be applied");
+            code.Text="rgb(b,g,r)";Settle();Click(apply);
+            Check(w.BookModel.Events.Single(e=>e.Id==personId).Pages[0].Material is {Opacity:35,Hue:120,Shader:"rgb(b,g,r)"},
+                "event panel edits independent page material and validates shader");
+            code.BringIntoView();Settle();Snap(win,Path.Combine(folder,"event-material-shader.png"));
+            win.TestOk();
+        };
+        Pump(w.EditEvent(w.OpenEvents.Single(e=>e.Source is ScriptRef r&&r.Id==personId)));Settle();w.TestEventWindow=null;
+        Check(w.Save()&&EventBook.Beside(w.DataPath).Events.Single(e=>e.Id==personId).Pages[0].Material is {Opacity:35,Shader:"rgb(b,g,r)"}
+            && EventBook.Beside(w.DataPath).Events.Single(e=>e.Id==id).Pages.All(p=>p.Material==null),"event material persists without altering another event");
+        // The new top-level action is visible without opening the full event editor.
+        Click(Rows().Single(b=>b.Tag is MapEvent{Source:ScriptRef r}&&r.Id==personId));
+        var quickMaterial=FindControl<Button>("MapEventMaterial");
+        bool opened=false;
+        w.TestMaterialWindow=win=>{
+            opened=true;win.Show();Settle();
+            win.GetVisualDescendants().OfType<NumericUpDown>().Single(c=>c.Name=="EventMaterialOpacity").Value=68;
+            Settle();win.TestOk();
+        };
+        Click(quickMaterial);Settle();w.TestMaterialWindow=null;
+        Check(opened&&w.BookModel.Events.Single(e=>e.Id==personId).Pages[0].Material is {Opacity:68},"sidebar material action edits without opening event commands");
+        Pump(w.UndoStep(true));Settle();Check(w.BookModel.Events.Single(e=>e.Id==personId).Pages[0].Material is {Opacity:35},"sidebar material undo restores prior settings");
         Snap(w, Path.Combine(folder, "map-event-workflow.png"));
         log($"Event workflow: {count} passed");
     }

@@ -30,6 +30,8 @@ internal sealed class WorldBook
     public int Version { get; set; } = 1;
     /// <summary>Authoring preference only. Existing expanded tiles are retained when enabled.</summary>
     public bool VanillaTilesOnly { get; set; }
+    /// <summary>Native graphics only, but allow new map16 combinations from original map8 squares.</summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool CompleteNativeCorners { get; set; }
     /// <summary>What the project began as.</summary>
     public ProjectKind Kind { get; set; } = ProjectKind.Game;
     /// <summary>The project's name (its simple title screen shows it).</summary>
@@ -50,12 +52,15 @@ internal sealed class WorldBook
 
     /// <summary>The game's own areas' upper layers (RPG Maker's upper layer: tiles drawn over Link), drawn by the engine.</summary>
     public List<BookUpper> AreaUppers { get; set; }
+    /// <summary>Independent authored visual layers, above the two native tile planes.</summary>
+    public List<BookLayerDefinition> NumberedLayers { get; set; }
+    public List<BookAreaLayers> AreaLayers { get; set; }
     /// <summary>Native ground cells carrying another area's appearance; reference IDs only, no image data.</summary>
     public List<BookUpper> AreaLooks { get; set; }
     /// <summary>The tiles that, put in an upper layer, stop Link (the others: he passes under them, RPG Maker's star).</summary>
     public List<int> UpperSolid { get; set; }
 
-    public bool IsEmpty => !VanillaTilesOnly && Maps.Count == 0 && Folders.Count == 0 && Start == null && Name == null && !Scenes && (AreaUppers == null || AreaUppers.Count == 0) && (AreaLooks == null || AreaLooks.Count == 0);
+    public bool IsEmpty => !VanillaTilesOnly && Maps.Count == 0 && Folders.Count == 0 && Start == null && Name == null && !Scenes && (AreaUppers == null || AreaUppers.Count == 0) && (AreaLooks == null || AreaLooks.Count == 0) && (AreaLayers == null || AreaLayers.Count == 0) && (NumberedLayers == null || NumberedLayers.Count == 0);
 
     /// <summary>A project of the launcher's, or one that has maps of its own: not a game data where only a preference or a few tiles were kept.</summary>
     [JsonIgnore] public bool IsProject => Name != null || Maps.Count > 0 || Folders.Count > 0 || Start != null || Scenes;
@@ -64,6 +69,14 @@ internal sealed class WorldBook
     public BookUpper AreaUpper(int area) => AreaUppers?.FirstOrDefault(u => u.Area == area);
     /// <summary>A game area's tiles that keep another area's look (null when it has none).</summary>
     public BookUpper AreaLook(int area) => AreaLooks?.FirstOrDefault(u => u.Area == area);
+    public BookAreaLayers AreaLayerStack(int area)=>AreaLayers?.FirstOrDefault(a=>a.Area==area);
+    public static List<BookLayerDefinition> DefaultLayers()=>new()
+    {
+        new(){Id=3,Name="Structures / scenery",AboveActors=false},
+        new(){Id=4,Name="Details",AboveActors=false},
+        new(){Id=5,Name="Foreground",AboveActors=true}
+    };
+    public List<BookLayerDefinition> LayerDefinitions()=>NumberedLayers??DefaultLayers();
 
     private static readonly JsonSerializerOptions kJson = new()
     {
@@ -156,6 +169,7 @@ internal sealed class WorldBook
         WorldBook book;
         try { book = Beside(assetsFile); }
         catch (Exception e) { Game.Log.Error("World", "The game data's maps could not be read: " + e.Message); return false; }
+        NumberedMapLayers.Clear();
         if (book.IsEmpty) return false;
         int solid = SolidTile();
         string folder = Path.GetDirectoryName(Path.GetFullPath(assetsFile)) ?? "";
@@ -189,6 +203,7 @@ internal sealed class WorldBook
                 var sheet=sets.GetValueOrDefault(m.Tileset);
                 FieldTerrain.Attach(terrain,m,s_worlds[m.Id],sheet.Image,book.UpperSolid,sheet.Types);
 #endif
+                NumberedMapLayers.Register(s_worlds[m.Id],false,0,0,m.Width,m.Height,m.Look,m.Layers,book.LayerDefinitions(),sets.TryGetValue(m.Tileset,out var overlaySet)?overlaySet.Image:null);
             }
             catch (Exception e) { Game.Log.Error("World", $"Map {m.Id} ({m.Name}): " + e.Message); }
         }
@@ -219,6 +234,14 @@ internal sealed class WorldBook
                     PutUpper(null, (a & 7) * 512 + x * 16, ((a & 0x3f) >> 3) * 512 + y * 16, t, a, null, book.UpperSolid, a >= 0x40);
             }
             catch (Exception e) { Game.Log.Error("World", $"Area {u.Area:X2}'s upper layer: " + e.Message); }
+        foreach(var area in book.AreaLayers??new())
+            try
+            {
+                int a=area.Area;
+                if(a<0||a>=0x80||area.Size is not (32 or 64))continue;
+                NumberedMapLayers.Register(null,a>=0x40,(a&7)*512,((a&0x3f)>>3)*512,area.Size,area.Size,a,area.Layers,book.LayerDefinitions(),null);
+            }
+            catch(Exception e){Game.Log.Error("World",$"Area {area.Area:X2} layers: {e.Message}");}
         if (book.Start is { Room: int sr } rs && RoomBook.IsMade(sr))
         {
             // a room made (a dungeon, a house, a cave): a starting point of its own, on the tile
@@ -298,6 +321,7 @@ internal sealed class WorldBook
     /// </summary>
     public static void AfterFrame()
     {
+        NumberedMapLayers.Draw();
 #if TRIFORGE_ENGINE
         if(s_maps.Count==0 && !RoomBook.HasEffects)return;
         if(RoomRelief.Any && RoomRelief.Shown)
@@ -445,6 +469,7 @@ internal sealed class BookMap
 
     /// <summary>Its upper layer (RPG Maker's: drawn over Link; <see cref="BookUpper"/>'s coding), null: none.</summary>
     public string Upper { get; set; }
+    public List<BookLayerTiles> Layers { get; set; }
 
     /// <summary>What its bushes, grass and rocks hide, by tile (null: nothing).</summary>
     public List<OverworldSecret> Secrets { get; set; }

@@ -40,7 +40,7 @@ public static class CrashReports
     /// The game of that profile, started at <paramref name="started"/>, ended with that exit code: when the system
     /// stopped it on an error and it left no report, one is written.
     /// </summary>
-    public static void GameOver(Profile p, DateTime started, int? exitCode)
+    public static void GameOver(Profile p, DateTime started, int? exitCode, string lastWords = null)
     {
         if (exitCode is not { } code || !Crashed(code, OperatingSystem.IsWindows()))
             return;
@@ -55,6 +55,8 @@ public static class CrashReports
             t.AppendLine($"Triforge:  {News.OwnVersion}");
             t.AppendLine($"System:    {RuntimeInformation.OSDescription.Trim()}, {RuntimeInformation.ProcessArchitecture}");
             t.AppendLine($"Exit code: {code} (0x{code:X8})").AppendLine();
+            if (lastWords != null)
+                t.AppendLine("What the program said last:").AppendLine(lastWords).AppendLine();
             string log = Path.Combine(PlayerFolder.For(GameInstall.Folder), "zelda_debug.log");
             if (File.Exists(log) && File.GetLastWriteTimeUtc(log) >= started)
             {

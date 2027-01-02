@@ -22,9 +22,28 @@ internal static class WorldHost
 
     public static string Folder { get; private set; }
     public static string Data => Path.Combine(Folder, "zelda3_assets.dat");
-    public static string Home => Path.Combine(Path.GetDirectoryName(Folder), ".gde", "editor", Path.GetFileName(Folder));
+    /// <summary>What belongs to this server's editor (settings, recovery copies, tests, pictures): beside the world; of one that lies outside the root, in the root.</summary>
+    public static string Home => Project.InRoot(Folder) ? Path.Combine(Path.GetDirectoryName(Folder), ".gde", "editor", Path.GetFileName(Folder))
+        : Path.Combine(Settings.Root, ".gde", "editor", $"{Path.GetFileName(Folder)}-{Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(Folder.ToLowerInvariant())))[..8]}");
+
+    /// <summary>A picture kept as a file: with the project open, else with the world's own things (a world needs no project).</summary>
+    public static string Keep(string relative, byte[] bytes)
+    {
+        if (Project.IsOpen) return Project.Scratch(relative, bytes);
+        string path = Path.GetFullPath(Path.Combine(Home, relative));
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        File.WriteAllBytes(path, bytes);
+        return path;
+    }
+
+    /// <summary>The program ends: the world is free for another editor.</summary>
+    public static void Leave()
+    {
+        string held = Path.Combine(Folder, "editor.lock");
+        try { if (File.Exists(held) && File.ReadAllText(held).Trim() == $"{Environment.ProcessId}") File.Delete(held); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
     /// <summary>The editor's window (a question open over it: only the hands may go on).</summary>
-    public static MainWindow W => s_w ?? throw new ToolException("No world is open: world_open first.");
+    public static MainWindow W => s_w ?? throw new ToolException("No world is open: world_open opens one.");
     public static IReadOnlyList<Window> Windows => s_windows;
 
     public static void Open(string folder)
@@ -92,9 +111,27 @@ internal static class WorldHost
         while (Environment.TickCount64 - calm < quiet && Environment.TickCount64 - start < most)
         {
             Dispatcher.UIThread.RunJobs();
-            if (s_w is { RemoteBusy: true } && s_windows.Count < 2) calm = Environment.TickCount64;
+            if (Working(out bool making)) calm = Environment.TickCount64;
+            if (making && Environment.TickCount64 - start < most && most < 600_000) most = 600_000;   // (a dungeon, a world: minutes, not seconds)
             Thread.Sleep(4);
         }
+    }
+
+    /// <summary>Whether the editor is at work: its map, a preview, or something applied (which goes on after the click that began it).</summary>
+    private static bool Working(out bool making)
+    {
+        making = false;
+        if (s_w == null) return false;
+        bool alone = s_windows.Count < 2;   // (else a task may wait for an answer)
+        if (s_w.DungeonTool is { } d)
+        {
+            if (d.Picker is { } p) return p.Pending is { IsCompleted: false };
+            return making = !d.Pending.IsCompleted;
+        }
+        if (s_w.WorldDialog is { Busy: true }) return making = true;
+        if (s_w.Shapes is { } s && !s.Pending.IsCompleted) return true;
+        making = alone && (!s_w.DungeonFinished.IsCompleted || !s_w.GeneratorCommit.IsCompleted || !s_w.PaintCommit.IsCompleted);
+        return making || alone && (s_w.RemoteBusy || !s_w.WorkspaceSwitch.IsCompleted);
     }
 
     // ---------------------------------------------------------------- pictures

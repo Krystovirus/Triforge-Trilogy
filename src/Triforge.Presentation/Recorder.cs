@@ -138,7 +138,7 @@ internal static class Recorder
     {
         if (!Active || frame < s_from)
             return;
-        int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
+        var (w, h) = WindowPicture.Size(gd);
         if (s_ffmpeg == null)
         {
             (s_w, s_h) = (w, h);

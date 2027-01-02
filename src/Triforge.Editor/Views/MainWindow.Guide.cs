@@ -37,9 +37,9 @@ public sealed partial class MainWindow
             "Press M for map details or F4 to hide the inspector. F5 goes back to ground."),
         new("Stamp", "Tiles, layers and sampling", "Stamp works directly on the selected layer. Each completed edit goes into the undo history.",
             "F5 selects the ground. F6 selects the upper layer where available, useful for roofs and arches. F7 selects events.",
-            "Choose a tile in the palette, press B and drag. Shift-click extends a straight line. Right-click opens the action menu; right-drag a block on the map to sample it. Alt-click samples one tile.",
+            "Choose a tile in the palette, press B and drag. Shift-click extends a straight line. Ctrl or Shift+right-click opens the action menu while stamping; right-click or right-drag samples tiles. Alt-click also samples one tile. Switch back to plain right-click menus in View.",
             "To grow connected terrain from an existing patch, choose Terrain brush and right-drag a 3 × 3 or 5 × 3 sample. Drag over the map to extend it."),
-        new("Stamp", "Stamp workshop and scratch canvas", "The original game assets occupy the full-width bottom dock. Maps remain at the side; the drawing tools and brush settings are above the map.",
+        new("Stamp", "Stamp workshop and scratch canvas", "Stamp assets can sit below the map or at the side. Use Panels to choose a layout, or Auto to adapt to your screen. Drawing tools and brush settings are above the map.",
             "Search or use Jump to assets to find categories. Scroll sideways for more families and vertically inside a tile family. Drag the dock grip to give the assets or map more space.",
             "Turn on Scratch canvas for a resizable right-hand board on outdoor maps. The full-width asset library stays open; F4 switches to Inspector. Draw with the selected tiles, right-drag to erase, or Select and copy a shape. From map imports the current selected region; copy on another map, open this map, and Paste into scratch. Undo and Redo here never change the actual map.",
             "Use brush turns the scratch selection or board into your active stamp. Keep object saves a named brush under My objects. Random tiles chooses a native tile from your sampled pool for pencil, rectangle, ellipse or fill; turn it off for ordinary stamps.",
@@ -54,7 +54,7 @@ public sealed partial class MainWindow
             "Right-click a clear tile and choose Place here / spawn to open the same palette at that location. A selected thumbnail goes directly there.",
             "S or Esc cancels placement. Click an existing object to select it; drag to move it, double-click to edit it, Ctrl+Z to undo."),
         new("Stamp", "Right-click actions and map selection", "The click and the drag have different purposes.",
-            "Right-click to open commands for the clicked place. Open an event, place a sprite, copy, paste, inspect a door or play from here.",
+            "Ctrl or Shift + right-click while stamping opens commands for the clicked place. In Select or Events, right-click normally. Open an event, place a sprite, copy, paste, inspect a door or play from here.",
             "Right-drag in a Stamp drawing tool samples a tile block. Alt-click takes one tile. In Paint and Build right-drag still removes part of the active draft.",
             "Select (S) never duplicates or stamps an object. Drag from an empty tile to select a region or drag an existing selection to move it."),
         new("Paint", "Paint a path", "Open Paint with T on a field. The toolbar shows the selected brush and whether each stroke is direct or part of a draft.",
@@ -62,7 +62,7 @@ public sealed partial class MainWindow
             "With Apply each stroke on, release to change the map and undo with Ctrl+Z. Turn it off before drawing to combine strokes in a preview.",
             "In a draft, right-drag to subtract, or undo one stroke. Enter applies. Esc leaves the tool and asks about unapplied work. In a text box, Esc first returns focus to the map."),
         new("Paint", "Choose native or expanded terrain", "Most smart brushes work in both tile styles. Choose the visual language before drawing.",
-            "In Stamp use the Tile style selector. Vanilla only reuses compatible game tiles and palettes; Expanded permits new blends and regional artwork.",
+            "In Stamp use the Tile style selector. Vanilla uses the original 16 × 16 tiles. Native+ completes missing 16 × 16 combinations from original 8 × 8 graphics and collision types. Expanded also permits new blends and regional artwork.",
             "Open Paint. Terrain includes Dirt path, Lake, Cliff, Hills & ramps, shore and other landforms. Hover a brush for its function. Choose Freehand, Rectangle or Ellipse.",
             "Paint uses selected shape, width and density. Leave room for banks and cliffs. An occupied event or solid tile may prevent a stroke; read the feedback rather than repeatedly clicking.",
             "In direct mode each released stroke applies. In draft mode review the result, subtract with right-drag, then Apply. Done leaves the brush. Ctrl+Z undoes a committed stroke."),
@@ -88,15 +88,15 @@ public sealed partial class MainWindow
         new("Build", "Pieces and crossings", "Use individual parts for custom architecture or place a crossing as a single feature.",
             "Open Pieces. Drag to draw a wall or roof, then add details. Right-drag to remove pieces from the draft.",
             "In Pieces choose a region: Castle, Village, Eastern Ruins, Death Mountain, Lost Woods, Desert, Lake & Wetlands or Dark World. Paint streets, repeat wall sections and place whole native-art objects. Right-drag a panel to lift the complete object.",
-            "Castle includes North, South, East and West wall faces, wide wall sections, and directional corners. Smart castle wall paints full-width native-scale architecture, turns and joins automatically; Rectangle creates a thick perimeter and a right-drag opens a gate. Use Build > Prefabs for the native castle frontage and Build > Parts to draw a fortress and courtyard by hand. Regional pieces use art from your game; balconies and cliff facades are decorative, not new elevation or travel systems. Use Hills & ramps, linked buildings and Events for real elevation and travel.",
+            "Castle includes North, South, East and West wall faces, wide wall sections, and directional corners. Smart castle wall paints full-width native-scale architecture, turns and joins automatically; Rectangle creates a thick perimeter and a right-drag opens a gate. Use Buildings for native castle frontage or Pieces to draw a fortress and courtyard by hand. Regional pieces use art from your game; balconies and cliff facades are decorative, not new elevation or travel systems. Use Hills & ramps, linked buildings and Events for real elevation and travel.",
             "Under Buildings choose Bridge for a water crossing or Tunnel for a passage through high ground. Leave clear walkable land at each end.",
             "Apply and walk the route from both sides. Inspect the approaches as well as the crossing itself."),
         new("Generate", "Preview a landscape", "Pick a generator by how much of the project you want to change.",
             "Wilderness works inside a drawn shape. Choose Rectangle and drag on an outside field. Review the result and change the settings before applying.",
             "Terrain previews a whole field. Choose a preset and seed, then adjust terrain and detail. Lock the parts you want to keep before rerolling.",
-            "Use Polish field for existing marked shores, paths or cliffs. It stays unavailable until there is compatible terrain on the field."),
+            "Use Polish field for existing marked shores, paths or cliffs. In Native+ it rebuilds the same contour with original-art corner combinations; check the preview and Apply. It stays unavailable until there is compatible terrain on the field."),
         new("Generate", "Preview native terrain and change the seed", "Generate builds a larger landscape rather than a brush stroke.",
-            "Choose Generate > Terrain for a whole editable field, or Wilderness for a selected area. In Vanilla only, the native generator uses compatible game tiles.",
+            "Choose Generate > Terrain for a whole editable field, or Wilderness for a selected area. In Vanilla, the native generator uses existing game tiles. Native+ completes missing original-art combinations for smoother banks and cliff faces.",
             "Choose a preset and seed. Change the mountain ridge height, water, paths, vegetation or structures in the available controls. Lock the features to keep when rerolling.",
             "Inspect the boundaries, slopes and walkability. Apply commits the result; Cancel discards only this preview. Return to Stamp Select to inspect or adjust existing objects."),
         new("Generate", "Villages and encounters", "Add a settlement or place enemies in a selected area.",
@@ -185,36 +185,71 @@ public sealed partial class MainWindow
     internal Window GuideWindow;
     private Action<string> _guideTopic;
 
-    private void OpenGuide()
+    private void OpenGuide(string requested = null, bool home = false)
     {
-        var topic = _campaignView != null ? "Campaign" : _storyView != null ? "Story" : _overview != null ? "World" :
+        var topic = requested ?? (PlanOn ? "Maps" : _campaignView != null ? "Campaign" : _storyView != null ? "Story" : _overview != null ? "World" :
             EventsOn && !LegacyStoryEnabled ? "Events" :
             GenerateMode.IsChecked == true ? "Generate" : BuildMode.IsChecked == true ? "Build" :
-            PaintMode.IsChecked == true ? "Paint" : "Stamp";
-        if (GuideWindow != null) { _guideTopic(topic); GuideWindow.Activate(); return; }
+            PaintMode.IsChecked == true ? "Paint" : "Stamp");
+        if (GuideWindow != null) { _guideTopic(home ? "Home" : topic); GuideWindow.Activate(); return; }
 
         var search = new TextBox { Name = "GuideSearch", PlaceholderText = "Search the guide…", Margin = new Thickness(8) };
         AutomationProperties.SetName(search,"Search the editor guide");
         var results = new TextBlock { Name = "GuideResults", Foreground = Ui.Muted, FontSize = 12, Margin = new Thickness(10,0,10,6), TextWrapping = TextWrapping.Wrap };
         var chapters = new StackPanel { Spacing = 3, Margin = new Thickness(8,0,8,10) };
         var index = new ScrollViewer { Content = chapters, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        var sidebarHead = new StackPanel { Children = { search, results } };
-        var side = new DockPanel { Width = 270, Background = Ui.Island, Children = { Docked(sidebarHead,Dock.Top), index } };
+        var lab = new Button { Name = "GuideLearningLab", Content = "Hands-on walkthroughs", Classes = { "gold" }, Margin = new Thickness(8,8,8,0), HorizontalAlignment = HorizontalAlignment.Stretch };
+        lab.Click += (_,_) => OpenLearningLab(topic);
+        var homeButton = new Button { Name="GuideHome", Content=Ui.WithText(Ui.Map,"Guide home"), Margin=new Thickness(8,8,8,0), HorizontalAlignment=HorizontalAlignment.Stretch };
+        var sidebarHead = new StackPanel { Children = { homeButton, lab, search, results } };
+        var side = new DockPanel { Width = 226, Background = Ui.Island, Children = { Docked(sidebarHead,Dock.Top), index } };
         var page = new StackPanel { Spacing = 14, Margin = new Thickness(24,20) };
         var reading = new ScrollViewer { Content = page, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         var window = GuideWindow = new Window
         {
-            Title = "GD Editor guide", Width = 1000, Height = 760, MinWidth = 640, MinHeight = 420,
+            Title = "GD Editor • Learn", Width = 1100, Height = 760, MinWidth = 640, MinHeight = 420,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
             Content = new DockPanel { Background = Ui.Bg, Children = { Docked(side,Dock.Left),reading } }
         };
         var links = new Dictionary<Lesson,ToggleButton>();
+        var chapterGroups=new Dictionary<string,Expander>();
         IBrush Tint(string section) => section switch
         {
             "Stamp" => _modeColors[StampMode], "Paint" => _modeColors[PaintMode],
             "Build" => _modeColors[BuildMode], "Generate" => _modeColors[GenerateMode], _ => Ui.Gold
         };
         TextBlock Text(string value,double size = 15) => new() { Text = value, FontSize = size, TextWrapping = TextWrapping.Wrap };
+        void Home()
+        {
+            page.Children.Clear();reading.Offset=default;
+            foreach(var link in links.Values)link.IsChecked=false;
+            foreach(var expander in chapterGroups.Values)expander.IsExpanded=false;
+            var headline=Text("Make your own adventure",30);headline.Classes.Add("title");
+            var heroText=new StackPanel{Spacing=8,Children={new TextBlock{Text="WELCOME TO GD EDITOR",FontWeight=FontWeight.Bold,Foreground=Ui.Gold},headline, Text("Choose what you want to make. Learn one workflow at a time, then build it in the actual editor.",16)}};
+            var start=new Button{Content="Start a first-map walkthrough",Classes={"gold"},HorizontalAlignment=HorizontalAlignment.Left};
+            start.Click+=(_,_)=>OpenLearningLab("Start");heroText.Children.Add(start);
+            var hero=new Border{Background=Ui.Island2,Padding=new Thickness(19),CornerRadius=new CornerRadius(12),BorderBrush=Ui.Line,BorderThickness=new Thickness(1),Child=heroText};
+            page.Children.Add(hero);
+            page.Children.Add(Text("Explore the tools",22));
+            var cards=new UniformGrid{Name="GuideCards",Columns=2};
+            foreach(var card in GuideCards)
+            {
+                var label=Text(card.Title,19);label.FontWeight=FontWeight.SemiBold;
+                var subtitle=Text(card.Subtitle,13);subtitle.Foreground=Ui.Muted;
+                var badge=Text(card.Section.ToUpperInvariant(),11);badge.Foreground=Ui.Brush(card.Accent);badge.FontWeight=FontWeight.Bold;
+                var art=GuidePicture(card,132);
+                var info=new StackPanel{Spacing=6,Children={art,badge,label,subtitle}};
+                var button=new Button{Name="GuideCard"+card.Section,Content=info,HorizontalContentAlignment=HorizontalAlignment.Stretch,HorizontalAlignment=HorizontalAlignment.Stretch,Margin=new Thickness(4),Padding=new Thickness(11),MinHeight=218};
+                button.Click+=(_,_)=>OpenLearningLab(card.Section);cards.Children.Add(button);
+            }
+            void FitCards(){cards.Columns=window.ClientSize.Width-side.Width>=600?2:1;}
+            EventHandler<SizeChangedEventArgs> resize=(_,_)=>FitCards();
+            cards.AttachedToVisualTree+=(_,_)=>{window.SizeChanged+=resize;FitCards();};
+            cards.DetachedFromVisualTree+=(_,_)=>window.SizeChanged-=resize;
+            page.Children.Add(cards);
+            var refButton=new Button{Content="Browse detailed reference / use search",HorizontalAlignment=HorizontalAlignment.Left};
+            refButton.Click+=(_,_)=>Browse(topic);page.Children.Add(refButton);
+        }
         void Read(Lesson lesson)
         {
             page.Children.Clear();
@@ -225,21 +260,20 @@ public sealed partial class MainWindow
                 return;
             }
             foreach (var (item,b) in links) b.IsChecked = item == lesson;
+            if(chapterGroups.TryGetValue(lesson.Section,out var group))group.IsExpanded=true;
             var section = Text(lesson.Section.ToUpperInvariant(),13);
             section.Foreground = Tint(lesson.Section);
-            page.Children.Add(section);
             var heading = Text(lesson.Title,23);
             heading.Name = "GuideTitle";
             heading.FontWeight = FontWeight.Bold;
-            page.Children.Add(heading);
-            page.Children.Add(Text(lesson.Intro));
-            int n = 0;
-            foreach (var step in lesson.Steps)
+            var intro=new StackPanel{Spacing=9,Children={section,heading,Text(lesson.Intro,16)}};
+
+            page.Children.Add(new Border{Background=Ui.Island2,CornerRadius=new CornerRadius(11),Padding=new Thickness(16),Child=intro});
+            if (CardFor(lesson.Section) is {} card)
             {
-                var number = Text((++n).ToString());
-                number.Foreground = section.Foreground;
-                number.Width = 26;
-                page.Children.Add(new DockPanel { Children = { Docked(number,Dock.Left),Text(step) } });
+                var demo = new Button { Name="GuideDemo", Content="Start a hands-on walkthrough", Classes={"gold"}, HorizontalAlignment=HorizontalAlignment.Stretch };
+                demo.Click+=(_,_)=>OpenLearningLab(lesson.Section); page.Children.Add(demo);
+                var screenshot=new Button{Name="GuideShowScreenshot",Content="View actual editor screenshot"};screenshot.Click+=(_,_)=>ShowGuideScreenshot(card.Section,window);page.Children.Add(screenshot);
             }
             var actions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
             string practiceKey = lesson.Title switch
@@ -278,6 +312,12 @@ public sealed partial class MainWindow
                 actions.Children.Add(go);
             }
             var keys = new Button { Content = "Keyboard shortcuts" };
+            if (lesson.Section is "World" or "Maps")
+            {
+                var go=new Button { Content=lesson.Section=="World"?"Open World Overview":"Open Dungeon Overview",Classes={"gold"} };
+                go.Click+=(_,_)=>{window.Close();if(lesson.Section=="World")ShowOverview();else DungeonOverviewAction=EnterDungeonOverview();};
+                actions.Children.Add(go);
+            }
             if (lesson.Section is "Events" or "Campaign" or "Testing" || lesson.CommandOp != null)
             {
                 var go = new Button { Name = "GuideMapEvents", Content = "Map events", Classes = { "gold" } };
@@ -296,6 +336,20 @@ public sealed partial class MainWindow
             keys.Click += (_,_) => ShowKeys();
             actions.Children.Add(keys);
             page.Children.Add(actions);
+            var steps=new StackPanel{Spacing=9};
+            var more=new StackPanel{Spacing=9,Margin=new Thickness(0,6,0,0)};
+            int n=0;
+            foreach(var step in lesson.Steps)
+            {
+                var number=new Border{Width=32,Height=32,CornerRadius=new CornerRadius(16),Background=Tint(lesson.Section),VerticalAlignment=VerticalAlignment.Top,
+                    Child=new TextBlock{Text=(++n).ToString(),Foreground=Ui.Ink,FontWeight=FontWeight.Bold,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center}};
+                var line=Text(step,15);line.LineHeight=21;
+                var row=new DockPanel{Children={Docked(new Border{Margin=new Thickness(0,0,12,0),Child=number},Dock.Left),line}};
+                var panel=new Border{Background=Ui.Island,CornerRadius=new CornerRadius(9),Padding=new Thickness(13),Child=row};
+                if(n<=3||lesson.CommandOp!=null)steps.Children.Add(panel);else more.Children.Add(panel);
+            }
+            page.Children.Add(Text("How to do it",20));page.Children.Add(steps);
+            if(more.Children.Count>0)page.Children.Add(new Expander{Header=$"More detail ({more.Children.Count} additional steps)",Content=more,IsExpanded=false,HorizontalAlignment=HorizontalAlignment.Stretch});
             var adjacent=GuideLessons.Where(p=>p.Section==lesson.Section).ToArray();
             int lessonIndex=Array.IndexOf(adjacent,lesson);
             var nav=new WrapPanel { ItemSpacing=8,LineSpacing=5 };
@@ -307,8 +361,8 @@ public sealed partial class MainWindow
         {
             var words = (search.Text ?? "").Split(' ',StringSplitOptions.RemoveEmptyEntries);
             links.Clear();
-            chapters.Children.Clear();
-            string section = null;
+            chapterGroups.Clear(); chapters.Children.Clear();
+            string section = null; StackPanel groupItems=null;
             foreach (var item in GuideLessons)
             {
                 string body = $"{item.Section} {item.Title} {item.Intro} {string.Join(" ",item.Steps)}";
@@ -316,15 +370,15 @@ public sealed partial class MainWindow
                 if (section != item.Section)
                 {
                     section = item.Section;
-                    var label = Text(section,13);
-                    label.Margin = new Thickness(6,10,0,3);
-                    label.Foreground = Tint(section);
-                    chapters.Children.Add(label);
+                    var label=Text(section,13);label.FontWeight=FontWeight.SemiBold;
+                    groupItems=new StackPanel{Spacing=3,Margin=new Thickness(2,3,2,5)};
+                    var expander=new Expander{Header=label,Content=groupItems,IsExpanded=words.Length>0||selected==section,HorizontalAlignment=HorizontalAlignment.Stretch};
+                    chapterGroups[section]=expander;chapters.Children.Add(expander);
                 }
                 var link = new ToggleButton { Content = Text(item.Title,13), HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(7,6) };
                 link.Click += (_,_) => Read(item);
-                chapters.Children.Add(link);
+                groupItems.Children.Add(link);
                 links.Add(item,link);
             }
             results.Text = words.Length == 0 ? $"{links.Count} topics · Ctrl+F to search" : $"{links.Count} matching topics";
@@ -332,15 +386,16 @@ public sealed partial class MainWindow
             var target = links.Keys.FirstOrDefault(x=>x.Section==selected)
                 ?? (query.Length > 0 ? links.Keys.FirstOrDefault(x=>x.Title.Equals(query,StringComparison.OrdinalIgnoreCase)) : null)
                 ?? links.Keys.FirstOrDefault();
-            Read(target);
+            if(selected=="Home")Home();else Read(target);
             index.Offset = default;
-            if (target != null && selected != null)
+            if (target != null && selected != null && selected!="Home")
             {
                 var link = links[target];
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => link.BringIntoView(), Avalonia.Threading.DispatcherPriority.Loaded);
             }
         }
         _guideTopic = s => { search.Text = ""; Browse(s); };
+        homeButton.Click+=(_,_)=>_guideTopic("Home");
         search.TextChanging += (_,_) => Browse(null);
         window.KeyDown += (_,e) =>
         {
@@ -351,6 +406,6 @@ public sealed partial class MainWindow
         TitleChrome.Dialog(window);
         FitGenerator(window);
         window.Show(this);
-        Browse(topic);
+        Browse(home ? "Home" : topic);
     }
 }

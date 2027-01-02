@@ -20,11 +20,14 @@ A sprite of one's own made from one of the game's types (the GD Editor's Duplica
 | Member | What it does |
 |---|---|
 | `SpriteId Base { get; }` | The game's type it is made from (its code, its pictures). |
+| `SpriteId? BehaviorType { get; set; }` | Another enemy of the game it behaves as: a soldier that moves as a Stalfos. It keeps its pictures, its place and its figures; how it moves, what it runs into and how it takes a weapon are the other one's. Null: as [SpriteVariant.Base](SpriteVariant). Which ones may: [SpriteVariant.SupportsBorrowedBehavior](SpriteVariant). |
 | `IReadOnlyList<int> Colors { get; set; }` | Its 15 colours of its palette, BGR555 (null: its type's). |
 | `EnemyCombatSettings Combat { get; set; }` | Default attacks and tactics. Null inherits the base enemy's database default. |
 | `int? ContactDamage { get; set; }` | The damage it does by touching Link (0-15, the game's classes; null: its type's). |
 | `int? Health { get; set; }` | Its hit points (null: its type's). |
 | `ILook Look { get; set; }` | Its look of its own (null: the game's pictures). |
+| `EntityMaterial Material { get; set; }` | How its pictures are drawn: see-through, other colors, an effect (null: as its type). |
+| `SpriteId NativeType { get; }` | The game's type it is made as: [SpriteVariant.BehaviorType](SpriteVariant) when it may be borrowed, else [SpriteVariant.Base](SpriteVariant). |
 | `int? PrizePack { get; set; }` | Its prize pack (0-7; null: its type's). |
 | `double? Scale { get; set; }` | Its size: 1.00 the game's, 0.25 to 4 (its picture and its hit box, as [Actor.Scale](Actor); null: its type's). |
 | `int? Speed { get; set; }` | Its speed in percent of the native movement (100 the same, 200 twice; null: its type's). |
@@ -34,15 +37,19 @@ A sprite of one's own made from one of the game's types (the GD Editor's Duplica
 
 | Member | What it does |
 |---|---|
-| `void GiveTo(Sprite actor)` | A sprite of its base type already on the map becomes this variant. |
+| `void GiveTo(Sprite actor)` | A sprite already on the map becomes this variant. It must be of its [SpriteVariant.NativeType](SpriteVariant). |
 | `void PlaceInArea(AreaId area, int x, int y)` | The game sprite of its base type at tile (x, y) of an area (16-pixel tiles from its top left) is this variant. |
 | `void PlaceInRoom(RoomId room, int x, int y)` | The game sprite of its base type at tile (x, y) of a room (16-pixel tiles, 0-31) is this variant. |
 | `void Register(int number)` | Gives it the number the event commands know it by ([SpriteVariant.Find](SpriteVariant)). |
+| `Sprite Spawn(int x, int y, Action<Sprite> onReady = null)` | Makes one appear there. `onReady` is called with it once it has all that is its own. |
+| `static bool CanBorrowBehavior(SpriteId appearance, SpriteId behavior)` | The first can behave as the second. |
 | `static void ClearAll()` | Every place of every variant the game's again, and no variant has a number any more. |
 | `static void ClearAreaPlace(AreaId area, int x, int y)` | The sprite at tile (x, y) of an area the game's again. |
 | `static void ClearNumbers()` | No variant has a number any more. |
 | `static void ClearRoomPlace(RoomId room, int x, int y)` | The sprite at tile (x, y) of a room the game's again. |
 | `static SpriteVariant Find(int number)` | The variant of that number; null: none. |
 | `static SpriteVariant Of(Sprite actor)` | The variant a sprite of the map is; null: none. |
+| `static bool SupportsBehaviorAppearance(SpriteId type)` | A sprite that can take another one's behavior: the ordinary enemies, not bosses, people, traps nor shots. |
+| `static bool SupportsBorrowedBehavior(SpriteId type)` | An enemy whose behavior another one can take: those that need neither a room of their own nor other parts. |
 
-**Types used here:** [AreaId](AreaId), [EnemyCombatSettings](EnemyCombatSettings), [ILook](ILook), [RoomId](RoomId), [Sprite](Sprite), [SpriteId](SpriteId), [Trait](Trait)
+**Types used here:** [AreaId](AreaId), [EnemyCombatSettings](EnemyCombatSettings), [EntityMaterial](EntityMaterial), [ILook](ILook), [RoomId](RoomId), [Sprite](Sprite), [SpriteId](SpriteId), [Trait](Trait)

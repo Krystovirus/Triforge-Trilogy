@@ -227,7 +227,7 @@ internal static class SelfTestCatalog
             File.Delete(file);
             CrashReports.GameOver(p, DateTime.UtcNow, 0);
             check("a game ended well: no report", !File.Exists(file) && CrashReports.Next() == null);
-            CrashReports.GameOver(p, DateTime.UtcNow, error);
+            CrashReports.GameOver(p, DateTime.UtcNow, error, "Stack overflow.");
             var first = CrashReports.Next();
             check("a game stopped by the system: a report made, told once", first != null && first.Profile.Id == p.Id && first.Text.Contains(error.ToString()) && CrashReports.Next() == null);
             File.WriteAllText(file, "the game's own");
@@ -289,10 +289,10 @@ internal static class SelfTestCatalog
 
         LaunchArgs.Set("ALLOW_LOCAL", "1");
         Catalog.Forget();
-        bool changed = Catalog.Refresh(now: true);
+        Catalog.Refresh(now: true);
         var listed = Catalog.Current?.Mods.Select(m => m.Id).OrderBy(x => x).ToArray() ?? Array.Empty<string>();
         check($"catalogue: read from a file (--CATALOG), the entries that are not well formed left out ({listed.Length} kept)",
-            changed && !Catalog.Offline && listed.Length == 7 && !listed.Contains("SelfTestHttp") && !listed.Contains("9 bad id") && !listed.Contains("SelfTestEmpty"));
+            !Catalog.Offline && listed.Length == 7 && !listed.Contains("SelfTestHttp") && !listed.Contains("9 bad id") && !listed.Contains("SelfTestEmpty"));
         check("catalogue: kept for the next time without the internet", File.Exists(Path.Combine(ProfileStore.LauncherFolder, "catalog.json")));
 
         // how many times a mod was downloaded: said on its card and on its page; a mod the catalogue tells nothing of has none
@@ -524,6 +524,18 @@ internal static class SelfTestCatalog
             bool loadable = GameApi.Loads(newer.Api) != false;
             check($"updates: a newer version in the catalogue is offered to the profile ({update?.Version ?? "none"})",
                 loadable ? update is { FromCatalogue: true } && update.Value.Version == newer.Version : update == null);
+            // one only a newer Triforge loads: said in the list, the profile and its page, and no update that would not load
+            string index2 = File.ReadAllText(indexFile);
+            File.WriteAllText(indexFile, "{ \"format\": 1, \"mods\": [ " + M(real.Id,
+                V("99.0.0", "newer.tfmod", Net.Sha256(tfmod2), new FileInfo(tfmod2).Length, "14.999") + ", " + V(real.Version, "real.tfmod", realSha, realSize, real.Api ?? "14.0")) + " ] }");
+            check("updates: the catalogue read again tells that it changed", Catalog.Refresh(now: true));
+            var row = JsonSerializer.SerializeToNode(ModsBridge.List(), State.Json)!.AsArray().First(x => (string)x!["id"] == real.Id);
+            check("updates: a version that takes a newer Triforge is told, not offered as an update", (string)row!["waits"] == "99.0.0" && row["newer"] == null
+                && ModsBridge.UpdateFor(p, installed, Library.All()) == null
+                && (string)JsonSerializer.SerializeToNode(ModsBridge.Details(real.Id), State.Json)!["waits"] == "99.0.0");
+            check("updates: the same catalogue read twice changes nothing", !Catalog.Refresh(now: true));
+            File.WriteAllText(indexFile, index2);
+            Catalog.Refresh(now: true);
             if (loadable)
             {
                 JsonArray Asked(string what) => JsonSerializer.SerializeToNode(ModsBridge.BeforePlay(p), State.Json)![what]!.AsArray();

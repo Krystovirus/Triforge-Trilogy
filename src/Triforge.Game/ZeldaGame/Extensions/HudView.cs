@@ -115,6 +115,7 @@ public static class HudView
     internal static void BeginDrawing(Ppu ppu)
     {
         ppu.hudPieces.Clear();
+        GearPicture.OnMenu(ppu);
         ppu.hudKept = null;
         ppu.hudSheet = null;
         ppu.hudAlways = Sample = false;

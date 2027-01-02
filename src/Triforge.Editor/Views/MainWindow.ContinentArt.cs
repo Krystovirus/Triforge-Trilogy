@@ -80,11 +80,11 @@ public sealed partial class MainWindow
                 // Preserve native water collision underneath the Classic palette, including
                 // at the outside edge where the sea continues beyond the world rectangle.
                 var shore=new Contour((x,y)=>(uint)x>=_width || (uint)y>=_height || plan.Water.Contains(new(x,y)),true);
-                int deep=Variant(_regionTiles[87]);
+
                 foreach(var p in plan.Water)
                 {
                     var m=Output[p];
-                    if(!rim.Contains(p)){Output[p]=m with{Detail=deep,WaterArt=true};continue;}
+                    if(!rim.Contains(p)){Output[p]=m with{Detail=Variant(ClassicWaterArt(p)),WaterArt=true};continue;}
                     ClassicWater(p,shore,m with{Tile=m.Under});
                     Output[p]=Output[p] with{Tile=m.Tile};
                 }

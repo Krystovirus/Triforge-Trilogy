@@ -176,7 +176,7 @@ function phHome() {
       <div class="m-go">${playButton(P)}<p class="cont">${continueLine(P)}</p></div></div>
     <div class="m-body m-two"><div>${updateLine()}${phSec('Your profiles')}<div class="m-lines">${rows.join('')}</div>
         <div class="m-duo"><button class="btn" data-act="new">${PI.plus} New profile</button><button class="btn" data-act="importProfile">${PI.take} Import</button></div></div>
-      <div>${phSec('News')}<div class="m-lines">${news}</div></div></div></section>`;
+      <div>${phSec('News')}<div class="m-lines">${news}</div></div>${versionMark()}</div></section>`;
 }
 
 // ---- a profile: its picture, Play, then one line for each thing it holds
@@ -235,7 +235,7 @@ function phProfileMods(p) {
   const own = MOD_MENU.map(([group, list]) => phSec(group) + `<div class="m-lines">${list.map(x => `<div class="m-line mod" data-act="${modIn(p, x[0]) ? 'modMore' : 'openMod'}" data-m="${esc(modIn(p, x[0])?.folder || '')}" data-id="${x[0]}"><span class="tx" role="button" tabindex="0"><b>${x[1]}</b><small>${esc(x[2])} · ${esc(x[3])}</small>${menuState(p, x)}</span>${menuSwitch(p, x)}</div>`).join('')}</div>`).join('');
   const updates = p.mods.filter(m => m.update).length, bad = p.mods.filter(m => !m.off && m.loads === false);
   const rows = p.mods.filter(m => !inMenu(m)).map(m => `<div class="m-line mod ${m.off ? 'off' : ''}" data-act="modMore" data-m="${esc(m.folder)}">${m.icon ? `<img class="ic px" src="${esc(m.icon)}" alt="">` : '<span class="ic noic"></span>'}
-      <span class="tx" role="button" tabindex="0"><b>${esc(m.name)}</b><small>${esc(m.version || '')}${m.author ? ` · ${esc(m.author)}` : ''}</small>${m.loads === false ? notFor(m) : m.offWith ? offWith(m) : m.update ? `<span class="chip gold">Update: ${esc(m.update)}</span>` : m.kept ? '<span class="chip">Kept at this version</span>' : ''}</span>
+      <span class="tx" role="button" tabindex="0"><b>${esc(m.name)}</b><small>${esc(m.version || '')}${m.author ? ` · ${esc(m.author)}` : ''}</small>${m.loads === false ? notFor(m) : m.offWith ? offWith(m) : m.update ? `<span class="chip gold">Update: ${esc(m.update)}</span>` : m.waits ? waitsChip(m) : m.kept ? '<span class="chip">Kept at this version</span>' : ''}</span>
       <button class="tgl ${m.off ? '' : 'on'}" role="switch" aria-checked="${!m.off}" aria-label="${esc(m.name)}" data-act="mod.toggle" data-m="${esc(m.folder)}"></button></div>`).join('');
   const warn = badMods(bad);
   return phPage('Mods', `${warn}${updates ? `<button class="btn gold wide" data-act="modsUpdateAll">Update ${updates === 1 ? esc(p.mods.find(m => m.update).name) : `all (${updates})`}</button>` : ''}${own}${rows ? phSec('Other mods') + `<div class="m-lines">${rows}</div>` : ''}
@@ -350,11 +350,11 @@ function phMods() {
   if (!S.mods.length)
     return phPage(title, `${cases}<div class="m-none"><h2>No mod yet</h2><p class="muted">Find mods in Browse, or add a .tfmod file you already have.</p>
       <button class="btn gold" data-act="modsCase" data-t="browse">Browse mods</button><button class="btn" data-act="addMods">Add a .tfmod file</button></div>`, { tools });
-  const hasUpdate = m => !!m.newer || m.profiles.some(p => p.update), updates = S.mods.filter(hasUpdate).length, only = S.modFilter === 'updates' && updates;
+  const hasUpdate = m => !!m.newer || m.profiles.some(p => p.update) || !!m.waits, updates = S.mods.filter(hasUpdate).length, only = S.modFilter === 'updates' && updates;
   const all = S.mods.filter(updatable);
   const q = S.modSearch.trim().toLowerCase();
   const list = S.mods.filter(m => (!only || hasUpdate(m)) && (!q || (m.name + ' ' + (m.author || '') + ' ' + (m.tags || []).join(' ') + ' ' + (m.description || '')).toLowerCase().includes(q)));
-  const rows = list.map(m => phModRow(m, 'openMod', [m.loads === false ? notFor(m) : '', hasUpdate(m) ? `<span class="chip gold">Update${m.newer ? `: ${esc(m.newer)}` : ' available'}</span>` : '',
+  const rows = list.map(m => phModRow(m, 'openMod', [m.loads === false ? notFor(m) : '', m.newer || m.profiles.some(p => p.update) ? `<span class="chip gold">Update${m.newer ? `: ${esc(m.newer)}` : ' available'}</span>` : '', waitsChip(m),
     m.profiles.length ? `<span class="chip">In ${m.profiles.length > 2 ? plural(m.profiles.length, 'profile') : m.profiles.map(p => esc(p.name)).join(', ')}</span>` : '<span class="chip">In no profile</span>'].join(''))).join('');
   return phPage(title, `${cases}${S.mods.length > 6 ? `<input type="text" id="modsearch" aria-label="Search my mods" placeholder="Search my mods…" value="${esc(S.modSearch)}">` : ''}
     ${all.length ? `<button class="btn gold wide" data-act="modsUpdateEverywhere">Update ${all.length === 1 ? esc(all[0].name) : `all (${all.length})`}</button>` : ''}
@@ -394,7 +394,7 @@ function phMod() {
   return phPage('Mod', `${m.banner ? `<img class="m-banner px" src="${m.banner}" alt="">` : ''}
     <div class="m-id">${m.icon ? `<img class="ic px" src="${m.icon}" alt="">` : m.remote && m.remote.icon ? '<img class="ic px" id="micon" alt="" hidden>' : ''}<div><b>${esc(m.name)}</b><small>${m.author ? `by ${esc(m.author)}` : ''}</small>
       <div class="tags">${(m.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div></div>
-    ${m.inLibrary || m.inCatalogue ? `<button class="btn gold wide" data-act="install" data-id="${esc(m.id)}">${newer ? `Install ${esc(newer)}…` : 'Install…'}</button>` : ''}
+    ${m.inLibrary || m.inCatalogue ? `<button class="btn gold wide" data-act="install" data-id="${esc(m.id)}">${esc(installLabel(m, newer))}</button>${installedIn(m)}` : ''}
     ${badMod(m, newer)}
     ${news ? `<button class="m-news" data-act="versions"><b>What is new</b>${news}</button>` : ''}
     ${m.description ? `<p class="desc selectable">${esc(m.description)}</p>` : ''}${shots}

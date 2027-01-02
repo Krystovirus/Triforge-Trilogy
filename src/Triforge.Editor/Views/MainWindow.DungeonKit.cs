@@ -187,6 +187,7 @@ public sealed partial class MainWindow
             PlaceKind.RoomPiece => InRoomObjects && !EventsOn && brush.Piece != null && _pieces.Contains(brush.Piece)
                 && !_layerLocked[Math.Max(0, _roomLayer)] && !_layerHidden[Math.Max(0, _roomLayer)],
             PlaceKind.Sprite => EventsOn && SpritePlacementProblem(brush) == null,
+            PlaceKind.Prefab => CanEditEvents && EventsOn && !_bookBroken && brush.Value>=0 && brush.Value<MapPrefabs.All.Count,
             PlaceKind.Script => CanEditEvents && EventsOn && !_bookBroken && brush.Value >= 0 && brush.Value <= QuickEvents.Length,
             PlaceKind.RewardChest or PlaceKind.InventoryChest => CanEditEvents && !_bookBroken,
             PlaceKind.Secret => CanEditEvents && EventsOn,

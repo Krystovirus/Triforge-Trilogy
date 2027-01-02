@@ -27,7 +27,7 @@ internal static partial class SelfTest
             .Single(x => x.Name == name && x.IsEffectivelyVisible);
         Button Tool(string name) => Named<Button>(name);
         void Click(string name) { Tool(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Settle(); }
-        void Right(PixelPoint cell) { w.MapGrid.TestButton(MouseButton.Right, cell); w.MapGrid.TestUp(cell); Settle(); }
+        void Right(PixelPoint cell) { w.MapGrid.TestButton(MouseButton.Right, cell, KeyModifiers.Control); w.MapGrid.TestUp(cell); Settle(); }
         MainWindow.PlaceBrush Brush(string name) => (MainWindow.PlaceBrush)Tool(name).Tag;
         bool Drop(string name, PixelPoint tile)
         {
@@ -36,7 +36,7 @@ internal static partial class SelfTest
             return result == (DragDropEffects.Copy, DragDropEffects.Copy);
         }
         var field = Find(w.Maps, w.EmptyProject ? MapKind.Field : MapKind.Area, w.EmptyProject ? 1 : 0x2c);
-        Pump(w.Open(field)); Pump(w.EnterMapEvents()); Settle();
+        Pump(w.Open(field)); Pump(w.EnterMapEvents()); Settle();Named<Expander>("EventTemplates").IsExpanded=true;Settle();
         Check(Tool("OpenProjectFolder").IsEnabled, "the saved project folder is accessible under Maps");
         Check(new[] { "person", "enemy", "door" }.All(kind => Brush("QuickPlace_" + kind).Value ==
             Array.FindIndex(MainWindow.QuickEvents, p => p.Kind == kind) + 1) && Brush("QuickPlace_chest").Kind == MainWindow.PlaceKind.RewardChest,
@@ -137,6 +137,7 @@ internal static partial class SelfTest
         Click("RoomTravel");
         Check(w.EventPlacementActive && w.Placing.Name == "Door or travel", "Travel beside wall tools enters event placement directly");
         w.TestKey(Avalonia.Input.Key.Escape); Settle();
+        Named<ComboBox>("MapDockView").SelectedIndex=1;Settle();
         Click("DungeonKitDoors");
         Check(!w.MapGrid.RightPicks && Tool("WallDoor_Normal").IsEnabled, "Wall doors returns from Events to the room palette");
         w.Width = 1024; w.Height = 650; Settle();

@@ -8,7 +8,7 @@ class ToolError(Exception):
 
 class Server:
     def __init__(self, exe, *args, modern=False):
-        self.modern, self.n = modern, 0
+        self.modern, self.n, self.progress = modern, 0, []   # progress: what the server said of its long calls (ask with progressToken)
         self.p = subprocess.Popen([os.path.abspath(exe), *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         if not modern:
             self.hello = self.ask("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "gde.py", "version": "1"}})
@@ -20,15 +20,22 @@ class Server:
     def raw(self, method, params=None):
         self.n += 1
         params = dict(params or {})
+        if method == "tools/call":
+            params["_meta"] = {"progressToken": self.n}
         if self.modern:
-            params["_meta"] = {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}}
+            params["_meta"] = params.get("_meta", {}) | {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}}
         self.send({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params})
-        line = self.p.stdout.readline()
-        if not line:
-            raise ToolError("the server ended")
-        o = json.loads(line)
-        assert o["id"] == self.n, o
-        return o
+        while True:
+            line = self.p.stdout.readline()
+            if not line:
+                raise ToolError("the server ended")
+            o = json.loads(line)
+            if o.get("method") == "notifications/progress":
+                assert o["params"]["progressToken"] == self.n, o
+                self.progress.append(o["params"])
+                continue
+            assert o["id"] == self.n, o
+            return o
 
     def ask(self, method, params=None):
         o = self.raw(method, params)

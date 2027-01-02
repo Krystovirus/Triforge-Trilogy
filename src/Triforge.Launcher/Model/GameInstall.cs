@@ -187,6 +187,8 @@ public static class GameInstall
             if (Languages.Current is { } language)
                 args.AddRange(new[] { "--language", language.File });
             LauncherSettings.TellGame(args);
+            if (LaunchArgs.Get("TF_CRASH") is { Length: > 0 } crash)   // (a test: a game that stops, and what is told of it)
+                args.Add("--TF_CRASH=" + crash);
             if (replay == null)
                 RetroAchievements.TellGame(args, profile);
             if (replay != null)

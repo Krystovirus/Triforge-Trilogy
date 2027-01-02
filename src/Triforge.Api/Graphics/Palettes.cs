@@ -212,6 +212,23 @@ public static class Colors
     public static int ToSnes(uint rgba) =>
         (int)((rgba & 0xff) >> 3 | (rgba >> 8 & 0xff) >> 3 << 5 | (rgba >> 16 & 0xff) >> 3 << 10);
 
+    /// <summary>Adjust a BGR555 color from its original value. Hue is degrees; saturation, contrast and
+    /// light are relative percentages. Saturation -100 is monochrome. A transparent/sentinel value is kept.</summary>
+    public static int ShiftSnes(int word, double hue, double saturation, double contrast = 0, double light = 0)
+    {
+        if (word < 0 || hue == 0 && saturation == 0 && contrast == 0 && light == 0) return word;
+        double r=(word&31)/31.0, g=(word>>5&31)/31.0, b=(word>>10&31)/31.0;
+        double max=Math.Max(r,Math.Max(g,b)), min=Math.Min(r,Math.Min(g,b)), d=max-min, l=(max+min)/2;
+        double h=d==0 ? 0 : max==r ? ((g-b)/d)%6 : max==g ? (b-r)/d+2 : (r-g)/d+4;
+        double s=d==0 ? 0 : d/(1-Math.Abs(2*l-1));
+        h=((h*60+hue)%360+360)%360/60;
+        s=Math.Clamp(s*(1+saturation/100),0,1);
+        double c=(1-Math.Abs(2*l-1))*s, x=c*(1-Math.Abs(h%2-1)), m=l-c/2;
+        (r,g,b)=h switch { <1 => (c,x,0.0), <2 => (x,c,0.0), <3 => (0.0,c,x), <4 => (0.0,x,c), <5 => (x,0.0,c), _ => (c,0.0,x) };
+        int Q(double v) => (int)Math.Round(Math.Clamp(((v+m)-.5)*(1+contrast/100)+.5+light/100,0,1)*31);
+        return (word&0x8000)|Q(r)|Q(g)<<5|Q(b)<<10;
+    }
+
     /// <summary>An opaque color from its red, green, blue (0-255).</summary>
     public static uint Rgb(int r, int g, int b) => 0xff000000u | (uint)(b & 0xff) << 16 | (uint)(g & 0xff) << 8 | (uint)(r & 0xff);
 }

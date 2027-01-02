@@ -16,6 +16,12 @@ public sealed partial class MainWindow
         private bool? _classicOverride;
         internal bool ClassicDark=>_classicOverride??DarkCollection.SelectedIndex==0;
         private bool _darkSwatchesReady;
+        private bool DarkField=>!_room && (_w.LookArea&0x40)!=0;
+        private int DefaultDarkClimate=>(_w.LookArea&0x3f) switch {
+            3 or 4 or 5 or 7 or 11 or 12 or 13 or 15=>9,
+            48 or 49 or 56 or 57 or 60=>10,
+            24 or 25 or 26 or 27 or 28 or 29 or 30=>11,
+            _=>8};
 
         private void ConfigureDarkCollection()
         {
@@ -72,7 +78,7 @@ public sealed partial class MainWindow
                     else if(species)pixels=index switch {
                         20=>_regionTiles[87],21 or 22=>SpectralFlower(index,0),
                         25=>ClassicDark?ClassicProp(1):FenProp(Flint,0),
-                        _=>ClassicDark?ClassicProp(0):FenProp(Bramble,0)};
+                        _=>ClassicDark?ClassicProp(2):FenProp(Bramble,0)};
                     else pixels=ShadowFloor(picker==RegionPicker?Math.Clamp(kind,10,15):kind switch {8=>10,9=>11,10=>12,12=>15,_=>14},0);
                     var pic=new Picture(w,h);
                     for(int y=0;y<h/16;y++)for(int x=0;x<w/16;x++)
@@ -147,7 +153,7 @@ public sealed partial class MainWindow
         private static int RegionIdentity(int kind,bool classic)=>classic && kind is >=10 and <=15?kind+30:kind;
 
         private uint[] ClassicFloor(int kind,int variant)=>_regionTiles[kind switch {
-            10=>variant%9==0?15:14,11=>16,12=>17,13=>19,14=>88,_=>25}];
+            10=>variant%13==0?89:variant%9==0?15:14,11=>16,12=>17,13=>19,14=>variant%9==0?90:88,_=>25}];
 
         private GroveInk ClassicVines()
         {
@@ -173,9 +179,28 @@ public sealed partial class MainWindow
             return pixels;
         }
 
+        internal uint[] ClassicWaterArt(PixelPoint p)
+        {
+            int v=Fleck(p.X,p.Y,814)%24;
+            var water=_regionTiles[87];
+            if(v>=4)return water;
+            if(_shadowArt.TryGetValue((-87,v),out var cached))return cached;
+            // Never sample another map16 water ID: some Dark World banks
+            // reinterpret those IDs as tree or ruin art. Draw a sparse
+            // native-palette ripple on the genuine local deep-water tile.
+            var pixels=(uint[])water.Clone();
+            int x=2+v%2*5,y=3+v*3,len=3+v%2;
+            for(int i=0;i<len;i++)
+            {
+                int at=y*16+x+i;
+                pixels[at]=Tint(water[at],Gem(0x80c0a0),i==0||i==len-1?14:25);
+                if(i>0 && i<len-1)pixels[at+16]=Shade(water[at+16],82);
+            }
+            return _shadowArt[(-87,v)]=pixels;
+        }
         private void ClassicWater(PixelPoint p,Contour shore,DecorBook.Mark ground)
         {
-            var floor=ArtFor(ground.Tile);var water=_regionTiles[87];
+            var floor=ArtFor(ground.Tile);var water=ClassicWaterArt(p);
             // Native dark outline and an uneven narrow bank, sampled in world pixels.
             uint ink=_regionTiles[79].Where(c=>c!=0).MinBy(c=>ValueOf(c));
             var pixels=new uint[256];int surface=0;
@@ -183,7 +208,7 @@ public sealed partial class MainWindow
             {
                 int k=y*16+x;double d=shore.Sample(p.X*16+x,p.Y*16+y).d;
                 double bank=1.4+.7*((x+y)&1);
-                pixels[k]=d<bank?floor[k]:d<bank+1.6?ink:water[k];
+                pixels[k]=d<bank?floor[k]:d<bank+1.6?ink:d<bank+3.7?Shade(water[k],75):d<bank+5.4?Tint(water[k],floor[k],15):water[k];
                 if((x&7)==4 && (y&7)==4 && d>=3)surface|=8<<((y/8*2+x/8)*4);
             }
             int detail=Canopy[p]=Variant(pixels);
@@ -197,21 +222,43 @@ public sealed partial class MainWindow
             if(_w._project.Start is {Room:null} start && start.Map==_w._open.Id)
                 for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)safe.Add(new(start.X+i,start.Y+j));
             var map=SourceMap;var top=SourceTop;
-            var free=_mask.Where(p=>!safe.Contains(p) && top[p.Y,p.X]<0 &&
-                (_known.GetValueOrDefault(p) is not {} m?OpenSoil(map[p.Y,p.X]):
-                 m.Crossing==null && m.Stamp==null && (m.Terrain=="wild:soil" || Plateau(m)))).ToHashSet();
-            DecorBook.Mark Ground(PixelPoint p)=>_known.GetValueOrDefault(p)??new(map[p.Y,p.X],0);
+            var area=_mask;
+            if(Species.SelectedIndex==19 && Shape.SelectedIndex!=1 && _mask.Count==1)
+            {
+                var center=_mask.First();area=new HashSet<PixelPoint>();
+                for(int y=center.Y-2;y<=center.Y+2;y++)for(int x=center.X-1;x<=center.X+2;x++)
+                    if((uint)x<_width && (uint)y<_height)area.Add(new(x,y));
+            }
             int brush=Species.SelectedIndex;
+            bool Cover(PixelPoint p)=>ReplaceCover.IsChecked==true && _known.GetValueOrDefault(p) is
+                {Terrain:"wild:plant",Stamp:null,Crown:<0,Plant:5 or 6 or 7 or 8,Detail:>=0} m
+                && m.Tile==m.Under && top[p.Y,p.X]==m.Detail;
+            var free=area.Where(p=>!safe.Contains(p) && (Cover(p) ||
+                top[p.Y,p.X]<0 && (_known.GetValueOrDefault(p) is not {} m?OpenSoil(map[p.Y,p.X]):
+                 m.Crossing==null && m.Stamp==null && (m.Terrain=="wild:soil" || Plateau(m))))).ToHashSet();
+            DecorBook.Mark Ground(PixelPoint p)
+            {
+                var m=_known.GetValueOrDefault(p)??new(map[p.Y,p.X],0);
+                return Cover(p)?m with{Terrain="wild:soil",Plant=0,Detail=-1}:m;
+            }
             if(brush is 20 or 32)
             {
-                var shore=new Contour((x,y)=>free.Contains(new(x,y)),true);
+                var oldWater=_known.Where(k=>k.Value is {Terrain:"auto:lake",ClassicDark:true,WaterArt:true}
+                    && k.Value.Crossing==null && k.Value.Detail==top[k.Key.Y,k.Key.X]).Select(k=>k.Key).ToHashSet();
+                var wet=free.Concat(oldWater).ToHashSet();
+                var shore=new Contour((x,y)=>wet.Contains(new(x,y)),true);
                 foreach(var p in free)ClassicWater(p,shore,Ground(p));
+                foreach(var p in oldWater.Where(p=>Steps.Any(d=>free.Contains(Move(p,d)))))
+                {
+                    var m=_known[p];ClassicWater(p,shore,m with{Tile=m.Under});
+                    Output[p]=Output[p] with{Tile=m.Tile};
+                }
                 return;
             }
             if(_density.Value<=0)return;
             bool tree=brush==19,boulder=brush==23;
             int width=tree?4:boulder?2:1,height=tree?5:width;
-            var art=tree?DarkTreePicture():boulder?ClassicBoulder(2):ClassicProp(brush switch{25=>1,21=>2,22=>3,_=>0});
+            var art=tree?DarkTreePicture():boulder?ClassicBoulder(2):ClassicProp(brush switch{25=>1,21=>0,22=>3,24 or 26=>2,_=>0});
             var used=new HashSet<PixelPoint>();var spacing=new Spacing(this,free);
             foreach(var p in free.OrderBy(p=>Noise(p.X,p.Y,217)))
             {
@@ -223,7 +270,7 @@ public sealed partial class MainWindow
                     if(!free.Contains(q) || used.Contains(q) || Ground(q).Rise!=floor.Rise)fit=false;
                 }
                 var foot=new PixelPoint(p.X+(tree?1:0),p.Y+height-1);
-                if(!fit || tree && !spacing.CanPlant(foot,TreeGap))continue;
+                if(!fit || tree && (!spacing.CanPlant(foot,TreeGap) || !spacing.CanPlant(new(foot.X+1,foot.Y),TreeGap)))continue;
                 string stamp=tree || boulder?Guid.NewGuid().ToString("N"):null;
                 for(int j=0;j<height;j++)for(int i=0;i<width;i++)
                 {
@@ -236,7 +283,7 @@ public sealed partial class MainWindow
                     Output[q]=m with {Terrain=stamp!=null?"wild:tree":"wild:plant",Stamp=stamp,
                         Foot=stamp==null?0:p.Y+height,Under=m.Tile,Tile=solid?Variant(ArtFor(m.Tile),1):m.Tile,
                         Crown=stamp==null?-1:id,Detail=stamp==null?id:-1,
-                        ClassicDark=true,Plant=tree?23:boulder?0:brush switch{25=>Flint,21=>5,22=>6,_=>Bramble}};
+                        ClassicDark=true,Plant=tree?23:boulder?0:brush switch{25=>Flint,21=>5,22=>6,24=>6,_=>Bramble}};
                     if(solid)spacing.TreeBase(q);
                 }
             }

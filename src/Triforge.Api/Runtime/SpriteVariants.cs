@@ -43,7 +43,7 @@ internal static class SpriteVariants
 
     internal static SpriteVariant Find(int id) => s_named.TryGetValue(id, out var v) ? v : null;
 
-    internal static SpriteVariant Of(Api.Sprite actor) => actor.Exists && s_slot[actor.Slot] is { } variant && variant.Base == actor.GameType ? variant : null;
+    internal static SpriteVariant Of(Api.Sprite actor) => actor.Exists && s_slot[actor.Slot] is { } variant && variant.NativeType == actor.GameType ? variant : null;
 
     internal static void ClearRegistered()
     {
@@ -54,7 +54,7 @@ internal static class SpriteVariants
     /// <summary>Apply after the game's spawn setup, just as a variant placed on a map.</summary>
     internal static void Apply(Api.Sprite actor, SpriteVariant variant)
     {
-        if (!actor.Exists || actor.GameType != variant.Base) return;
+        if (!actor.Exists || actor.GameType != variant.NativeType) return;
         ModHost.Enemies.SpriteSlotSpeeds ??= new byte[ExtSpriteSlots.Most];
         s_slot[actor.Slot] = variant;
         Starts(actor.Slot, true);
@@ -70,7 +70,7 @@ internal static class SpriteVariants
     /// <summary>Slot k changed: when it holds no variant's sprite any more, what the variant gave it taken back.</summary>
     public static void Check(int k)
     {
-        if (s_slot[k] is { } v && (sprite_state[k] == 0 || sprite_type[k] != (int)v.Base)) Gone(k);
+        if (s_slot[k] is { } v && (sprite_state[k] == 0 || sprite_type[k] != (int)v.NativeType)) Gone(k);
     }
 
     /// <summary>Slot k holds another sprite now (or none): what a variant gave it taken back.</summary>
@@ -102,16 +102,40 @@ internal static class SpriteVariants
             if (s_placed.TryGetValue(key, out var v) && (int)v.Base == sprite_type[k])
             {
                 s_slot[k] = v;
-                ModLog.Write("variants", $"variant of {v.Base} at {key} (slot {k})");
+                // Pick the actual native type before SpritePrep_LoadProperties/DispatchPrep.
+                // Never run one sprite's update routine against another sprite's initialized RAM.
+                if (v.NativeType != v.Base) sprite_type[k] = (byte)v.NativeType;
+                ModLog.Write("variants", $"variant of {v.Base} (AI {v.NativeType}) at {key} (slot {k})");
             }
             return;
         }
-        if (s_slot[k] is not { } w || (int)w.Base != sprite_type[k]) { s_slot[k] = null; return; }
-        if (w.Health is int h) sprite_health[k] = (byte)System.Math.Clamp(h, 0, 255);
-        if (w.ContactDamage is int d) sprite_bump_damage[k] = (byte)(sprite_bump_damage[k] & 0xf0 | System.Math.Clamp(d, 0, 15));
-        if (w.PrizePack is int p) sprite_flags5[k] = (byte)(sprite_flags5[k] & 0xf0 | System.Math.Clamp(p, 0, 7));
-        ModHost.Enemies.SpriteSlotSpeeds[k] = (byte)(w.Speed is int s ? System.Math.Clamp(s, 1, 255) : 0);
-        if (w.Colors is { Count: 15 } mod && !s_named.ContainsValue(w)) SpritePalettes.Instance.SetSlotColors(k, -1, mod);   // (a mod's: its type's own palette)
+        if (s_slot[k] is not { } w || (int)w.NativeType != sprite_type[k]) { s_slot[k] = null; return; }
+        bool borrowed = w.NativeType != w.Base;
+        var actor = borrowed ? ActorTable.At(k) : null; // native numbers first; variant overrides second
+        var source = Game.Sprites[w.Base];
+        int? health = w.Health ?? (borrowed ? source.Health : null);
+        int? damage = w.ContactDamage ?? (borrowed ? source.ContactDamage : null);
+        int? prize = w.PrizePack ?? (borrowed ? source.PrizePack : null);
+        if (health is int h) sprite_health[k] = (byte)System.Math.Clamp(h, 0, 255);
+        if (damage is int d) sprite_bump_damage[k] = (byte)(sprite_bump_damage[k] & 0xf0 | System.Math.Clamp(d, 0, 15));
+        if (prize is int p) sprite_flags5[k] = (byte)(sprite_flags5[k] & 0xf0 | System.Math.Clamp(p, 0, 7));
+        ModHost.Enemies.SpriteSlotSpeeds[k] = (byte)(w.Speed is int s ? System.Math.Clamp(s, 1, 255) : borrowed ? source.Speed : 0);
+        if (borrowed)
+        {
+            var palettes = SpritePalettes.Instance;
+            var inherited = palettes.ColorsSet(w.Base);
+            var colors = w.Colors;
+            if (colors != null || inherited != null)
+                palettes.SetSlotColors(k, palettes.Of(w.NativeType),
+                    Enumerable.Range(0,15).Select(i => colors != null && i < colors.Count && colors[i] >= 0 ? colors[i] : inherited?[i] ?? -1).ToArray());
+            if (actor != null)
+            {
+                OwnGraphics.GiveActor(actor);
+                actor.Look = w.Look ?? source.Look ?? new EnemySkinLook(w.Base);
+                if (w.Scale != null) actor.Scale = w.Scale;
+            }
+        }
+        else if (w.Colors is { Count: 15 } mod && !s_named.ContainsValue(w)) SpritePalettes.Instance.SetSlotColors(k, -1, mod);   // (a mod's: its type's own palette)
         else if (w.Colors is { Count: 15 } c)
         {
             var frame = SpritePlacementArt.Reference(w.Base, indoors: player_is_indoors != 0)?.Frame;
@@ -120,11 +144,12 @@ internal static class SpriteVariants
             var inherited = palettes.ColorsSet(w.Base, row) ?? palettes.ColorsSet(w.Base);
             palettes.SetSlotColors(k, row, inherited == null ? c : c.Select((color, i) => color < 0 ? inherited[i] : color).ToArray());
         }
-        if ((w.Look != null || w.Scale != null) && ActorTable.At(k) is { } actor)
+        if (!borrowed && (w.Look != null || w.Scale != null) && ActorTable.At(k) is { } normal)
         {
-            if (w.Look != null) actor.Look = w.Look;
-            if (w.Scale != null) actor.Scale = w.Scale;
+            if (w.Look != null) normal.Look = w.Look;
+            if (w.Scale != null) normal.Scale = w.Scale;
         }
+        if (w.Material != null && ActorTable.At(k) is { } materialActor) materialActor.Material=w.Material;
         if (w.Traits.Count > 0) ActorTable.At(k)?.Traits.Add(w.Traits.Where(t => t != null).ToArray());
     }
 }

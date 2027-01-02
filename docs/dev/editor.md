@@ -1084,7 +1084,8 @@ The map tools' tests (pull request #176). Alone: `--clipboard` (two windows, the
 (tiles copied with their look, Vanilla / Expanded, the tile library, the neighbors' edges), `--map-ux` (right click, right drag, a thing placed once,
 Repeat, the library under the map), `--stamp-scratch`, `--stamp-event-object` (an object made, its event command), `--full-neighbors`, `--overview-direct`
 (tiles drawn on the World Overview across maps), `--interior-navigation` (Enter, Exit to, back), `--enemyplans`, `--enemycombatlibrary`, `--enemywalking`
-(an enemy led by an event walks with its own pictures), `--pagescroll` (a database page made again by a click keeps its place; another page starts at its top).
+(an enemy led by an event walks with its own pictures), `--ownworlds` (attack phases and the branch that ask for an enemy's health, old plans as
+they were, a mod's creature put on an own map and in an own room, in the game's own code), `--pagescroll` (a database page made again by a click keeps its place; another page starts at its top).
 With `--brushfield`: `--construction-kit`, `--video-feedback` (buildings' previews and footprints), `--native-smart` (Vanilla's landscape and banks),
 `--mountain-sculpt` (levels raised and lowered, cliffs open or closed at the edge), `--structures` (with `--native-prefabs`, `--smart-regions` or `--wall-kit`: that
 part), `--continents` (with `--shared-elevation`: hills that go on from a map to the next), `--caves`, `--chambers`, `--keys`, `--drawdungeon` (with `--connections

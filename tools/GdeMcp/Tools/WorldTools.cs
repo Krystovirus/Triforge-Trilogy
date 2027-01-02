@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -15,23 +16,57 @@ internal static class WorldTools
     private const string Dat = "zelda3_assets.dat", Tables = "zelda3_assets.tables";
     internal static Triforge.Editor.Views.MainWindow W => WorldHost.W;
 
-    private static string FolderOf(string given)
+    private static string FolderOf(string given, bool made)
     {
-        string at = given ?? (Project.IsOpen ? "World" : throw new ToolException("folder: from the server's root (no project is open)"));
-        return Project.IsOpen && !at.Contains('/') && !at.Contains('\\') && (given == null || !Directory.Exists(Project.InsideRoot(at))) ? Project.PathOf(at) : Project.InsideRoot(at);
+        string at = given ?? (Project.IsOpen ? "World" : throw new ToolException(made ? $"folder: which world? {There()}" : "folder: a new folder's name for it, like \"My World\" (made in the server's root, as no project is open)."));
+        return Project.IsOpen && !at.Contains('/') && !at.Contains('\\') && (given == null || !Directory.Exists(Project.InsideRoot(at))) ? Project.PathOf(at) : made ? Project.Known(at) : Project.InsideRoot(at);
     }
 
-    [Tool("world_create", "Makes a new GD Editor project (a world: maps, tilesets, events, rooms, dungeons, the database) and opens it. \"empty\": nothing of the game's own world is in it, a game of your own begins with one map; \"game\": the game's world, to change.")]
+    /// <summary>The worlds that can be opened, for a message.</summary>
+    private static string There()
+    {
+        string Name(string at) { try { return (string)Rom(Path.Combine(Settings.Root, at))?["name"] is { } n ? $" \"{n}\"" : ""; } catch (Exception e) when (e is IOException or JsonException or InvalidOperationException) { return ""; } }
+        var l = Project.Holding(Dat).Where(f => Path.Combine(Settings.Root, f) is var at && (Project.InRoot(at) ? !f.EndsWith(".original") : Edited(at))).Take(40).Select(f => f + Name(f)).ToList();
+        return l.Count == 0 ? "There is none yet: world_create makes one." : "There are: " + string.Join(", ", l);
+    }
+
+    private static JsonObject Rom(string folder) => File.Exists(Path.Combine(folder, "rom.json")) ? JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "rom.json")), new() { PropertyNameCaseInsensitive = true }, Project.Loose) as JsonObject : null;
+
+    /// <summary>A project of somebody's, not the game's data as the launcher made it from a ROM.</summary>
+    internal static bool Edited(string folder)
+    {
+        try { return File.Exists(Path.Combine(folder, WorldBook.FileName)) || Rom(folder)?["edited"] is JsonValue v && v.TryGetValue(out bool yes) && yes; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or ArgumentException) { return false; }
+    }
+
+    /// <summary>A world that is written to where it lies: never the game's own data, never one that is open elsewhere.</summary>
+    internal static string Free(string folder)
+    {
+        if (!Project.InRoot(folder) && !Edited(folder)) throw new ToolException($"{folder} is the game as the ROM makes it, no project: it stays as it is. world_create with kind \"game\" makes a copy of the game to change.");
+        string who = null;
+        try
+        {
+            if (int.TryParse(File.ReadAllText(Path.Combine(folder, "editor.lock")).Trim(), out int pid) && pid != WorldLink.Pid)
+            {
+                using var p = Process.GetProcessById(pid);
+                who = p.ProcessName.StartsWith("TriforgeEditor", StringComparison.OrdinalIgnoreCase) ? "the GD Editor: the person saves and closes it there" : p.ProcessName.StartsWith("gde-mcp", StringComparison.OrdinalIgnoreCase) ? "another chat of an AI app: world_save and world_close there" : null;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { }   // (no lock, or its program has ended)
+        return who == null ? folder : throw new ToolException($"{folder} is open in {who}, then this again. (If it is not: delete editor.lock in that folder.)");
+    }
+
+    [Tool("world_create", "Makes a new GD Editor project (a world: maps, tilesets, events, rooms, dungeons, the database) and opens it. \"empty\": nothing of the game's own world is in it, a game of your own begins with one map; \"game\": the game's world, to change. Creatures with moves of their own (creature_set) are a mod's and do not come into a world; their looks do (look_set).", Half = "world")]
     [Arg("name", "string", "the world's name")]
     [Arg("kind", "string?", "empty (default) or game", OneOf = new[] { "empty", "game" })]
     [Arg("width", "integer?", "the first map's tiles across, 16 to 256 (64)")]
     [Arg("height", "integer?", "and down, 15 to 256 (64)")]
-    [Arg("folder", "string?", "its folder in the open project (default World), or from the server's root")]
+    [Arg("folder", "string?", "a new folder in the open project (default World), or from the server's root")]
     internal static Answer Create(Args a)
     {
-        string folder = FolderOf(a.Text("folder"));
-        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) throw new ToolException($"{folder} is not empty: world_open opens a world that is there.");
-        if (Settings.Assets == null || !File.Exists(Settings.Assets)) throw new ToolException("No game data: start the server with --assets FILE.");
+        string folder = FolderOf(a.Text("folder"), false);
+        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) throw new ToolException($"{folder} is not empty: world_open opens a world that is there; or take another folder.");
+        Setup.Need("assets");
         string from = Path.GetDirectoryName(Settings.Assets), original = folder + ".original";
         // the game data it is made from, kept beside it as the launcher keeps a ROM's (the editor compares with it); neither is ever given away
         var rom = File.Exists(Path.Combine(from, "rom.json")) ? JsonNode.Parse(File.ReadAllText(Path.Combine(from, "rom.json"))) as JsonObject : null;
@@ -63,13 +98,13 @@ internal static class WorldTools
         return Opened(folder);
     }
 
-    [Tool("world_open", "Opens a GD Editor project in the editor this server holds (not shown). One at a time; unsaved changes of the one before are kept as its recovery copy.")]
-    [Arg("folder", "string?", "its folder in the open project (default World), or from the server's root")]
+    [Tool("world_open", "Opens a GD Editor project in the editor this server holds (not shown). One at a time; unsaved changes of the one before are kept as its recovery copy.", Half = "world")]
+    [Arg("folder", "string?", "its folder in the open project (default World), or from the server's root; or the full path of one in the config's \"folders\" (a project of the launcher's)")]
     internal static Answer Open(Args a)
     {
-        string folder = FolderOf(a.Text("folder"));
-        if (!File.Exists(Path.Combine(folder, Dat))) throw new ToolException($"{folder} is no world (no {Dat}): world_create makes one.");
-        return Opened(folder);
+        string folder = FolderOf(a.Text("folder"), true);
+        if (!File.Exists(Path.Combine(folder, Dat))) throw new ToolException($"{folder} is no world (no {Dat} in it). {There()}");
+        return Opened(Free(folder));
     }
 
     private static Answer Opened(string folder)
@@ -81,7 +116,7 @@ internal static class WorldTools
         return answer;
     }
 
-    [Tool("world_close", "Closes the world open (save it first with world_save: what is not saved stays as its recovery copy).")]
+    [Tool("world_close", "Closes the world open (save it first with world_save: what is not saved stays as its recovery copy).", Half = "world")]
     internal static Answer Close(Args a) { if (WorldLink.Folder is not { } f) return "No world is open."; WorldLink.Close(); return $"Closed: {f}"; }
 
     [Tool("world_status", "The world open: its maps, places, tilesets, start, what is not saved, and what the editor says.", ReadOnly = true, World = true)]
@@ -108,7 +143,7 @@ internal static class WorldTools
     internal static Answer Save(Args a)
     {
         bool ok = WorldHost.Run(() => Task.FromResult(W.Save()));
-        return ok ? "Saved. " + W.RemoteState : throw new ToolException("Not saved: " + W.RemoteState);
+        return ok ? "Saved. " + W.RemoteState : throw new ToolException($"Not saved: {W.RemoteState}\nNothing is lost: the work is still open. Put that right, then world_save again.");
     }
 
     [Tool("world_undo", "Takes back the last changes of the world (or puts them on again), one step for each tool's call or hand's action.", World = true)]
@@ -122,7 +157,7 @@ internal static class WorldTools
         return said.Count == 0 ? $"Nothing to {(back ? "undo" : "redo")}." : $"{(back ? "Taken back" : "On again")}: {string.Join("; ", said)}";
     }
 
-    [Tool("world_check", "The editor's own check of the whole world: doors that lead nowhere, events that cannot be reached, missing pictures... with its repairs.", World = true)]
+    [Tool("world_check", "The editor's own check of the whole world: doors that lead nowhere, events that cannot be reached, missing pictures... with its repairs; and data, names and doors that do nothing in the game.", World = true)]
     [Arg("fix", "array?", "numbers of the list to repair as the editor offers")]
     internal static Answer Check(Args a)
     {
@@ -131,16 +166,16 @@ internal static class WorldTools
         {
             foreach (int n in fix.Select(x => (int)x))
             {
-                var p = n >= 1 && n <= found.Count ? found[n - 1] : throw new ToolException($"fix: 1 to {found.Count}");
+                var p = n >= 1 && n <= found.Count ? found[n - 1] : throw new ToolException($"fix: there is no number {n} in the list ({(found.Count == 0 ? "it is empty" : $"1 to {found.Count}")}): world_check without \"fix\" shows it.");
                 if (p.Fix == null) throw new ToolException($"{n}: the editor has no repair for \"{p.Title}\": change it yourself.");
                 WorldHost.Run(p.Fix);
             }
             found = WorldHost.Run(() => W.Problems());
         }
-        // (not in the editor's list: a sound it does not know stops the event with an error, and the door stays silent)
-        string silent = string.Concat(W.RemoteBook.Events.Where(e => e.Pages.Any(p => p.Commands.Any(c => c.Op == "sound" && !EventTools.IsSound(c.Arg(0))))).Take(40)
-            .Select(e => $"\nEvents: event {e.Id} \"{e.Name}\" plays a sound that is none: event_commands, op \"sound\", has the names."));
-        string list = string.Join("\n", found.Take(120).Select((p, i) => $"{i + 1}. {p.Group}: {p.Title}. {p.Detail}{(p.Fix != null ? " (it can repair this)" : "")}")) + silent;
+        // what the editor's list does not look at: names and numbers that stand for nothing, files that are not there, plans, routes, sounds, doors off their wall
+        var more = Checks.World();
+        string rest = string.Concat(more.Take(80).Select(x => "\n" + x)) + (more.Count > 80 ? $"\n... ({more.Count} of these)" : "");
+        string list = string.Join("\n", found.Take(120).Select((p, i) => $"{i + 1}. {p.Group}: {p.Title}. {p.Detail}{(p.Fix != null ? " (it can repair this)" : "")}")) + rest;
         return list == "" ? "Nothing wrong found." : list.TrimStart('\n');
     }
 
@@ -149,7 +184,16 @@ internal static class WorldTools
     internal static Answer Find(Args a)
     {
         var rows = a.Has("text") ? W.Found(a.Text("text")) : WorldHost.Run(() => W.Changes());
-        return rows.Count == 0 ? "Nothing." : string.Join("\n", rows.Take(200).Select(r => $"{r.Group}: {r.Title}{(string.IsNullOrEmpty(r.Detail) ? "" : " - " + r.Detail)}"));
+        return rows.Count == 0 ? "Nothing." : string.Join("\n", rows.Take(200).Select(r => $"{r.Group}: {r.Title}{(string.IsNullOrEmpty(r.Detail) ? "" : " - " + Named(r.Title, r.Detail))}"));
+    }
+
+    // (the editor's list calls a map of the project's own by the name of the game's area with its number)
+    private static string Named(string title, string detail)
+    {
+        foreach (var e in W.RemoteBook.Events.Where(e => e.Map.StartsWith("map:")).OrderByDescending(e => e.Name.Length))
+            if (MapOf(e.Map) is var (_, id) && MapCatalog.AreaName(id) is var wrong && detail.StartsWith(wrong) && (e.Name == "" ? $"Event {e.Id}" : e.Name) is var name && (title.EndsWith(name) || detail.Contains(name)))
+                return $"map {id} \"{W.World.Map(id).Name}\"{detail[wrong.Length..]}";
+        return detail;
     }
 
     // ---------------------------------------------------------------- maps by name
@@ -162,13 +206,21 @@ internal static class WorldTools
         try
         {
             m = s == null ? (MapKind.Field, -1) : s.StartsWith("area:") ? (MapKind.Area, Convert.ToInt32(s[5..], 16)) : s.StartsWith("room:") ? (MapKind.Room, Convert.ToInt32(s[5..], 16))
-                : s.StartsWith("map:") ? (MapKind.Field, Convert.ToInt32(s[4..], 16)) : int.TryParse(s, out int n) ? (MapKind.Field, n) : (MapKind.Field, W.World.Maps.FirstOrDefault(x => x.Name == s)?.Id ?? -1);
+                : int.TryParse(s, out int n) ? (MapKind.Field, n) : (MapKind.Field, Field(s));
         }
         catch (FormatException) { m = (MapKind.Field, -1); }
         if (m.Kind == MapKind.Field && W.World.Map(m.Id) == null) throw new ToolException($"No map \"{s}\": a map's number or name ({string.Join(", ", W.World.Maps.Select(x => $"{x.Id} {x.Name}"))}), \"area:2C\" or \"room:104\" (hexadecimal, the game's).");
-        if (m.Kind == MapKind.Room && !W.RemoteHasRoom(m.Id)) throw new ToolException($"No room {m.Id:X}.");
-        if (m.Kind == MapKind.Area && m.Id is < 0 or > 0x9f) throw new ToolException("area: 00 to 9F");
+        if (m.Kind == MapKind.Room && !W.RemoteHasRoom(m.Id)) throw new ToolException($"No room {m.Id:X}: game_list, maps, has the game's; world_status those made here.");
+        if (m.Kind == MapKind.Area && m.Id is < 0 or > 0x9f) throw new ToolException("area: 00 to 9F, hexadecimal (game_list, maps).");
         return m;
+    }
+
+    // "map:1F" as the events have it, a name, "map:" and a name
+    private static int Field(string s)
+    {
+        int? Called(string x) => (W.World.Maps.FirstOrDefault(m => m.Name == x) ?? W.World.Maps.FirstOrDefault(m => string.Equals(m.Name, x, StringComparison.OrdinalIgnoreCase)))?.Id;
+        if (!s.StartsWith("map:")) return Called(s) ?? -1;
+        return int.TryParse(s[4..], System.Globalization.NumberStyles.HexNumber, null, out int n) && W.World.Map(n) != null ? n : Called(s[4..]) ?? -1;
     }
 
     internal static int Key(JsonNode map) => MapOf(map) is var m && m.Kind == MapKind.Field ? 0x100000 + m.Id : m.Kind == MapKind.Area ? m.Id : throw new ToolException("A room has pieces, not tiles: room_get, room_set.");
@@ -185,7 +237,7 @@ internal static class WorldTools
     internal static Answer Picture(Args a)
     {
         var (kind, id) = MapOf(a["map"]);
-        var p = WorldHost.Run(() => W.RemotePicture(kind, id)) ?? throw new ToolException("The game shows nothing there.");
+        var p = WorldHost.Run(() => W.RemotePicture(kind, id)) ?? throw new ToolException("The game shows nothing there: world_status lists the world's maps and rooms.");
         var (px, pw, ph) = WorldHost.Pixels(p);
         int tw = pw / 16, th = ph / 16;
         var c = a.List("crop");
@@ -210,7 +262,7 @@ internal static class WorldTools
             }
         }
         var png = s.Png();
-        string kept = a.Has("name") && Project.IsOpen ? "\n" + Project.Scratch($"previews/{Project.Name(a.Text("name"), "The picture")}.png", png) : "";
+        string kept = a.Has("name") ? "\n" + WorldHost.Keep($"previews/{Project.Name(a.Text("name"), "The picture")}.png", png) : "";
         return new Answer($"{a["map"]}: tiles {cx},{cy} to {cx + cw - 1},{cy + ch - 1} of {tw} x {th}{kept}").Picture(png);
     }
 

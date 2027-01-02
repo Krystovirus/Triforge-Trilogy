@@ -144,9 +144,49 @@ public sealed class SessionFingerprint
         return s_code = Convert.ToHexString(h.GetHashAndReset())[..16];
     }
 
-    // What lies beside the game data and changes nothing in it: the launcher's card of it (the day it was added...), the player's own file it was
-    // made of, the pictures of its title. Not the same on two devices that have the same game.
-    private static readonly string[] s_beside = { "rom.json", "rom.sfc", "title.tfclip" };
+    // What the launcher keeps beside the game data and changes nothing in it (GameData.Entry there): its card (the day it was added...), the player's own
+    // files it was made of, the pictures of its title and the scene of the home page (a phone films none). Not the same on two devices that have the same game.
+    private static readonly string[] s_beside = { "rom.json", "rom.sfc", "original.sfc", "title.tfclip", "title-scene.bin" };
+
+    /// <summary>The files of the game data that count, each with the start of its hash ("data.json 1a2b3c4d"): what tells two players which one is not the same. The first ones only, when there are very many.</summary>
+    public static List<string> DataFiles() => Counted().Take(400).Select(f => $"{f.Name} {HashFile(f.File)[..8]}").ToList();
+
+    /// <summary>The first file that is not the same in two lists of <see cref="DataFiles"/>, and whether it is only here, or only there; null: none found.</summary>
+    public static (string Name, bool OnlyHere, bool OnlyThere)? FirstDifference(List<string> here, List<string> there)
+    {
+        static Dictionary<string, string> Read(List<string> l) => (l ?? new()).Where(x => x is { Length: > 9 }).GroupBy(x => x[..^9]).ToDictionary(g => g.Key, g => g.First()[^8..]);
+        var (mine, theirs) = (Read(here), Read(there));
+        if (mine.Count == 0 || theirs.Count == 0)
+            return null;
+        foreach (string name in mine.Keys.Union(theirs.Keys).OrderBy(n => n, StringComparer.Ordinal))
+            if (!mine.TryGetValue(name, out string a) | !theirs.TryGetValue(name, out string b) || a != b)
+                return (name, b == null, a == null);
+        return null;
+    }
+
+    /// <summary>The names of the patches the game data was made with (the launcher's card of it, beside it); none: empty.</summary>
+    public static List<string> Patches()
+    {
+        string card = Path.Combine(Path.GetDirectoryName(GameFolders.AssetsFile) ?? "", "rom.json");
+        try
+        {
+            if (File.Exists(card) && JsonSerializer.Deserialize<Card>(File.ReadAllText(card)) is { Patch.Names: { } names })
+                return names.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+        return new();
+    }
+
+    private sealed record Card(CardPatch Patch);
+    private sealed record CardPatch(List<string> Names);
+
+    private static IEnumerable<(string Name, string File)> Counted()
+    {
+        string file = GameFolders.AssetsFile, dir = Path.GetDirectoryName(file);
+        var files = Directory.Exists(dir) ? Directory.GetFiles(dir, "*", SearchOption.AllDirectories) : new[] { file };
+        return files.Select(f => (Name: Path.GetRelativePath(dir ?? "", f).Replace('\\', '/').ToLowerInvariant(), File: f)).OrderBy(f => f.Name, StringComparer.Ordinal)
+            .Where(f => File.Exists(f.File) && !s_beside.Contains(f.Name));
+    }
 
     // The game data and every file beside it that counts (the editor's database, its pictures and sounds, another version's tables).
     public static string DataHash()
@@ -155,12 +195,8 @@ public sealed class SessionFingerprint
         if (s_data != null && s_dataOf == file)
             return s_data;
         var h = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        string dir = Path.GetDirectoryName(file);
-        var files = Directory.Exists(dir) ? Directory.GetFiles(dir, "*", SearchOption.AllDirectories) : new[] { file };
-        foreach (var (name, f) in files.Select(f => (Name: Path.GetRelativePath(dir ?? "", f).Replace('\\', '/').ToLowerInvariant(), f)).OrderBy(f => f.Name, StringComparer.Ordinal))
+        foreach (var (name, f) in Counted())
         {
-            if (!File.Exists(f) || s_beside.Contains(name))
-                continue;
             h.AppendData(Encoding.UTF8.GetBytes(name));
             h.AppendData(File.ReadAllBytes(f));
         }

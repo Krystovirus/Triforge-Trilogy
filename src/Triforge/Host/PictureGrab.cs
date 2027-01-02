@@ -37,7 +37,7 @@ internal sealed class PictureGrab
     {
         if (_asked.Count == 0)
             return null;
-        int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
+        var (w, h) = WindowPicture.Size(gd);
         if (_whole == null || _whole.Width != w || _whole.Height != h)
         {
             Release();

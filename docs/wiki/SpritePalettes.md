@@ -17,17 +17,20 @@ The sprites' colors. A game sprite draws in the 8 sprite palettes (its type's, [
 |---|---|
 | `int Bgr555(int r, int g, int b)` | BGR555 (the Super Nintendo's colors) of an RGB color (0-255 each). |
 | `void Clear()` | Every sprite's own colors taken away. |
+| `void ClearHueSaturation(Sprite sprite)` | Restore this sprite's ungraded colors without removing its palette overrides. |
 | `int[] Colors(int row, int set)` | The 7 colors (1-7) of changing sprite palette `row` (0, 5 or 6) number `set` (as [SpritePalettes.OfRoomPalette](SpritePalettes) gives them), read as the game reads them (past its table, on into the next ones of the ROM); null past those. |
 | `int[] ColorsSet(SpriteId type, int palette = -1)` | The colors set for sprites of a type everywhere ([SpritePalettes.SetColors](SpritePalettes)): 1-15, BGR555, -1 where the palette's are kept. Null: none are set. |
 | `int[] ColorsSet(Sprite sprite, int palette = -1)` | The same of one sprite's own ([SpritePalettes.SetColors](SpritePalettes)); null: it has none. |
 | `int[] ColorsSet(Room room, SpriteId type, int palette = -1)` | The same set in a room ([SpritePalettes.SetRoomColors](SpritePalettes)); null: none are. |
 | `int[] ColorsSet(Area area, SpriteId type, int palette = -1)` | The same set in an overworld area ([SpritePalettes.SetAreaColors](SpritePalettes)); null: none are. |
+| `(double, double, double, double)? GradeOf(Sprite sprite)` | The color grade [SpritePalettes.SetHueSaturation](SpritePalettes) gave this sprite; null: none. |
 | `int Of(SpriteId type)` | The sprite palette (0-7) a game sprite type takes. |
 | `(int, int, int) OfAreaPalette(int palette, bool darkWorld)` | The three changing sprite palettes of an overworld area's sprite palette number (its byte of kOverworldSpritePalettes; -1: the area keeps the one shown before) in a world. |
 | `(int, int, int) OfRoomPalette(int palette)` | The three changing sprite palettes (palette 0's, 5's, 6's left half) of a room palette (header byte 1). |
 | `void SetAreaColors(Area area, SpriteId type, int palette, IReadOnlyList<int> colors)` | The same in an overworld area. |
 | `void SetColors(SpriteId type, int palette, IReadOnlyList<int> colors)` | Sprites of type `type` drawing in sprite palette `palette` (0-7; -1: their type's) in colors of their own everywhere (null: the palette's). |
 | `void SetColors(Sprite sprite, int palette, IReadOnlyList<int> colors)` | One sprite (while it lives) drawing in sprite palette `palette` (-1: its type's) in colors of its own (null: the palette's). |
+| `void SetHueSaturation(Sprite sprite, double hue, double saturation, double contrast = 0, double light = 0)` | Apply an absolute, non-accumulating color grade to a living native sprite, in every palette it draws in. Hue is degrees; saturation, contrast and light are relative percentages. The grade follows the sprite's own graphics bank and current palette overrides, not the rest of the scene. Zeroes remove the grade. Full-color custom images are not palette-indexed; they need their own image tint. |
 | `void SetRoomColors(Room room, SpriteId type, int palette, IReadOnlyList<int> colors)` | In room `room`, sprites of type `type` drawing in sprite palette `palette` (-1: their type's) in colors of their own. |
 
 **Types used here:** [Area](Area), [Room](Room), [Sprite](Sprite), [SpriteId](SpriteId)

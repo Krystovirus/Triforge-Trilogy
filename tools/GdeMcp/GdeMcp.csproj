@@ -7,6 +7,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
+    <!-- with no .NET 9 on the PC it runs on a newer one, as the game and the launcher do -->
+    <RollForward>Major</RollForward>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>gde-mcp</AssemblyName>

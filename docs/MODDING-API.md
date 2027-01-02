@@ -627,6 +627,10 @@ Game.Graphics.Palettes[PaletteId.MainSprites][3] = Colors.Rgb(255, 0, 0);
 Game.Graphics.Font.Redraw('e', pixels, 6);
 ```
 
+**Materials** (ModApi 14.48): `actor.Material = new EntityMaterial { Opacity = 55, Hue = 120, Effect = EntityPixelEffect.Pulse, Strength = 40 }` draws one sprite or effect see-through, in other colors or with an
+effect; `Game.Enemies[EnemyId.Octorok].Material` does it for a whole type, `SpriteVariant.Material` for a variant. Values are absolute, never added up; `null` gives the pictures back. The palette it shares with others,
+its shadow and what it does do not change. `Shader` takes a formula, `rgb(b, g, r)`: `r g b time` from 0 to 1, `+ - * /`, min, max, clamp, mix, sin, cos, abs; nothing is run.
+
 ### The world, the items, the game file (src/Triforge.Api/World) - ModApi 4.5
 
 **The world** (`Game.World`, a `WorldRegistry`):
@@ -2010,6 +2014,14 @@ Game.World.ModWorlds { ModWorld Create(mod, id) /* or ctx.CreateWorld(id) */; IR
     ModWorld Current; void AddWarp(AreaId gameArea, x, y, w, h, ModWorld to, exit, when = null); void Warp(ModWorld to, exit);
     void Warp(ModWorld to, int area, int tileX, int tileY); int ExitCount; IEnumerable<Exit> Exits; }
 Game.World.ModWorld   // the world Link is in, null in the game's
+Game.World.Project {   // 14.48: the maps and rooms of the game data played (made in the GD Editor); empty lists and null without
+    string Name; IReadOnlyList<ProjectMap> Maps; IReadOnlyList<ProjectPlace> Places; IReadOnlyList<ProjectRoom> Rooms;
+    ProjectMap Map(int id) / Map(string name); ProjectPlace Place(string name); ProjectRoom Room(RoomId id) / Room(string name);
+    ProjectMap CurrentMap; ProjectRoom CurrentRoom; }   // where Link is
+ProjectMap { int Id; string Name; int Width, Height /*tiles*/; ModWorld World /*null until the game has it*/; bool IsHere;
+    void AddSprite(int x, int y, ModSpriteType type); void RemoveSprite(int x, int y); }   // tiles of 16 pixels; from Load on
+ProjectPlace { int Id; string Name; ProjectPlaceKind Kind /*Dungeon, House, Cave*/; Rooms; ProjectRoom BossRoom; ProjectRoom Room(string name); }
+ProjectRoom { RoomId Id; string Name; int Floor; ProjectPlace Place; Room Room; bool IsHere; AddSprite / RemoveSprite as a map's, 0-31 }
 ```
 A world is laid out on the game's grid of 512-pixel cells, with its own layout: `SetSize` (Link cannot walk out of
 it; its edge holds him) and its areas where the mod likes (default: the Light World's 8 x 8 and areas):

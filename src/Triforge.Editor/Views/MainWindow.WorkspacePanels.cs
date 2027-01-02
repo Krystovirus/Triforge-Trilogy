@@ -10,6 +10,34 @@ namespace Triforge.Editor.Views;
 public sealed partial class MainWindow
 {
     private bool _mapFocus,_hideSidePanel,_hideBottomPanel,_focusRestoreInspector;
+    private bool _autoHideLibraries,_peekSide,_peekBottom;
+    private readonly Border _sideReveal=new(){Name="SideAssetReveal",Width=24,Background=Ui.Island,IsVisible=false,Child=new TextBlock{Text="▸",VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center}};
+    private readonly Border _bottomReveal=new(){Name="BottomAssetReveal",Height=25,Background=Ui.Island,IsVisible=false,Child=new TextBlock{Text="▴  Stamp assets",HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center}};
+    private void HookDockReveal()
+    {
+        ToolTip.SetTip(_sideReveal,"Hover to reveal the map and tile library. Turn off auto-hide in Panels to pin it.");
+        ToolTip.SetTip(_bottomReveal,"Hover to reveal Stamp assets. Turn off auto-hide in Panels to pin it.");
+        _sideReveal.PointerEntered+=(_,_)=>{_peekSide=true;ApplyLibraryReveal();LimitDock();};
+        _bottomReveal.PointerEntered+=(_,_)=>{_peekBottom=true;ApplyLibraryReveal();};
+        void Pin(){_autoHideLibraries=false;ApplyWorkspacePanelVisibility();StoreWorkspace();}
+        _sideReveal.PointerPressed+=(_,_)=>Pin();_bottomReveal.PointerPressed+=(_,_)=>Pin();
+        _toolDock.PointerExited+=async (_,_)=>{await Task.Delay(350);if(!_toolDock.IsPointerOver&&!_paletteDrag&&!_painting){_peekSide=false;ApplyLibraryReveal();LimitDock();}};
+        _shelf.PointerExited+=async (_,_)=>{await Task.Delay(350);if(!_shelf.IsPointerOver&&!_paletteDrag&&!_painting){_peekBottom=false;ApplyLibraryReveal();}};
+    }
+    private void ApplyLibraryReveal()
+    {
+        bool auto=_autoHideLibraries&&StampWorkshopActive&&!_mapFocus;
+        bool side=_paintHost.IsVisible&&!_mapFocus&&!_hideSidePanel;
+        bool bottom=_shelf.Child!=null&&!_mapFocus&&!_hideBottomPanel;
+        DockPanel.SetDock(_sideReveal,ToolsOnRight?Dock.Right:Dock.Left);
+        _sideReveal.IsVisible=auto&&side&&!_peekSide;
+        _bottomReveal.IsVisible=auto&&bottom&&!_peekBottom;
+        _toolDock.IsVisible=side&&!_sideReveal.IsVisible;
+        _shelf.IsVisible=bottom&&!_bottomReveal.IsVisible;
+    }
+    internal void TestAutoHideLibraries(bool enabled,bool peek=false)
+    {_autoHideLibraries=enabled;_peekSide=_peekBottom=peek;ApplyWorkspacePanelVisibility();}
+
     private Border _otherBottomContent,_otherBottomDock;
     private TextBlock _otherBottomTitle;
     private double _otherBottomHeight=245;
@@ -56,7 +84,13 @@ public sealed partial class MainWindow
         inspector.Click+=(_,_)=>ToggleInspector();
         var reset=new Button{Content="Show all docks",HorizontalAlignment=HorizontalAlignment.Stretch};
         reset.Click+=(_,_)=>{_hideSidePanel=_hideBottomPanel=false;SetMapFocus(false);};
-        var options=new StackPanel{Spacing=5,Width=200,Children={Head("Visible docks"),_showSideCheck,_showBottomCheck,_showScratchCheck,inspector,reset}};
+        var scale=new ComboBox{Name="WorkspaceUiScale",ItemsSource=UiSize.Steps.Select(p=>$"{p}%").ToArray(),HorizontalAlignment=HorizontalAlignment.Stretch};
+        bool syncing=false;
+        scale.SelectionChanged+=(_,_)=>{if(!syncing&&scale.SelectedIndex>=0)SetInterfaceSize(UiSize.Steps[scale.SelectedIndex]);};
+        var autoHide=new CheckBox{Name="AutoHideAssetLibraries",Content="Auto-hide Stamp libraries",IsChecked=_autoHideLibraries};
+        autoHide.Click+=(_,_)=>{_autoHideLibraries=autoHide.IsChecked==true;_peekSide=_peekBottom=false;ApplyWorkspacePanelVisibility();StoreWorkspace();};
+        var options=new StackPanel{Spacing=5,Width=230,Children={Head("Visible docks"),_showSideCheck,_showBottomCheck,_showScratchCheck,autoHide,inspector,reset,Head("Interface size"),scale}};
+        options.AttachedToVisualTree+=(_,_)=>{autoHide.IsChecked=_autoHideLibraries;syncing=true;scale.SelectedIndex=Array.IndexOf(UiSize.Steps,UiSize.Percent);syncing=false;};
         var menu=new Button{Name="WorkspacePanelPicker",Content=Ui.WithText(Ui.LayerLower,"Panels",15),Padding=new Thickness(7,5),Flyout=new Flyout{Content=options}};
         return new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={_mapFocusButton,menu}};
     }
@@ -79,6 +113,6 @@ public sealed partial class MainWindow
         _showBottomCheck.IsChecked=!_hideBottomPanel&&!_mapFocus;
         _showScratchCheck.IsEnabled=ScratchMapReady;
         _showScratchCheck.IsChecked=ScratchMapReady&&!_mapFocus&&_scratchPane?.IsVisible==true;
-        LimitDock();
+        ApplyLibraryReveal();LimitDock();
     }
 }

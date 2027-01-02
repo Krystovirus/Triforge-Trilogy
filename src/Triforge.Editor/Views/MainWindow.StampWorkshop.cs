@@ -47,7 +47,50 @@ public sealed partial class MainWindow
     private readonly ComboBox _stampJump=new(){Name="StampAssetCategory",MinWidth=150,MaxWidth=250,PlaceholderText="Jump to assets"};
     private bool _stampJumpUpdate,_stampArranging;
     private double _stampHeight=310;
-    private bool StampAssetPalette=>!EventsOn;
+    // Layout is independent of the drawing workflow; the same palette/brush state is reused.
+    private enum StampPlacement { Auto, Side, Bottom }
+    private StampPlacement _stampPlacement=StampPlacement.Auto;
+    private bool _stampBottom=true;
+    private ComboBox _stampLayout;
+    private ScrollViewer _stampInlineOptions,_stampPopupOptions;
+    private Button _stampOptionsButton;
+    private Flyout _stampOptionsFlyout;
+    private void ArrangeStampOptions()
+    {
+        if(_stampOptionsButton==null)return;
+        // A discoverable overflow menu, rather than a long clipped settings row.
+        bool compact=_workspaceRoot.Bounds.Width>0&&_workspaceRoot.Bounds.Width<1220;
+        if(compact&&_stampInlineOptions.Content==_stampToolRow)
+        {
+            _stampInlineOptions.Content=null;_stampPopupOptions.Content=_stampToolRow;
+        }
+        else if(!compact&&_stampPopupOptions.Content==_stampToolRow)
+        {
+            _stampOptionsFlyout.Hide();_stampPopupOptions.Content=null;_stampInlineOptions.Content=_stampToolRow;
+        }
+        _stampOptionsButton.IsVisible=compact;_stampInlineOptions.IsVisible=!compact;
+    }
+    private bool StampAssetPalette=>!EventsOn&&_stampBottom;
+    private bool WantsStampBottom()
+    {
+        if(_stampPlacement!=StampPlacement.Auto)return _stampPlacement==StampPlacement.Bottom;
+        var size=_workspaceRoot?.Bounds.Size??default;
+        return size.Width<=0||size.Height<=0||size.Width>=1200&&size.Height>=610;
+    }
+    private void RefreshStampLayout()
+    {
+        bool next=WantsStampBottom();
+        if(next==_stampBottom||!StampWorkshopActive||_stampArranging||_paletteDrag||_painting)return;
+        _stampBottom=next;
+        BuildPalette();
+    }
+    private void ChooseStampPlacement(StampPlacement placement)
+    {
+        _stampPlacement=placement;
+        _hideSidePanel=_hideBottomPanel=false;_mapFocus=false;
+        StoreWorkspace();
+        RefreshStampLayout();ArrangeStampWorkshop();ApplyWorkspacePanelVisibility();
+    }
     private bool StampWorkshopActive=>_open!=null&&_openPicture!=null&&!EventsOn&&Shapes==null&&!GeneratorsOpen;
 
     // No copy of the tile palette: the original working controls are reparented
@@ -59,54 +102,55 @@ public sealed partial class MainWindow
         try
         {
             bool active=StampWorkshopActive;
+            if(active){EnsureStampDock();ArrangeStampOptions();}
+            bool bottom=active&&_stampBottom;
+            if(bottom&&_stampPaletteFrame.Child==_stampPalettePanel)
+            {
+                _stampPaletteFrame.Child=null;_stampPaletteFrame.IsVisible=false;
+                _stampPalettePanel.Children.Remove(_search);_search.Width=215;_search.Margin=new Thickness(0);_stampNav.Children.Insert(1,_search);
+                if(_stampPaletteHeading!=null)_stampPaletteHeading.IsVisible=false;
+                _stampBottomBody.Children.Add(_stampPalettePanel);
+                _stampSideGrid.RowDefinitions[0].Height=new GridLength(1,GridUnitType.Star);
+                _stampSideGrid.RowDefinitions[1].Height=new GridLength(0);
+                _stampSideGrid.RowDefinitions[2].Height=new GridLength(0);
+                Grid.SetRow(_stampMapTree,0);_stampSideSplitter.IsVisible=false;
+            }
+            else if(!bottom&&_stampBottomBody!=null&&_stampPalettePanel.Parent==_stampBottomBody)
+            {
+                _stampBottomBody.Children.Remove(_stampPalettePanel);
+                _stampNav.Children.Remove(_search);_search.Width=double.NaN;_search.Margin=new Thickness(10,3,10,3);_stampPalettePanel.Children.Insert(3,Docked(_search,Dock.Top));
+                if(_stampPaletteHeading!=null)_stampPaletteHeading.IsVisible=true;
+                _stampPaletteFrame.Child=_stampPalettePanel;_stampPaletteFrame.IsVisible=true;
+                _stampSideGrid.RowDefinitions[0].Height=new GridLength(3,GridUnitType.Star);
+                _stampSideGrid.RowDefinitions[1].Height=GridLength.Auto;
+                _stampSideGrid.RowDefinitions[2].Height=new GridLength(active?1.5:2,GridUnitType.Star);
+                Grid.SetRow(_stampMapTree,2);_stampSideSplitter.IsVisible=true;
+            }
             if(active)
             {
-                EnsureStampDock();
-                if(_stampPaletteFrame.Child==_stampPalettePanel)
-                {
-                    _stampPaletteFrame.Child=null;_stampPaletteFrame.IsVisible=false;
-                    _stampPalettePanel.Children.Remove(_search);_search.Width=270;_search.Margin=new Thickness(0);_stampNav.Children.Insert(1,_search);
-                    if(_stampPaletteHeading!=null)_stampPaletteHeading.IsVisible=false;
-                    _stampBottomBody.Children.Add(_stampPalettePanel);
-                    _stampSideGrid.RowDefinitions[0].Height=new GridLength(1,GridUnitType.Star);
-                    _stampSideGrid.RowDefinitions[1].Height=new GridLength(0);
-                    _stampSideGrid.RowDefinitions[2].Height=new GridLength(0);
-                    Grid.SetRow(_stampMapTree,0);_stampSideSplitter.IsVisible=false;
-                }
-                FitStampDock();
+                if(bottom){FitStampDock();if(_shelf.Child!=_stampDock)_shelf.Child=_stampDock;}
+                else if(_shelf.Child==_stampDock)_shelf.Child=null;
+                _shelf.IsVisible=bottom&&!_mapFocus&&!_hideBottomPanel;
                 _stampEventObject.IsVisible=OpenPaints&&!UpperPainting;
-                if(_shelf.Child!=_stampDock)_shelf.Child=_stampDock;
-                _shelf.IsVisible=true;
                 if(!_contextBar.Children.Contains(_stampCommands))_contextBar.Children.Add(_stampCommands);
                 _contextBar.IsVisible=true;
                 ArrangeScratchRightDock(true);
             }
             else
             {
-                if(_stampBottomBody!=null && _stampPalettePanel.Parent==_stampBottomBody)
-                {
-                    _stampBottomBody.Children.Remove(_stampPalettePanel);
-                    _stampNav.Children.Remove(_search);_search.Width=double.NaN;_search.Margin=new Thickness(10,3,10,3);_stampPalettePanel.Children.Insert(3,Docked(_search,Dock.Top));
-                    if(_stampPaletteHeading!=null)_stampPaletteHeading.IsVisible=true;
-                    _stampPaletteFrame.Child=_stampPalettePanel;_stampPaletteFrame.IsVisible=true;
-                    _stampSideGrid.RowDefinitions[0].Height=new GridLength(3,GridUnitType.Star);
-                    _stampSideGrid.RowDefinitions[1].Height=GridLength.Auto;
-                    _stampSideGrid.RowDefinitions[2].Height=new GridLength(2,GridUnitType.Star);
-                    Grid.SetRow(_stampMapTree,2);_stampSideSplitter.IsVisible=true;
-                }
                 ArrangeScratchRightDock(false);
                 if(_stampCommands!=null)_contextBar.Children.Remove(_stampCommands);
                 _contextBar.IsVisible=_contextBar.Children.Count>0;
                 if(_shelf.Child==_stampDock&&_stampDock!=null){_shelf.Child=null;_shelf.IsVisible=false;}
             }
         }
-        finally{_stampArranging=false;}
+        finally{_stampArranging=false;ApplyLibraryReveal();ApplyEventListDockLayout();LimitDock();}
     }
     /// <summary>The library's most, by what the bars leave of the window: the map always keeps its place, in a small window too.</summary>
     private double StampDockMost()
     {
         double rest=_workspaceRoot.Bounds.Height-_workspaceRoot.Children.Where(c=>c.IsVisible&&c!=_shelf&&DockPanel.GetDock(c) is Dock.Top or Dock.Bottom).Sum(c=>c.Bounds.Height);
-        return rest<=0?_stampHeight:Math.Max(120,Math.Min(rest*.55,rest-160));
+        return rest<=0?_stampHeight:Math.Max(130,Math.Min(rest*.45,rest-210));
     }
     private void FitStampDock()
     {
@@ -121,11 +165,14 @@ public sealed partial class MainWindow
         var grip=new Border{Name="StampDockGrip",Height=7,Background=Ui.Bg,Cursor=new Cursor(StandardCursorType.SizeNorthSouth),Child=new Border{Width=48,Height=3,Background=Ui.Muted,CornerRadius=new CornerRadius(2)}};
         double? anchor=null;double initial=0;
         grip.PointerPressed+=(_,e)=>{if(!e.GetCurrentPoint(grip).Properties.IsLeftButtonPressed)return;if(e.ClickCount==2){_stampHeight=310;ArrangeStampWorkshop();return;}anchor=e.GetPosition(this).Y;initial=_stampDock.Height;e.Pointer.Capture(grip);};
-        grip.PointerMoved+=(_,e)=>{if(anchor is double y){_stampHeight=Math.Clamp(initial+y-e.GetPosition(this).Y,120,Math.Max(120,StampDockMost()));FitStampDock();}};
+        grip.PointerMoved+=(_,e)=>{if(anchor is double y){_stampHeight=Math.Clamp(initial+y-e.GetPosition(this).Y,130,Math.Max(130,StampDockMost()));FitStampDock();}};
         grip.PointerReleased+=(_,e)=>e.Pointer.Capture(null);grip.PointerCaptureLost+=(_,_)=>anchor=null;
         ToolTip.SetTip(grip,"Drag to resize the tile library. Double-click resets its height.");
-        var nav=_stampNav=new WrapPanel{ItemSpacing=6,LineSpacing=3,Margin=new Thickness(8,3),Children={Head("Stamp assets"),_stampJump,toggle}};
-        _stampEventObject=StampEventObjectButton();nav.Children.Add(_stampEventObject);
+        var nav=_stampNav=new WrapPanel{ItemSpacing=6,LineSpacing=3,Margin=new Thickness(8,3),Children={Head("Stamp assets"),_stampJump}};
+        _stampEventObject=StampEventObjectButton();
+        _stampLayout=new ComboBox{Name="StampLayout",ItemsSource=new[]{"Auto layout","Side assets","Bottom assets"},SelectedIndex=(int)_stampPlacement,MinWidth=120,FontSize=12,MinHeight=28};
+        ToolTip.SetTip(_stampLayout,"Auto uses the classic side palette on smaller windows. Choose either layout to keep it.");
+        _stampLayout.SelectionChanged+=(_,_)=>{if(_stampLayout.SelectedIndex>=0)ChooseStampPlacement((StampPlacement)_stampLayout.SelectedIndex);};
         _stampJump.SelectionChanged+=(_,_)=>{
             if(_stampJumpUpdate||!StampWorkshopActive||_stampJump.SelectedItem is not string name)return;
             var card=_paletteHost.Children.FirstOrDefault(c=>c.Tag as string==name);
@@ -133,12 +180,20 @@ public sealed partial class MainWindow
         };
         _stampBottomBody=new DockPanel();
         _stampDock=new Border{Name="StampBottomDock",Height=_stampHeight,Background=Ui.Island,Child=new DockPanel{Children={Docked(grip,Dock.Top),Docked(nav,Dock.Top),_stampBottomBody}}};
-        _stampCommands=new Border{Name="StampWorkshopOptions",Background=Ui.Island,BorderBrush=Ui.Line,BorderThickness=new Thickness(0,1,0,1),Child=_stampToolRow};
+        // Keep the layout switch and Scratch discoverable; all existing settings remain in the scrollable ribbon.
+        _stampInlineOptions=new ScrollViewer{Content=_stampToolRow,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};
+        _stampPopupOptions=new ScrollViewer{Width=340,MaxHeight=320,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        _stampOptionsFlyout=new Flyout{Content=_stampPopupOptions};
+        _stampOptionsButton=new Button{Name="StampOptions",Content="Stamp options",Flyout=_stampOptionsFlyout,MinHeight=28,Padding=new Thickness(8,3),IsVisible=false};
+        ToolTip.SetTip(_stampOptionsButton,"Brush settings, source tiles, neighbors and construction tools");
+        var fixedTools=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Margin=new Thickness(5,2),Children={_stampLayout,toggle,_stampEventObject,_stampOptionsButton}};
+        _stampCommands=new Border{Name="StampWorkshopOptions",Background=Ui.Island,BorderBrush=Ui.Line,BorderThickness=new Thickness(0,1,0,1),
+            Child=new DockPanel{Children={Docked(fixedTools,Dock.Left),_stampInlineOptions}}};
         scratch.PropertyChanged+=(_,e)=>{if(e.Property==IsVisibleProperty)ArrangeStampWorkshop();};
     }
     private void StampOption(Control control)
     {
-        if(!StampAssetPalette){_paletteHost.Children.Add(control);return;}
+        if(EventsOn){_paletteHost.Children.Add(control);return;}
         // Move real brush tools into the context ribbon, leaving visual assets below.
         if(control is StackPanel panel)
         {

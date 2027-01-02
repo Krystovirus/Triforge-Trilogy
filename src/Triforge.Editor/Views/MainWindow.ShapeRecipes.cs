@@ -1,6 +1,7 @@
 using Avalonia;
 using Triforge.Api;
 using Triforge.Editor.Engine;
+using Triforge.Modding;
 
 namespace Triforge.Editor.Views;
 
@@ -12,6 +13,7 @@ public sealed partial class MainWindow
     internal sealed partial class ShapeWindow
     {
         private int[] _local = Array.Empty<int>();
+        private bool NativeSkullTree;
         internal readonly List<int[,]> _trees=new(),_shrubs=new();
         private void AreaStyles()
         {
@@ -54,11 +56,26 @@ public sealed partial class MainWindow
                 if(o.Kind=="Bushes & rocks" && a.Length<=4 && o.Count>=2) _shrubs.Add(a);
             }
             _shrubs.RemoveAll(a=>a.Cast<int>().Any(v=>v==257 || v==569));
-            if (_trees.Any(t=>t[0,0]==174)) _trees.RemoveAll(t=>t[0,0]!=174);
+            if(DarkField)
+            {
+                // Only offer this complete native tree where the reference
+                // map actually uses the Skull Woods graphics bank. Never
+                // reinterpret unrelated map16 IDs under a foreign palette.
+                int[,] skullTree={{2112,2113,2084,2085},{2115,1960,1961,2109},{2031,1967,1968,2074},{1944,2041,2042,2092},{1955,1981,1982,2396}};
+                var native=source.Cast<int>().ToHashSet();
+                if(skullTree.Cast<int>().Count(native.Contains)>=16 && skullTree.Cast<int>().All(Has))
+                {
+                    NativeSkullTree=true;_trees.Clear();_trees.Add(skullTree);
+                    _objects["Skull Woods tree (native)"]=skullTree;
+                    _styles.Add("Skull Woods tree (native)");
+                    _objectLabels["Skull Woods tree (native)"]="Tree · Skull Woods · 4x5";
+                }
+            }
+            else if (_trees.Any(t=>t[0,0]==174)) _trees.RemoveAll(t=>t[0,0]!=174);
             if(!_w.UpperPainting)
             {
                 // Mountain looks use a different animated graphics bank.
-                if(_w.LakeAvailable) _styles.Add("Lake");
+                if(_w.LakeAvailable && (!_w.VanillaOnly || Has(717))) _styles.Add("Lake");
                 _styles.Add("Cliff");
             }
             if(_trees.Count>0)_styles.Add("Grove");
@@ -115,7 +132,7 @@ public sealed partial class MainWindow
             bool protect=_protect.IsChecked==true && !_w.UpperPainting;
             var reserved=new HashSet<PixelPoint>(_clearingBlocked);
             if(!_w.UpperPainting && Style is not ("Dirt path" or "Local ground" or "Meadow"))reserved.UnionWith(ActorCells());
-            bool scatter=CustomField && Style is "Grove" or "Meadow" or "Bushes & rocks";
+            bool scatter=CustomField && (Style is "Grove" or "Meadow" or "Bushes & rocks" || NativeSkullTree && Style=="Skull Woods tree (native)");
             if(scatter && _propsOnMap==null)FindProps();
             bool CanDecorate(PixelPoint p)=>scatter && _known.TryGetValue(p,out var floor) &&
                 (floor is {Terrain:"wild:soil",Biome:>0} || floor.Terrain=="auto:hill" && Plateau(floor)) &&
@@ -144,18 +161,21 @@ public sealed partial class MainWindow
                 {
                     if(tile==52)return;
                     var floor=_known[p];
-                    if(!NativeDecoration(tile) && tile!=53)return;
+                    int skull=NativeSkullTree?FieldArt.SkullTreeIndex(tile):-1;
+                    if(skull<0 && !NativeDecoration(tile) && tile!=53)return;
                     var art=GroundPixels(tile);
                     var matte=GroundPixels(52);
                     var shape=new uint[256];
-                    for(int i=0;i<256;i++)
+                    if(skull>=0 && _regionTiles!=null)shape=_regionTiles[28+skull];
+                    else for(int i=0;i<256;i++)
                         if(art[i]!=_atlas.Colors[2][6] && (matte==null || art[i]!=matte[i]))shape[i]=art[i];
                     if(!shape.Any(c=>c!=0))return;
                     bool tree=foot>0 && tile is not (54 or 527 or 877 or 878 or 884 or 885);
-                    int detail=Canopy[p]=Variant(HillPlant(shape,floor,tile is 78 or 79,!tree));
-                    int type=tree?tile is 78 or 79?1:0:tile is 527 or 877 or 878 or 884 or 885?1:0;
+                    bool root=skull>=0?skull is 17 or 18:tile is 78 or 79;
+                    int detail=Canopy[p]=Variant(HillPlant(shape,floor,root,!tree));
+                    int type=tree?root?1:0:tile is 527 or 877 or 878 or 884 or 885?1:0;
                     int id=type==1?Variant(GroundPixels(floor.Tile),1):floor.Tile;
-                    Output[p]=tree?floor with {Tile=id,Foot=foot,Terrain="wild:tree",Stamp=stamp,Under=floor.Tile,Crown=detail}:
+                    Output[p]=tree?floor with {Tile=id,Foot=foot,Terrain="wild:tree",Stamp=stamp,Under=floor.Tile,Crown=detail,Plant=skull>=0?23:floor.Plant,ClassicDark=skull>=0||floor.ClassicDark}:
                         floor with {Tile=id,Foot=0,Terrain="wild:plant",Under=floor.Tile,Detail=detail,Plant=type==1?9:tile==54?4:5};
                     return;
                 }

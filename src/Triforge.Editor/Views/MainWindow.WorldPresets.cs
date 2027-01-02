@@ -44,6 +44,7 @@ public sealed partial class MainWindow
                     MaxTier:3,TierSpacing:70,Angle:60,RidgeWidth:150,Plants:45,Rocks:185,Contrast:95,Detail:90,Lakes:5,BareGround:47,Clumping:80)),
                 ["Wooded lakes"]=new(54,34,77,new(Coast:63,Hills:50,Rain:84,Temperature:44,Rivers:5,
                     Breadth:145,Landform:2,Trees:170,Clusters:68,Plants:155,Contrast:90,Detail:85,Lakes:90,LakeSize:72,Underbrush:145,Clumping:85,Stands:75)),
+                ["Ocean archipelago"]=new(68,0,36,new(Coast:68,Landform:5,IslandDensity:45,IslandSize:68,IslandSpacing:50,Hills:0,Rivers:0,Lakes:0,Branches:0,Cliffs:0,Plants:65,Trees:75)),
                 ["Open plains"]=new(20,90,26,new(22,10,48,85,2,90,12,
                     Weights((2,25),(3,60),(8,60),(9,260),(13,150)),Contrast:20,Detail:40,Lakes:15,Flowers:160,Underbrush:55,Clumping:42))
             };
@@ -73,7 +74,7 @@ public sealed partial class MainWindow
         {
             var shape=land.Shape??WorldGeography.Standard;
             _contrast.Value=shape.Contrast;
-            _temperature.Value=shape.Temperature;_landform.SelectedIndex=shape.Landform;_falls.IsChecked=shape.Falls;
+            _temperature.Value=shape.Temperature;_landform.SelectedIndex=shape.Landform;_islandDensity.Value=shape.IslandDensity;_islandSize.Value=shape.IslandSize;_islandSpacing.Value=shape.IslandSpacing;_falls.IsChecked=shape.Falls;
             DarkCollection.SelectedIndex=shape.ClassicDark?0:1;
             _sea.Value=land.Sea;_extra.Value=land.Roads;ApplyScenery(shape,land.Scenery);
             _worldCoverage.Value=shape.Coverage;

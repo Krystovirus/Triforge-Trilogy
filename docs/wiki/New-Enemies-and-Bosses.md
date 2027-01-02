@@ -54,7 +54,13 @@ Game.World.Rooms[RoomId.LinksHouse].Change(room => room.ModSprites.Add(new RoomM
 
 // placed in an area of the overworld
 Game.World.Areas[AreaId.LinksHouse].AddSprite(20, 30, slime);
+
+// placed on a map and in a room made in the GD Editor, by their names
+Game.World.Project.Map("Misty Hollow")?.AddSprite(20, 12, slime);
+Game.World.Project.Room("Hall")?.AddSprite(15, 14, slime);
 ```
+
+The last two do nothing when the game data played has no such map or room ([The world](The-World#worlds-made-in-the-gd-editor)).
 
 A registered type is also in `Game.ModTypes` under its full name, with the events and the members of every type
 ([Actors](Actors)): `Game.ModTypes["MyMod.Slime"].Died`.
@@ -68,7 +74,7 @@ A registered type is also in `Game.ModTypes` under its full name, with the event
 | `HitBoxShape` | Its body, one of the game's shapes. |
 | `RulesFrom` | A sprite of the game whose rules it takes (what hurts it, how it dies). |
 | `Untouchable` | Nothing touches it (a decoration). |
-| `StaysOffScreen` | It keeps acting off the screen. |
+| `StaysOffScreen` | It keeps acting off the screen. Without it, one placed in a large room goes once it is far out of the view, until Link comes in again. |
 | `OnSpawn(sprite)` | Called as each one appears: set it up, or remove it at once. |
 
 ## A shot of your own

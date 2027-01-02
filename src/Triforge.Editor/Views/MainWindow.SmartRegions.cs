@@ -111,6 +111,10 @@ public sealed partial class MainWindow
                 7=>0x09,
                 8=>x==r.W/2 && y>=2?0x1d:y<4 || x==0 || x==r.W-1?1:0,
                 9=>x is 1 or 2 && y==r.H-1?0:1,
+                // Palace of Darkness: the entrance opening has a central native stair.
+                10=>x==6 && y>=6?(y==r.H-1?0:0x1d):1,
+                // Mire shrine: keep the walkable courtyard and approach, not its idol or rim.
+                11=>x is 3 or 4 && y is 0 or 7 || x>0 && x<r.W-1 && y>0 && y<r.H-1 && !(x is 3 or 4 && y is 3 or 4)?0:1,
                 _=>r.Solid?1:0
             };
         }

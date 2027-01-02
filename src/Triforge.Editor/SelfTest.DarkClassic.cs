@@ -27,7 +27,10 @@ internal static partial class SelfTest
             d.CanvasMap.TestPress(new(x,y),false);d.CanvasMap.TestDrag(new(right,bottom));d.CanvasMap.TestRelease(new(right,bottom));Ready();
         }
         Check(d.ClassicDark,"Paint defaults to Classic");
+
         d.Material.SelectedItem="Biome brush";d.Species.SelectedIndex=19;Stroke(3,3,6,7);
+        var nativeWater=Enumerable.Range(0,64).Select(x=>d.ClassicWaterArt(new(x,5))).ToArray();
+        Check(nativeWater.All(px=>px.Distinct().Count()<=8 && px.GroupBy(c=>c).Max(g=>g.Count())>=240),"Classic water tiles contain only water and sparse ripple pixels, never foreign map art");
         Check(d.ApplyButton.IsEnabled && d.Output.Values.Count(m=>m.Stamp!=null)>10,"Paint a complete native tree");
         Check(d.Output.Values.Count(m=>m.Tile!=m.Under)==2 && d.Output.Values.All(m=>m.Crown>=0 && m.Foot==8),"Only two tree feet are solid, canopy shares sorting base");
         var after=d.DarkTreePicture();Png.Write(Path.Combine(folder,"tree-after-classic.png"),after,64,80);
@@ -120,6 +123,26 @@ internal static partial class SelfTest
         d.DarkCollection.SelectedIndex=0;d.Climate.SelectedIndex=8;Ready();
         Click(d.ApplyButton);Pump(w.GeneratorCommit);Wait();Check(w.Save(),"Save Classic generated map");
 
+        // Real native Dark World map: a fresh generator must match the local
+        // world, rather than start with the default Light World woodland.
+        int skullField=w.MakeField("Skull Woods native tools",0,32,32,0x40);
+        Pump(w.Open(Find(w.Maps,MapKind.Field,skullField)));Wait();
+        w.OpenGenerator();d=w.Shapes;Ready();
+        Check(d.Climate.SelectedIndex==8 && d.Sliders["Saplings"].Value==0,"Dark field starts with full-size Skull Woods biome");
+        d.Sliders["Lake size"].Value=0;d.Sliders["Hill frequency"].Value=0;d.Sliders["Cliffs"].Value=0;d.Sliders["Connections"].Value=0;d.Sliders["Tree density"].Value=100;Ready();
+        var trees=d.Output.Where(k=>k.Value.Plant==23 && k.Value.Stamp!=null).GroupBy(k=>k.Value.Stamp).ToArray();
+        Check(trees.Length>=3 && trees.All(g=>g.Count()==20&&g.Count(k=>k.Value.Tile!=k.Value.Under)==2),"Skull Woods generator uses full twenty-piece adult trees with two solid roots");
+        SavePng(d.CanvasMap.Bitmap,Path.Combine(folder,"dark-native-forest.png"));
+        Snap(w,Path.Combine(folder,"dark-native-forest-studio.png"));
+        w.FinishGenerator(false);Wait();
+        w.SetAuthoringStyle(true);
+        w.OpenGenerator();d=w.Shapes;Ready();
+        Check(d.Material.SelectedItem as string=="Native field" && d.NativeLandscape.SelectedIndex==6 &&
+            d.NativeLandscape.Items.Cast<string>().Contains("Village of Outcasts"),"Vanilla generator offers four Dark World profiles");
+        Check(d.Output.Values.Any(m=>m.Terrain=="native:vegetation" && m.Tile==2112) &&
+              d.NewTiles.Count==0 && d.Extra.Count==0,"Native Skull Woods generator stamps actual whole tree without custom graphics");
+        SavePng(d.CanvasMap.Bitmap,Path.Combine(folder,"dark-vanilla-forest.png"));
+        w.TestKey(Avalonia.Input.Key.Escape);Wait();w.SetAuthoringStyle(false);
         var launch=w.OpenContinent();Wait();var world=w.WorldDialog;
         Check(world.Pair.IsChecked!=true && world.DarkCollection.SelectedIndex==0,"World stays opt-in and defaults to Classic");
         world.Across.SelectedIndex=0;world.Down.SelectedIndex=0;world.Extent.SelectedIndex=0;

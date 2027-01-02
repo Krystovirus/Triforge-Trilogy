@@ -88,13 +88,14 @@ public sealed partial class MainWindow
     {
         if (!OpenPaints || _openPicture == null || !_work.ContainsKey(OpenKey))
         {
+            _extraComposite=null;_extraCompositeBitmap=null;
             _map.Upper = null; _map.Dim = 0; _map.SolidMarks = null; _upperPic = null; _upperBmp = null;
             return;
         }
         int key = OpenKey, look = LookArea;
         var u = UpperOf(key);
         if (_upperLook != look) { _upperPx = new(); _upperLook = look; }
-        var missing = _openPicture.TilePictures.Keys.Concat(u.Cast<int>()).Where(t => t is >= 0 and (< BookMap.OwnBase or >= BookMap.KeptBase) && !_upperPx.ContainsKey(t)).Distinct().ToList();
+        var missing = _openPicture.TilePictures.Keys.Concat(u.Cast<int>()).Concat(ExtraTilesForView(key)).Where(t => t is >= 0 and (< BookMap.OwnBase or >= BookMap.KeptBase) && !_upperPx.ContainsKey(t)).Distinct().ToList();
         if (missing.Count > 0)
         {
             _roomDrawing++;
@@ -115,7 +116,7 @@ public sealed partial class MainWindow
                 if (u[y, x] >= 0) GameEngine.BlitClear(_upperPic, FieldPixels(new(x,y),u[y,x]), x * 16, y * 16);
         _upperBmp = Bitmaps.From(_upperPic);
         _bankMotion=LakePixels(null,u);
-        _map.Upper = _upperBmp;
+        _map.Upper = _upperBmp; RebuildExtraView();
         _map.Dim = UpperPainting ? 0.45 : 0;
         ShowSolidMarks();
     }
@@ -123,7 +124,7 @@ public sealed partial class MainWindow
     private void ShowSolidMarks()
     {
         // every cell holding an upper tile framed while the upper layer is drawn
-        if (UpperPainting && _upper.TryGetValue(OpenKey, out var uc))
+        if (UpperPainting && (ExtraLayerPainting?ActiveUpper:UpperOf(OpenKey)) is {} uc)
         {
             var cells = new List<PixelPoint>();
             for (int y = 0; y < uc.GetLength(0); y++)
@@ -132,6 +133,13 @@ public sealed partial class MainWindow
             _map.UpperCells = cells;
         }
         else _map.UpperCells = null;
+        if(ExtraLayerPainting)
+        {
+            var grid=ActiveUpper;
+            _map.SolidMarks=ExtraDefinition(_activeExtraLayer).Solid&&_open.Kind==MapKind.Field
+                ?Enumerable.Range(0,grid.GetLength(0)).SelectMany(y=>Enumerable.Range(0,grid.GetLength(1)).Where(x=>grid[y,x]>=0).Select(x=>new PixelPoint(x,y))).ToList():null;
+            return;
+        }
         if (!UpperPainting || !_upper.TryGetValue(OpenKey, out var u) || _project.UpperSolid is not { Count: > 0 } solid) { _map.SolidMarks = null; return; }
         var marks = new List<PixelPoint>();
         for (int y = 0; y < u.GetLength(0); y++)
@@ -155,6 +163,7 @@ public sealed partial class MainWindow
         }
         if (maxX < 0) return;
         Bitmaps.Update(_upperBmp, _upperPic, new PixelRect(minX * 16, minY * 16, (maxX - minX + 1) * 16, (maxY - minY + 1) * 16));
+        if(_extraComposite!=null)RefreshExtraCells(Enumerable.Range(minY,maxY-minY+1).SelectMany(y=>Enumerable.Range(minX,maxX-minX+1).Select(x=>new PixelPoint(x,y))));
         _map.InvalidateVisual();
         ShowSolidMarks();
     }
@@ -183,6 +192,7 @@ public sealed partial class MainWindow
     /// <summary>The brush's tiles stop Link in an upper layer, or (all of them already do) he passes under them again.</summary>
     public void ToggleUpperSolid()
     {
+        if(ExtraLayerPainting){_state.Text="Configure this numbered layer's solidity in Layers + (custom fields only).";return;}
         var tiles = _brush.Cast<int>().Where(t => t >= 0).Distinct().ToList();
         if (tiles.Count == 0) { _state.Text = "Choose tiles first (the chipset, or the right button on the map)."; return; }
         var step = Begin("Passage of the upper tiles", new[] { "world" }, session: false);
@@ -200,6 +210,7 @@ public sealed partial class MainWindow
     /// <summary>The brush's passage in an upper layer, for the status bar.</summary>
     private string UpperPassage()
     {
+        if(ExtraLayerPainting)return ExtraDefinition(_activeExtraLayer).Solid&&_open.Kind==MapKind.Field?"Layer blocks ground movement":"Layer is visual only";
         var tiles = _brush.Cast<int>().Where(t => t >= 0).Distinct().ToList();
         if (tiles.Count == 0) return "";
         int solid = tiles.Count(t => _project.UpperSolid?.Contains(t) == true);

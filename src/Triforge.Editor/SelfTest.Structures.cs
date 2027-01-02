@@ -2,6 +2,7 @@ using Avalonia;
 using Triforge.Api;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Triforge.Editor.Engine;
 using Triforge.Editor.Views;
 using Triforge.Modding;
@@ -62,6 +63,51 @@ internal static partial class SelfTest
         void SnapAs(string name){Wait();Snap(d,Path.Combine(folder,name+".png"));}
         bool Same(int[,] a,int[,] b)=>a.Cast<int>().SequenceEqual(b.Cast<int>());
         var lower=(int[,])w.OpenTiles.Clone();var upper=(int[,])w.OpenUpper.Clone();var marks=w.DecorModel.ToJson();
+        if(Environment.GetCommandLineArgs().Contains("--dark-build"))
+        {
+            Check(w.OpenNode.Kind==MapKind.Field,"Dark building test uses a disposable custom field");
+            int field=w.OpenNode.Id;
+            Pump(w.RemoteWorld("Set dark look",book=>book.Map(field).Look=88));Wait();
+            w.SetAuthoringStyle(true);Wait();
+            void Click(Button b)=>b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            void Build(){Click(w.BuildMode);Wait();d=w.Shapes;Pump(d.SamplesReady);Wait();}
+            void Drag(int x,int y,int a,int b,bool erase=false)
+            {var grid=w.MapGrid;grid.TestPress(new(x,y),erase);grid.TestDrag(new(a,b));grid.TestRelease(new(a,b));Pump(d.Pending);}
+            Build();
+            var manorCard=w.GetVisualDescendants().OfType<Button>().FirstOrDefault(b=>b.Tag is string name && name.StartsWith("Regional piece") && name.EndsWith("Outcast manor"));
+            Check(manorCard!=null && manorCard.IsEffectivelyVisible,"Vanilla Dark World exposes compatible Outcast native manor stamp");
+            int tileCount=w.TilesModel.Count;
+            Click(manorCard);Wait();Drag(1,1,1,1);
+            int[] exact=[1015,1016,1017,1017,1018,1019,1020,1646,1022,1022,1654,1024,1026,1027,2498,2499,1029,1030,1034,1035,1036,1037,1035,1038,1076,1077,251,252,1077,1475];
+            Check(d.Output.Count==30 && exact.Select((id,i)=>d.Output[new(1+i%6,1+i/6)].Tile==id).All(ok=>ok),"Vanilla manor uses the exact native map16 footprint");
+            Click(d.ApplyButton);Pump(w.PaintCommit);Wait();Check(w.TilesModel.Count==tileCount,"Vanilla dark construction imports no extra tiles");
+            Pump(w.UndoStep(true));Wait();
+            w.SetAuthoringStyle(false);Wait();Build();
+            int Id(string label)=>d.Catalog.Single(k=>Equals(k.Value.Tag,label)).Key;
+            int manor=Id("Outcast manor"),hedge=Id("Outcast hedge east-west"),grate=Id("Outcast decorative grate"),bridge=Id("Dark Mountain bridge"),palace=Id("Palace of Darkness entrance"),mire=Id("Mire shrine platform");
+            Check(Equals(d.BuildRegionPicker.SelectedItem,"Dark World") && d.Catalog[manor].IsEffectivelyVisible && !d.Catalog[0].IsEffectivelyVisible,"Dark World defaults to relevant prefab gallery rather than Kakariko visuals");
+            void Piece(int kind,int x,int y,int a,int b){Click(d.Catalog[kind]);Wait();Drag(x,y,a,b);}
+            Piece(manor,2,2,11,2);
+            var house=d.Output.Values.Where(m=>m.Piece?.Type==manor).Select(m=>m.Piece).ToArray();
+            Check(house.Length==50 && house.Count(m=>m.Panel==27)==1 && house.Count(m=>m.Panel==28)==1,"Widened manor preserves one native entrance and central ornament");
+            Click(d.PiecesTab);Wait();Check(d.Catalog[hedge].IsEffectivelyVisible && d.Catalog[bridge].IsEffectivelyVisible && !d.Catalog[26].IsEffectivelyVisible,"Dark World parts filter displays matching architectural spans");
+            Piece(hedge,2,8,9,8);
+            Check(d.Output.Values.Count(m=>m.Piece?.Type==hedge)==16 && d.Output[new(2,8)].Piece.Panel==1 && d.Output[new(9,8)].Piece.Panel==3,"Hedge stretches and retains both native edge caps");
+            Piece(grate,2,10,6,14);
+            Check(d.Output.Values.Count(m=>m.Piece?.Type==grate)==25 && d.Output[new(2,10)].Piece.Panel==1 && d.Output[new(6,14)].Piece.Panel==9,"Decorative grate stretches with intact corners");
+            Piece(bridge,10,10,21,10);
+            Check(d.Output.Values.Count(m=>m.Piece?.Type==bridge)==36 && d.Output[new(10,11)].Piece.Panel==8 && d.Output[new(21,11)].Piece.Panel==14,"Dark Mountain bridge retains its full rails and deck across the stretched span");
+            w.FitMap();Wait();Snap(w,Path.Combine(folder,"dark-build-tool-preview.png"));SavePng(d.CanvasMap.Bitmap,Path.Combine(folder,"dark-build-pieces.png"));
+            Click(d.ApplyButton);Pump(w.PaintCommit);Wait();Check(w.Save(),"Save Dark World construction footprints");
+            var copy=new MainWindow(new GameDataChoice("Dark construction test","",assets)){Width=1400,Height=860};copy.Show();Pump(copy.Ready);Pump(copy.Open(copy.OpenNode));Wait();
+            Check(copy.DecorModel.ToJson()==w.DecorModel.ToJson() && Same(copy.OpenUpper,w.OpenUpper),"All Dark World piece metadata and visuals survive reopening");copy.Close();
+            Build();Click(d.PrefabTab);Wait();Piece(palace,2,17,2,17);
+            Check(d.Output.Values.Count(m=>m.Piece?.Type==palace)==117 && d.Output[new(8,23)].Piece.Panel==85,"Place complete Palace of Darkness frontage with its actual central stair");
+            d.UndoMask();Pump(d.Pending);Piece(mire,20,2,20,2);
+            Check(d.Output.Values.Count(m=>m.Piece?.Type==mire)==64,"Place complete Mire shrine with native courtyard and icon");
+            Snap(w,Path.Combine(folder,"dark-mire-shrine.png"));
+            d.Close();Wait();return;
+        }
         if(Environment.GetCommandLineArgs().Contains("--native-prefabs"))
         {
             void Click(Button b)=>b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

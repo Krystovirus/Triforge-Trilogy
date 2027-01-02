@@ -28,5 +28,5 @@ internal static class EnemyCombatLibrary
         s_variants = false;
     }
 
-    internal static EnemyCombatSettings For(Api.Sprite actor) => SpriteVariants.Of(actor)?.Combat ?? OfType(actor.GameType);
+    internal static EnemyCombatSettings For(Api.Sprite actor) => SpriteVariants.Of(actor) is { } v ? v.Combat ?? OfType(v.Base) : OfType(actor.GameType);
 }

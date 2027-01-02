@@ -45,6 +45,7 @@
 - [New enemies and bosses](New-Enemies-and-Bosses)
 - [Enemies that think](Enemies-That-Think)
 - [Enemy traits](Enemy-Traits)
+- [Enemy materials](Enemy-Materials)
 - [Elements and effects](Elements-and-Effects)
 - [Waves and room types](Waves-and-Room-Types)
 - [Fight scores](Fight-Scores)

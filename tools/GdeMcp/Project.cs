@@ -21,39 +21,55 @@ internal static class Project
     private static string s_step;
 
     public static bool IsOpen => s_folder != null;
-    public static string Folder => s_folder ?? throw new ToolException("No project is open: project_open, or project_create, first.");
+    public static string Folder => s_folder ?? throw new ToolException("No project is open. project_create makes one, project_open opens one (with no folder it lists them). Drawings are kept in a project, those for a world too.");
     public static JsonObject About => ReadJson(FileName);
     public static string Id => (string)About["id"];
 
     public static void Open(string folder)
     {
-        string full = InsideRoot(folder);
+        string full = Known(folder);
         if (!File.Exists(Path.Combine(full, FileName)))
-            throw new ToolException($"{full} is not a project of this server (no {FileName}). Projects in {Settings.Root}: {string.Join(", ", List())}");
+            throw new ToolException($"{full} is not a mod project of this server (no {FileName}): {(File.Exists(Path.Combine(full, "zelda3_assets.dat")) ? "it is a world: world_open opens it" : "project_create makes one")}. Projects there are: {string.Join(", ", List().DefaultIfEmpty("none"))}");
         s_folder = full;
     }
 
-    public static IEnumerable<string> List() =>
-        Directory.EnumerateFiles(Settings.Root, FileName, new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })
-            .Select(f => Path.GetRelativePath(Settings.Root, Path.GetDirectoryName(f)).Replace('\\', '/')).OrderBy(x => x);
+    public static IEnumerable<string> List() => Holding(FileName);
 
-    /// <summary>A folder under the server's root, for a project.</summary>
-    public static string InsideRoot(string folder) => Inside(Settings.Root, folder, "the server's root");
+    /// <summary>The folders that hold such a file: those under the root from it, those in the config's other folders in full.</summary>
+    public static IEnumerable<string> Holding(string file) => Settings.Folders.Where(Directory.Exists).Prepend(Settings.Root).SelectMany(top =>
+        Directory.EnumerateFiles(top, file, new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })
+            .Select(f => Path.GetRelativePath(top, Path.GetDirectoryName(f)).Replace('\\', '/')).Where(f => !f.Split('/').Any(x => x.Length > 1 && x[0] == '.' || x is "backups" or "Content" or "bin" or "obj")).OrderBy(x => x)
+            .Select(f => top == Settings.Root ? f : Path.GetFullPath(Path.Combine(top, f)).Replace('\\', '/')));
+
+    /// <summary>A file or folder under the server's root: the only place where new ones are made.</summary>
+    public static string InsideRoot(string folder) => Inside(Settings.Root, folder, "the server's root", $"give a path inside it (a file from elsewhere: copy it there first), like \"{(string.IsNullOrWhiteSpace(folder) ? "My World" : Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)))}\".");
+
+    /// <summary>A project that is there already: under the root, or in one of the config's other folders.</summary>
+    public static string Known(string folder)
+    {
+        if (!string.IsNullOrWhiteSpace(folder) && Path.IsPathFullyQualified(folder))
+            foreach (string top in Settings.Folders)
+                if (!Outside(top, Path.GetFullPath(folder))) return Inside(top, folder, "", "");
+        return Inside(Settings.Root, folder, "the server's root", "to open a project where it is, the person adds the folder it is in to the config"
+            + $"{(Settings.Config != null ? $" ({Settings.Config})" : "")}, \"folders\": [\"C:/the/folder\"], and starts the AI app again. Or copies the project into the root.");
+    }
+
+    public static bool InRoot(string full) => !Outside(Settings.Root, full);
 
     /// <summary>A file's full path from one relative to the project: refused outside it.</summary>
-    public static string PathOf(string relative) => Inside(Folder, relative, "the project");
+    public static string PathOf(string relative) => Inside(Folder, relative, "the project", "nothing is written there.");
 
-    private static string Inside(string root, string path, string what)
+    private static bool Outside(string root, string full) => Path.GetRelativePath(root, full) is var rel && (rel == ".." || rel.StartsWith(".." + Path.DirectorySeparatorChar) || Path.IsPathRooted(rel));
+
+    private static string Inside(string root, string path, string what, string how)
     {
-        if (string.IsNullOrWhiteSpace(path)) throw new ToolException("an empty path");
+        if (string.IsNullOrWhiteSpace(path)) throw new ToolException("The path is empty: " + how);
         string full = Path.GetFullPath(Path.Combine(root, path));
-        string rel = Path.GetRelativePath(root, full);
-        if (rel == "." && what == "the project" || rel == ".." || rel.StartsWith(".." + Path.DirectorySeparatorChar) || Path.IsPathRooted(rel))
-            throw new ToolException($"\"{path}\" is outside {what} ({root}): nothing is written there.");
+        if (what == "the project" && Path.GetRelativePath(root, full) == "." || Outside(root, full)) throw new ToolException($"\"{path}\" is outside {what} ({root}): {how}");
         // a link on the way would lead out of it
         for (string at = full; at.Length > root.Length; at = Path.GetDirectoryName(at))
             if ((File.Exists(at) || Directory.Exists(at)) && File.GetAttributes(at).HasFlag(FileAttributes.ReparsePoint))
-                throw new ToolException($"\"{at}\" is a link: not followed.");
+                throw new ToolException($"\"{at}\" is a link, which is not followed: give the folder it leads to.");
         return full;
     }
 

@@ -42,12 +42,13 @@ public static class DirectStart
             return null;
         }
         var started = DateTime.UtcNow;
+        GameSystem.ListensToGame = true;
         if (GameInstall.Play(p, out problem) is not { } game)
             return null;
         using var over = new ManualResetEventSlim();
         game.WhenOver(over.Set);
         over.Wait();
-        CrashReports.GameOver(p, started, game.ExitCode);
+        CrashReports.GameOver(p, started, game.ExitCode, game.LastWords);
         ProfileStore.TellOthers(p);
         return game.ExitCode ?? 0;
     }

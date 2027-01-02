@@ -28,9 +28,10 @@ public sealed partial class MainWindow
         private readonly TextBlock _landReport=FinePrint("");
         private readonly TextBlock _mixHeader=Section("Light World");
         private readonly Button _swapMix=SmallButton("Dark World");
-        private readonly ComboBox _landform=new(){ItemsSource=new[]{"Island","Archipelago","Inland sea","Peninsula","Continent"},SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};
+        private readonly ComboBox _landform=new(){ItemsSource=new[]{"Island","Archipelago","Inland sea","Peninsula","Continent","Open ocean / islands"},SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};
         private readonly CheckBox _falls=new(){Content="Waterfalls at river drops"};
         private Slider _worldStands,_worldCoverage,_worldWetlands,_worldShore,_worldBlend,_worldCleanup,_worldCliffs,_worldWeathering,_worldCrystals,_worldSpacing,_worldRoadWidth,_worldBranches;
+        private Slider _islandDensity,_islandSize,_islandSpacing;
         private Slider _lakes,_lakeSize,_flowers,_brushDensity,_bareGround,_clumping;
         private Slider _contrast,_detail,_young,_clearings;
         private Slider _angle,_ridgeWidth,_temperature,_erosion,_steepness,_mountainRidges,_openEdges;
@@ -53,7 +54,7 @@ public sealed partial class MainWindow
                 (int)_treeGap.Value,(int)_clusters.Value,(int)_rocks.Value,
                 _landform.SelectedIndex,(int)_angle.Value,(int)_ridgeWidth.Value,(int)_temperature.Value,(int)_erosion.Value,_falls.IsChecked==true,(int)_contrast.Value,(int)_detail.Value,DarkCollection.SelectedIndex==0,(int)_young.Value,(int)_clearings.Value,
                 (int)_lakes.Value,(int)_lakeSize.Value,(int)_flowers.Value,(int)_brushDensity.Value,(int)_bareGround.Value,(int)_clumping.Value,
-                (int)_worldCoverage.Value,(int)_worldWetlands.Value,(int)_worldShore.Value,(int)_worldBlend.Value,(int)_worldCleanup.Value,(int)_worldCliffs.Value,(int)_worldWeathering.Value,(int)_worldCrystals.Value,(int)_worldSpacing.Value,(int)_worldRoadWidth.Value,(int)_worldBranches.Value,(int)_worldStands.Value,_layoutLock,_sceneryLock,0,(int)_steepness.Value,(int)_mountainRidges.Value,(int)_openEdges.Value);
+                (int)_worldCoverage.Value,(int)_worldWetlands.Value,(int)_worldShore.Value,(int)_worldBlend.Value,(int)_worldCleanup.Value,(int)_worldCliffs.Value,(int)_worldWeathering.Value,(int)_worldCrystals.Value,(int)_worldSpacing.Value,(int)_worldRoadWidth.Value,(int)_worldBranches.Value,(int)_worldStands.Value,_layoutLock,_sceneryLock,0,(int)_steepness.Value,(int)_mountainRidges.Value,(int)_openEdges.Value,(int)_islandDensity.Value,(int)_islandSize.Value,(int)_islandSpacing.Value);
         }
 
         private Action _showPopulation;
@@ -136,7 +137,11 @@ public sealed partial class MainWindow
             terrain.Children.Add(Section("Land & water"));
             terrain.Children.Add(_landReport);
             terrain.Children.Add(_landform);
-            _landform.SelectionChanged+=(_,_)=>Later();
+            _islandDensity=Dial(terrain,"Island density","IslandDensity",45);
+            _islandSize=Dial(terrain,"Island size","IslandSize",68);
+            _islandSpacing=Dial(terrain,"Island spacing","IslandSpacing",50);
+            void OceanDials(){foreach(var d in new[]{_islandDensity,_islandSize,_islandSpacing})d.IsEnabled=_landform.SelectedIndex==5;}
+            OceanDials();_landform.SelectionChanged+=(_,_)=>{OceanDials();Later();};
             _contrast=Dial(terrain,"Regional contrast","Contrast",75);
             ToolTip.SetTip(_contrast,"Shape ridges and valleys in the Light World, broken peaks, mire channels and stepped terraces in the Dark World. Zero keeps the broad continental climate.");
             _sea=Dial(terrain,"Sea level","Sea",50);

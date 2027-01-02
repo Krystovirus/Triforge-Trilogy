@@ -277,6 +277,7 @@ public sealed partial class MainWindow
 
     private object Capture(string part)
     {
+        if(part.StartsWith("extra:")){var key=DecodeExtraPart(part);return (int[,])ExtraLayerOf(key.Map,key.Layer).Clone();}
         int colon = part.IndexOf(':');
         string kind = colon < 0 ? part : part[..colon];
         int id = colon < 0 || kind == "terrain" ? 0 : int.Parse(part[(colon + 1)..]);
@@ -346,6 +347,7 @@ public sealed partial class MainWindow
 
     private async Task Put(string part, object v)
     {
+        if(part.StartsWith("extra:")){var key=DecodeExtraPart(part);PutExtraLayer(key.Map,key.Layer,(int[,])v);return;}
         if (part=="blends") { RestoreSheet((SheetState)v); return; }
         if (part=="sketchMaps") { InvalidateSketch((int[])v); return; }
         if (part=="continentSheets") { RestoreContinentSheets((Dictionary<int,string>)v); return; }

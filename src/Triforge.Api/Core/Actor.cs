@@ -82,6 +82,22 @@ public abstract class Actor : IActor
     /// <summary>The look it is drawn with: its own, else its type's, else null (the game's picture).</summary>
     public ILook ActiveLook => _look ?? Type?.Look;
 
+    private EntityMaterial _material;
+    /// <summary>How its pictures are drawn: see-through, other colors, an effect. Null: as its type (<see cref="ActorType.Material"/>).
+    /// For sprites and effects.</summary>
+    public EntityMaterial Material
+    {
+        get => _material;
+        set
+        {
+            if (!CanBehave) throw new NotSupportedException($"{Name} takes no actor material");
+            _material=value?.Clean(); LookRunner.Install();
+        }
+    }
+    /// <summary>The material it is drawn with: its own, else its type's. Null: none.</summary>
+    public EntityMaterial ActiveMaterial => _material ?? Type?.Material;
+    internal bool HasMaterial => ActiveMaterial is { IsNeutral:false };
+
     private double? _scale;
 
     /// <summary>

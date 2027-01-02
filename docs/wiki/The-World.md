@@ -350,6 +350,30 @@ Doors and exits of a mod's world are added on the world itself (`meadow.AddDoor`
 mirror and the whirlpools lead back to the game's world. `Game.World.ModWorld` is the mod's world Link is in, or
 null in the game's own.
 
+## Worlds made in the GD Editor
+
+`Game.World.Project` is the world of the game data played: the maps, and the rooms of the dungeons, houses and caves,
+made in the [GD Editor](GD-Editor). A mod finds them by name, and puts its own creatures there.
+
+```csharp
+// slime: a sprite type of the mod's own, registered
+private static void PutInTheProject(ModSpriteType slime)
+{
+    var hollow = Game.World.Project.Map("Misty Hollow");      // null: the game data played has no such map
+    hollow?.AddSprite(20, 12, slime);                         // on a tile of the map, each time Link comes
+
+    var hall = Game.World.Project.Place("Ember Den")?.Room("Hall");
+    hall?.AddSprite(15, 14, slime);
+}
+```
+
+- How to make a sprite type: [New enemies and bosses](New-Enemies-and-Bosses).
+- `Maps`, `Places` and `Rooms` list them; each list is empty when the game is played without worlds of its own.
+- A name is asked for as it is written in the editor, capital letters or not. When two rooms have the same name, ask the place for its own.
+- `CurrentMap` and `CurrentRoom` are where Link is, null in the game's own places.
+- They can be asked for as soon as the mod loads. What is put there shows the next time Link comes in.
+- `map.World` and `room.Room` are the same [ModWorld](ModWorld) and [Room](Room) as anywhere else, once the game has started.
+
 ## Time, weather, biomes
 
 `Game.Time` (the hour, the days, the seasons, the moon, the night) and `Game.Weather` are shared by all mods. One

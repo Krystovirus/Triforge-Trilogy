@@ -32,6 +32,12 @@ public enum AttackFormation
     Spiral,
     /// <summary>Projectiles circle their owner.</summary>
     Orbit,
+    /// <summary>Four rotating spokes.</summary>
+    Cross,
+    /// <summary>Alternating fan with staggered gaps.</summary>
+    AlternatingFan,
+    /// <summary>A ring with a dodge lane aimed at the target.</summary>
+    GapRing,
 }
 
 /// <summary>Where a phase is aimed.</summary>
@@ -47,6 +53,8 @@ public enum AttackAim
     Fixed,
     /// <summary>Where Link is going.</summary>
     LeadPlayer,
+    /// <summary>Show a locked aim, then reacquire Link as the attack begins.</summary>
+    Feint,
 }
 
 /// <summary>How a melee phase strikes.</summary>
@@ -93,6 +101,7 @@ public enum AttackArt
     Rock,
     /// <summary>A seed.</summary>
     Seed,
+    Arrow, Bone, Beam, Boomerang, Dust,
 }
 
 /// <summary>How an enemy moves while a phase plays (<see cref="AttackPhaseKind.Maneuver"/>).</summary>
@@ -108,6 +117,7 @@ public enum AttackManeuver
     Circle,
     /// <summary>At him, faster and faster.</summary>
     SpeedBurst,
+    Dodge, Feint,
 }
 
 /// <summary>How a shot flies.</summary>
@@ -121,7 +131,10 @@ public enum AttackFlight
     Returning,
     /// <summary>From one side to the other.</summary>
     Zigzag,
+    DelayedHoming,
 }
+
+public enum AttackCue { Auto, Silent, Slash, Impact, Arrow, Flame, Ice }
 
 /// <summary>
 /// An attack made of phases played one after the other: shots, strikes, rests. Given to an enemy by its type, its variant or its place
@@ -180,7 +193,7 @@ public sealed class EnemyAttackPlan
     }
 
     /// <summary>The names of the ready-made ones (<see cref="Preset"/>).</summary>
-    public static readonly string[] PresetNames = { "Spiral barrage", "Aimed fan & ring", "Melee combo", "Mixed boss sequence", "Guard: shield, flank, rush", "Beast: claw, bite, pounce", "Sorcerer: orbit and homing" };
+    public static readonly string[] PresetNames = { "Spiral barrage", "Aimed fan & ring", "Melee combo", "Mixed boss sequence", "Guard: shield, flank, rush", "Beast: claw, bite, pounce", "Sorcerer: orbit and homing", "Duelist: feint, slash, counter", "Archer: lead and evade", "Mage: rotating gaps", "Skirmisher: dash and shoot" };
     /// <summary>A ready-made one, to start from.</summary>
     public static EnemyAttackPlan Preset(int preset)
     {
@@ -196,11 +209,20 @@ public sealed class EnemyAttackPlan
         var bite = new EnemyAttackPhase { Name = "Bite", Kind = AttackPhaseKind.Melee, Melee = MeleePattern.Bite, Reach = 28, Width = 18, Windup = 16, Duration = 12, Recovery = 24 };
         var claw = new EnemyAttackPhase { Name = "Claw swipe", Kind = AttackPhaseKind.Melee, Melee = MeleePattern.Claw, Reach = 32, Arc = 95, Width = 10, Windup = 18, Duration = 14, Recovery = 20 };
         var orbit = new EnemyAttackPhase { Name = "Orbiting crystals", Formation = AttackFormation.Orbit, OrbitRadius = 32, OrbitSpeed = 4, Count = 5, Art = AttackArt.Ice, Shielded = true, Windup = 24, Duration = 80, Recovery = 30, Life = 110 };
-        var seeker = new EnemyAttackPhase { Name = "Seeking flame", Formation = AttackFormation.Fan, Flight = AttackFlight.Homing, Art = AttackArt.Fire, Speed = 22, Count = 3, Arc = 70, Windup = 25, Duration = 30, Interval = 24, Recovery = 36, Life = 110 };
+        var seeker = new EnemyAttackPhase { Name = "Seeking flame", Formation = AttackFormation.Fan, Flight = AttackFlight.Homing, Art = AttackArt.Fire, Color = 2, Speed = 22, Count = 3, Arc = 70, Windup = 25, Duration = 30, Interval = 24, Recovery = 36, Life = 110 };
+        var feint = new EnemyAttackPhase { Name = "Feint step", Kind = AttackPhaseKind.Maneuver, Maneuver = AttackManeuver.Feint, Speed = 30, Windup = 6, Duration = 12, Recovery = 3 };
+        var dodge = new EnemyAttackPhase { Name = "Evade", Kind = AttackPhaseKind.Maneuver, Maneuver = AttackManeuver.Dodge, Speed = 38, Windup = 3, Duration = 13, Recovery = 4 };
+        var quickSlash = new EnemyAttackPhase { Name = "Quick slash", Kind = AttackPhaseKind.Melee, Melee = MeleePattern.Sweep, Reach = 28, Width = 10, Arc = 110, Aim = AttackAim.Feint, Windup = 12, Duration = 8, Recovery = 5, Damage = 4 };
+        var counter = new EnemyAttackPhase { Name = "Counter thrust", Kind = AttackPhaseKind.Melee, Melee = MeleePattern.Thrust, Reach = 36, Width = 8, Aim = AttackAim.TrackPlayer, Windup = 10, Duration = 7, Recovery = 13, Damage = 4 };
+        var aimedArrow = new EnemyAttackPhase { Name = "Leading arrow burst", Formation = AttackFormation.AlternatingFan, Count = 3, Arc = 32, Interval = 8, Duration = 17, Windup = 14, Recovery = 8, Aim = AttackAim.LeadPlayer, Art = AttackArt.Arrow, Speed = 52, Radius = 3 };
+        var gaps = new EnemyAttackPhase { Name = "Rotating escape lanes", Formation = AttackFormation.GapRing, Count = 16, Arc = 70, Rotation = 21, Windup = 16, Duration = 48, Interval = 12, Recovery = 10, Speed = 31, Art = AttackArt.Orb };
+        var cross = new EnemyAttackPhase { Name = "Crystal cross", Formation = AttackFormation.Cross, Count = 4, Rotation = 22, Windup = 12, Duration = 37, Interval = 12, Recovery = 8, Art = AttackArt.Ice, Flight = AttackFlight.DelayedHoming, TurnRate = 2 };
+        var close = new EnemyAttackPhase { Name = "Close the distance", Kind = AttackPhaseKind.Maneuver, Maneuver = AttackManeuver.Rush, Speed = 42, Windup = 5, Duration = 12, Recovery = 3 };
+        var shortRest = new EnemyAttackPhase { Name = "Catch breath", Kind = AttackPhaseKind.Rest, Duration = 25 };
         preset = Math.Clamp(preset, 0, PresetNames.Length-1);
         return new EnemyAttackPlan { Name = PresetNames[preset], ControlsActor = preset is 2 or 3, Phases = preset switch
         {
-            1 => new() { fan, ring, rest }, 2 => new() { sweep, lunge, slam, rest }, 3 => new() { fan, sweep, spiral, lunge, rest }, 4 => new() { flank, rush, sweep, rest }, 5 => new() { claw, bite, lunge, rest }, 6 => new() { orbit, seeker, rest }, _ => new() { spiral, rest },
+            1 => new() { fan, ring, rest }, 2 => new() { sweep, lunge, slam, rest }, 3 => new() { fan, sweep, spiral, lunge, rest }, 4 => new() { flank, rush, sweep, rest }, 5 => new() { claw, bite, lunge, rest }, 6 => new() { orbit, seeker, rest }, 7 => new() { feint, quickSlash, dodge, counter, shortRest }, 8 => new() { aimedArrow, dodge, aimedArrow.Copy(), shortRest }, 9 => new() { gaps, cross, shortRest }, 10 => new() { close, quickSlash, aimedArrow, dodge, shortRest }, _ => new() { spiral, rest },
         } };
     }
 }
@@ -259,6 +281,8 @@ public sealed class EnemyAttackPhase
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)] public int Travel { get; set; } = 64;
     /// <summary>What its shots or its strike look like.</summary>
     public AttackArt Art { get; set; }
+    /// <summary>Native game sound cue on a strike or volley; Auto picks a fitting effect.</summary>
+    public AttackCue Cue { get; set; }
     /// <summary>How its shots fly.</summary>
     public AttackFlight Flight { get; set; }
     /// <summary>How the enemy moves meanwhile, for a phase that is a maneuver.</summary>
@@ -271,8 +295,25 @@ public sealed class EnemyAttackPhase
     public int OrbitRadius { get; set; } = 32;
     /// <summary>How fast they turn; the other way below 0.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)] public int OrbitSpeed { get; set; } = 4;
+    /// <summary>
+    /// It begins only once the enemy has this much of its full health left, or less (percent: 50, half of it). 0: whatever it has.
+    /// Until then the plan goes on without it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int HealthAtMost { get; set; }
+    /// <summary>It begins only while the enemy has more than this much of its full health left (percent). 0: whatever it has. What a boss no longer does once hurt.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int HealthAbove { get; set; }
+    /// <summary>Maximum steering degrees per frame for seeking or returning shots.</summary>
+    public int TurnRate { get; set; } = 6;
+    /// <summary>Delay before delayed-homing starts, in frames.</summary>
+    public int SeekDelay { get; set; } = 24;
+    /// <summary>Amount of predicted target motion used for LeadPlayer, percent.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)] public int LeadStrength { get; set; } = 100;
+    /// <summary>Launch distance ahead of the actor, in pixels (0 keeps the old center launch).</summary>
+    public int LaunchOffset { get; set; }
     /// <summary>All of its time.</summary>
     [JsonIgnore] public int Frames => Kind == AttackPhaseKind.Rest ? Duration : Windup + Duration + Recovery;
+    /// <summary>It may begin while the enemy has that much of its full health left (percent): <see cref="HealthAtMost"/>, <see cref="HealthAbove"/>.</summary>
+    public bool CanStartAt(double health) => (HealthAtMost == 0 || health <= HealthAtMost) && (HealthAbove == 0 || health > HealthAbove);
     /// <summary>Another one, the same.</summary>
     public EnemyAttackPhase Copy() => (EnemyAttackPhase)MemberwiseClone();
     /// <summary>Why it cannot be used; null: it can.</summary>
@@ -285,9 +326,12 @@ public sealed class EnemyAttackPhase
         if (Speed is < 1 or > 127 || Acceleration is < -8 or > 8 || Curve is < -12 or > 12 || Life is < 1 or > 900 || Radius is < 1 or > 12 || Damage is < 0 or > 64 || Color is < 0 or > 4) return "bullet settings are outside their supported range";
         if (Reach is < 8 or > 160 || Width is < 2 or > 64 || Travel is < 0 or > 192) return "melee reach, width or travel is outside its supported range";
         if (Kind == AttackPhaseKind.Projectiles && Shot != -3 && !EventCombat.Shots.Any(s => s.Id == Shot)) return "choose an available projectile";
-        if (!Enum.IsDefined(Art) || !Enum.IsDefined(Maneuver) || !Enum.IsDefined(Flight) || SpeedVariation is < 0 or > 126 || OrbitRadius is < 8 or > 160 || OrbitSpeed is < -20 or > 20) return "attack art, maneuver or orbit settings are outside their supported range";
+        if (!Enum.IsDefined(Cue) || !Enum.IsDefined(Art) || !Enum.IsDefined(Maneuver) || !Enum.IsDefined(Flight) || SpeedVariation is < 0 or > 126 || OrbitRadius is < 8 or > 160 || OrbitSpeed is < -20 or > 20) return "attack art, maneuver or orbit settings are outside their supported range";
+        if (TurnRate is < 1 or > 24 || SeekDelay is < 0 or > 600 || LeadStrength is < 0 or > 150 || LaunchOffset is < 0 or > 48) return "steering, prediction or launch distance is outside its supported range";
         if (Kind == AttackPhaseKind.Projectiles && Formation == AttackFormation.Orbit && Shot != -3) return "Orbit uses planned pixel projectiles";
         if (Kind == AttackPhaseKind.Projectiles && Shot != -3 && Count > 16) return "native projectiles support at most 16 shots per volley; use planned bullets for dense patterns";
+        if (HealthAtMost is < 0 or > 100 || HealthAbove is < 0 or > 99) return "the health it begins at is a percentage of the enemy's full health";
+        if (HealthAtMost != 0 && HealthAtMost <= HealthAbove) return "it could never begin: its health \"at most\" has to be more than its health \"above\"";
         return null;
     }
 }

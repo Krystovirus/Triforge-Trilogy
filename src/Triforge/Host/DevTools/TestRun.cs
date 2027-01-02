@@ -56,7 +56,7 @@ public sealed class TestRun
         string open = Triforge.LaunchArgs.Get("TF_OPEN");
         if (open != null && open.Contains(':') && open[(open.IndexOf(':') + 1)..].Split(',') is var ats && int.TryParse(ats[0], out int openAt))
         {
-            (_openAt, _openAsk, open) = (openAt, open.StartsWith("quit") ? "Quit" : open.StartsWith("hud") ? "Hud" : open.StartsWith("touch") ? "Touch" : open.StartsWith("buttons") ? "Buttons" : open.StartsWith("describe") ? "Describe" : null, null);
+            (_openAt, _openAsk, open) = (openAt, open.StartsWith("quit") ? "Quit" : open.StartsWith("hud") ? "Hud" : open.StartsWith("touch") ? "Touch" : open.StartsWith("buttons") ? "Buttons" : open.StartsWith("describe") ? "Describe" : open.StartsWith("clothes") ? "Clothes" : open.StartsWith("shield") ? "Shield" + (open[6] is >= '1' and <= '3' ? open[6] : '3') : null, null);
             foreach (var a in ats.Skip(1)) if (int.TryParse(a, out int more)) _openMore.Enqueue(more);
         }
         return open;
@@ -348,7 +348,7 @@ public sealed class TestRun
     /// <summary>The picture drawn on the window, as a PNG.</summary>
     public static void SavePicture(GraphicsDevice gd, string path)
     {
-        int vw = gd.PresentationParameters.BackBufferWidth, vh = gd.PresentationParameters.BackBufferHeight;
+        var (vw, vh) = WindowPicture.Size(gd);
         var data = new Color[vw * vh];
         WindowPicture.Read(gd, data);
         Directory.CreateDirectory(Path.GetDirectoryName(path));

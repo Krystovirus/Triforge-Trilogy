@@ -2,6 +2,39 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.49
+
+- **Materials.** `Actor.Material`, or `Material` of its type, of a `SpriteVariant` or of an event's page: an `EntityMaterial` changes how an actor's own pictures are drawn (opacity, hue, saturation, contrast,
+  brightness, an effect, a formula for the colors) and nothing else: no palette, no other actor, no behavior. `Actor.ActiveMaterial` is the one in use. `EntityShader.Problem` says what is wrong with a formula.
+- `SpritePalettes.SetHueSaturation`, `ClearHueSaturation` and `GradeOf`: a grade for the colors of one of the game's sprites. `Colors.ShiftSnes` does the same to a color.
+- **The behavior of another enemy.** `SpriteVariant.BehaviorType`: a variant keeps its own look and moves and fights as another enemy of the game. `NativeType` is the enemy the game then runs, `Spawn` makes
+  one, `CanBorrowBehavior` tells what goes together.
+- **Attack plans.** New formations (`Cross`, `AlternatingFan`, `GapRing`), the aim and the maneuver `Feint`, `Dodge`, the flight `DelayedHoming`, more pictures, a sound (`AttackCue`), and `TurnRate`, `SeekDelay`,
+  `LeadStrength` and `LaunchOffset` for the shots.
+- **Events.** `EventPage.Effects` (`EventEffects`: light, particles and a sound that goes on), `Material`, `StandingAnimation` and `Prefab`; `MapPrefabs` has the ready-made objects
+  and their pictures.
+- **Pictures to draw yourself.** `SpritePictures.WalkAt`, `MotionAt` and `Seen` give one picture of how the game moves a sprite, `HasMotion` says whether it does, `Walk` is an animation for an actor of yours.
+  `Sprite.MovesTo` is the way a sprite goes. `ModImage.HasSoftPixels`: some of its pixels are half see-through.
+- `GameSound.PlayLoopAt(path)`: a sound file anywhere, on in a loop, as `PlayEffectAt` and `PlayMusicAt`.
+- `WeaponSwing.GoOn()`: the weapon's next stroke follows, as if the player pressed the button again.
+- **Fixed.** `OverworldMap.GameAreaLook` read past the game's table for the special areas (0x80 and up: the Master Sword's glade, Zora's Domain), so one could pass for another area's look. Each has its own now.
+
+## 14.48
+
+- **The worlds made in the GD Editor, for mods.** `Game.World.Project` lists the maps, the dungeons, houses and caves and the rooms of the game data played, by name or by number. `Map("Misty Hollow")`,
+  `Place("Ember Den")` and `Room("Hall")` give null for what it does not have. `CurrentMap` and `CurrentRoom` tell where Link is, null in the game's own places.
+- `ProjectMap.AddSprite` and `ProjectRoom.AddSprite` put a mod's enemy, boss or person there, on a tile, as in the game's own places: it appears each time Link comes in. They can be called as the mod loads.
+- **Attacks that depend on health.** A phase of an `EnemyAttackPlan` can begin only when the enemy has at most so many percent of its health (`HealthAtMost`), or only while it has more (`HealthAbove`). 0, as
+  before: whatever it has. A phase that may not begin is passed over; with none that may, the plan waits. `EnemyAttackSimulation.Advance` takes the health, `EnemyAttackPhase.CanStartAt` asks for it.
+- The event command `if` has a new condition, 21: an enemy has at most so many percent of its health (this event's, the selected one or another event's).
+- **Materials.** `Actor.Material`, `ActorType.Material` and `SpriteVariant.Material`, an `EntityMaterial`: an actor's pictures see-through, in other colors (`Hue`, `Saturation`, `Contrast`, `Brightness`), with an
+  effect (`EntityPixelEffect`: a pulse, a ghost, a white shape) or by a formula of one's own (`Shader`, checked by `EntityShader.Problem`). Only that actor changes, not those that share its palette. Null gives it
+  back as it was. For sprites and effects, not for Link nor the HUD.
+- **An enemy that behaves as another.** `SpriteVariant.BehaviorType`: a soldier that moves as a Stalfos, with its own pictures, place and figures. `SupportsBorrowedBehavior` and `CanBorrowBehavior` say which ones may,
+  `NativeType` what it is made as, `Spawn(x, y)` makes one appear.
+- **Fixed.** `Sprite.MaxHealth` of an enemy of the game could be what the one before it in its slot had left.
+- **Fixed.** An event's enemy with the game's own behavior came back at once after it was beaten. It stays gone until Link comes to the map again.
+
 ## 14.46
 
 - **The game in a scene.** `Game.Ui.Stage.Show(scene)`: a `PictureScene` says where the game's picture goes in the window (`GamePlace`) and draws what is around it or over it (`Draw`, a `UiPainter`): a

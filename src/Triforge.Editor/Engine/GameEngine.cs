@@ -205,10 +205,12 @@ public static partial class GameEngine
             foreach (int t in ids) Tile(t);
             sections.Insert(0, new TileSection("Tileset " + own.Name, ids));
         }
+        // the game's paths, banks and water that no map of this look places, though its graphics hold them
+        var lent = NativeTiles.Lend(area, cache.Keys);
         // the animated tiles' other pictures (the game's water: its graphics changed every few frames)
-        var anim = there ? AnimFrames(cache.Keys.Where(t => t < Triforge.Modding.BookMap.OwnBase)) : new Dictionary<int, uint[][]>();
+        var anim = there ? AnimFrames(cache.Keys.Where(t => t < Triforge.Modding.BookMap.OwnBase).Concat(lent.Keys)) : new Dictionary<int, uint[][]>();
         foreach (var (t, frames) in PicturesOf(cache.Keys.Where(t => t >= Triforge.Modding.BookMap.KeptBase), area).AnimTiles) anim[t] = frames;
-        return new MapPicture(pic, map, look, sheet, there) { TilePictures = cache, Objects = objects, Sections = sections, AnimTiles = anim, Look = Game.World.Overworld.GameAreaLook((AreaId)(area & 0xff)) };
+        return new MapPicture(pic, map, look, sheet, there) { TilePictures = cache, Objects = objects, Sections = sections, AnimTiles = anim, Lent = lent, Look = Game.World.Overworld.GameAreaLook((AreaId)(area & 0xff)) };
     });
 
     // a tile taken from another area (BookMap.Keep), as that area shows it
@@ -897,6 +899,8 @@ public sealed record MapPicture(Picture Picture, int[,] Tiles, List<int> Palette
     public Dictionary<int, uint[]> TilePictures { get; init; } = new();
     /// <summary>The animated tiles' pictures at the game's 2nd and 3rd frames (the 1st: <see cref="TilePictures"/>).</summary>
     public Dictionary<int, uint[][]> AnimTiles { get; init; } = new();
+    /// <summary>The game's paths, banks and water that no map of this look places, though its graphics draw them as others do.</summary>
+    public Dictionary<int, uint[]> Lent { get; init; } = new();
     /// <summary>The graphics an area is drawn with (the overworld's: its look).</summary>
     public int Look { get; init; }
     /// <summary>The objects of the game's maps with these graphics (the overworld's).</summary>

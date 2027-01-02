@@ -133,11 +133,11 @@ public sealed partial class MainWindow
             {
                 if(Frozen(group) || Pins[name].IsChecked==true)continue;
                 Sliders[name].Value=name switch{
-                    "Saplings"=>YoungDefault(b),"Tree spacing"=>GapDefault(b),
-                    "Tree density"=>b is 10 or 11?23:b==9?18:d[0],"Underbrush"=>b>=8?13:d[1]*.65,"Flowers"=>b==7?95:b==2?70:d[1]*.48,
+                    "Saplings"=>ClassicDark && b>=8?0:YoungDefault(b),"Tree spacing"=>GapDefault(b),
+                    "Tree density"=>ClassicDark && b>=8?b switch{8=>92,9=>22,10=>44,11=>46,_=>12}:b is 10 or 11?23:b==9?18:d[0],"Underbrush"=>b>=8?13:d[1]*.65,"Flowers"=>b==7?95:b==2?70:d[1]*.48,
                     "Lake size"=>d[2],"Bare ground"=>d[3],"Region size"=>d[4],"Vines"=>b is 3 or 4 or 8 or 10?80:29,
-                    "Hill frequency"=>b is 5 or 9 or 12?76:b is 4 or 7 or 10 or 11?13:38,
-                    "Cliffs"=>b is 5 or 9 or 12?64:b is 4 or 7 or 10 or 11?0:14,"Rocks"=>b is 5 or 9 or 12?66:17,
+                    "Hill frequency"=>b==8 && ClassicDark?12:b is 5 or 9 or 12?76:b is 4 or 7 or 10 or 11?13:38,
+                    "Cliffs"=>b==8 && ClassicDark?0:b is 5 or 9 or 12?64:b is 4 or 7 or 10 or 11?0:14,"Rocks"=>b is 5 or 9 or 12?66:17,
                     "Crystals"=>ClassicDark?0:b>=9?d[0]+16:b==8?11:0,"Rivers"=>b==12?36:b is 4 or 10?30:0,
                     "Mountain ridges"=>b is 5 or 9 or 12?65:0,
                     "Height"=>b is 5 or 9 or 12?5:2,_=>value};

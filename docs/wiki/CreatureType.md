@@ -32,6 +32,6 @@ The type of actors with health (sprites): adds the events of their hurts and dea
 | `void SetAbilities(Abilities? abilities)` | Sets what it can do, null for its own. |
 | `abstract Sprite Spawn(int x, int y, Action<Sprite> onReady = null)` | Puts one in the world at a place (world pixels), set up as the game sets up its own; null when every sprite slot is taken. `onReady` runs once the game has set it up (its own set-up would undo what is changed before: its speed, its facing...), before its type's Spawned. |
 
-**From [ActorType](ActorType):** `Behavior`, `Instances`, `Kind`, `Look`, `Name`, `Properties`, `Removed`, `Scale`, `Spawned`, `ToString()`
+**From [ActorType](ActorType):** `Behavior`, `Instances`, `Kind`, `Look`, `Material`, `Name`, `Properties`, `Removed`, `Scale`, `Spawned`, `ToString()`
 
 **Types used here:** [Abilities](Abilities), [ActorEventArgs](ActorEventArgs), [Box](Box), [GameEvent&lt;T&gt;](GameEvent-T), [Sprite](Sprite), [Trait](Trait)

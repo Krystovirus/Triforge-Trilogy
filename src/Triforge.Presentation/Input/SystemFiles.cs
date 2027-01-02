@@ -24,6 +24,21 @@ public static class SystemFiles
     /// <summary>Asks where to keep a file of that name with these bytes; told the name it was given, null when it is not kept.</summary>
     public static Action<string, byte[], Action<string>> Keep;
 
+    /// <summary>
+    /// Asks the player for a file, by the game's own screen or by the system's: what is asked for, the kinds (".png"), what is done with its
+    /// name and its bytes (not called when they change their mind). The program sets it, as the three below.
+    /// </summary>
+    internal static Action<string, IReadOnlyList<string>, Action<string, byte[]>> Ask;
+
+    /// <summary>Asks the player where to keep a file of that name with these bytes, and tells the name it was given there.</summary>
+    internal static Action<string, byte[], Action<string>> Save;
+
+    /// <summary>The pixels of a picture's file (RGBA, 0xAABBGGRR); throws when it is not one.</summary>
+    internal static Func<byte[], (int W, int H, uint[] Pixels)> ReadPicture;
+
+    /// <summary>A PNG file of these pixels.</summary>
+    internal static Func<uint[], int, int, byte[]> WritePng;
+
     /// <summary>What is to be done by the game's thread.</summary>
     public static readonly ConcurrentQueue<Action> Answers = new();
 }

@@ -611,7 +611,9 @@ public sealed partial class MainWindow
     private int AreaGround(int area)
     {
         var t = _work.TryGetValue(area & 0x7f, out var wk) ? wk : LoadTiles(area & 0x7f);
-        return t.Cast<int>().GroupBy(v => v).OrderByDescending(g => g.Count()).First().Key;
+        // (ground to walk on: most of Lake Hylia is water, most of Turtle Rock is rock)
+        bool Walked(int v) => v >= 0 && v < _tiles.Count && Enumerable.Range(0, 4).All(q => _tiles.TypeOf(_tiles.Square(v, q) & 0x1ff) is 0x00 or 0x09 or 0x40 or 0x48 or 0x4a or 0x4b);
+        return t.Cast<int>().GroupBy(v => v).OrderByDescending(g => Walked(g.Key)).ThenByDescending(g => g.Count()).First().Key;
     }
 
     /// <summary>A new map of the project's, all of its tiles' ground, opened.</summary>

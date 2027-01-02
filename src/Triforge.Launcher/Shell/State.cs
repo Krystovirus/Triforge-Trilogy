@@ -117,6 +117,8 @@ internal static class State
             icon = Picture(m.Icon, inline),
             // the newest version this game loads, from the library or the catalogue; none for a mod kept at its version
             update = ModsBridge.UpdateFor(p, m, lib)?.Version,
+            // the newest one of all, when it takes a newer Triforge
+            waits = p.KeptAt(m.Id) != null ? null : ModsBridge.WaitingFor(m.Id, m.Version),
             kept = p.KeptAt(m.Id) != null,
             // false: made for another version of Triforge, the game will not load it (null: not known)
             loads = GameApi.Loads(m.Api), wants = GameApi.Wants(m.Api),

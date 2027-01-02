@@ -11,7 +11,7 @@ public sealed partial class MainWindow
         int Landform=0,int Angle=0,int RidgeWidth=100,int Temperature=50,int Erosion=1,bool Falls=false, int Contrast=75,int Detail=70,bool ClassicDark=true,int Saplings=27,int Clearings=30,
         int Lakes=35,int LakeSize=45,int Flowers=100,int Underbrush=100,int BareGround=10,int Clumping=65,
         int Coverage=100,int Wetlands=50,int Shore=50,int Blend=68,int Cleanup=52,int Cliffs=0,int Weathering=34,int Crystals=0,int Spacing=45,int RoadWidth=2,int Branches=0,int Stands=0,
-        int LayoutLock=0,int SceneryLock=0,int RegionalPieces=0,int Steepness=57,int MountainRidges=60,int OpenEdges=1)
+        int LayoutLock=0,int SceneryLock=0,int RegionalPieces=0,int Steepness=57,int MountainRidges=60,int OpenEdges=1,int IslandDensity=45,int IslandSize=68,int IslandSpacing=50)
     {
         internal static readonly WorldGeography Standard=new();
         internal bool Valid=>Steepness is >=0 and <=100 && MountainRidges is >=0 and <=100 && OpenEdges is >=0 and <=1 && RegionalPieces is >=0 and <=100 && LayoutLock is >=0 and <=999999 && SceneryLock is >=0 and <=999999 &&
@@ -25,7 +25,7 @@ public sealed partial class MainWindow
             MinHill is >=13 and <=120 && RampCount is >=1 and <=4 && Vines is >=0 and <=100 &&
             TreeGap is >=0 and <=5 && Clusters is >=50 and <=200 && Rocks is >=0 and <=200 &&
             Trees is >=0 and <=200 && Plants is >=0 and <=200 && Verge is >=0 and <=200 &&
-            Landform is >=0 and <=4 && Angle is >=0 and <=180 && RidgeWidth is >=40 and <=200 &&
+            IslandDensity is >=0 and <=100 && IslandSize is >=0 and <=100 && IslandSpacing is >=0 and <=100 && Landform is >=0 and <=5 && Angle is >=0 and <=180 && RidgeWidth is >=40 and <=200 &&
             Temperature is >=0 and <=100 && Erosion is >=0 and <=4 &&
             Breadth is >=75 and <=200 && Bends is >=0 and <=100 &&
             (Weights==null || Weights.Length==16 && Weights.All(n=>n is >=0 and <=300) &&

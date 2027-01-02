@@ -121,10 +121,10 @@ internal static partial class SelfTest
             Border InspectorPortrait() => Control<Border>(w, "EventInspectorPortrait");
             Check(w.MarkersShown.Any(m => m.X == 10 && m.Y == 10 && ReferenceEquals(m.Picture, custom)),
                 "the actual map marker uses the custom enemy image and size");
-            Click(Control<ToggleButton>(w, "MapEventCatalog")); w.TestSearch("Preview test enemy"); Settle();
+            Control<ComboBox>(w, "MapDockView").SelectedIndex=1; Settle(); w.TestSearch("Preview test enemy"); Settle();
             Check(Shows(w, custom), "the searchable placement palette displays the custom enemy's art");
             Snap(w, Path.Combine(folder, "custom-enemy-palette.png"));
-            w.TestSearch(""); Click(Control<ToggleButton>(w, "MapEventBrowse")); w.FocusMapEvent(Mark()); Settle();
+            w.TestSearch(""); Control<ComboBox>(w, "MapDockView").SelectedIndex=0; Settle(); w.FocusMapEvent(Mark()); Settle();
             Check(Shows(EventRow(), custom), "the event row displays the placed variant instead of the base sprite");
             Check(Shows(InspectorPortrait(), custom) && Control<TextBlock>(w, "EventInspectorAppearance").Inlines
                 .OfType<Avalonia.Controls.Documents.Run>().Any(run => run.Text == "Preview test enemy · 200% size"),

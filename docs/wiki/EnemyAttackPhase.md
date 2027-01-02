@@ -26,14 +26,19 @@ A phase of an [EnemyAttackPlan](EnemyAttackPlan). Times are frames, angles degre
 | `AttackArt Art { get; set; }` | What its shots or its strike look like. |
 | `int Color { get; set; }` | Their color (0 to 4). |
 | `int Count { get; set; }` | The shots that leave together. |
+| `AttackCue Cue { get; set; }` | Native game sound cue on a strike or volley; Auto picks a fitting effect. |
 | `int Curve { get; set; }` | What they turn by. |
 | `int Damage { get; set; }` | The damage done (8: a heart). |
 | `int Duration { get; set; }` | The time it lasts. |
 | `AttackFlight Flight { get; set; }` | How its shots fly. |
 | `AttackFormation Formation { get; set; }` | How its shots leave. |
 | `int Frames { get; }` | All of its time. |
+| `int HealthAbove { get; set; }` | It begins only while the enemy has more than this much of its full health left (percent). 0: whatever it has. What a boss no longer does once hurt. |
+| `int HealthAtMost { get; set; }` | It begins only once the enemy has this much of its full health left, or less (percent: 50, half of it). 0: whatever it has. Until then the plan goes on without it. |
 | `int Interval { get; set; }` | The time between two volleys. |
 | `AttackPhaseKind Kind { get; set; }` | What it does. |
+| `int LaunchOffset { get; set; }` | Launch distance ahead of the actor, in pixels (0 keeps the old center launch). |
+| `int LeadStrength { get; set; }` | Amount of predicted target motion used for LeadPlayer, percent. |
 | `int Life { get; set; }` | The time they live. |
 | `AttackManeuver Maneuver { get; set; }` | How the enemy moves meanwhile, for a phase that is a maneuver. |
 | `MeleePattern Melee { get; set; }` | How it strikes. |
@@ -44,11 +49,13 @@ A phase of an [EnemyAttackPlan](EnemyAttackPlan). Times are frames, angles degre
 | `int Reach { get; set; }` | How far a strike reaches. |
 | `int Recovery { get; set; }` | The time the enemy rests after. |
 | `int Rotation { get; set; }` | What each volley turns by. |
+| `int SeekDelay { get; set; }` | Delay before delayed-homing starts, in frames. |
 | `bool Shielded { get; set; }` | Nothing hurts the enemy while this phase plays. |
 | `int Shot { get; set; }` | What is shot: -3 plain bullets, -1 a fireball, -2 a bone, else one of the game's ([ProjectileId](ProjectileId)). |
 | `int Speed { get; set; }` | The shots' speed (16: a pixel a frame). |
 | `int SpeedVariation { get; set; }` | A maneuver is up to this much faster than its speed, another amount each time. |
 | `int Travel { get; set; }` | How far a lunge goes. |
+| `int TurnRate { get; set; }` | Maximum steering degrees per frame for seeking or returning shots. |
 | `int Width { get; set; }` | How wide a strike is. |
 | `int Windup { get; set; }` | The time it warns before. |
 
@@ -56,7 +63,8 @@ A phase of an [EnemyAttackPlan](EnemyAttackPlan). Times are frames, angles degre
 
 | Member | What it does |
 |---|---|
+| `bool CanStartAt(double health)` | It may begin while the enemy has that much of its full health left (percent): [EnemyAttackPhase.HealthAtMost](EnemyAttackPhase), [EnemyAttackPhase.HealthAbove](EnemyAttackPhase). |
 | `EnemyAttackPhase Copy()` | Another one, the same. |
 | `string Problem()` | Why it cannot be used; null: it can. |
 
-**Types used here:** [AttackAim](AttackAim), [AttackArt](AttackArt), [AttackFlight](AttackFlight), [AttackFormation](AttackFormation), [AttackManeuver](AttackManeuver), [AttackPhaseKind](AttackPhaseKind), [MeleePattern](MeleePattern)
+**Types used here:** [AttackAim](AttackAim), [AttackArt](AttackArt), [AttackCue](AttackCue), [AttackFlight](AttackFlight), [AttackFormation](AttackFormation), [AttackManeuver](AttackManeuver), [AttackPhaseKind](AttackPhaseKind), [MeleePattern](MeleePattern)

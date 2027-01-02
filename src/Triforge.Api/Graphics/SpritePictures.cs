@@ -57,6 +57,33 @@ public sealed partial class SpritePictures
     /// <summary>The way the game moves this sprite, picture after picture, to show on an actor of yours; null when the game has none to show.</summary>
     public IActorAnimation Play(bool loop = false) => Modding.NativeAnimationPlayback.Create(Id, motion: true, 0, 0, loop);
 
+    /// <summary>Its walk the way <paramref name="facing"/>, to show on an actor of yours; the way the game moves it where it has no walk, null when there is nothing to show.</summary>
+    public IActorAnimation Walk(Facing facing, bool loop = false) => Modding.NativeAnimationPlayback.Create(Id, motion: true, (int)facing + 1, 0, loop);
+
+    /// <summary>
+    /// The picture of its walk at that frame (each stays 8 frames), to draw yourself. An enemy that hides or has no walk of its own gives the
+    /// picture it is known by; null when it has none.
+    /// </summary>
+    public SpriteFrame WalkAt(Facing facing, int ticks)
+    {
+        var frames = Walking(facing);
+        return frames.Count > 0 ? frames[Math.Max(0, ticks) / 8 % frames.Count] : SpritePlacementArt.Reference(Id, Game.World.IsIndoors)?.Frame;
+    }
+
+    /// <summary>The picture the game shows at that frame of the way it moves this sprite (<see cref="Play"/>), to draw yourself; null: none at that frame.</summary>
+    public SpriteFrame MotionAt(int ticks)
+    {
+        var shown = Shown();
+        int at = Timeline.Count > 0 ? Timeline[Math.Max(0, ticks) % Timeline.Count] : -1;
+        return at >= 0 && at < shown.Count ? shown[at].Frame : null;
+    }
+
+    /// <summary>It moves in the game, so that <see cref="MotionAt"/> has pictures to give.</summary>
+    public bool HasMotion => Shown().Count > 0 && Timeline.Count > 0;
+
+    /// <summary>The picture the game showed as it moved this sprite, with these sprite_graphics and direction; null: it did not show that one.</summary>
+    public SpriteFrame Seen(int graphics, int direction) => Shown().FirstOrDefault(p => p.Graphics == graphics && p.Direction == direction).Frame;
+
     /// <summary>One of its pictures (the game's sprite_graphics and direction) held for that many frames, to show on an actor of yours; null when there is none.</summary>
     public IActorAnimation Hold(int graphics, int direction = 0, int frames = 30, bool loop = false) =>
         Modding.NativeAnimationPlayback.Create(Id, motion: false, graphics << 8 | direction & 255, frames, loop);
@@ -191,6 +218,7 @@ public sealed partial class SpritePictures
             _room = _askedRoom;
             return;
         }
+        if (_asked == null && Id == SpriteId.Smithy && PlaceIn(false)) return;
         foreach (int phase in new[] { 1, 0, 2 })
             for (int a = 0; a < 0x90; a++)
             {
@@ -226,6 +254,8 @@ public sealed partial class SpritePictures
     {
         if (original)
         {
+            // Smithy also occurs as the frog outdoors. Prefer the actual forge for the default portrait.
+            if (want != (byte)SpriteId.Smithy)
             foreach (int phase in new[] { 1, 0, 2 })
                 for (int a = 0; a < 0x90; a++)
                     for (int at = s_origOwOffs[(a + phase * 144) * 2] | s_origOwOffs[(a + phase * 144) * 2 + 1] << 8; at + 2 < s_origOw.Length && s_origOw[at] != 0xff; at += 3)
@@ -340,6 +370,7 @@ public sealed partial class SpritePictures
             sprite_y_lo[k] = (byte)y; sprite_y_hi[k] = (byte)(y >> 8);
             sprite_floor[k] = 0; sprite_subtype[k] = 0; sprite_state[k] = 8;
             Fighting();
+            PrepareStoryPicture();
             if (Id == SpriteId.PurpleChest) Waiting();
             ZeldaGame.Sprite.SpriteModule_Initialize(k);
             if (sprite_state[k] != 9) return seen;
@@ -417,6 +448,32 @@ public sealed partial class SpritePictures
             if (follower_indicator is 1 or 7 or 8 or 12) follower_indicator = 0;
         }
     }
+
+    // Story actors use state-dependent graphics, even when captured outside a running scene.
+    private void PrepareStoryPicture()
+    {
+        if (Id == SpriteId.Zelda)
+        {
+            follower_indicator = 0;
+            if (dungeon_room_index == 0x12) sram_progress_flags |= 4;
+            else sram_progress_flags &= 0xfb;
+        }
+        else if (Id == SpriteId.BlindMaiden)
+        {
+            follower_indicator = 0;
+            Set_save_dung_info(0xac, (ushort)(Get_save_dung_info(0xac) & ~0x800));
+        }
+        else if (Id == SpriteId.Smithy)
+        {
+            savegame_is_darkworld = (byte)(_room < 0 && (_area & 0x40) != 0 ? 64 : 0);
+            follower_indicator = 0;
+            sram_progress_indicator_3 &= 0xdf;
+        }
+    }
+
+    // OAM names dynamically uploaded follower characters. Mirror only those four
+    // transfers from the normal NMI, after the draw routine selects head/body poses.
+    // The caller already saves and restores RAM and VRAM; never run a whole NMI here.
 
     // the purple chest as when it waits to be taken (in the copy of the game's state): the smiths' quest at its step, the
     // chest not taken yet nor following Link (the game's set-up takes it away else)
@@ -499,6 +556,7 @@ public sealed partial class SpritePictures
         sprite_subtype[k] = 0;
         sprite_state[k] = 8;
         Fighting();
+        PrepareStoryPicture();
         if (Id == SpriteId.PurpleChest)
             Waiting();
         ZeldaGame.Sprite.SpriteModule_Initialize(k);

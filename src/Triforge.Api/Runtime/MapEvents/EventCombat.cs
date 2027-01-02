@@ -92,6 +92,8 @@ internal static partial class EventCombat
             "enemyanimation" => EventCues.DescribeAnimation(c, book),
             "enemyai" => $"{Who()}: {Tactics[Math.Clamp(c.Arg(1, 4), 0, Tactics.Length - 1)]}, speed {c.Arg(2, 16)}, distance {c.Arg(3, 96)}",
             "enemyappearance" => c.Arg(1) == -1 ? $"{Who()}: restore appearance" : $"{Who()}: look {W(ParamKind.EnemyTemplate, c.Arg(1))}, size {c.Arg(2, 100)}%",
+            "enemymaterial" => c.Arg(1,100)<0 ? $"{Who()}: restore material" : $"{Who()}: opacity {c.Arg(1,100)}%, hue {c.Arg(2)}°, {(EntityPixelEffect)c.Arg(6)}",
+            "enemygrade" => $"{Who()}: hue {c.Arg(1)}°, saturation {c.Arg(2)}%, contrast {c.Arg(3)}%, brightness {c.Arg(4)}%",
             "enemypalette" => $"{Who()}: " + (c.Arg(1) == 1 ? "restore palette" : $"change {Enumerable.Range(4, 15).Count(i => c.Arg(i, -1) >= 0)} palette colors"),
             "enemypattern" => c.Arg(2, 90) == 0 ? $"{Who()}: stop scripted attacks" : $"{Who()}: {Patterns[Math.Clamp(c.Arg(6, 1), 0, 3)]}, {ShotName()}, {c.Arg(7, 3)} shots, rest {c.Arg(2, 90)} frames" + (c.Arg(10) > 0 ? $", {c.Arg(10)} volleys" : " (repeat)"),
             _ => $"{Who()}: restore behavior, appearance, palette and animation",

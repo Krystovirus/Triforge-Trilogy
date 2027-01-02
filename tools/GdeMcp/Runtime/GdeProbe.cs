@@ -24,13 +24,15 @@ internal static class Probe
         bool there = to.Length < 2;
         Game.Events.World.RoomEntered.Subscribe(e => { if (to[0] == "r") there |= (int)e.Room.Id == Convert.ToInt32(to[1], 16); });
         Game.Events.World.AreaEntered.Subscribe(_ => { if (to[0] == "a") there = true; });
+        int from = int.TryParse(Arg("GDE_FROM"), out int first) ? first : 0;   // (a world's test counts from a frame of its own, as its pictures do)
         bool safe = Arg("GDE_SAFE") != null;
         Game.Events.Frame.Ended.Subscribe(f =>
         {
             if (s_frame < 0)
             {
+                if (to[0] == "m") there |= Game.World.Project.CurrentMap != null;
                 s_settled = there && Game.World.IsPlaying ? s_settled + 1 : 0;
-                if (s_settled < 20) return;
+                if (s_settled < 20 || f.Frame < from) return;
                 s_frame = 0;
                 Kit.Context.Log($"gde: ready at game frame {f.Frame}, Link at {Game.Link.X},{Game.Link.Y}");
             }

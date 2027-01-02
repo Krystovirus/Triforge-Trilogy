@@ -306,8 +306,12 @@ public sealed partial class OverworldMap
     }
 
     /// <summary>Which of the game's tile sets an area draws with (its aux tile theme; the Dark World's areas
-    /// also differ by their main one): two areas with the same show the same tiles alike.</summary>
-    public int GameAreaLook(AreaId area) => ((int)area & 0x40) << 2 | GetAssetU8(kOverworldAuxTileThemeIndexes_idx, (int)area);
+    /// also differ by their main one): two areas with the same show the same tiles alike. The special areas (0x80+)
+    /// are not in that table (the game loads theirs as Link goes in): each has its own, Zora's Domain one for its
+    /// four screens.</summary>
+    public int GameAreaLook(AreaId area) => (int)area >= 0x80
+        ? 0x200 | ((int)area is 0x82 or 0x89 or 0x8a ? 0x81 : (int)area)
+        : ((int)area & 0x40) << 2 | GetAssetU8(kOverworldAuxTileThemeIndexes_idx, (int)area);
 
     // map16_decode_N[slot] of a map32 entry: its 4 low bytes, then 2 bytes of 4-bit high parts.
     private int Map32Part(int asset, int x, int slot)

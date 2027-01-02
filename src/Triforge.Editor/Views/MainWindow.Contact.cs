@@ -17,7 +17,15 @@ public sealed partial class MainWindow
 
         private void PolishField()
         {
-            if(_propsOnMap==null)FindProps();
+            if(_known==null || _propsOnMap==null)FindProps();
+            if(_w.VanillaOnly)
+            {
+                // Repair persisted native contours in place: no expanded artwork or scenery removal.
+                foreach(string tag in new[]{"auto:lake","auto:cliff","auto:path"})
+                    if(_known.Values.Any(m=>m.Terrain==tag))
+                        PlanTerrain(nativeTag:tag,nativeMask:new HashSet<PixelPoint>());
+                return;
+            }
             ThinScenery();
             StrayCount=0;
             if(Strays.IsChecked!=true)return;

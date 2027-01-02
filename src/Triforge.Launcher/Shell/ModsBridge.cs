@@ -46,6 +46,17 @@ internal static class ModsBridge
     }
 
     /// <summary>
+    /// The newest version of a mod when only a newer Triforge loads it, newer than <paramref name="have"/>: said wherever the mod is listed, never
+    /// left out (a player waited for a correction that their list did not tell). Null: none.
+    /// </summary>
+    public static string WaitingFor(string id, string have)
+    {
+        if (have == null || Catalog.Find(id) is not { } m || m.Latest() is not { } last || GameApi.Wants(last.Api) != "triforge")
+            return null;
+        return Versions.Compare(last.Version, have) > 0 ? last.Version : null;
+    }
+
+    /// <summary>
     /// What to ask about before a profile is played: its mods turned on that have an update - not one the player skipped, nor
     /// one that needs a mod that cannot be had - with what it brings, and those the game will not load that no update mends.
     /// With what is known of the catalogue: a game never waits for the internet. With no internet, only the library's.
@@ -122,6 +133,8 @@ internal static class ModsBridge
                 loads = GameApi.Loads(info?.Api ?? first?.Api), wants = GameApi.Wants(info?.Api ?? first?.Api),
                 // a newer version in the catalogue than the library's own
                 newer = pkg != null && listed != null && Versions.Compare(listed.Version, pkg.Version) > 0 ? listed.Version : null,
+                // its newest one, when it takes a newer Triforge
+                waits = WaitingFor(id, info?.Version ?? first?.Version),
                 bytes = pkg?.Bytes ?? first?.Bytes ?? 0,
                 icon = pkg != null ? pkg.Picture(pkg.Icon ?? "icon.png") : first?.Icon is { } ic ? DataOf(ic) : null,
                 profiles = inProfiles.Select(x => new
@@ -203,7 +216,7 @@ internal static class ModsBridge
             origin = pkg != null ? Library.OriginOf(pkg.Source) : null,
             loads = GameApi.Loads(info.Api), wants = GameApi.Wants(info.Api), latest = best?.Version, downloads = listed?.Downloads ?? 0,
             icon, banner, screenshots = shots,
-            remote = (object)null,
+            remote = (object)null, waits = WaitingFor(info.Id, info.Version),
             needs = Needs(), versions,
         };
     }

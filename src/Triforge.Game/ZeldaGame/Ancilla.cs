@@ -536,10 +536,12 @@ public static partial class Ancilla
         if (Sign8(a))
             a = ancilla_arr4[k];
         Ancilla_SetOam(oam, (ushort)x, (ushort)y, tile, (byte)(a * 2 | 0x30), Misc.kReceiveItem_Tab1[j]);
+        GearPicture.Drawn(oam, j);   // port: a piece of his gear in the colors chosen for it
         oam += 4;
         if (Misc.kReceiveItem_Tab1[j] == 0)
         {
             Ancilla_SetOam(oam, (ushort)x, (ushort)(y + 8), 0x34, (byte)(a * 2 | 0x30), 0);
+            GearPicture.Drawn(oam, j, lower: true);   // port
             oam += 4;
         }
         return oam;

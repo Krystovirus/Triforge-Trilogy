@@ -10,7 +10,9 @@ internal sealed class ItemCastMotion
 {
     internal sealed class Ray
     {
-        public double Cos, Sin, Distance;
+        public double Cos, Sin, Distance, X, Y, Initial, Heading, ReturnDistance;
+        public int Delay; public bool Returning;
+        public readonly List<(double X,double Y)> Trail=new();
         public bool Finished;
     }
     public ItemEffect Effect { get; }
@@ -19,7 +21,8 @@ internal sealed class ItemCastMotion
     public readonly double X, Y;
     public int Age { get; private set; }
     public int Fade { get; private set; }
-    public bool Done => Fade > (Effect.Shape == ItemCast.Beam ? 12 : 5);
+    internal readonly List<(double X,double Y,int At)> Impacts=new();
+    public bool Done => Fade > (Effect.Impact!=ItemImpact.None?14:Effect.Shape == ItemCast.Beam ? 12 : 5);
 
     public ItemCastMotion(ItemEffect effect, double x, double y, double angle)
     {
@@ -30,32 +33,64 @@ internal sealed class ItemCastMotion
         for (int i = 0; i < Rays.Length; i++)
         {
             double a = effect.RayAngle(i, angle);
-            Rays[i] = new() { Cos = Math.Cos(a), Sin = Math.Sin(a) };
+            Rays[i] = new() { Cos = Math.Cos(a), Sin = Math.Sin(a), X=x,Y=y,Initial=a,Heading=a,Delay=i*effect.ShotGap };
         }
     }
 
-    public void Step(Func<double, double, double, double, CastContact> contact, Action<double, double> impact)
+    public void Step(Func<double, double, double, double, CastContact> contact, Action<double, double> impact,
+        Func<double,double,(double X,double Y)?> seek=null,Func<(double X,double Y)> returnTo=null)
     {
         Age++;
         bool allFinished = true;
         foreach (var ray in Rays)
         {
             if (ray.Finished) continue;
-            double end = Math.Min(Effect.Range, ray.Distance + (Effect.Shape == ItemCast.Beam ? Effect.Range : Effect.Speed));
-            while (ray.Distance < end)
+            if(Age<=ray.Delay){allFinished=false;continue;}
+            ray.Trail.Insert(0,(ray.X,ray.Y));if(ray.Trail.Count>9)ray.Trail.RemoveAt(9);
+            double budget=Effect.Shape==ItemCast.Beam?Effect.Range:Effect.Speed;
+            if(ray.Returning)
             {
-                double next = Math.Min(end, ray.Distance + 4);
-                var hit = contact?.Invoke(X + ray.Cos * ray.Distance, Y + ray.Sin * ray.Distance, X + ray.Cos * next, Y + ray.Sin * next) ?? CastContact.Pass;
-                if (hit != CastContact.Wall) ray.Distance = next;
-                if (hit != CastContact.Pass || ray.Distance >= Effect.Range)
+                var dest=returnTo?.Invoke()??(X,Y);
+                double dx=dest.X-ray.X,dy=dest.Y-ray.Y;
+                if(dx*dx+dy*dy<=budget*budget||ray.ReturnDistance>Effect.Range+96){ray.Finished=true;continue;}
+                ray.Heading=Math.Atan2(dy,dx);
+            }
+            else if(Effect.Flight==ItemFlight.Homing&&seek?.Invoke(ray.X,ray.Y) is {} target)
+            {
+                double angle=Math.Atan2(target.Y-ray.Y,target.X-ray.X);
+                double delta=Math.Atan2(Math.Sin(angle-ray.Heading),Math.Cos(angle-ray.Heading));
+                ray.Heading+=Math.Clamp(delta,-Effect.Turn*Math.PI/180,Effect.Turn*Math.PI/180);
+            }
+            else if(Effect.Flight==ItemFlight.Curve)ray.Heading+=Effect.Turn*Math.PI/180/3;
+            else if(Effect.Flight is ItemFlight.Wave or ItemFlight.Zigzag)
+            {
+                double t=(Age-ray.Delay)*.26;
+                ray.Heading=ray.Initial+(Effect.Flight==ItemFlight.Wave?Math.Sin(t):Math.Sign(Math.Sin(t)))*Effect.Wobble*Math.PI/180;
+            }
+            ray.Cos=Math.Cos(ray.Heading);ray.Sin=Math.Sin(ray.Heading);
+            while(budget>0.001&&!ray.Finished)
+            {
+                double step=Math.Min(4,budget);
+                if(!ray.Returning)step=Math.Min(step,Math.Max(0,Effect.Range-ray.Distance));
+                double xx=ray.X+ray.Cos*step,yy=ray.Y+ray.Sin*step;
+                CastContact hit=step>0?contact?.Invoke(ray.X,ray.Y,xx,yy)??CastContact.Pass:CastContact.Pass;
+                if(hit!=CastContact.Wall)
                 {
-                    ray.Finished = true;
-                    impact?.Invoke(X + ray.Cos * ray.Distance, Y + ray.Sin * ray.Distance);
-                    break;
+                    ray.X=xx;ray.Y=yy;
+                    if(ray.Returning)ray.ReturnDistance+=step;else ray.Distance+=step;
+                }
+                budget-=step;
+                if(hit!=CastContact.Pass||(!ray.Returning&&ray.Distance>=Effect.Range)||step<=0)
+                {
+                    if(Effect.Impact!=ItemImpact.None)Impacts.Add((ray.X,ray.Y,Age));
+                    impact?.Invoke(ray.X,ray.Y);
+                    if(Effect.Flight==ItemFlight.Returning&&!ray.Returning){ray.Returning=true;break;}
+                    ray.Finished=true;break;
                 }
             }
             allFinished &= ray.Finished;
         }
+        Impacts.RemoveAll(i=>Age-i.At>14);
         if (allFinished) Fade++;
     }
 }
@@ -72,7 +107,8 @@ internal static class ItemCastDrawing
         for (int rayIndex = 0; rayIndex < motion.Rays.Length; rayIndex++)
         {
             var ray = motion.Rays[rayIndex];
-            double x = motion.X + ray.Cos * ray.Distance, y = motion.Y + ray.Sin * ray.Distance;
+            if(motion.Age<=ray.Delay)continue;
+            double x=ray.X,y=ray.Y;
             if (e.Shape == ItemCast.Beam)
             {
                 line(motion.X, motion.Y, x, y, e.Radius * 2, art.Body, opacity * 0.65);
@@ -89,7 +125,7 @@ internal static class ItemCastDrawing
             }
             if (e.Shape == ItemCast.Cone)
                 line(motion.X, motion.Y, x, y, e.Radius * 1.6, art.Body, opacity * 0.26);
-            if (ray.Finished && motion.Fade == 0 && e.Shape is ItemCast.Volley or ItemCast.Projectile) continue;
+            if (ray.Finished && motion.Fade == 0 && e.Shape is ItemCast.Volley or ItemCast.Projectile or ItemCast.Ring) continue;
             // Space visible stamps along the front of a cone while its coverage remains continuous.
             if (e.Shape == ItemCast.Cone && rayIndex % Math.Max(1, motion.Rays.Length / 7) != 0) continue;
             if (e.Particles)
@@ -98,7 +134,8 @@ internal static class ItemCastDrawing
                 {
                     double back = Math.Min(ray.Distance, i * 3.5);
                     double drift = ItemEffectArt.Drift(art.Id, i, motion.Age) * i * 0.8;
-                    double px = x - ray.Cos * back - ray.Sin * drift, py = y - ray.Sin * back + ray.Cos * drift;
+                    var previous=ray.Trail.Count>=i?ray.Trail[i-1]:(x-ray.Cos*back,y-ray.Sin*back);
+                    double px=previous.Item1-ray.Sin*drift,py=previous.Item2+ray.Cos*drift;
                     Mote(art, line, px, py, ray.Cos, ray.Sin, i, opacity / (1 + i * 0.2));
                 }
                 if (e.Shape is ItemCast.Cone or ItemCast.Beam)
@@ -112,6 +149,22 @@ internal static class ItemCastDrawing
             }
             stamp(x, y, motion.Age / e.AnimationFrames, Math.Clamp(e.Radius / 6.0, 0.45, 1.75),
                 e.FaceTravel ? Math.Atan2(ray.Sin, ray.Cos) : 0);
+        }
+        DrawImpacts(motion,line);
+    }
+
+    private static void DrawImpacts(ItemCastMotion motion,Line line)
+    {
+        foreach(var impact in motion.Impacts)
+        {
+            int age=motion.Age-impact.At;double r=3+age*.85,alpha=Math.Clamp(1-age/15.0,0,1);
+            int n=motion.Effect.Impact==ItemImpact.Burst?12:motion.Effect.Impact==ItemImpact.Slash?5:8;
+            for(int i=0;i<n;i++)
+            {
+                double a=motion.Effect.Impact==ItemImpact.Slash?i*.26-.7:i*Math.PI*2/n;
+                double x=Math.Round(impact.X+Math.Cos(a)*r),y=Math.Round(impact.Y+Math.Sin(a)*r);
+                line(x,y,x+Math.Cos(a)*2,y+Math.Sin(a)*2,1.4,i%2==0?motion.Art.Spark:motion.Art.Body,alpha);
+            }
         }
     }
 

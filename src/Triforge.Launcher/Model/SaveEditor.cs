@@ -14,7 +14,7 @@ namespace Triforge.Launcher.Model;
 /// </summary>
 public static class SaveEditor
 {
-    /// <summary>The mark the game reads (AchievementBook): this file was changed outside the game, its achievements are not clean.</summary>
+    /// <summary>The mark the game reads (AchievementBook): more than the name of this file was changed outside the game, its achievements are not clean.</summary>
     private static string EditedMark(string saves, int slot) => Path.Combine(saves, $"file{slot}.edited");
 
     private static RomVersion Hack(Profile p) => GameData.Of(p)?.Hack;
@@ -76,9 +76,11 @@ public static class SaveEditor
         if (o.Print != print)
             throw new InvalidOperationException("This game file changed since you opened it. Open it again.");
         string was = GameFileData.MarkOf(o.File);
+        byte[] before = (byte[])o.File.Clone();
         var fields = o.Pages.SelectMany(x => x.Groups).SelectMany(g => g.Fields).ToDictionary(f => f.Id);
         foreach (var (id, value) in changes)
             (fields.GetValueOrDefault(id) ?? throw new InvalidOperationException("This value is no longer there. Open the file again.")).Change(value);
+        bool onlyName = o.File.AsSpan().SequenceEqual(before) && !o.Mods.Any(d => d.Changed);
         if (o.NewName != null)
             GameFileData.SetName(o.File, o.NewName);
         GameFileData.FixSum(o.File);
@@ -92,7 +94,8 @@ public static class SaveEditor
         foreach (var d in o.Mods.Where(d => d.Changed))
             d.Write();
         ModSaves.Follow(p.SavesFolder, slot, was, GameFileData.MarkOf(o.File));
-        File.WriteAllText(EditedMark(p.SavesFolder, slot), "");
+        if (!onlyName)   // (another name helps nobody win: a clean file stays clean, an edited one edited)
+            File.WriteAllText(EditedMark(p.SavesFolder, slot), "");
         return PutAutosaveAway(p);
     }
 

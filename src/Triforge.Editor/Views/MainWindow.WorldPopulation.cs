@@ -117,8 +117,12 @@ public sealed partial class MainWindow
             }
             int wanted=request.Enemies;
             if(wanted==0)continue;
-            var reachable=ReachableWorldSites(map,hub);
+            bool sea=plan.Geography.Landform==5;
+            var reachable=ReachableWorldSites(map,hub,sea);
+            if(sea){var origin=plan.Origin(n);reachable.RemoveWhere(p=>plan.Water.Contains(new(p.X+origin.X,p.Y+origin.Y)));}
             reachable.ExceptWith(roads);
+            var upper=UpperOf(FieldKey(map.Id));
+            reachable.RemoveWhere(p=>p.X<2 || p.Y<2 || p.X>=map.Width-2 || p.Y>=map.Height-2 || upper[p.Y,p.X]>=0);
             // Keep return landings and the central clearing safe even when the
             // project starts elsewhere. Avoid blocking both lanes at a seam.
             void Clear(int x,int y,int radius)=>reachable.RemoveWhere(p=>Math.Max(Math.Abs(p.X-x),Math.Abs(p.Y-y))<=radius);
@@ -131,18 +135,17 @@ public sealed partial class MainWindow
                     if(cmd.Op=="transfer" && cmd.Arg(0)==3 && cmd.Arg(1)==map.Id)
                         Clear(cmd.Arg(2),cmd.Arg(3),2);
             }
-            var rng=new Random(request.Seed);
-            var sites=reachable.OrderBy(p=>p.Y).ThenBy(p=>p.X).OrderBy(_=>rng.Next()).Take(wanted).ToArray();
-            foreach(var point in sites)
+            var members=PopulateBands(key,reachable,wanted,plan.Geography.Landform==5 && request.Biome==9?7:request.Biome,request.Seed,request.BandSize);
+            foreach(var enemy in members)
             {
-                var enemy=EnemyAt(key,point);enemy.Id=_book.NewEventId();
+                enemy.Id=_book.NewEventId();
                 _book.Events.Add(enemy);
             }
-            total.Enemies+=sites.Length;total.Skipped+=wanted-sites.Length;
+            total.Enemies+=members.Count;total.Skipped+=wanted-members.Count;
         }
     }
 
-    private HashSet<PixelPoint> ReachableWorldSites(BookMap map,PixelPoint hub)
+    private HashSet<PixelPoint> ReachableWorldSites(BookMap map,PixelPoint hub,bool allIslands=false)
     {
         var tiles=_work[FieldKey(map.Id)];
         var types=_project.Tilesets.Single(t=>t.Id==map.Tileset).Types;
@@ -161,6 +164,7 @@ public sealed partial class MainWindow
             seen.Add(p);todo.Enqueue(p);
         }
         Visit(hub.X,hub.Y);
+        if(allIslands)for(int y=0;y<map.Height;y++)for(int x=0;x<map.Width;x++)Visit(x,y);
         while(todo.TryDequeue(out var p))
         {
             Visit(p.X+1,p.Y);Visit(p.X-1,p.Y);Visit(p.X,p.Y+1);Visit(p.X,p.Y-1);

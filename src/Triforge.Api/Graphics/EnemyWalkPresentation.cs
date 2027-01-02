@@ -16,7 +16,7 @@ internal sealed class EnemyWalkPresentation : ILook
     internal EnemyWalkPresentation(Sprite actor)
     {
         _facing=actor.Facing;
-        _native=new EnemySkinLook(actor.GameType);
+        _native=new EnemySkinLook(SpriteVariant.Of(actor)?.Base ?? actor.GameType);
     }
     internal Facing Direction => _facing;
     internal int Ticks => _moving ? _ticks : 0;

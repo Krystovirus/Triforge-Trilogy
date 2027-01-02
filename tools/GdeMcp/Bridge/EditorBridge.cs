@@ -14,12 +14,17 @@ internal static class EditorBridge
     private static string s_started;
     private static List<MapNode> s_maps;
 
+    /// <summary>Damage as it is said here (0 none, 1 half a heart, 2 one, 3 two, 4 three, 5 four, 6 eight) as the game's damage class, which is no amount (ModSpriteType.ContactDamage).</summary>
+    public static int DamageClass(int damage) => new[] { 2, 1, 3, 5, 8, 6, 9 }[Math.Clamp(damage, 0, 6)];
+    /// <summary>A damage class in hearts, for who reads it.</summary>
+    public static string Hearts(int damageClass) => new[] { "a quarter of a heart", "half a heart", "none", "1 heart", "1 heart", "2 hearts", "4 hearts", "4 hearts", "3 hearts", "8 hearts" }.ElementAtOrDefault(damageClass & 15) ?? "?";
+
     private static void Start(string assets)
     {
-        if (assets == null) throw new ToolException("No game data: start the server with --assets FILE (the zelda3_assets.dat made from your ROM), or give a project folder of the editor.");
-        if (!File.Exists(assets)) throw new ToolException($"No game data at {assets}");
+        if (assets == null || assets == Settings.Assets) Setup.Need("assets");
+        else if (!File.Exists(assets)) throw new ToolException($"There is no editor project (no {assets}): world_open without a folder lists those there are.");
         if (s_started != null) return;   // (one engine a run: it draws from the data it was started with; an editor project's own sprites are read from its folder)
-        assets = Settings.Assets ?? assets;
+        assets = File.Exists(Settings.Assets) ? Settings.Assets : assets;
         AppBuilder.Configure<App>().UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
         GameEngine.Start(assets).GetAwaiter().GetResult();
         s_started = assets;
@@ -96,7 +101,7 @@ internal static class EditorBridge
         var own = g.Variants.FirstOrDefault(v => v.Name == name && v.Id == like) ?? g.Duplicate(from);
         own.Name = name;
         own.Health = Math.Clamp(health, 1, 255);
-        own.Damage = new[] { 2, 1, 3, 5, 8, 6, 9 }[Math.Clamp(damage, 0, 6)];
+        own.Damage = DamageClass(damage);
         own.Look = new LookModel
         {
             FrameWidth = look.W, FrameHeight = look.H, OriginX = look.FootX - 8, OriginY = look.FootY - 16, Pictures = look.Pictures, Otherwise = look.First,

@@ -125,6 +125,11 @@ public abstract partial class Sprite : Creature
         set => sprite_D[Slot] = kDirectionOf[(int)value & 3];
     }
 
+    /// <summary>The way it goes, by its speed; as it stands, the way it faces.</summary>
+    public Facing MovesTo => VelocityX == 0 && VelocityY == 0 ? Facing
+        : Math.Abs(VelocityX) >= Math.Abs(VelocityY) ? (VelocityX < 0 ? Facing.Left : Facing.Right)
+        : VelocityY < 0 ? Facing.Up : Facing.Down;
+
     /// <summary>The step of its behavior (the game's AI state of the slot).</summary>
     public int AiState { get => sprite_ai_state[Slot]; set => sprite_ai_state[Slot] = (byte)value; }
 

@@ -16,3 +16,4 @@ Where a phase is aimed.
 | `Facing` | 2 | Where the enemy looks. |
 | `Fixed` | 3 | Always the same angle. |
 | `LeadPlayer` | 4 | Where Link is going. |
+| `Feint` | 5 | Show a locked aim, then reacquire Link as the attack begins. |

@@ -214,7 +214,15 @@ const notFor = m => `<span class="chip warn">${wantsText(m)}</span>`;
 const willNotLoad = (m, name) => m.wants === 'author' ? T(`${name} will not load: it needs an update from its author.`) : T(`${name} will not load: it needs a newer Triforge.`);
 // (a profile's: Play says what can be done)
 const badMods = bad => !bad.length ? '' : `<div class="notice warn" role="status">${esc(bad.length === 1 ? willNotLoad(bad[0], bad[0].name) : T(`${bad.length} mods will not load with this version of Triforge.`))} ${bad.length === 1 ? 'Press Play to choose what to do, or turn it off.' : 'Press Play to choose what to do, or turn them off.'}</div>`;
+// its newest version takes a newer Triforge: said, with the way to have both
+const waitsChip = m => m.waits ? `<span class="chip gold">${esc(T(`${m.waits} needs a newer Triforge`))}</span>` : '';
+const waitsButton = m => `<button class="link under" data-act="waits" data-id="${esc(m.id)}" data-v="${esc(m.waits)}" data-n="${esc(m.name)}">How to get it</button>`;
+const waitsLine = m => m.waits ? `<span class="up">${esc(T(`${m.waits} needs a newer Triforge`))}</span>${waitsButton(m)}` : '';
 // (a mod's own page; `newer`: a version of it that loads is offered there)
+// the profiles that have a mod already, and what its button does then
+const profilesWith = id => S.data.profiles.filter(p => (p.mods || []).some(m => m.id === id));
+const installLabel = (m, newer) => m.inLibrary && newer ? `Install ${newer}…` : profilesWith(m.id).length ? 'Install in another profile…' : 'Install…';
+const installedIn = m => { const l = profilesWith(m.id); return l.length ? `<div class="isin">✓ <span>In ${l.length > 2 ? plural(l.length, 'profile') : l.map(p => esc(p.name)).join(', ')}</span></div>` : ''; };
 const badMod = (m, newer) => m.loads !== false ? '' : `<div class="notice warn" role="status">${esc(newer ? T(`${m.name} ${m.version || ''} will not load with this version of Triforge.`) : willNotLoad(m, `${m.name} ${m.version || ''}`.trim()))}</div>`;
 // a mod made for the original game, in a profile that plays a hack: the game keeps it off
 const offWith = m => m.offWith ? `<span class="chip">${T(`Off with ${esc(m.offWith)}: this mod is made for the original game.`)}</span>` : '';
@@ -907,7 +915,7 @@ async function onbStart(args, profile = bareProfile()) {
   const shown = name || r.name;
   const put = (S.data.roms.find(x => x.sha1 === r.sha1) || {}).patch;
   await ask({ title: 'Ready to play', wide: true, buttons: ["Let's go"], main: 0,
-    html: `<div class="onb-ok">✓</div><p class="muted" style="text-align:center">“${esc(shown)}” has been added.</p>${patchText(put)}
+    html: `<div class="onb-ok">✓</div><p class="muted" style="text-align:center">${r.existed ? `“${esc(shown)}” was there already.` : `“${esc(shown)}” has been added.`}</p>${patchText(put)}
       <div class="onb-hint"><span class="n">1</span><div>Other versions of the game can be added at any time from <b>Game data</b> in the menu.</div></div>
       <div class="onb-hint"><span class="n">2</span><div>Each profile chooses which game data it plays, next to its <b>Play</b> button.</div></div>` });
   document.body.classList.add('showdata');
@@ -945,6 +953,8 @@ const S = { data: null, lang: { code: 'en', own: false, choices: [], words: [] }
   mods: null, modId: null, mod: null, modTab: 'overview', modFilter: 'all', modSearch: '', pmodSearch: '', dataMenu: false, moreOpen: false, onb: null,
   opt: null, optFor: null, optTab: null, optSel: null, optBusy: false, optError: null, optSaved: false };
 // the system the launcher runs on (windows, macos, linux, flatpak, android): a phone has no window nor GD Editor
+// this launcher's own version, quiet, on every page: under the window's buttons (a phone: at the end of its first page)
+const versionMark = () => S.data && S.data.launcher.version ? `<div class="vmark">v${esc(S.data.launcher.version)}${trialMark()}</div>` : '';
 const trialMark = () => S.data.launcher.trial ? ', trial ' + esc(S.data.launcher.trial) : '';
 const onPhone = () => !!S.data && S.data.launcher.system === 'android';
 const onTv = () => onPhone() && !!S.data.launcher.tv;   // (used with a remote)
@@ -955,7 +965,18 @@ const selected = () => profileById(S.data?.selected) || S.data?.profiles[0];
 function setState(data) { if (data && data.profiles) { S.data = data; render(); } }
 async function refresh() { setState(await Bridge.call('state')); }
 // back to the launcher: what a tool may have changed meanwhile (a game data saved as a new one) shown
-window.addEventListener('focus', () => { if (S.data && !document.querySelector('.dlg-bg')) S.keepScroll = true, refresh().catch(() => {}); });
+window.addEventListener('focus', () => { if (S.data && !document.querySelector('.dlg-bg')) S.keepScroll = true, refresh().catch(() => {}), newsAgain(); });
+// a launcher left open for hours: a Triforge that came out since is told too
+let newsRead = Date.now();
+async function newsAgain() {
+  if (Date.now() - newsRead < 30 * 60000) return;
+  newsRead = Date.now();
+  let n = null;
+  try { n = await Bridge.call('news', {}); } catch (e) { return; }
+  if (!n || (n.update && n.update.version) === (S.update && S.update.version)) return;
+  S.news = n.items || S.news; S.update = n.update || null; S.canUpdate = !!n.canUpdate;
+  if (!document.querySelector('.dlg-bg')) { S.keepScroll = true; render(); }
+}
 // `back`: the page as it was left (goBack); without `kept`, a page of the menu: no way back
 function go(page, profile, { back = null, kept = !!back } = {}) {
   if (onPhone()) { phGo(page, profile); return; }
@@ -1022,7 +1043,7 @@ function render() {
   app.innerHTML = phone ? phFrame() : `<div class="titlebar" id="titlebar"><div class="grow"></div>
       <div class="wc"><button data-w="minimize" title="Minimize" aria-label="Minimize">${I.min}</button><button data-w="maximize" title="Maximize" aria-label="Maximize">${I.max}</button><button class="x" data-w="close" title="Close" aria-label="Close">${I.close}</button></div></div>
     <div class="body"><nav class="nav ${locked ? 'locked' : ''}" aria-label="Pages"><img class="nlogo" src="${LOGO}" alt="Triforge Trilogy">${MENU.map(item).join('')}
-      <div class="grow"></div>${item(['settings', 'Settings', I.settings])}</nav>
+      <div class="grow"></div>${item(['settings', 'Settings', I.settings])}${versionMark()}</nav>
     <main class="main" tabindex="-1">${page()}</main></div>${onbOverlay()}`;
   // an icon alone is named by its tip; the pictures inside buttons say nothing more
   app.querySelectorAll('[data-tip]:not([aria-label])').forEach(e => e.setAttribute('aria-label', e.dataset.tip));
@@ -1108,7 +1129,7 @@ async function askTriforge({ title, text, next, other }) {
   const u = S.update && !S.update.better ? S.update : null, flatpak = S.data.launcher.system === 'flatpak';
   const how = !u ? 'No newer Triforge was found. Check your internet connection, or try again later.'
     : T(`Triforge ${u.version} is available.`) + ' ' + T(S.canUpdate ? 'Your profiles, game files and mods stay as they are.'
-      : flatpak ? 'Your software center (Discover, GNOME Software…) installs it: look for updates there.' : 'Get it from its download page.');
+      : flatpak ? 'Your software center (Discover, GNOME Software…) installs it: look for updates there.' : 'Get it from its download page.') + (S.canUpdate && u ? phoneAsks() : '');
   const go = !u || flatpak ? null : S.canUpdate ? 'Update Triforge' : 'Open the download page';
   const buttons = other || go ? ['Cancel', other, go].filter(Boolean) : ['OK'];
   const n = buttons[await ask({ title, text: `${T(text)}\n\n${T(how)}`, buttons, main: buttons.length - 1, wide: buttons.length > 2 })];
@@ -1174,6 +1195,8 @@ function newOnly(v) {
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
+// a phone asks before it installs what does not come from its store: said first, or its question is a surprise
+const phoneAsks = () => onPhone() ? '\n\n' + T('Your phone may ask whether Triforge can install apps: allow it, then come back here.') : '';
 // at the start: a version just installed is said; a new one is offered, once
 async function tellUpdate() {
   const L = S.data && S.data.launcher;
@@ -1185,7 +1208,7 @@ async function tellUpdate() {
   Bridge.call('launcher.set', { key: 'updateTold', value: told }).catch(() => { });
   if (await ask({ title: S.update.better ? 'There is a better Triforge for this computer' : `Triforge ${S.update.version} is available`, buttons: ['Later', S.update.better ? 'Get it' : 'Update now'], main: 1,
     text: (S.update.better ? 'You have the Triforge made for old 32-bit computers. Yours can run the 64-bit one: faster, and with room for more mods.\n\n'
-      : S.update.notes ? S.update.notes + '\n\n' : '') + 'Your profiles, game files and mods stay as they are.' }) === 1) await updateNow();
+      : S.update.notes ? S.update.notes + '\n\n' : '') + 'Your profiles, game files and mods stay as they are.' + phoneAsks() }) === 1) await updateNow();
 }
 
 // the folder chosen for the profiles is not there: said in their place, on Home and on the Profiles page
@@ -1380,7 +1403,7 @@ function modsTab(p) {
   const rows = list.map(m => `<div class="pf-mrow ${m.off ? 'off' : ''}">${m.icon ? `<img class="ic px" src="${esc(m.icon)}" alt="">` : '<div class="ic noic"></div>'}
       <div style="min-width:0"><div class="nm">${esc(m.name)}${m.author ? ` <span class="au">by ${esc(m.author)}</span>` : ''}</div>${m.description ? `<div class="ds">${esc(m.description)}</div>` : ''}
         ${m.loads === false || m.kept || m.offWith ? `<div class="fl">${m.loads === false ? notFor(m) : ''}${offWith(m)}${m.kept ? `<span class="chip" title="No update is offered for it. Install its last version from its page to follow updates again.">Kept at ${esc(m.version || '')}</span>` : ''}</div>` : ''}</div>
-      <div class="ver num">${esc(m.version || '—')}${m.update ? `<span class="up">Update available: ${esc(m.update)}</span><button class="link under" data-act="modNews" data-m="${esc(m.folder)}">What is new</button>` : ''}</div>
+      <div class="ver num">${esc(m.version || '—')}${m.update ? `<span class="up">Update available: ${esc(m.update)}</span><button class="link under" data-act="modNews" data-m="${esc(m.folder)}">What is new</button>` : ''}${waitsLine(m)}</div>
       <button class="tgl ${m.off ? '' : 'on'}" role="switch" aria-checked="${!m.off}" aria-label="${esc(m.name)}" data-act="mod.toggle" data-m="${esc(m.folder)}" data-tip="${m.off ? 'Turn on' : 'Turn off (it stays in the profile)'}"></button>
       <div class="acts2">${m.update ? `<button class="btn sm gold" data-act="mod.update" data-m="${esc(m.folder)}">Update</button>` : ''}
         <button class="ib" data-act="openMod" data-id="${esc(m.id)}" data-tip="Its page">${I.eye}</button>
@@ -1651,7 +1674,7 @@ function myMods() {
       ${all ? `<button class="btn" data-act="modsUpdateEverywhere">Update all (${all})</button>` : ''}<button class="btn" data-go="browse">Browse</button><button class="btn gold" data-act="addMods">+ Add a .tfmod</button></div></div>
 `;
   if (!S.mods) return `<section class="screen mymods">${head}<div class="loading" role="status">Reading the mods…</div></section>`;
-  const hasUpdate = m => !!m.newer || m.profiles.some(p => p.update);
+  const hasUpdate = m => !!m.newer || !!m.waits || m.profiles.some(p => p.update);
   const updates = S.mods.filter(hasUpdate).length;
   const q = S.modSearch.trim().toLowerCase();
   const list = S.mods.filter(m => (S.modFilter === 'all' || (S.modFilter === 'updates' && hasUpdate(m)))
@@ -1662,7 +1685,7 @@ function myMods() {
     const prof = m.profiles.length
       ? m.profiles.map(p => `<span class="chip ${p.update ? 'gold' : p.off ? '' : 'teal'}" title="${esc(p.name)}: ${esc(p.version || '')}${p.off ? ' (off)' : ''}${p.update ? `, update available: ${esc(p.update)}` : ''}${p.kept ? ', kept at this version' : ''}">${esc(p.name)}${p.update ? ' · update' : p.off ? ' · off' : ''}</span>`).join('')
       : '<span class="muted" style="font-size:12px">In no profile</span>';
-    const marks = [m.loads === false ? notFor(m) : '', m.newer ? `<span class="chip gold">Update available: ${esc(m.newer)}</span>` : '',
+    const marks = [m.loads === false ? notFor(m) : '', m.newer ? `<span class="chip gold">Update available: ${esc(m.newer)}</span>` : '', waitsChip(m),
       m.origin ? `<span class="chip">${ORIGINS[m.origin] || ''}</span>` : !m.inLibrary ? '<span class="chip">Built here</span>' : ''].join('');
     return `<div class="mrow2 panel" data-act="openMod" data-id="${esc(m.id)}">${m.icon ? `<img class="px" src="${esc(m.icon)}" alt="">` : '<div class="noic"></div>'}
       <div class="mi"><div class="nm"><button class="nmb" data-act="openMod" data-id="${esc(m.id)}">${esc(m.name)}</button> <span class="muted ver">${esc(m.version || '')}</span></div><div class="au">${m.author ? 'by ' + esc(m.author) : ''}</div>
@@ -1716,15 +1739,15 @@ function modPage() {
   let body;
   if (m.builtHere) body = `<p class="muted">This mod was built on this computer: it has no package, so there is nothing more to show.</p>`;
   else if (tab === 'versions') body = vrows ? `<p class="muted" style="font-size:13px;margin-bottom:12px">Installing an older version keeps a profile at that version: useful to join a multiplayer game that plays it.</p><div class="vlist">${vrows}</div>` : '<p class="muted">No notes about its versions.</p>';
-  else body = `${badMod(m, newer)}
+  else body = `${badMod(m, newer)}${m.waits && m.loads !== false ? `<div class="notice" role="status">${esc(T(`${m.name} ${m.waits} needs a newer Triforge`))} ${waitsButton(m)}</div>` : ''}
       ${news ? `<div class="panel mnews" tabindex="0" role="group" aria-label="What is new"><h4 aria-level="2">What is new</h4>${news}</div>` : ''}
       ${m.description ? `<p class="desc selectable">${esc(m.description)}</p>` : ''}
       ${m.screenshots.length ? `<div class="gal">${m.screenshots.map((s, i) => `<button class="shot" data-act="zoom" data-i="${i}" aria-label="Picture ${i + 1}, bigger"><img src="${s}" alt=""></button>`).join('')}</div>` : m.remote && m.remote.screenshots ? '<div class="gal" id="rgal"></div>' : '<p class="muted" style="font-size:13px">No pictures.</p>'}`;
   const canInstall = m.inLibrary || m.inCatalogue;
-  const label = !m.inLibrary ? 'Install…' : newer ? `Install ${newer}…` : 'Install…';
+  const label = installLabel(m, newer);
   return `<section class="screen mpage">${backButton()}<div class="top">${m.banner ? `<img class="b px" id="mbanner" src="${m.banner}" alt="">` : `<div class="b nob" id="mbanner"></div>`}<div class="shade"></div>
       <div class="id">${m.icon ? `<img class="icon px" src="${m.icon}" alt="">` : m.remote && m.remote.icon ? '<img class="icon px" id="micon" alt="" hidden>' : ''}<div class="txt"><h1>${esc(m.name)}</h1><div class="by">${m.author ? 'by ' + esc(m.author) + ' · ' : ''}${esc(m.version || '')}${m.inLibrary && m.origin ? ' · ' + ORIGINS[m.origin] : !m.inLibrary && m.inCatalogue ? ' · From the catalogue' : ''}</div><div class="tags">${tags}</div></div>
-        <div class="acts">${canInstall ? `<button class="btn gold" data-act="install" data-id="${esc(m.id)}">${label}</button>` : ''}</div></div></div>
+        <div class="acts">${canInstall ? `<button class="btn gold" data-act="install" data-id="${esc(m.id)}">${label}</button>${installedIn(m)}` : ''}</div></div></div>
     <div class="cols"><div><div class="ptabbar" role="tablist" style="margin:0 0 18px"><button role="tab" aria-selected="${tab === 'overview'}" data-act="modTab" data-t="overview" class="${tab === 'overview' ? 'on' : ''}">Overview</button><button role="tab" aria-selected="${tab === 'versions'}" data-act="modTab" data-t="versions" class="${tab === 'versions' ? 'on' : ''}">Versions${(m.versions || []).length > 1 ? ` <span class="count">${m.versions.length}</span>` : ''}</button></div><div role="tabpanel">${body}</div></div>${about}</div></section>`;
 }
 
@@ -2241,6 +2264,7 @@ const ACTS = {
     await ask({ title: el.textContent.trim(), wide: true, buttons: ['Close'], main: 0, html: `<div class="ltext" tabindex="0" role="document">${esc(onPhone() ? phReflow(r.text) : r.text)}</div>` });
   },
   catRefresh() { loadCatalog(true); },
+  waits(el) { const d = el.dataset; return askTriforge({ title: T(`${d.n} ${d.v} needs a newer Triforge`), text: `You have Triforge ${S.data.launcher.version}.`, next: { id: d.id, name: d.n } }); },
   catTag(el) { S.catTag = el.dataset.t; S.keepScroll = true; render(); },
   catSort(el) { S.catSort = el.dataset.k; S.keepScroll = true; render(); },
   // what an update offered in a profile brings, before it is made

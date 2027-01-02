@@ -26,7 +26,7 @@ public sealed partial class DatabaseWindow
         var inherited = _sprites.All.FirstOrDefault(s => s.Id == sprite.Id);
         var editor = new EnemyCombatSettingsEditor(this, _sprites, () => sprite.Combat, value => sprite.Combat = value,
             () => sprite.Variant > 0 ? inherited?.Combat : null, sprite.Variant > 0 ? "Use the base enemy's default" : "Use original enemy behavior",
-            "Local pattern for this enemy definition", () => { SprMark(); Checkpoint(); updateUsage?.Invoke(); }, TestAttackPlanner);
+            "Local pattern for this enemy definition", () => { SprMark(); Checkpoint(); updateUsage?.Invoke(); }, TestAttackPlanner, sprite.Id, sprite.Colors);
         var page = new StackPanel { Spacing = 12 };
         var library = new StackPanel { Spacing = 8 };
         var keys = _sprites.AttackPatterns.Keys.OrderBy(id => _sprites.AttackPatterns[id]?.Name).ToList();
@@ -43,7 +43,7 @@ public sealed partial class DatabaseWindow
             var plan = duplicate && _combatLibrarySelection != null && _sprites.AttackPatterns.TryGetValue(_combatLibrarySelection, out var found) ? found?.Copy() : EnemyAttackPlan.Preset(0);
             if (plan == null) return;
             if (duplicate) plan.Name += " copy";
-            if (await EnemyAttackPlanDialog.Edit(this, plan, TestAttackPlanner, "Save creates a reusable pattern and assigns it to this enemy definition.") is not { } made) return;
+            if (await EnemyAttackPlanDialog.Edit(this, plan, TestAttackPlanner, "Save creates a reusable pattern and assigns it to this enemy definition.", sprite.Id, sprite.Colors) is not { } made) return;
             string id = Guid.NewGuid().ToString("N");
             _sprites.AttackPatterns[id] = made; _combatLibrarySelection = id;
             var next = (sprite.Combat ?? (sprite.Variant > 0 ? inherited?.Combat : null))?.Copy() ?? new();
@@ -55,7 +55,7 @@ public sealed partial class DatabaseWindow
             if (_combatLibrarySelection == null || !_sprites.AttackPatterns.TryGetValue(_combatLibrarySelection, out var plan) || plan == null) return;
             string id = _combatLibrarySelection;
             if (await EnemyAttackPlanDialog.Edit(this, plan, TestAttackPlanner,
-                $"Shared pattern: saving updates its {PatternUsers(id).Count} enemy/event assignment(s). Customize a local copy for an individual encounter.") is not { } made) return;
+                $"Shared pattern: saving updates its {PatternUsers(id).Count} enemy/event assignment(s). Customize a local copy for an individual encounter.", sprite.Id, sprite.Colors) is not { } made) return;
             _sprites.AttackPatterns[id] = made; Done();
         });
         var duplicate = Button("EnemyPatternDuplicate", "Duplicate & assign…", async () => await AddPattern(true));
@@ -81,6 +81,7 @@ public sealed partial class DatabaseWindow
         };
         pick.SelectionChanged += (_, _) => { _combatLibrarySelection = pick.SelectedIndex >= 0 ? keys[pick.SelectedIndex] : null; updateUsage(); };
         updateUsage(); library.Children.Add(actions);
+        if (sprite.Variant > 0) page.Children.Add(EnemyBehaviorDonor(sprite, () => { }));
         page.Children.Add(DetailCard("Reusable attack patterns", "Shared across this project's enemies and encounters. Names can change without breaking assignments.", library));
         page.Children.Add(DetailCard("Attacks & AI", $"Default for {sprite.Name}. All placements use this unless their event page overrides it.", editor));
         return page;

@@ -112,7 +112,7 @@ internal static class InputDevice
         if (!active && ScriptedMouse == null && !InputBindings.ControllersActive)
             return;
         var kb = active ? PlayerKeys.State : default;   // (behind another window, only the controllers are the game's)
-        var mouse = ScriptedMouse?.Invoke() ?? (active ? Mouse.GetState() : s_prevMouse);
+        var mouse = ScriptedMouse?.Invoke() ?? (active ? WindowPicture.OnPicture(Mouse.GetState()) : s_prevMouse);
         if (!s_primed)
         {
             s_primed = true;

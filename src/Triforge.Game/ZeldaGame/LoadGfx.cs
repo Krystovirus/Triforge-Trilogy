@@ -1098,6 +1098,10 @@ public static partial class LoadGfx
         Expand3To4High(0x9000 + 0x180, srcOfs + 0x180, 0, 12);
     }
 
+    /// <summary>Port: where the pictures of a sword (1 to 4) and of a shield (1 to 3) start in the two sheets of Link's gear, one after the other.</summary>
+    internal static int SwordGraphicsAt(int sword) => GfxOffs(kSwordTypeToGfxOffs, sword);
+    internal static int ShieldGraphicsAt(int shield) => GfxOffs(kShieldTypeToGfxOffs, shield);
+
     public static void DecompressShieldGraphics()
     {
         Decomp_spr(g_ram, 0x14600, 0x5f);

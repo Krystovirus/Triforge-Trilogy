@@ -65,9 +65,13 @@ public static class Palette
     public static List<MapObject> Objects(int look, IEnumerable<int> areas)
     {
         if (s_objects.TryGetValue(look, out var known)) return known;
-        var found = new Dictionary<string, (int[,] Stamp, int Count)>();
+        var found = new Dictionary<string, (int[,] Stamp, int Count, bool Whole)>();
+        var covered = new HashSet<int>();
         foreach (int a in areas)
         {
+            // a large area is read whole, from its first screen (from another one it would run on into its neighbours)
+            if (covered.Contains(a)) continue;
+            if (MapCatalog.IsLarge(a)) covered.UnionWith(new[] { a + 1, a + 8, a + 9 });
             if (Game.World.Overworld.GameAreaLook((AreaId)a) != look) continue;
             var map = GameEngine.AreaMap(a);
             int h = map.GetLength(0), w = map.GetLength(1);
@@ -97,10 +101,11 @@ public static class Palette
                     for (int yy = 0; yy < bh; yy++) for (int xx = 0; xx < bw; xx++) s[yy, xx] = -1;
                     foreach (var (cx, cy) in cells) s[cy - by, cx - bx] = map[cy, cx];
                     string key = string.Join(",", s.Cast<int>()) + "/" + bw;
-                    found[key] = found.TryGetValue(key, out var o) ? (o.Stamp, o.Count + 1) : (s, 1);
+                    // what touches the map's edge may be cut off there: only what stands whole somewhere is an object
+                    found[key] = found.TryGetValue(key, out var o) ? (o.Stamp, o.Count + 1, o.Whole || !edge) : (s, 1, !edge);
                 }
         }
-        var list = found.Values
+        var list = found.Values.Where(o => o.Whole)
             .Select(o => new MapObject(o.Stamp, KindOf(o.Stamp), o.Count))
             .OrderBy(o => Array.IndexOf(ObjectKinds, o.Kind)).ThenByDescending(o => o.Count).ThenByDescending(o => o.Stamp.Length)
             .ToList();

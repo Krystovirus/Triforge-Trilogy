@@ -82,6 +82,8 @@ public static class ConfigTranslation
             ("Graphics", "DimFlashes", B(y.DimFlashes)),
             ("Graphics", "LinkHairColor", y.LinkHairColor ?? ""),
             ("Graphics", "LinkClothes", y.LinkClothes ?? ""),
+            ("Graphics", "LinkGear", y.LinkGear ?? ""),
+            ("Graphics", "ShieldPictures", y.ShieldPictures ?? ""),
         };
         if (!string.IsNullOrEmpty(y.Language))
             l.Add(("General", "Language", y.Language));

@@ -186,6 +186,8 @@ public sealed partial class MainWindow
                 PaintPanel=RoomPaintPanel();
                 return;
             }
+            // The game's own paths, banks and water, also where no map of this look has them.
+            if (!_room && w.VanillaOnly) foreach (var (id, art) in w._openPicture.Lent) w._openPicture.TilePictures.TryAdd(id, art);
             if (_room) RoomStyles(); else { if (w.UpperPainting) _=w.Painted; AreaStyles(); }
             if (!_room && w.VanillaOnly)
             {
@@ -203,10 +205,11 @@ public sealed partial class MainWindow
             }
             Material.ItemsSource=_styles; Material.SelectedIndex=0;
             if(build && w.VanillaOnly)Material.SelectedItem=_objects.Keys.FirstOrDefault(k=>k.StartsWith("Buildings & doors"))??_styles[0];
+            if(DarkField){Climate.SelectedIndex=DefaultDarkClimate;Species.SelectedIndex=19;}
             ConfigureDarkCollection();
             if(encounters)
             {
-                ApplyButton=ActionButton("Apply enemies",()=>{if(ApplyButton.IsEnabled){Accepted=true;Close();}});
+                ApplyButton=ActionButton("Apply population",()=>{if(ApplyButton.IsEnabled){Accepted=true;Close();}});
                 PopulationWindow();return;
             }
             if(village)
@@ -243,7 +246,7 @@ public sealed partial class MainWindow
             var biomeTools=BiomeTools();
             var tools=new StackPanel { Spacing=5, Margin=new Thickness(0,0,12,0), Children={
                 title,subtitle,Head("Paint with"),Material,NativeFieldControls(),ResetFloor,BlendScope,EraseKind,BankStyle,DarkCollection,biomeTools,RegionPicker,HillTool,TerraceHeight,ContinueEdges,RebuildHills,FallTool,CrossTool,AutoBridge,StructureTools(),FurnitureTools(),_note,_drawTitle,Shape,_dimensions,_size,_amount,_density,ShowSlopes,
-                _protect,Blends,Refine,Strays,Thin,ScatterControls(),(_sketchRow=Row(undo,clear,reroll)),_help,_count } };
+                _protect,Blends,MatchGround,Refine,Strays,Thin,ScatterControls(),(_sketchRow=Row(undo,clear,reroll)),_help,_count } };
             if(inline) PaintPanel=BuildPaintPanel(tools,cancel);
             else
             {
@@ -276,6 +279,10 @@ public sealed partial class MainWindow
             CrossTool.SelectionChanged+=(_,_)=>{ Settings(); Refresh(); };
             AutoBridge.IsCheckedChanged+=(_,_)=>Refresh();
             Blends.IsCheckedChanged+=(_,_)=>{ Settings(); Refresh(); };
+            // (on its own it makes new tiles only where they are allowed anyway)
+            _native=FitsPaths;MatchGround.IsChecked=!_native;
+            ToolTip.SetTip(MatchGround,"Give the grass around paths, lakes and cliffs the colour of the ground they are on: dead grass, sand or dirt. It uses the game's own pictures and colours; a piece the game does not have that way takes one of the free tiles.");
+            MatchGround.IsCheckedChanged+=(_,_)=>Refresh();
             ToolTip.SetTip(Blends,"Blend dirt into the ground, let roots reach across banks and add broken rock where cliffs meet water. Animated water stays underneath.");
             ToolTip.SetTip(_protect,"Keep scenery intact. Turn off to paint through objects and smooth intersecting terrain. Events stay in place.");
             Refine.IsCheckedChanged+=(_,_)=>{ if(Inline) Settings(); Refresh(); };
@@ -306,6 +313,7 @@ public sealed partial class MainWindow
             Thin.IsVisible=Strays.IsVisible=Polishing;
             _protect.IsVisible=!_room && !_w.UpperPainting && !Polishing && !Cleaning && !Finishing;
             Blends.IsVisible=(AutoTerrain || Style=="Grove") && CustomField;
+            MatchGround.IsVisible=AutoTerrain || Style=="Native field" && _w.VanillaOnly;
             BankStyle.IsVisible=Style=="Lake" && CustomField && Blends.IsChecked==true;
             Refine.IsVisible=AutoTerrain && _w._decor.Depth.TryGetValue(_w.DepthKey,out var saved) &&
                 saved.Values.Any(m=>Matches(m.Terrain));
@@ -330,7 +338,8 @@ public sealed partial class MainWindow
                 "Polish field"=>"Refresh banks, cliff faces and path edges together. Keep the shore styles you painted.",
                 "Walled chamber" or "Pillared hall"=>"Drag one rectangle at least 12 × 12 cells. Walls and corners snap to even sizes.",
                 "3 × 3 terrain"=>"Uses corners, sides and center from the current brush.",
-                "Dirt path" when AutoTerrain && _w.VanillaOnly=>"Native path pieces join at bends and junctions. Use a 3-tile stroke for both borders.",
+                "Dirt path" when AutoTerrain && _w.NativeComposite=>"The game's own path pieces, and new corners made of its squares for a narrow path.",
+                "Dirt path" when AutoTerrain && _w.VanillaOnly=>"The game's own path pieces. They have no path narrower than 2 tiles: a thinner stroke is widened where there is room.",
                 "Dirt path" when AutoTerrain && CustomField=>"Paths join at bends. Drag across a hill to open a ramp through the ledge.",
                 "Dirt path"=>"Use a stroke at least 3 tiles wide for both borders.",
                 "Lake"=>"Draw water, or refine existing terrain to change its shore.",
@@ -454,7 +463,7 @@ public sealed partial class MainWindow
             ClearedBrushCells=0; _clearingBlocked.Clear();
             BlockedCells.Clear();PlacementReason=null;_actorInWay=false;
             _trail.Clear();
-            _extraTypes.Clear(); _wavePic=null; ApplyButton.IsEnabled=false; NewTiles.Clear(); TerrainPictures.Clear(); Extra.Clear(); Canopy.Clear(); _variants.Clear(); Output.Clear(); Batches=new(); Structural=false; _nativeApproxUsed=false; NativeSeamsBefore=NativeSeamsAfter=0;
+            _extraTypes.Clear(); _matchFull=false; _grasses.Clear(); _plainMap=null; _wavePic=null; ApplyButton.IsEnabled=false; NewTiles.Clear(); TerrainPictures.Clear(); Extra.Clear(); Canopy.Clear(); _variants.Clear(); Output.Clear(); Batches=new(); Structural=false; _nativeApproxUsed=false; NativeSeamsBefore=NativeSeamsAfter=0; NativeVisualBefore=NativeVisualAfter=0;
             _count.Text=Inline?"Drag on the map to begin.":"Draw on the preview to begin.";
             var pic=_original;
             try
@@ -494,6 +503,11 @@ public sealed partial class MainWindow
                     if((Village || _mask.Count>0 || Refining || Generating || Hills || Building && _plots.Count>0 || BlendingRegions && _regionDraft.Count>0) && !_w.UpperPainting && _atlas.Squares==null)
                     {
                         _atlas=await GameEngine.Squares(_w.LookArea);
+                        if(gen!=_generation)return;
+                    }
+                    if(_banks==null && FitsBanks && !_w.UpperPainting)
+                    {
+                        await ReadNativeBanks();
                         if(gen!=_generation)return;
                     }
                     bool passage=PlanCrossing();
@@ -549,6 +563,7 @@ public sealed partial class MainWindow
                     }
                     else if(!passage && (_mask.Count>0 || Refining))
                     {
+                        if(NativeSkullTree && CustomField){_regionTiles??=await LoadRegionTiles();if(gen!=_generation)return;}
                         void PaintAreaNow()
                         {
                             if(Polishing)PolishField();
@@ -557,7 +572,7 @@ public sealed partial class MainWindow
                             {
                                 if(!Polishing && !AutoTerrain && _protect.IsChecked!=true)PlanTerrain(true);
                                 if(!Polishing && ClearSite.IsChecked!=true)ResolveScenery();
-                                if(CustomField) ContactDetails();
+                                if(CustomField && !(Polishing && _w.VanillaOnly)) ContactDetails();
                                 if(_trail.Count>0)PaintHills(_trail);
                             }
                         }
@@ -565,9 +580,12 @@ public sealed partial class MainWindow
                         else PaintAreaNow();
                     }
                     if(!passage && CustomField)KeepCrossings();
-                    if (_w.VanillaOnly && (NewTiles.Count > 0 || Extra.Count > 0 ||
-                        Output.Values.Any(m => !_w.NativeAuthoringTile(m.Tile)) || Canopy.Values.Any(t => !_w.NativeAuthoringTile(t))))
+                                        bool NativePreviewTile(int tile)=>_w.NativeAuthoringTile(tile)||
+                        _w.NativeComposite&&tile>=_w._tiles.Count&&tile<_w._tiles.Count+NewTiles.Count;
+                    if (_w.VanillaOnly && ((!_w.NativeComposite&&NewTiles.Count>0) || Extra.Count>0 ||
+                        Output.Values.Any(m=>!NativePreviewTile(m.Tile)) || Canopy.Values.Any(t=>!_w.NativeAuthoringTile(t))))
                         throw new InvalidOperationException("This preview needs expanded tiles. Choose native tiles or switch to Expanded.");
+                    MatchGroundColor();
                     pic=new Picture(_original.Width,_original.Height);
                     Array.Copy(_original.Bgra,pic.Bgra,pic.Bgra.Length);
                     foreach(var (p,m) in Output)
@@ -594,7 +612,8 @@ public sealed partial class MainWindow
                     ApplyButton.IsEnabled=Output.Count>0 || Building && HomeLots.Any(h=>h.OnlyPeople);
                     if(_mask.Count>0) _count.Text=Output.Count==0?"No tiles changed. Check the highlighted footprint and placement settings.":$"{Output.Count} tiles  ·  one undo step";
                     if(Refining) _count.Text=Output.Count==0?(Polishing?"This field is already polished.":"Corners are already up to date."):$"{Output.Count} tiles  ·  one undo step";
-                    if(_w.VanillaOnly && _nativeApproxUsed && Output.Count>0)_count.Text+="\nSome native corners are approximate; check their collision.";
+                    if(_w.NativeComposite&&NewTiles.Count>0)_count.Text+=$"\n{NewTiles.Count} original-art corner combinations";
+                    if(_w.VanillaOnly && _nativeApproxUsed && Output.Count>0)_count.Text+="\nSome native corners are approximate (a compatible piece or recipe slot was unavailable); check their collision.";
                     if(Polishing && Spaced>0)_count.Text+=$"\n{Spaced} crowded groups removed";
                     if(Polishing && PathHoles>0)_count.Text+=$"\n{PathHoles} path tiles restored";
                     if(Polishing && StrayCount>0)_count.Text+=$"\n{StrayCount} stray water tiles cleared";
@@ -615,6 +634,7 @@ public sealed partial class MainWindow
                     }
                     if(Extra.Count>0) _count.Text+=$"\n{Extra.Count} custom blends";
                     if(NewTiles.Count>0) _count.Text+=$"\n{NewTiles.Count} new tiles  ·  {OverworldTiles.MaxTiles-_w._tiles.Count-NewTiles.Count} slots left";
+                    if(_matchFull)_count.Text+="\nNo room for more tiles: the rest keeps its green edges.";
                 }
                 if(Drawing)ApplyButton.IsEnabled=false;
                 if(Inline && !Drawing && Instant && (Cleaning || Finishing) && Output.Count==0)

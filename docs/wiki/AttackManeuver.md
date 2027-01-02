@@ -16,3 +16,5 @@ How an enemy moves while a phase plays ([AttackPhaseKind.Maneuver](AttackPhaseKi
 | `Retreat` | 2 | Away from him. |
 | `Circle` | 3 | Around him. |
 | `SpeedBurst` | 4 | At him, faster and faster. |
+| `Dodge` | 5 |  |
+| `Feint` | 6 |  |

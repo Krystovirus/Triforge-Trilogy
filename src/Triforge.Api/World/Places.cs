@@ -66,6 +66,9 @@ public sealed partial class WorldRegistry
     /// <summary>The mods' worlds: creating them, warps to them, the one Link is in.</summary>
     public ModWorldRegistry ModWorlds => ModWorldRegistry.Instance;
 
+    /// <summary>The own maps and rooms of the game played, when it was made with the GD Editor: found by name or number, a mod's creature put there.</summary>
+    public ProjectWorld Project => ProjectWorld.Instance;
+
     /// <summary>Lights placed in the world.</summary>
     public LightRegistry Lights => LightRegistry.Instance;
 

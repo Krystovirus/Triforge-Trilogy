@@ -175,13 +175,15 @@ internal sealed class GameDatabase
     internal sealed class VariantData
     {
         [JsonPropertyName("combat"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EnemyCombatSettings Combat { get; set; }
+        [JsonPropertyName("behaviorType"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? BehaviorType { get; set; }
+        [JsonPropertyName("material"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EntityMaterial Material { get; set; }
         [JsonPropertyName("traits"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string[] Traits { get; set; }
 
         internal SpriteVariant MakeVariant()
         {
             var made = new SpriteVariant((SpriteId)Base) { Health = Health, ContactDamage = Damage, PrizePack = Prize,
-                Speed = Speed, Scale = Size / 100.0, Colors = Colors, Combat = Combat?.Copy() };
+                Speed = Speed, Scale = Size / 100.0, Colors = Colors, Combat = Combat?.Copy(), Material = Material?.Clean(), BehaviorType = BehaviorType is int t && t >= 0 && t <= 0xF2 ? (SpriteId)t : null };
             foreach (var id in (Traits ?? Array.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase))
                 if (Game.Traits.Find(id) is { } trait) made.Traits.Add(trait);
             return made;

@@ -28,6 +28,6 @@ An ancilla type of the game (0x01-0x43): what Link's items and the scenes put in
 |---|---|
 | `Ancilla LaunchFromLink()` | Puts one in the world as Link's item does, from where he stands and the way he faces (a bomb at his feet, an arrow or a rod's shot flying ahead): Bomb, Arrow, Boomerang, FireRodShot, IceRodShot, LampFlame, SomariaBlock, MagicPowder. Null when the game has no slot for it (or for a type Link cannot launch). |
 
-**From [ActorType](ActorType):** `Behavior`, `Instances`, `Kind`, `Look`, `Name`, `Properties`, `Removed`, `Scale`, `Spawned`, `ToString()`
+**From [ActorType](ActorType):** `Behavior`, `Instances`, `Kind`, `Look`, `Material`, `Name`, `Properties`, `Removed`, `Scale`, `Spawned`, `ToString()`
 
 **Types used here:** [ActorKind](ActorKind), [Ancilla](Ancilla), [AncillaId](AncillaId)

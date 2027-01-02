@@ -44,8 +44,19 @@ internal sealed class DatabaseLook : ILook
         catch (Exception e) { Game.Log.Write("database", $"{path}: not read ({e.Message})"); return null; }
     }
 
+    private EnemySkinLook _borrowedSkin;
+    private SpriteId _borrowedFrom;
     public void Draw(Actor actor, int priority)
     {
+        if (actor is Sprite borrowed && SpriteVariant.Of(borrowed) is { } variant && variant.NativeType != variant.Base)
+        {
+            if (_borrowedSkin == null || _borrowedFrom != variant.Base) (_borrowedSkin, _borrowedFrom) = (new EnemySkinLook(variant.Base), variant.Base);
+            var facing = borrowed.MovesTo;
+            int ticks = borrowed.VelocityX == 0 && borrowed.VelocityY == 0 ? 0 : Game.Memory.frame_counter;
+            var frame = Game.Sprites[variant.Base].Pictures.WalkAt(facing, ticks);
+            if (DrawWay(actor,priority,facing,ticks,0,null) || DrawPose(actor,priority,frame == null ? null : $"{frame.Graphics}:{frame.Direction}")) return;
+            _borrowedSkin.Draw(actor,priority); return;
+        }
         string pose = actor is Sprite { ModType: null } s ? $"{Game.Memory.sprite_graphics[s.Slot]}:{Game.Memory.sprite_D[s.Slot]}" : null;
         if (!DrawPose(actor, priority, pose)) DrawGame(priority);
     }
@@ -61,11 +72,37 @@ internal sealed class DatabaseLook : ILook
         return true;
     }
 
+    internal bool DrawNamed(Actor actor, int priority, string name, int ticks, int height, int? foot)
+    {
+        if (string.IsNullOrEmpty(name) || !_anims.TryGetValue(name, out var a)) return false;
+        int t = ticks % a.Total, n = 0;
+        while (t >= a.Times[n]) { t -= a.Times[n]; n++; }
+        Put(actor, a.Frames[n], priority, height, foot);
+        return true;
+    }
+
     private void Put(Actor actor, int frame, int priority, int height, int? foot)
     {
         int x = actor.X - _data.OriginX, y = actor.Y - _data.OriginY - actor.Z - height;
-        if (foot is int at) Game.Graphics.DrawWorldStanding(_image, frame, x, y, at, priority);
+        if(actor is Sprite { HitFlash: > 0 } hit)
+            Game.Graphics.DrawWorld(_image,frame,x,y,HurtStyle(hit,priority,foot.HasValue?foot.Value-y:null));
+        else if(_image.HasSoftPixels)
+            Game.Graphics.DrawWorld(_image,frame,x,y,new PictureStyle{Priority=priority,Stands=foot.HasValue,FootY=foot.HasValue?foot.Value-y:null});
+        else if (foot is int at) Game.Graphics.DrawWorldStanding(_image, frame, x, y, at, priority);
         else Game.Graphics.DrawWorld(_image, frame, x, y, priority);
+    }
+
+    // The native hit timer cycles the original sprite palettes. Imported RGBA
+    // frames have no palette bank, so emulate that feedback on this draw only.
+    // Nothing in the shared image, material, health or timer is changed.
+    private static PictureStyle HurtStyle(Sprite actor,int priority,int? foot)
+    {
+        bool reduced=ModHost.World.FlashesOff;
+        uint tint=reduced?0xffb8b8ffu:(actor.HitFlash/4%4) switch
+        {
+            0=>0xff8888ffu, 1=>0xff80e8ffu, 2=>0xffffb080u, _=>0xffe0a0ffu
+        };
+        return new PictureStyle{Priority=priority,Tint=tint,Flash=!reduced,Stands=foot.HasValue,FootY=foot};
     }
 
     internal bool DrawPose(Actor actor, int priority, string pose, int height = 0, int? foot = null)
@@ -94,7 +131,13 @@ internal sealed class DatabaseLook : ILook
         public void Draw(Actor actor, int priority)
         {
             if (actor is Sprite sprite && EventActorType.Hidden(sprite)) return;
-            DrawAt(actor.X, actor.Y - actor.Z, priority);
+            if(actor is Sprite { HitFlash: > 0 } hit)
+            {
+                int t = Math.Min(_frame, _anim.Total - 1), n = 0;
+                while (t >= _anim.Times[n]) { t -= _anim.Times[n]; n++; }
+                _source.Put(hit,_anim.Frames[n],priority,0,null);
+            }
+            else DrawAt(actor.X, actor.Y - actor.Z, priority);
         }
 
         internal void DrawAt(int x, int y, int priority)

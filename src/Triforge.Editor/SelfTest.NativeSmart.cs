@@ -30,9 +30,9 @@ internal static partial class SelfTest
         Ready();Check(Native() && original.Cast<int>().SequenceEqual(w.OpenTiles.Cast<int>()),"Mixed preview uses original tiles and never modifies source");
         Check(d.Output.Values.Any(m=>m.Terrain=="auto:lake"),"Mixed native generation paints connected water");
         log($"Native unobserved neighboring edges: {d.NativeSeamsBefore} -> {d.NativeSeamsAfter}");
-        Check(d.NativeSeamsAfter<d.NativeSeamsBefore,"Native bank solver reduces unobserved neighboring edges");
+        Check(d.NativeSeamsAfter==0,"Native banks and paths meet without a gap");
         Check(d.Output.Values.Any(m=>m.Terrain=="auto:cliff"),"Mixed native generation paints cliffs");
-        Check(d.Output.Values.Where(m=>m.Terrain=="auto:cliff").All(m=>Enumerable.Range(0,4).All(q=>((w.TilesModel.Square(m.Tile,q)&511) is not (>=0x1c0 and <=0x1df or 0x1fe)))),
+        Check(d.Output.Values.Where(m=>m.Terrain=="auto:cliff" && NativeTiles.OfBank(m.Tile)).All(m=>Enumerable.Range(0,4).All(q=>((w.TilesModel.Square(m.Tile,q)&511) is not (>=0x1c0 and <=0x1df or 0x1fe)))),
             "Dry cliffs do not borrow water-bank art");
         Check(d.Output.Values.Any(m=>m.Terrain=="auto:path"),"Mixed native generation paints paths");
         Check(Connected(d.Output.Where(k=>k.Value.Terrain=="auto:path").Select(k=>k.Key)),"Generated trails form one cardinally connected network");
@@ -45,6 +45,10 @@ internal static partial class SelfTest
         d.NativeLandscape.SelectedIndex=2;Ready();Check(Native() && d.Output.Values.Any(m=>m.Terrain=="auto:lake"),"Coast profile creates native shoreline");
         Check(d.Output.Any(k=>k.Key.X==0 && k.Value.Terrain=="auto:lake"),"Coast touches edge");
         Snap(w,Path.Combine(folder,"native-coast.png"));
+        d.NativeLandscape.SelectedIndex=5;Ready();
+        Check(Native()&&d.Output.Values.Count(m=>m.Terrain=="auto:lake")>d.Output.Count*.5,"Ocean islands generates mostly native water and isolated shores without imported artwork");
+        Snap(w,Path.Combine(folder,"native-ocean.png"));
+
         d.NativeLandscape.SelectedIndex=1;Ready();Check(Native() && d.Output.Values.Any(m=>m.Terrain=="auto:cliff"),"Mountain profile creates native cliff mask");
         Check(d.Output.Values.All(m=>m.Terrain!="auto:lake"),"Mountain profile has no water unless enabled");
         d.NativeLandscape.SelectedIndex=3;Ready();Check(Native() && d.Output.Values.Any(m=>m.Terrain=="auto:lake"),"Wetland profile creates native pools");
@@ -58,13 +62,16 @@ internal static partial class SelfTest
         Check(w.Save(),"Save native landscape");var reload=new MW(new GameDataChoice("Native test","",assets)){Width=1400,Height=860};reload.Show();Pump(reload.Ready);Pump(reload.Open(reload.OpenNode));Wait();
         Check(reload.VanillaOnly && reload.DecorModel.ToJson()==marks && generated.Cast<int>().SequenceEqual(reload.OpenTiles.Cast<int>()),"Save and reopen retain native mode and appearance");
         reload.Close();Pump(w.UndoStep(true));
+        // (open ground for the strokes: the area has people, trees and a cliff there)
+        w.EventsShown.Clear();
+        for(int y=0;y<18;y++)for(int x=0;x<24;x++)w.OpenTiles[y,x]=52;
         foreach(string brush in new[]{"Lake","Cliff","Dirt path"})
         {
             var edit=w.ShapePaint(brush);Wait();var paint=w.Shapes;Pump(paint.Pending);paint.Shape.SelectedIndex=1;
             paint.CanvasMap.TestPress(new(3,3),false);paint.CanvasMap.TestDrag(new(12,11));paint.CanvasMap.TestRelease(new(12,11));Pump(paint.Pending);
             if(brush!="Dirt path"){log($"{brush} unobserved edges: {paint.NativeSeamsBefore} -> {paint.NativeSeamsAfter}");
-                Check(paint.NativeSeamsAfter<=paint.NativeSeamsBefore,"Native "+brush+" solves neighboring edges together");
-                SavePng(paint.CanvasMap.Bitmap,Path.Combine(folder,"native-"+brush.ToLowerInvariant()+"-rectangle.png"));}
+                SavePng(paint.CanvasMap.Bitmap,Path.Combine(folder,"native-"+brush.ToLowerInvariant()+"-rectangle.png"));
+                Check(paint.NativeSeamsAfter<=paint.NativeSeamsBefore,"Native "+brush+" solves neighboring edges together");}
             Check(paint.ApplyButton.IsEnabled && paint.Output.Count>0 && paint.NewTiles.Count==0 && paint.Extra.Count==0 && paint.Output.Values.All(m=>m.Tile>=0&&m.Tile<w.TilesModel.GameCount),"Smart "+brush+" brush uses native corners without generating art");
             if(brush!="Dirt path")
             {

@@ -254,6 +254,7 @@ public static partial class SelectFile
 
             SetOam(oam + 3, 0x28, y, 0, kLinkProps[k], 2);
             SetOam(oam + 4, 0x28, (byte)(y + 8), 2, kLinkProps[k] | 0x40, 2);
+            GearPicture.OnFile(oam, noSword ? 0 : sword + 1, noShield ? 0 : shield + 1);   // port: in the colors chosen
             GameHost.Events.OnFileSelectLinkDrawn(k, oam + 3);   // port: a mod's look for this game file
         }
 

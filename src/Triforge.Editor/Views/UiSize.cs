@@ -15,7 +15,7 @@ namespace Triforge.Editor.Views;
 internal static class UiSize
 {
     /// <summary>The sizes to choose from, in percent; a window offers those its screen has room for.</summary>
-    public static readonly int[] Steps = { 100, 110, 125, 150, 175, 200, 250, 300 };
+    public static readonly int[] Steps = { 70, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300 };
 
     public static int Percent { get; private set; } = 100;
     public static double Scale => Percent / 100.0;
@@ -49,7 +49,7 @@ internal static class UiSize
 
     /// <summary>The screen has room for the editor's smallest window at this size.</summary>
     public static bool Fits(Window w, int percent) =>
-        percent == 100 || Room(w) is not { } r || r.Width * 100 / percent >= 900 && r.Height * 100 / percent >= 560;
+        percent <= 100 || Room(w) is not { } r || r.Width * 100 / percent >= 900 && r.Height * 100 / percent >= 560;
 
     private static void Opening(Window w)
     {

@@ -15,3 +15,4 @@ How a shot flies.
 | `Homing` | 1 | It turns toward Link. |
 | `Returning` | 2 | It comes back to who threw it. |
 | `Zigzag` | 3 | From one side to the other. |
+| `DelayedHoming` | 4 |  |

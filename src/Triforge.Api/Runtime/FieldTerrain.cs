@@ -216,30 +216,33 @@ internal sealed partial class FieldTerrain
         // The four-wide grove tree has two broad canopy rows, a narrow
         // trunk and transparent padding below its base in the source stamp.
         int green=graphics.Colors(area)[38]&32767;
+        uint[][] skullArt=null;bool skullLook=FieldArt.SkullTreeLook(graphics,(int)area);
         foreach(var (keyName,group) in groups)
         {
             bool top=keyName.StartsWith("upper/",StringComparison.Ordinal);
             int foot=group.Max(a=>a.mark.Foot);
             if(foot<=0 || foot>m.Height+32)continue;
             int left=group.Min(a=>a.x),right=group.Max(a=>a.x);
-            bool tree=right-left==3 && group.Count>=8 &&
+            bool skull=skullLook && group.Count==20 && right-left==3 && group.All(a=>FieldArt.SkullTreeIndex(a.mark.Tile)>=0) && group.Select(a=>a.mark.Tile).Distinct().Count()==20;
+            bool tree=skull || right-left==3 && group.Count>=8 &&
                 (group.Any(a=>a.mark.Crown>=0) || group.Any(a=>a.mark.Tile==174) && group.Any(a=>a.mark.Tile is 78 or 79 or 28 or 29));
             if(!top && !tree && !group.Any(a=>a.mark.Terrain=="wild:tree") && (group.Count<2 || group.All(a=>a.y==group[0].y)))continue;
             bool wild=group.Any(a=>a.mark.Terrain=="wild:tree");
             int bottom=wild?group.Where(a=>a.mark.Terrain=="wild:tree" && a.mark.Tile!=a.mark.Under)
                 .Select(a=>(a.y+1)*16).DefaultIfEmpty(foot*16).Max():
-                tree?(foot-1)*16:Math.Min(foot,group.Max(a=>a.y)+1)*16;
+                skull?foot*16:tree?(foot-1)*16:Math.Min(foot,group.Max(a=>a.y)+1)*16;
             foreach(var (x,y,mark) in group)
             {
                 bool lifted=mark.Crown>=0;
                 uint[] px;
                 if(lifted)px=ReadTile(mark.Crown);
+                else if(skull)px=(skullArt??=FieldArt.SkullTreeSilhouette(graphics,(int)area))[FieldArt.SkullTreeIndex(mark.Tile)];
                 else if(Custom(mark.Tile))px=ReadTile(mark.Tile);
                 else if(mark.Tile>=0 && mark.Tile<4096)
                     px=(uint[])graphics.TilePixels(area,mark.Tile,true).Clone();
                 else continue;
                 if(px==null)continue;
-                if(!lifted && !Custom(mark.Tile))
+                if(!lifted && !Custom(mark.Tile) && !skull)
                 {
                     for(int i=0;i<256;i++)
                     {
@@ -275,6 +278,17 @@ internal sealed partial class FieldTerrain
         }
         Fields[world]=field;
         Game.Log.Write("Terrain",$"Field {m.Id}, {field._props.Count} standing cells, {field._waves.Count} animated banks, {raised} separated upper cells");
+    }
+
+    // Diagnostic pixel readback for editor/engine parity tests.
+    internal static uint[] StandingPixels(ModWorld world,int x,int y)
+    {
+        if(!Fields.TryGetValue(world,out var field))return null;
+        var prop=field._props.FirstOrDefault(p=>p.X==x*16 && p.Y==y*16);
+        if(prop==null)return null;
+        var pixels=new uint[256];
+        for(int k=0;k<256;k++)pixels[k]=prop.Image.GetPixel(k%16,k/16);
+        return pixels;
     }
 
     // Offsets are relative to the tile, so moving the stamp moves its

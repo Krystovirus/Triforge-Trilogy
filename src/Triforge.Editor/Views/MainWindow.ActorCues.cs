@@ -123,6 +123,57 @@ public sealed partial class MainWindow
         SelectName(text.Value);
     }
 
+    // The capture knows the native frame numbers, not the intent of every AI state.
+    // Name the known sequences, otherwise use stable pose identifiers instead of inventing attacks.
+    private static string PoseName(int graphics, int direction) => $"Pose {graphics} · direction {direction}";
+
+    private Control StandingAnimationField(EventPage page)
+    {
+        var host = new StackPanel { Spacing = 5, IsVisible = page.Stepping && !page.GameBehavior && page.Sprite >= 0 };
+        if (!host.IsVisible) return host;
+        var chooser = new ComboBox { Name = "StandingAnimation", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var preview = new CuePreview();
+        host.Children.Add(EventWindow.Row("Standing animation", chooser, "Loops while this event stands; moving actors still use their locomotion animation."));
+        host.Children.Add(preview);
+        _ = Load();
+        return host;
+
+        async Task Load()
+        {
+            try
+            {
+                var model = await CombatModel();
+                var look = CueArt(model, page.Sprite, page.EnemyVariant)?.Look ?? CueArt(model, page.Sprite, 0)?.Look;
+                var frames = await model.Frames(page.Sprite);
+                var images = frames.Select(f => (IImage)PreviewBitmap(f.Pixels, f.Width, f.Height, 100)).ToArray();
+                var timeline = model.Timeline(page.Sprite);
+                var options = new List<(string Id, string Label, Action Show)>();
+                var walking = await model.DirectionalFrames(page.Sprite, Facing.Down);
+                void Add(string id, string label, Action show) => options.Add((id, label, show));
+                Add("", "Directional stepping (automatic)", () => preview.Set(walking.Select(f => ((IImage)PreviewBitmap(f.Pixels, f.Width, f.Height, 100), 16))));
+                foreach (var animation in CueAnimations(look))
+                    Add("custom:" + animation.Name, animation.Name, () => ShowNamedCue(preview, look, animation));
+                if (timeline.Any(i => i >= 0))
+                    Add("native:motion", "Captured native motion", () => preview.Set(timeline.Select(i => (i < 0 ? null : images[i], 1))));
+                foreach (var (key, index) in frames.Select((f,i) => (f.Graphics << 8 | f.Direction,i)).GroupBy(x=>x.Item1).Select(g=>g.First()))
+                    Add("native:pose:" + key, PoseName(frames[index].Graphics, frames[index].Direction), () => preview.Set([(images[index], 30)]));
+                string current = page.StandingAnimation ?? "";
+                if (!options.Any(x => x.Id == current)) Add(current, "Unavailable clip (uses automatic stepping)", () => preview.Set([]));
+                chooser.ItemsSource = options.Select(o => o.Label).ToArray();
+                chooser.SelectedIndex = options.FindIndex(o => o.Id == current);
+                options[chooser.SelectedIndex].Show();
+                chooser.SelectionChanged += (_, _) =>
+                {
+                    if (chooser.SelectedIndex < 0) return;
+                    var selected = options[chooser.SelectedIndex];
+                    page.StandingAnimation = selected.Id.Length == 0 ? null : selected.Id;
+                    selected.Show();
+                };
+            }
+            catch (Exception e) { preview.Set([], "Could not load this appearance. " + e.Message); }
+        }
+    }
+
     private async Task LoadActorAnimation(EventWindow window, Panel host, CuePreview preview, EventPage page, List<int> args, StrongBox<string> text, Action<bool> poseReady)
     {
         int mode = args[3];
@@ -174,8 +225,19 @@ public sealed partial class MainWindow
                 {
                     var images = frames.Select(ImageOf).ToArray();
                     var timeline = model.Timeline(entry.Id);
-                    if (timeline.Any(i => i >= 0)) preview.Set(timeline.Select(i => (i < 0 ? null : images[i], 1)));
-                    else preview.Set([(images[0], 30)]);
+                    var clips = new List<(int Id, string Name, (IImage Image, int Frames)[] Frames)>();
+                    clips.Add((0, "Captured native motion", timeline.Any(i => i >= 0) ? timeline.Select(i => (i < 0 ? null : images[i], 1)).ToArray() : [(images[0], 30)]));
+                    foreach (var way in Enum.GetValues<Facing>())
+                    {
+                        var step = await model.DirectionalFrames(entry.Id, way);
+                        if (request != current) return;
+                        if (step.Count > 0) clips.Add(((int)way + 1, $"Directional stepping · {way}", step.Select(f => (ImageOf(f), 8)).ToArray()));
+                    }
+                    var picker = new ListBox { Name = "CueNativeClip", MaxHeight = 165, ItemsSource = clips.Select(c => c.Name).ToArray() };
+                    picker.SelectedIndex = Math.Max(0, clips.FindIndex(c => c.Id == args[4]));
+                    preview.Set(clips[picker.SelectedIndex].Frames);
+                    picker.SelectionChanged += (_, _) => { if (picker.SelectedIndex < 0) return; var clip = clips[picker.SelectedIndex]; args[4] = clip.Id; preview.Set(clip.Frames); };
+                    choices.Children.Add(EventWindow.Row("Native animation", picker));
                     choices.Children.Add(EventWindow.Note("This plays the game's captured picture sequence at the actor's position. Use movement or Attacks & AI commands to control what the actor does."));
                 }
                 else
@@ -188,7 +250,7 @@ public sealed partial class MainWindow
                         var picture = new Image { Source = images[key], Width = 42, Height = 36, Stretch = Stretch.Uniform };
                         RenderOptions.SetBitmapInterpolationMode(picture, BitmapInterpolationMode.None);
                         picker.Items.Add(new ListBoxItem { Tag = key, Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8,
-                            Children = { picture, new TextBlock { Text = $"Pose {pose.Graphics} · direction {pose.Direction}", VerticalAlignment = VerticalAlignment.Center } } } });
+                            Children = { picture, new TextBlock { Text = PoseName(pose.Graphics, pose.Direction), VerticalAlignment = VerticalAlignment.Center } } } });
                     }
                     picker.SelectedItem = picker.Items.Cast<ListBoxItem>().FirstOrDefault(item => Equals(item.Tag, args[4]));
                     picker.SelectionChanged += (_, _) => { if (picker.SelectedItem is ListBoxItem { Tag: int pose }) { args[4] = pose; ShowPose(); } };
@@ -281,7 +343,7 @@ public sealed partial class MainWindow
         {
             case "enemyanimation":
                 panel.Children.Add(EventWindow.Row("Animation", window.Choice([(EventCues.Named, "Named animation"), (EventCues.NativeMotion, "Captured native motion"),
-                    (EventCues.NativePose, "Hold a native pose"), (EventCues.Restore, "Restore the normal look")], args[3], v => args[3] = v, rebuild: true)));
+                    (EventCues.NativePose, "Hold a native pose"), (EventCues.Restore, "Restore the normal look")], args[3], v => { if (args[3] != v) args[4] = 0; args[3] = v; }, rebuild: true)));
                 if (args[3] == EventCues.Restore)
                 {
                     preview.Set([], "Returns to the actor’s current appearance and normal animation.");

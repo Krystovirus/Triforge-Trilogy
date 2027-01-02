@@ -138,6 +138,7 @@ public sealed partial class MainWindow
             m.SetTiles(flat);
         }
         SyncUppers();
+        SyncExtraLayers();
     }
 
     /// <summary>The book as it is now, its maps' tiles from the work: what the part <c>world</c> keeps.</summary>
@@ -153,6 +154,7 @@ public sealed partial class MainWindow
     {
         var old = _project;
         _project = WorldBook.FromJson(json);
+        ResetExtraLayerWork();
         foreach (var key in _work.Keys.Where(IsFieldKey).ToList())
         {
             var m = _project.Map(key - FieldBase);

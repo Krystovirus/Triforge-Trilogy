@@ -434,7 +434,7 @@ internal sealed class InspectorScreen : UiScreen
     {
         float S = p.S, w = p.Measure(label, UiTextSize.Small).X + 22 * S, h = ButtonHeight(p);
         var r = new Rectangle((int)x, (int)y, (int)w, (int)h);
-        bool hover = enabled && r.Contains(Microsoft.Xna.Framework.Input.Mouse.GetState().Position);
+        bool hover = enabled && r.Contains(Triforge.Presentation.WindowPicture.OnPicture(Microsoft.Xna.Framework.Input.Mouse.GetState()).Position);
         p.Fill(r, on ? UiTheme.Gold * 0.25f : hover ? new Color(60, 48, 92) : UiTheme.BarBack);
         p.Frame(r, on || hover ? UiTheme.Gold : UiTheme.PanelLine, 1);
         p.TextCentered(label, r.Center.X, r.Y + (h - p.LineHeight(UiTextSize.Small)) / 2, !enabled ? UiTheme.Faint : on ? UiTheme.Gold : UiTheme.Text, UiTextSize.Small);

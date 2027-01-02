@@ -25,9 +25,12 @@ internal sealed class ItemEffectPreview : Control
     private Point _target = new(123, 76), _impact;
     private bool _hit, _block, _drag;
     public bool Playing { get; set; } = true;
-    private static readonly Point Origin = new(24, 76);
-    private double Scale => Math.Max(0.1, Math.Min(Bounds.Width / 260, Bounds.Height / 152));
-    private Point Screen(double x, double y) => new((Bounds.Width - 260 * Scale) / 2 + x * Scale, (Bounds.Height - 152 * Scale) / 2 + y * Scale);
+    private bool Radial=>_effect?.Shape==ItemCast.Ring;
+    private double CanvasW=>Radial?Math.Max(280,2*_effect.Range+40):260;
+    private double CanvasH=>Radial?Math.Max(180,2*_effect.Range+28):152;
+    private Point Origin=>Radial?new(CanvasW/2,CanvasH/2):new(24,76);
+    private double Scale => Math.Max(0.1, Math.Min(Bounds.Width / CanvasW, Bounds.Height / CanvasH));
+    private Point Screen(double x, double y) => new((Bounds.Width - CanvasW * Scale) / 2 + x * Scale, (Bounds.Height - CanvasH * Scale) / 2 + y * Scale);
     internal static Color ColorOf(uint c) => Color.FromArgb((byte)(c >> 24), (byte)c, (byte)(c >> 8), (byte)(c >> 16));
     private IBrush ColorBrush(uint c)
     {
@@ -50,7 +53,9 @@ internal sealed class ItemEffectPreview : Control
 
     public void Set(ItemEffect e)
     {
-        _effect = e.ForPlay();
+        bool wasRadial=Radial; _effect = e.ForPlay();
+        if(Radial&&!wasRadial)_target=new(Origin.X+Math.Min(64,_effect.Range-8),Origin.Y);
+        else if(!Radial&&wasRadial)_target=new(123,76);
         if (_texture == null || _textureElement != e.Element || _textureStyle != e.Picture || _strip != e.SpriteStrip || _nativeHook != e.NativeHook)
         {
             _textureElement = e.Element; _textureStyle = e.Picture; _strip = e.SpriteStrip;
@@ -85,7 +90,7 @@ internal sealed class ItemEffectPreview : Control
     private void MoveTarget(Point p)
     {
         var zero = Screen(0, 0);
-        _target = new(Math.Clamp((p.X - zero.X) / Scale, 38, 249), Math.Clamp((p.Y - zero.Y) / Scale, 10, 142));
+        _target = new(Math.Clamp((p.X - zero.X) / Scale, Radial?10:38, CanvasW-11), Math.Clamp((p.Y - zero.Y) / Scale, 10, CanvasH-10));
         Replay();
     }
 
@@ -100,19 +105,19 @@ internal sealed class ItemEffectPreview : Control
     private void Advance()
     {
         if (_motion == null) return;
-        if (++_age > (_effect.Shape == ItemCast.Hook ? 80 : Math.Ceiling(_effect.Range / (double)_effect.Speed) + 46)) Replay();
+        if (++_age > (_effect.Shape == ItemCast.Hook ? 80 : Math.Ceiling(_effect.Range / (double)_effect.Speed) * (_effect.Flight==ItemFlight.Returning?2:1) + _effect.ShotGap*(_effect.RayCount-1) + 46)) Replay();
         if (_effect.Shape != ItemCast.Hook && !_motion.Done)
             _motion.Step((x, y, xx, yy) =>
             {
                 if (!EnemyAttackSimulation.SegmentTouches(x, y, xx, yy, _effect.Radius, new Box((int)_target.X - 4, (int)_target.Y - 5, 9, 11))) return CastContact.Pass;
                 _hit = true;
                 return _effect.Pierce || _effect.Damage == 0 && _effect.Status == null ? CastContact.Pass : CastContact.Hit;
-            }, (x, y) => { if (!_block && _effect.CreateBlock) { _block = true; _impact = new(x, y); } });
+            }, (x, y) => { if (!_block && _effect.CreateBlock) { _block = true; _impact = new(x, y); } },(x,y)=>(_target.X,_target.Y),()=> (Origin.X,Origin.Y));
     }
 
     public override void Render(DrawingContext ctx)
     {
-        var back = ColorBrush(0xff24241d); ctx.FillRectangle(back, new Rect(Bounds.Size));
+        var back = ColorBrush(0xff272e28); ctx.FillRectangle(back, new Rect(Bounds.Size));
         if (_motion == null || _texture == null) return;
         void RectAt(double x, double y, double w, double h, uint color)
             => ctx.FillRectangle(ColorBrush(color), new Rect(Screen(x, y), new Size(w * Scale, h * Scale)));
@@ -130,8 +135,11 @@ internal sealed class ItemEffectPreview : Control
         }
         void EffectLine(double x, double y, double xx, double yy, double width, uint color, double opacity) =>
             Line(x, y, xx, yy, width, Palette?.Map(color) ?? color, opacity);
-        for (int x = 0; x <= 260; x += 16) Line(x, 0, x, 152, 0.5, 0xff414237, 0.6);
-        for (int y = 0; y <= 152; y += 16) Line(0, y, 260, y, 0.5, 0xff414237, 0.6);
+        for(int y=0;y<CanvasH;y+=16)for(int x=0;x<CanvasW;x+=16)
+        {
+            RectAt(x,y,16,16,((x+y)/16)%2==0?0xff394238:0xff343b32);
+            RectAt(x+1,y+1,14,1,0xff444b40);RectAt(x+1,y+15,14,1,0xff2a312b);
+        }
         double casterX = Origin.X;
         if (_effect.Shape == ItemCast.Hook)
         {

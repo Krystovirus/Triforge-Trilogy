@@ -38,7 +38,7 @@ public sealed partial class MainWindow
     internal bool SortStamps = true;
     // The pencil's own stamps stand on the map like scenery (Link walks behind their top): a choice, off at first.
     internal bool PencilDepth;
-    private string DepthKey => $"{OpenKey}/{(UpperPainting ? 1 : 0)}/{Painted.GetLength(1)}/{Painted.GetLength(0)}";
+    private string DepthKey => $"{OpenKey}/{(ExtraLayerPainting?_activeExtraLayer:UpperPainting?1:0)}/{Painted.GetLength(1)}/{Painted.GetLength(0)}";
     private Dictionary<int,DecorBook.Mark> _marksBefore, _marksNow;
     private string _legacyTerrainId;
 
@@ -62,7 +62,7 @@ public sealed partial class MainWindow
 
     private bool KeepDepth(int x, int y, int tile, int foot, string stamp)
     {
-        if (_marksNow == null) return true;
+        if (ExtraLayerPainting||_marksNow == null) return true;
         int key = (y << 16) | x;
         if (!TerrainTools || !PencilDepth || _brush.Length == 1 || StampRandomActive) { _marksNow.Remove(key); return true; }
         if (_marksNow.TryGetValue(key, out var old) && old.Tile == Painted[y,x] && old.Foot > foot) return false;

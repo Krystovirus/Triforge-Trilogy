@@ -168,7 +168,7 @@ public sealed partial class MainWindow
                 _ when Spaced => "Drag: repeat whole brushes · J: build brush · Shift+click: line",
                 _ => "Click and drag: paint · Shift+click: a straight line",
             };
-            if (!EventsOn) text += InRoomObjects ? " · right-click for actions · Alt+click to sample" : " · right-click for actions · right-drag to sample";
+            if (!EventsOn) text += InRoomObjects ? " · right-click for actions · Alt+click to sample" : (_modifierMapMenu ? " · Ctrl/Shift+right-click: actions · right-click/drag: sample" : " · right-click for actions · right-drag to sample");
         }
         _eventInfo.Text = text;
         chip.IsVisible = text.Length > 0;
@@ -182,6 +182,7 @@ public sealed partial class MainWindow
         _map.Ghost = null;
         if(PaintingOnMap)return;
         if (_open == null || _openPicture == null) return;
+        if(_tool==PaintTool.Pencil&&_placing is {Kind:PlaceKind.Prefab} prop&&prop.Value>=0&&prop.Value<MapPrefabs.All.Count){_map.Ghost=PrefabArt(MapPrefabs.All[prop.Value].Id);_map.GhostRect=new Rect(0,0,16,16);return;}
         if (InRoomObjects)
         {
             if (ActiveGroup is { } group && _tool == PaintTool.Pencil)

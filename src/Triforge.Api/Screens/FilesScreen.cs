@@ -72,7 +72,9 @@ internal sealed class FilesScreen : UiScreen
     public string Folder => _folder;
 
     public override bool ShowsGame => false;
-    public override bool KeepsSound => true;
+    // (over the game, its music goes on; from a menu that stopped it, it does not come back)
+    private readonly bool _overGame = !UiScreens.IsOpen;
+    public override bool KeepsSound => _overGame;
     internal override bool TouchSized => true;
     internal override bool TouchBack => true;
 

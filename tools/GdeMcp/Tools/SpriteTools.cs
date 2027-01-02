@@ -254,9 +254,9 @@ internal static class SpriteTools
     internal static Answer Import(Args a)
     {
         string name = a.Text("name"), path = Path.GetFullPath(Path.Combine(Project.Folder, a.Text("path"))), ext = Path.GetExtension(path).ToLowerInvariant();
-        if (a.Text("path").Replace('/', '\\').StartsWith(@"\\")) throw new ToolException("a file of this computer only");
-        if (ext is not (".png" or ".aseprite" or ".ase")) throw new ToolException("only .aseprite, .ase and .png files are read");
-        if (!File.Exists(path)) throw new ToolException($"no file {path}");
+        if (a.Text("path").Replace('/', '\\').StartsWith(@"\\")) throw new ToolException("a file of this computer only: copy it here first, then give that path");
+        if (ext is not (".png" or ".aseprite" or ".ase")) throw new ToolException("only .aseprite, .ase and .png files are read: save it as one of these first");
+        if (!File.Exists(path)) throw new ToolException($"There is no file {path}: give its full path, with /.");
         if (new FileInfo(path).Length > 32 << 20) throw new ToolException("more than 32 MB");
         var bytes = File.ReadAllBytes(path);
         Drawing d;

@@ -4330,11 +4330,13 @@ public static partial class SpriteMain
         if (price == kWarePrices[ware - 7])
         {
             Sprite_DrawMultiplePlayerDeferred(k, Priced(ShopWares), (ware - 7) * 5, 5);
+            GearPicture.OnWare(ware);   // port: a shield in the colors chosen for it
             return;
         }
         // port: a price of the game data's own (the editor's database): the ware without its digits, the price drawn by the host
         var pictures = s_wareWithoutPrice[ware - 7] ??= System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(System.Linq.Enumerable.Take(System.Linq.Enumerable.Skip(ShopWares, (ware - 7) * 5), 5), d => !(d.y == 16 && d.ext == 0)));
         Sprite_DrawMultiplePlayerDeferred(k, pictures, 0, pictures.Length);
+        GearPicture.OnWare(ware);
         GameHost.Menus.DrawWarePrice(Sprite.Sprite_GetX(k) - BG2HOFS_copy2, Sprite.Sprite_GetY(k) - BG2VOFS_copy2, price);
     }
 

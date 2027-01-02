@@ -99,6 +99,28 @@ public sealed partial class MainWindow
             new("Death Mountain","Smart Dark Mountain ladder",67,2,3,[388,389,388,389,388,389],false,false,"smartground",new(false,true,0,0,0,0,0,1)),
             new("Death Mountain","Smart Turtle Rock ledge",71,3,2,[656,656,656,285,285,285],true,false,"smart",new(true,false,0,0,0,0,0,0)),
             new("Zora Domain","Smart rocky gorge wall",15,3,4,[301,196,196,301,196,196,206,196,196,206,196,196],true,false,"smart",new(false,true,0,0,0,0,0,0)),
+            // Dark World construction: exact native map16 footprints extracted from the
+            // Outcast village (0x58), Palace of Darkness (0x5e), Dark Mountain (0x43),
+            // Swamp of Evil (0x70) and Mire entrance fields (0x74). IDs are appended
+            // so all previously saved piece identities keep their original meaning.
+            new("Dark World","Outcast manor",88,6,5,[1015,1016,1017,1017,1018,1019,1020,1646,1022,1022,1654,1024,1026,1027,2498,2499,1029,1030,1034,1035,1036,1037,1035,1038,1076,1077,251,252,1077,1475],true,true,"smart",new(true,false,1,1,2,0,0,0)),
+            new("Dark World","Outcast timber shed",88,4,4,[233,234,234,235,237,238,238,239,243,244,244,247,1076,2763,2764,1475],true,true,"smart",new(false,true,0,0,0,1,2,0)),
+            new("Dark World","Outcast timber roof",88,4,3,[233,234,234,235,237,238,238,239,243,244,244,247],true,true,"smart",new(true,true,1,1,0,1,1,0)),
+            new("Dark World","Outcast hedge east-west",88,3,2,[971,972,973,975,976,977],true,true,"smart",new(true,false,1,1,0,0,0,0)),
+            new("Dark World","Outcast hedge north-south",88,1,3,[1012,1014,1002],true,true,"smart",new(false,true,0,0,0,1,1,0)),
+            new("Dark World","Outcast paved courtyard",88,1,1,[970],false,false,"fill"),
+            new("Dark World","Outcast market bench",88,2,1,[1058,1059],true,true,"stamp"),
+            new("Dark World","Outcast decorative grate",88,3,3,[2500,2501,2502,2503,2504,2505,2507,2508,2509],true,false,"smart",new(true,true,1,1,0,1,1,0)),
+            new("Dark World","Palace of Darkness entrance",94,13,9,[2680,2681,2681,2681,2681,2681,2681,2681,2681,2681,2681,2681,2682,2683,2684,2684,2684,2684,2684,2684,2684,2684,2684,2684,2684,2685,2683,2684,2684,2684,2684,2684,2684,2684,2684,2684,2684,2684,2685,2683,2684,2684,2684,2684,2684,2684,2684,2684,2684,2684,2684,2685,2688,2689,2689,2690,2684,2691,2689,2690,2684,2691,2689,2689,2692,2693,2694,2695,2799,2689,2800,2801,2799,2689,2800,2694,2695,2693,2701,2702,2703,2704,2802,2704,2803,2704,2802,2704,2702,2703,2701,2706,2707,2708,2804,2805,2804,2806,2804,2805,2804,2707,2708,2706,2626,2627,742,2807,2808,2807,742,2807,2808,2807,742,2626,2627],true,false,"smartground",new(false,false,0,0,0,0,0,10)),
+            new("Dark World","Palace of Darkness roof course",94,3,2,[2680,2681,2682,2683,2684,2685],true,false,"smart",new(true,true,1,1,0,1,0,0)),
+            new("Dark World","Palace of Darkness stone column",94,1,3,[2693,2701,2706],true,true,"stamp"),
+            new("Dark World","Palace of Darkness carved face",94,2,3,[2694,2695,2702,2703,2707,2708],true,true,"stamp"),
+            new("Dark World","Palace of Darkness stair",94,1,2,[2803,2806],false,false,"smartground",new(false,true,0,0,0,0,0,1)),
+            new("Dark World","Dark Mountain bridge",67,7,3,[2163,2163,2164,312,2249,2250,2163,2160,2160,2165,2168,2167,2262,2160,2163,2163,2169,2173,2275,2276,2163],false,false,"smartground",new(true,false,3,3,0,0,0,2)),
+            new("Dark World","Mire shrine platform",112,8,8,[2888,2889,2890,2891,2892,2893,2894,2895,2897,2891,2898,2899,2900,2898,2892,2901,2897,2902,2903,2904,2904,2905,2906,2901,2897,2902,2907,2908,2909,2910,2906,2901,2897,2902,2907,2911,2912,2910,2906,2901,2897,2902,2913,2914,2914,2915,2906,2901,2897,2916,2917,2917,2917,2917,2918,2901,2921,2922,2923,2924,2925,2926,2927,2928],false,false,"smartground",new(false,false,0,0,0,0,0,11)),
+            new("Dark World","Mire shrine stairs",112,2,3,[2924,2925,2930,2931,2930,2931],false,false,"smartground",new(false,true,0,0,0,1,1,1)),
+            new("Dark World","Mire emblem landing",112,4,3,[2874,2875,2876,2877,2882,2883,2884,2885,2890,2891,2892,2893],false,false,"smartground",new(false,false,0,0,0,0,0,0)),
+            new("Dark World","Mire guardian idol",116,2,3,[1659,1660,1664,1665,1670,1671],true,true,"stamp"),
         ];
         private static RegionalPart RegionPart(int kind)=>kind>=26 && kind<26+RegionalParts.Length?RegionalParts[kind-26]:null;
         internal static string[] RegionNames => RegionalParts.Select(p=>p.Group).Distinct().ToArray();

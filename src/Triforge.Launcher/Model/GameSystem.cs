@@ -17,6 +17,8 @@ public interface IGameRun
 
     /// <summary>Calls that once the game is over (at once when it is already).</summary>
     void WhenOver(Action then);
+    /// <summary>What the program said last of an error it could not survive (.NET's own words: a method that called itself without end...); null: nothing.</summary>
+    string LastWords => null;
 
     /// <summary>Its window in front, where the system lets a program do that.</summary>
     void Show() { }
@@ -120,7 +122,15 @@ public class GameSystem
     }
 
     /// <summary>The game started to play.</summary>
-    public virtual IGameRun Play(IReadOnlyList<string> args) => new ProcessRun(Process.Start(Program(args)));
+    public virtual IGameRun Play(IReadOnlyList<string> args)
+    {
+        var psi = Program(args);
+        psi.RedirectStandardError = ListensToGame;
+        return new ProcessRun(Process.Start(psi), ListensToGame);
+    }
+
+    /// <summary>The launcher stays while the game runs: it hears what the game says of a fatal error. (Once it is gone nobody would listen.)</summary>
+    public static bool ListensToGame { get; set; }
 
     /// <summary>The title screen of a new game data can be filmed (the game run hidden: GameInstall.FilmTitle).</summary>
     public virtual bool FilmsTitles => true;
@@ -162,8 +172,35 @@ public class GameSystem
         return psi;
     }
 
-    private sealed class ProcessRun(Process process) : IGameRun
+    private sealed class ProcessRun : IGameRun
     {
+        private const int Kept = 120;   // lines: the first ones (what went wrong, where), then the last
+        private readonly Process process;
+        private readonly List<string> _said = new();
+        private readonly System.Threading.ManualResetEventSlim _silent = new(true);
+
+        public ProcessRun(Process process, bool listens)
+        {
+            this.process = process;
+            if (!listens)
+                return;
+            _silent.Reset();
+            process.ErrorDataReceived += (_, e) =>
+            {
+                if (e.Data == null) _silent.Set();   // (the program is gone, all of it was heard)
+                if (string.IsNullOrWhiteSpace(e.Data)) return;
+                lock (_said)
+                {
+                    _said.Add(e.Data.Length > 400 ? e.Data[..400] : e.Data);
+                    if (_said.Count > Kept) _said.RemoveAt(Kept / 2);
+                }
+            };
+            process.BeginErrorReadLine();
+        }
+
+        // (its last words may come a moment after its end)
+        public string LastWords { get { _silent.Wait(2000); lock (_said) return _said.Count == 0 ? null : string.Join(Environment.NewLine, _said); } }
+
         public bool HasExited => process.HasExited;
 
         public int? ExitCode

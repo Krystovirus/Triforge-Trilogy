@@ -13,27 +13,30 @@ public sealed partial class MainWindow
 {
     private readonly ToggleButton _expandedStyle=new(){Name="ExpandedStyle",Content="Expanded",Padding=new Thickness(8,5)};
     private readonly ToggleButton _vanillaStyle=new(){Name="VanillaStyle",Content="Vanilla",Padding=new Thickness(8,5)};
+    private readonly ToggleButton _nativePlusStyle=new(){Name="NativePlusStyle",Content="Native+",Padding=new Thickness(8,5)};
     private bool _changingAuthoringStyle;
     internal Task StyleChangeAction=Task.CompletedTask;
     private Control GlobalAuthoringStyle()
     {
         var header=new TextBlock{Text="Tiles",FontWeight=FontWeight.SemiBold,VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Gold};
         ToolTip.SetTip(_expandedStyle,"Expanded allows blends, regional artwork and original tiles. Existing artwork is retained when switching.");
-        ToolTip.SetTip(_vanillaStyle,"Vanilla limits new edits to the game's original tiles. Existing expanded artwork is retained.");
+        ToolTip.SetTip(_vanillaStyle,"Vanilla strictly limits new edits to original map16 tiles.");
+        ToolTip.SetTip(_nativePlusStyle,"Native+ completes missing 16x16 corners from the original 8x8 graphics and collision types. No new pixel artwork.");
         _expandedStyle.Click+=(_,_)=>StyleChangeAction=ChangeGlobalStyle(false);
         _vanillaStyle.Click+=(_,_)=>StyleChangeAction=ChangeGlobalStyle(true);
+        _nativePlusStyle.Click+=(_,_)=>StyleChangeAction=ChangeGlobalStyle(true,true);
         SyncGlobalStyle();
-        return new Border{Background=Ui.Island2,CornerRadius=new CornerRadius(5),Padding=new Thickness(5,3),Child=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={header,_vanillaStyle,_expandedStyle}}};
+        return new Border{Background=Ui.Island2,CornerRadius=new CornerRadius(5),Padding=new Thickness(5,3),Child=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={header,_vanillaStyle,_nativePlusStyle,_expandedStyle}}};
     }
     private void SyncGlobalStyle()
     {
         bool allowed=_project!=null&&_open!=null&&!_worldBroken&&!_changingAuthoringStyle;
-        _vanillaStyle.IsChecked=VanillaOnly;_expandedStyle.IsChecked=!VanillaOnly;
-        _vanillaStyle.IsEnabled=_expandedStyle.IsEnabled=allowed;
+        _vanillaStyle.IsChecked=VanillaOnly&&!NativeComposite;_nativePlusStyle.IsChecked=NativeComposite;_expandedStyle.IsChecked=!VanillaOnly;
+        _nativePlusStyle.IsEnabled=_vanillaStyle.IsEnabled=_expandedStyle.IsEnabled=allowed;
     }
-    private async Task ChangeGlobalStyle(bool vanilla)
+    private async Task ChangeGlobalStyle(bool vanilla,bool compose=false)
     {
-        if(_changingAuthoringStyle||vanilla==VanillaOnly||_project==null||_open==null){SyncGlobalStyle();return;}
+        if(_changingAuthoringStyle||vanilla==VanillaOnly&&compose==NativeComposite||_project==null||_open==null){SyncGlobalStyle();return;}
         _changingAuthoringStyle=true;SyncGlobalStyle();
         try
         {
@@ -43,26 +46,28 @@ public sealed partial class MainWindow
                 await ChangeWorkspace(0);
                 if(Shapes!=null||GeneratorsOpen)return; // Keep editing leaves the draft and style intact.
             }
-            SetAuthoringStyle(vanilla);
-            if(mode!=0&&VanillaOnly==vanilla)await ChangeWorkspace(mode);
+            SetAuthoringStyle(vanilla,compose);
+            if(mode!=0&&VanillaOnly==vanilla&&NativeComposite==compose)await ChangeWorkspace(mode);
         }
         finally{_changingAuthoringStyle=false;SyncGlobalStyle();}
     }
     internal bool VanillaOnly => _project?.VanillaTilesOnly == true;
-    private bool NativeAuthoringTile(int tile) => tile == -1 || tile >= 0 && BookMap.GameTile(tile) < _tiles.GameCount;
+    internal bool NativeComposite => VanillaOnly && _project.CompleteNativeCorners;
+    private bool NativeAuthoringTile(int tile) => tile == -1 || tile >= 0 && BookMap.GameTile(tile) < (NativeComposite?_tiles.Count:_tiles.GameCount);
     private bool AllowedBrush(int[,] brush) => !VanillaOnly || brush.Cast<int>().All(NativeAuthoringTile);
 
-    internal void SetAuthoringStyle(bool vanilla)
+    internal void SetAuthoringStyle(bool vanilla,bool compose=false)
     {
-        if (vanilla == VanillaOnly || _painting || PaintingOnMap || Shapes != null || _clipboardBusy) return;
-        var step = Begin("Authoring style: " + (vanilla ? "Vanilla tiles only" : "Expanded"), new[] { "world" });
+        if (vanilla == VanillaOnly && compose==NativeComposite || _painting || PaintingOnMap || Shapes != null || _clipboardBusy) return;
+        var step = Begin("Authoring style: " + (vanilla ? (compose?"Native+":"Vanilla tiles only") : "Expanded"), new[] { "world" });
         _project.VanillaTilesOnly = vanilla;
+        _project.CompleteNativeCorners=vanilla&&compose;
         End(step);
         if (OpenPaints && !AllowedBrush(_brush)) SetBrush(new[,] { { AreaGround(LookArea) } });
         if (vanilla && _tool == PaintTool.Surface) SetTool(PaintTool.Pencil);
         _recent.Clear();
         BuildPalette();
-        _state.Text = (vanilla ? "Vanilla tiles only: new edits use native tiles. Corners may show seams. " : "Expanded painting enabled. ") +
+        _state.Text = (vanilla ? (compose?"Native+: complete missing corners using only original map8 art. ":"Vanilla: strictly original map16 tiles. ") : "Expanded painting enabled. ") +
             "Existing artwork retained; no map tiles converted. Ctrl+Z undoes the setting.";
     }
 
@@ -72,7 +77,7 @@ public sealed partial class MainWindow
         panel.Children.Add(NeighborViewPicker());
         var library = new Button { Content = "All-game tile library…", HorizontalAlignment = HorizontalAlignment.Stretch };
         library.Click += (_, _) => _ = OpenTileLibrary(); panel.Children.Add(library);
-        panel.Children.Add(Muted(VanillaOnly ? "Retain existing expanded tiles. New edits use native tiles; corner seams are possible." :
+        panel.Children.Add(Muted(VanillaOnly ? (NativeComposite?"Native+: original artwork with completed native corners.":"Vanilla: strictly original map16 tiles. Use Native+ for missing corners.") :
             "Original blends, biomes, Paint Shapes and Paint with tools."));
         if (VanillaOnly)
         {
@@ -99,7 +104,11 @@ public sealed partial class MainWindow
             Refresh();
         }
 
-        internal readonly ComboBox NativeLandscape=Options("Mixed countryside","Mountain country","Coast and lakes","Wetland","Settlement");
+        internal readonly ComboBox NativeLandscape=Options("Mixed countryside","Mountain country","Coast and lakes","Wetland","Settlement","Ocean islands");
+        internal readonly Slider NativeIslandDensity=new(){Minimum=0,Maximum=100,Value=45,IsSnapToTickEnabled=true,TickFrequency=1};
+        internal readonly Slider NativeIslandSize=new(){Minimum=0,Maximum=100,Value=68,IsSnapToTickEnabled=true,TickFrequency=1};
+        internal readonly Slider NativeIslandSpacing=new(){Minimum=0,Maximum=100,Value=50,IsSnapToTickEnabled=true,TickFrequency=1};
+        private StackPanel _nativeOceanControls;
         internal readonly CheckBox NativeWater=new(){Content="Lake and coast",IsChecked=true};
         internal readonly CheckBox NativeCliffs=new(){Content="Cliffs",IsChecked=true};
         internal readonly CheckBox NativePaths=new(){Content="Paths",IsChecked=true};
@@ -113,20 +122,36 @@ public sealed partial class MainWindow
         private readonly record struct NativeChoice(int Tile,int Rank,bool Approximate);
         private bool _nativeApproxUsed;
         private int[] _nativeLocalIds;
-        private bool NativeWaterAvailable=>_w.LakeAvailable && _water.Contains(717);
+        private bool NativeWaterAvailable=>_w.LakeAvailable && Has(717);
 
         private Control NativeFieldControls()
         {
-            NativeLandscape.SelectedIndex=0; NativeTrailWidth.SelectedIndex=1;
+            if(DarkField)NativeLandscape.ItemsSource=NativeLandscape.Items.Cast<string>()
+                .Concat(new[]{"Skull Woods","Dark Death Mountain","Misery Mire","Village of Outcasts"}).ToArray();
+            NativeLandscape.SelectedIndex=DarkField?DefaultDarkClimate-8+6:0; NativeTrailWidth.SelectedIndex=1;
+            if(DarkField)
+            {
+                int choice=NativeLandscape.SelectedIndex;
+                NativeWater.IsChecked=choice==8;NativeCliffs.IsChecked=choice==7;NativePaths.IsChecked=choice==9;
+                NativeBuildings.IsChecked=choice==9;NativeVegetation.IsChecked=choice!=7;
+            }
             _nativeControls=new StackPanel{Spacing=4,Children={Head("Native landscape"),NativeLandscape,
                 Row(NativeWater,NativeCliffs),Row(NativePaths,NativeVegetation),Head("Trail width"),NativeTrailWidth,NativeBuildings,
                 Muted("Uses the map's native graphics and whole tiles. Wetlands use the current map's look. Buildings are visual stamps, not linked interiors."),_nativeInfo}};
+            _nativeOceanControls=new StackPanel{Spacing=2,IsVisible=false};
+            foreach(var (title,slider) in new[]{("Island density",NativeIslandDensity),("Island size",NativeIslandSize),("Island spacing",NativeIslandSpacing)})
+            {
+                var label=Muted(title+" · "+(int)slider.Value);_nativeOceanControls.Children.Add(label);_nativeOceanControls.Children.Add(slider);
+                slider.ValueChanged+=(_,_)=>{label.Text=title+" · "+(int)slider.Value;if(!_nativeChanging&&ApplyButton!=null&&Style=="Native field")Refresh();};
+            }
+            _nativeControls.Children.Insert(2,_nativeOceanControls);
             NativeLandscape.SelectionChanged+=(_,_)=>{
                 _nativeChanging=true;
-                NativeWater.IsChecked=NativeLandscape.SelectedIndex is not (1 or 4);
-                NativeCliffs.IsChecked=NativeLandscape.SelectedIndex is 0 or 1;
-                NativePaths.IsChecked=NativeLandscape.SelectedIndex is not (2 or 3);
-                NativeVegetation.IsChecked=true;NativeBuildings.IsChecked=NativeLandscape.SelectedIndex==4;
+                _nativeOceanControls.IsVisible=NativeLandscape.SelectedIndex==5;
+                NativeWater.IsChecked=NativeLandscape.SelectedIndex is not (1 or 4 or 6 or 7 or 9);
+                NativeCliffs.IsChecked=NativeLandscape.SelectedIndex is 0 or 1 or 7;
+                NativePaths.IsChecked=NativeLandscape.SelectedIndex is not (2 or 3 or 5 or 6 or 7 or 8);
+                NativeVegetation.IsChecked=NativeLandscape.SelectedIndex!=7;NativeBuildings.IsChecked=NativeLandscape.SelectedIndex is 4 or 9;
                 _nativeChanging=false;if(ApplyButton!=null && Style=="Native field")Refresh();
             };
             NativeTrailWidth.SelectionChanged+=(_,_)=>{if(ApplyButton!=null && Style=="Native field")Refresh();};
@@ -156,14 +181,17 @@ public sealed partial class MainWindow
                 if(shape.Count==0)return;
                 // Keep existing features out of the generator's new footprint and leave each pass transactional.
                 var before=new Dictionary<PixelPoint,DecorBook.Mark>(Output);
-                try{PlanTerrain(nativeTag:tag,nativeMask:shape);free.ExceptWith(shape);}
+                try{PlanTerrain(nativeTag:tag,nativeMask:shape);free.ExceptWith(shape);free.ExceptWith(Output.Where(o=>o.Value.Terrain!=null).Select(o=>o.Key));}
                 catch(InvalidOperationException){Output.Clear();foreach(var (k,m) in before)Output[k]=m;warnings.Add(tag[5..]+": no matching native corner in this layout");}
             }
             int profile=NativeLandscape.SelectedIndex;
             double scale=Math.Max(3,Math.Min(_width,_height)/4.0);
             if(NativeWater.IsChecked==true && NativeWaterAvailable)
             {
-                var water=Patches(free,profile is 2 or 3?.34:.20,582,scale,.12,7,cleanupOverride:40);
+                var water=Patches(free,profile==8?.52:profile is 2 or 3?.34:.20,582,scale,.12,7,cleanupOverride:40);
+                if(profile==5){var oceanStart=_w._project.Start is {Room:null} home && home.Map==_w._open.Id?new PixelPoint(home.X,home.Y):(PixelPoint?)null;
+                    var ocean=OceanIslands(_width,_height,_seed,(int)NativeIslandDensity.Value,(int)NativeIslandSize.Value,(int)NativeIslandSpacing.Value,68,65,oceanStart);
+                    water=free.Where(p=>ocean.Heights[p.Y,p.X]<=0 && !reserved.Any(q=>Math.Abs(q.X-p.X)<=2&&Math.Abs(q.Y-p.Y)<=2)).ToHashSet();}
                 if(profile==2)
                 {
                     int depth=Math.Max(2,_width/5);
@@ -174,13 +202,8 @@ public sealed partial class MainWindow
             else if(NativeWater.IsChecked==true)warnings.Add("water: select a look with native water graphics");
             if(NativeCliffs.IsChecked==true)
             {
-                var cliffs=Patches(free,profile==1?.46:.23,15,scale*1.1,.16,7,cleanupOverride:35);
+                var cliffs=Patches(free,profile is 1 or 7?.46:.23,15,scale*1.1,.16,7,cleanupOverride:35);
                 Layer("auto:cliff",NativeFootprint(cliffs,free));
-            }
-            if(NativePaths.IsChecked==true)
-            {
-                var paths=NativeTrails(free,1+2*Math.Max(0,NativeTrailWidth.SelectedIndex));
-                Layer("auto:path",paths);
             }
             var occupied = new HashSet<PixelPoint>();
             void Scatter(List<int[,]> stamps,int probability,string tag,int salt,bool forceOne=false)
@@ -189,9 +212,15 @@ public sealed partial class MainWindow
                 foreach(var p in free.OrderBy(p=>Noise(p.X,p.Y,salt)))
                 {
                     if((!forceOne || placed>0) && Noise(p.X,p.Y,salt+1)>=probability)continue;
-                    var stamp=stamps[Noise(p.X,p.Y,salt+2)%stamps.Count];
-                    var cells=(from y in Enumerable.Range(0,stamp.GetLength(0)) from x in Enumerable.Range(0,stamp.GetLength(1)) select new PixelPoint(p.X+x,p.Y+y)).ToArray();
-                    if(cells.Any(q=>!free.Contains(q)||occupied.Contains(q)))continue;
+                    int first=Noise(p.X,p.Y,salt+2);int[,] stamp=null;PixelPoint[] cells=null;
+                    // (the one that must be there: whichever of them fits)
+                    for(int i=0;i<(forceOne&&placed==0?stamps.Count:1);i++)
+                    {
+                        var s=stamps[(first+i)%stamps.Count];
+                        cells=(from y in Enumerable.Range(0,s.GetLength(0)) from x in Enumerable.Range(0,s.GetLength(1)) select new PixelPoint(p.X+x,p.Y+y)).ToArray();
+                        if(cells.All(q=>free.Contains(q)&&!occupied.Contains(q))){stamp=s;break;}
+                    }
+                    if(stamp==null)continue;
                     placed++;string key=$"native:{salt}:{_seed}:{p.X}:{p.Y}";
                     foreach(var q in cells)
                     {
@@ -200,13 +229,35 @@ public sealed partial class MainWindow
                     }
                 }
             }
+            var houses=new List<int[,]>();
             if(NativeBuildings.IsChecked==true)
             {
-                var houses=_objects.Where(k=>k.Key.StartsWith("Buildings & doors")).Select(k=>k.Value).Where(_w.AllowedBrush).Where(a=>a.Length>=9).ToList();
+                houses=_objects.Where(k=>k.Key.StartsWith("Buildings & doors")).Select(k=>k.Value).Where(_w.AllowedBrush).Where(a=>a.Length>=9).ToList();
                 if(houses.Count==0)warnings.Add("buildings: no whole native building available in this look");
-                Scatter(houses,Math.Min(240,(int)_density.Value*4),"native:building",211,true);
+                // (one house first: the paths can take the last place that is large enough)
+                Scatter(houses,0,"native:building",211,true);
+                free.ExceptWith(occupied);
             }
-            if(NativeVegetation.IsChecked==true)Scatter(_trees.Concat(_shrubs).Where(_w.AllowedBrush).ToList(),(int)_density.Value*14,"native:vegetation",93);
+            if(NativePaths.IsChecked==true)
+            {
+                var paths=NativeTrails(free,1+2*Math.Max(0,NativeTrailWidth.SelectedIndex));
+                Layer("auto:path",paths);
+            }
+            Scatter(houses,Math.Min(240,(int)_density.Value*4),"native:building",211);
+            if(NativeVegetation.IsChecked==true)
+            {
+                if(profile==6)
+                {
+                    Scatter(_trees.Where(_w.AllowedBrush).ToList(),(int)_density.Value*45,"native:vegetation",93,true);
+                    Scatter(_shrubs.Where(_w.AllowedBrush).ToList(),(int)_density.Value*9,"native:vegetation",94);
+                }
+                else if(profile is 7 or 8 or 9)
+                {
+                    Scatter(_trees.Where(_w.AllowedBrush).ToList(),(int)_density.Value*(profile==7?4:12),"native:vegetation",93);
+                    Scatter(_shrubs.Where(_w.AllowedBrush).ToList(),(int)_density.Value*(profile==8?22:14),"native:vegetation",94);
+                }
+                else Scatter(_trees.Concat(_shrubs).Where(_w.AllowedBrush).ToList(),(int)_density.Value*14,"native:vegetation",93);
+            }
             if(_nativeApproxUsed)warnings.Add("Some missing corners use the closest whole native tile; check collision at seams.");
             _nativeInfo.Text=warnings.Count==0?"Native terrain and object recipes only; no expanded graphics generated.":string.Join("; ",warnings);
         }
@@ -356,6 +407,7 @@ public sealed partial class MainWindow
             // different object in another graphics bank even when its collision type matches.
             _nativeLocalIds??=_w._openPicture.PaletteIds.Where(t=>t>=0 && t<model.GameCount).Distinct().ToArray();
             var candidates=new List<NativeChoice>();
+            var cleanCandidates=new List<NativeChoice>();
             int wantedWater=families.Count(c=>c==1);
             bool bank=terrainTag is "auto:lake" or "auto:cliff";
             foreach(int t in _nativeLocalIds)
@@ -363,7 +415,7 @@ public sealed partial class MainWindow
                 // Wet-bank graphics can have wall or ledge collision as well as
                 // water collision. Never insert blue shoreline art into a dry cliff.
                 if(terrainTag!="auto:lake" && Enumerable.Range(0,4).Any(q=>NativeWetGraphic(model.Square(t,q)&511)))continue;
-                int matches=0,graphics=0,oriented=0,types=0,behavior=0,common=0,pixels=0,foreign=0;
+                int matches=0,graphics=0,oriented=0,types=0,behavior=0,common=0,pixels=0,foreign=0,colourDistance=0;
                 int[] actual=Enumerable.Range(0,4).Select(q=>model.TypeOf(model.Square(t,q))).ToArray();
                 var classes=actual.Select(NativeCollisionClass).ToArray();
                 if(!bank && classes.Any(c=>!families.Contains(c) && !(c is 2 or 3 && families.Any(f=>f is 2 or 3))))continue;
@@ -404,7 +456,11 @@ public sealed partial class MainWindow
                     {
                         int ai=j^((a&0x4000)!=0?7:0)^((a&0x8000)!=0?56:0);
                         int bi=j^((b&0x4000)!=0?7:0)^((b&0x8000)!=0?56:0);
-                        if(ac[ap[ai]]==bc[bp[bi]])pixels++;
+                        uint ca=ac[ap[ai]],cb=bc[bp[bi]];
+                        if(ca==cb)pixels++;
+                        else colourDistance+=Math.Abs((int)(ca&255)-(int)(cb&255))+
+                            Math.Abs((int)((ca>>8)&255)-(int)((cb>>8)&255))+
+                            Math.Abs((int)((ca>>16)&255)-(int)((cb>>16)&255));
                     }
                     if(actual[q]==wanted[q])types++;if(classes[q]==families[q])behavior++;
                 }
@@ -412,11 +468,27 @@ public sealed partial class MainWindow
                 // Pixel agreement is especially useful for missing composite corners.
                 // Exact whole squares, correct orientation and matching collision still
                 // outrank visually similar but incompatible pieces.
-                int rank=matches*2048+oriented*512+graphics*128+pixels*12+behavior*512+common*128+types*64-foreign*4500;
-                candidates.Add(new(t,rank,types!=4 || pixels<256));
+                int rank=matches*2048+oriented*512+graphics*128+pixels*12+behavior*512+common*128+types*64-foreign*6000-colourDistance/12;
+                var candidate=new NativeChoice(t,rank,types!=4 || pixels<256);
+                candidates.Add(candidate);
+                if(foreign==0) cleanCandidates.Add(candidate);
             }
             if(candidates.Count==0)throw new InvalidOperationException("No compatible native tile fits this corner. Adjust the shape or use Expanded.");
-            return _nativeCorners[key]=candidates.OrderByDescending(c=>c.Rank).ThenBy(c=>c.Tile).Take(bank?26:18).ToArray();
+            if(bank && cleanCandidates.Count>0)candidates=cleanCandidates;
+            if(bank)
+            {
+                NativeReferencePairs();
+                var authored=terrainTag=="auto:lake"?_nativeLakeTiles:_nativeDryTiles;
+                // Favor matching pieces from the same real shoreline/ledge family,
+                // rather than inserting a dark raised-cliff cap into a wet lake bank.
+                // Keep whole flat floor where the recipe calls for it.
+                if(authored.Count>0 && !words.All(w=>w==0x08aa))
+                {
+                    var local=candidates.Where(c=>authored.Contains(c.Tile)).ToList();
+                    if(local.Count>0)candidates=local;
+                }
+            }
+            return _nativeCorners[key]=candidates.OrderByDescending(c=>c.Rank).ThenBy(c=>c.Tile).Take(bank?42:18).ToArray();
         }
 
     }

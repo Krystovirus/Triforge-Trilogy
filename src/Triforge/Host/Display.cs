@@ -56,6 +56,25 @@ public sealed class Display
     [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)]
     private static extern int SDL_GetCurrentDisplayMode(int display, out SdlDisplayMode mode);
 
+    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int SDL_GetDesktopDisplayMode(int display, out SdlDisplayMode mode);
+
+    // The size of the screen the window is on, as the desktop has it (whatever video mode the game asked for meanwhile).
+    private Point Desktop()
+    {
+        try
+        {
+            if (!OperatingSystem.IsAndroid() && SDL_GetDesktopDisplayMode(Math.Max(0, SDL_GetWindowDisplayIndex(_window.Handle)), out var desktop) == 0 && desktop is { Width: > 0, Height: > 0 })
+                return new(desktop.Width, desktop.Height);
+        }
+        catch (Exception ex) { GameLog.LogOnce("desktop", "the desktop's size: " + ex.Message); }
+        var mode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+        return new(mode.Width, mode.Height);
+    }
+
+    // 2560 x 1440 on a 3440 x 1440 screen (1366 x 768 and 1920 x 1080, or the ones called 21:9, are the same shape).
+    private static bool OtherShape(Point size, Point screen) => Math.Abs((double)size.X * screen.Y / ((double)size.Y * screen.X) - 1) > 0.02;
+
     private int _screenRate = -1, _screenRateAge;
 
     /// <summary>The refreshes a second of the screen the window is on (0: not known). Asked again now and then: the
@@ -198,7 +217,7 @@ public sealed class Display
         var (w, h) = (mode.Width, mode.Height - 48);   // (a task bar, where the system does not say)
         try
         {
-            if (SDL_GetDisplayUsableBounds(Math.Max(0, SDL_GetWindowDisplayIndex(_window.Handle)), out var free) == 0 && free is { Width: > 0, Height: > 0 })
+            if (!OperatingSystem.IsAndroid() && SDL_GetDisplayUsableBounds(Math.Max(0, SDL_GetWindowDisplayIndex(_window.Handle)), out var free) == 0 && free is { Width: > 0, Height: > 0 })
                 (w, h) = (free.Width, free.Height);
         }
         catch (Exception ex) { GameLog.LogOnce("usable", "the desktop's free part: " + ex.Message); }
@@ -225,6 +244,8 @@ public sealed class Display
     /// <summary>
     /// Window / fullscreen size from WindowSize ("Auto" or WxH) and Fullscreen: windowed = WxH, or as large as the screen has the
     /// room for; fullscreen = WxH as a real video mode switch, or the desktop resolution (borderless) when WindowSize is Auto.
+    /// A WxH of another shape than the screen's is no video mode: the screen, or the system, would stretch it (and the menus with
+    /// it). The screen stays as it is, and the picture of that size is shown in its middle (<see cref="WindowPicture.Shape"/>).
     /// </summary>
     public void ApplyMode()
     {
@@ -234,8 +255,17 @@ public sealed class Display
         bool fullscreen = cfg.Fullscreen != 0;
         if (fullscreen && fixedSize && !IsMode(cfg.WindowWidth, cfg.WindowHeight))
             fixedSize = false;   // (a window's size the screen has no mode for)
+        Point chosen = new(cfg.WindowWidth, cfg.WindowHeight), desktop = Desktop();
+        bool inMiddle = fullscreen && fixedSize && !OperatingSystem.IsAndroid() && OtherShape(chosen, desktop);
+        WindowPicture.Shape = inMiddle ? chosen : null;
         int w, h;
-        if (fixedSize)
+        if (inMiddle)
+        {
+            (w, h) = (desktop.X, desktop.Y);
+            fixedSize = false;
+            GameLog.Log($"[VIDEO] {chosen.X} x {chosen.Y} in the middle of a screen of {w} x {h}");
+        }
+        else if (fixedSize)
             (w, h) = (cfg.WindowWidth, cfg.WindowHeight);
         else if (fullscreen)
             (w, h) = (GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width, GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height);

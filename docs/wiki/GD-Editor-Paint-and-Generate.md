@@ -27,13 +27,14 @@ The settings of the brush chosen are in a bar over the map. **Side panel** and *
 themselves are: in a panel at the left, or under the map. **Map focus** (Tab) hides every panel and leaves the map and its tools;
 **Panels** shows or hides them one by one. A panel's edge is dragged to give it more or less room.
 
-### Vanilla or Expanded
+### Vanilla, Native+ or Expanded
 
 **Tiles**, in the same row, says what you draw with. The choice is kept with the project, and Ctrl+Z takes it back.
 
 | Choice | What you draw with |
 |---|---|
-| **Vanilla** | The game's own tiles only. Some corners have no tile of their own: a seam can show there |
+| **Vanilla** | The game's own tiles only. Lakes and cliffs are shaped so that their borders close with them, and a path is at least 2 tiles wide |
+| **Native+** | The same artwork, and new tiles put together from the game's small squares where a narrow path has no corner of its own |
 | **Expanded** | The game's tiles, and the grounds, blends and buildings the editor makes from them |
 
 What is already on your maps stays as it is when you change. Most brushes work in both.
@@ -52,6 +53,9 @@ Don't want these tools? **Tools › Paint and Generate workflows** turns them of
 - **[** and **]** make the brush thinner or wider. A path needs 3 tiles to have both its borders.
 - A lake or a cliff is not drawn over an event or Link's start: the map shows the squares in the way. **Clear obstructions** takes
   away the trees and rocks under the brush; **Keep existing scenery** draws around them.
+- **Match the ground's colour** gives the grass at the edge of a path, a lake or a cliff the colour of the ground you paint on: dead grass,
+  the desert's sand or dirt. It uses the game's own pictures and colours; where the game has no such tile, one of the free tiles is used for it.
+  It is off in **Vanilla**, until you turn it on. To change what you painted before, turn on **Refine existing terrain** with it.
 - **Pin brush** keeps a brush in the bar below.
 - **Hills / ramps** makes hills on several levels, with ramps to climb them, up to level 7. A path drawn from one hill to another becomes a bridge.
   **Raise one level** and **Lower one level** change a hill without making it flat. A cliff stops at the map's edge or goes on past it:

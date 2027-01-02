@@ -27,6 +27,6 @@ A mod's sprite type ([ModSpriteType](ModSpriteType)) as an actor type: its sprit
 
 **From [CreatureType](CreatureType):** `Abilities`, `Body`, `Damaged`, `Died`, `SetAbilities()`, `Spawn()`, `Traits`
 
-**From [ActorType](ActorType):** `Behavior`, `Instances`, `Kind`, `Look`, `Name`, `Properties`, `Removed`, `Scale`, `Spawned`, `ToString()`
+**From [ActorType](ActorType):** `Behavior`, `Instances`, `Kind`, `Look`, `Material`, `Name`, `Properties`, `Removed`, `Scale`, `Spawned`, `ToString()`
 
 **Types used here:** [ActorKind](ActorKind), [ModSpriteType](ModSpriteType), [Sprite](Sprite)

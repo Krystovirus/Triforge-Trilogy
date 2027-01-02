@@ -322,7 +322,10 @@ item; Rupees at least; Health at least (eighths); The answer chosen; Link faces;
 opened; A room's boss is beaten; The story's step is at least; Link has a dungeon's map, compass or big key; Link
 has a pendant or a crystal; Pendants or crystals counted, at least; Enemies left in the map, at least; A button is
 held; The timer; Link's equipment at least; Link has at least (bombs, arrows, keys, magic, hearts, heart
-containers); An event faces.
+containers); An event faces; An enemy's health at most (in percent of its full health).
+
+*An enemy's health at most* asks about this event's own enemy, the selected one, or another event's. It is never true
+for an enemy that is not there. With it a boss can speak, call others or start another attack plan once it is hurt.
 
 ## Switches, variables and self switches
 

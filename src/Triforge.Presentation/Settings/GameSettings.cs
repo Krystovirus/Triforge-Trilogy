@@ -998,20 +998,45 @@ internal static class GameSettings
             p.Pixels(8, 8, HeartColors.Picture(shown[i], color), new Microsoft.Xna.Framework.Rectangle(x + i * 8 * scale, y, 8 * scale, 8 * scale));
     }
 
-    // Link's clothes: the game's own colors, or some picked (their screen, then the color picker).
+    // Link's look: the game's own, or the player's: the colors of his clothes, of his swords and of his shields, and the pictures on his
+    // shields (one page, LinkLookScreen). Back to Original, it is kept until the game closes, for Custom to bring it back.
+    private static (string Clothes, string Gear, string Pictures) s_look;
+    private static (string Clothes, string Gear, string Pictures) Look
+    {
+        get => (G.System.LinkClothes ?? "", G.System.LinkGear ?? "", G.System.ShieldPictures ?? "");
+        set => (G.System.LinkClothes, G.System.LinkGear, G.System.ShieldPictures) = value;
+    }
+
+    private static void LaidOnShields(ushort[][] pictures)
+    {
+        G.System.ShieldPictures = LinkGear.Write(pictures);
+        ApplyChanged();
+    }
+
+    /// <summary>The player's picture on a shield (1 to 3), opened at once (the tests).</summary>
+    internal static void PaintShield(int shield) => UiScreens.Open(new ShieldPaintScreen((GearPiece)(LinkGear.kSwords + shield - 1), LaidOnShields));
+
     private static Setting LinkClothes() => new()
     {
-        Tab = "VIDEO", Key = "LinkClothes", Label = "Link's clothes", Choices = new[] { "Original", "Custom" },
-        Help = "The colors of Link's tunic, cap and sleeves, for each of the three mails, and of his two gloves. Picked among the colors the Super Nintendo can show; the darker shade follows by itself. Link drawn from other graphics keeps his own colors.",
-        Get = () => string.IsNullOrEmpty(G.System.LinkClothes) ? 0 : 1,
-        Set = v => { if (v == 0) G.System.LinkClothes = ""; },
+        Tab = "VIDEO", Key = "LinkClothes", Label = "Link's look", Choices = new[] { "Original", "Custom" },
+        Help = "Link in your colors: his clothes, his four swords and his three shields, each with its own. You can also draw on his shields, or put pictures of yours on them. What he receives and the item menu follow. Graphics of a mod keep their own colors.",
+        Get = () => Look == ("", "", "") ? 0 : 1,
+        Set = v =>
+        {
+            if (v == 0 && Look != ("", "", "")) (s_look, Look) = (Look, ("", "", ""));
+            else if (v == 1 && Look == ("", "", "") && s_look.Clothes != null) Look = s_look;
+        },
         Original = 0,
         Swatch = () => LinkColors.Chosen(LinkPart.Tunic, LinkHeads.Mail) is >= 0 and var c ? c : LinkColors.Original(LinkPart.Tunic, LinkHeads.Mail),
-        Run = () => UiScreens.Open(new LinkClothesScreen(clothes =>
+        Run = () => UiScreens.Open(new LinkLookScreen(clothes =>
         {
             G.System.LinkClothes = LinkColors.Write(clothes);
             ApplyChanged();
-        })),
+        }, gear =>
+        {
+            G.System.LinkGear = LinkGear.Write(gear);
+            ApplyChanged();
+        }, LaidOnShields)),
     };
 
     // Ready hair colors (BGR555): blond, light brown, brown, black, grey, white, red, orange, green, blue, purple.

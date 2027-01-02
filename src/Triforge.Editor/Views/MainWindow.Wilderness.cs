@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         private int _scopeLabels;
         private void EnterBiome()
         {
-            if(Style=="Biome brush" && (Species.SelectedIndex<4 || Species.SelectedIndex is 24 or 27) && _size.Value<9)_size.Value=9;
+            if(Style=="Biome brush" && (Species.SelectedIndex<4 || Species.SelectedIndex is 19 or 24 or 27) && _size.Value<9)_size.Value=9;
             if(!Generating)return;
             _updating=true;
             CreateHills.IsChecked=OverwriteHeight.IsChecked=OverwriteTerrain.IsChecked=false;
@@ -78,7 +78,7 @@ public sealed partial class MainWindow
                 Row(new TextBlock {Text="Seed",VerticalAlignment=VerticalAlignment.Center},WildSeed,shuffle),Row(_whole,_drawnArea)}};
             foreach(int i in new[]{0,5,6,1,2,3,4})
             {
-                var s=_levels[i]=new Slider{Minimum=0,Maximum=100,Value=i==5?YoungDefault(0):i==6?GapDefault(0):_defaults[0][i],TickFrequency=1,IsSnapToTickEnabled=true,Height=36,MinHeight=0};
+                var s=_levels[i]=new Slider{Minimum=0,Maximum=100,Value=i==5?(ClassicDark && Climate.SelectedIndex>=8?0:YoungDefault(Climate.SelectedIndex)):i==6?GapDefault(Climate.SelectedIndex):_defaults[Climate.SelectedIndex][i],TickFrequency=1,IsSnapToTickEnabled=true,Height=36,MinHeight=0};
                 if(i==5)ToolTip.SetTip(s,"Chance to plant a young tree or a small fen cap.");
                 if(i==6)ToolTip.SetTip(s,"Move left to let nearby crowns overlap. The gap between the trunks stays walkable.");
                 var label=_readings[i]=Muted("");label.Width=126;label.VerticalAlignment=VerticalAlignment.Center;
@@ -112,7 +112,7 @@ public sealed partial class MainWindow
                         _=>new[]{"Trees, plants and ground","Plants only","Trees only","Ground only","Bushes, stones and cliffs"}};
                     Scope.SelectedIndex=prev;
                 }
-                _levels[5].Value=YoungDefault(Climate.SelectedIndex);
+                _levels[5].Value=ClassicDark && Climate.SelectedIndex>=8?0:YoungDefault(Climate.SelectedIndex);
                 _levels[6].Value=GapDefault(Climate.SelectedIndex);
                 for(int i=0;i<5;i++)_levels[i].Value=_defaults[Climate.SelectedIndex][i];
                 _updating=false;Settings();Refresh();
@@ -120,7 +120,7 @@ public sealed partial class MainWindow
             WildSeed.ValueChanged+=(_,_)=>{if(!_updating){_treePass=_plantPass=_soilPass=_seamPass=0;Settings();Refresh();}};
             _whole.IsCheckedChanged+=(_,_)=>{Settings();if(!_dragging)Refresh();};
             Scope.SelectionChanged+=(_,_)=>{if(_updating)return;Settings();if(_refineMode)Refresh();};
-            Species.SelectionChanged+=(_,_)=>{if(Species.SelectedIndex==31)_size.Value=3;else if((Species.SelectedIndex<4 || Species.SelectedIndex is 24 or 27) && _size.Value<9)_size.Value=9;Settings();Refresh();};
+            Species.SelectionChanged+=(_,_)=>{if(Species.SelectedIndex==31)_size.Value=3;else if((Species.SelectedIndex<4 || Species.SelectedIndex is 19 or 24 or 27) && _size.Value<9)_size.Value=9;Settings();Refresh();};
             return _biomePanel;
         }
         private void BiomeSettings()
@@ -130,7 +130,7 @@ public sealed partial class MainWindow
             _genPanel.IsVisible=Generating;
             Species.IsVisible=!Generating;
             GrovePicker.IsVisible=!Generating && Species.SelectedIndex is >=27 and <=31;
-            ReplaceCover.IsVisible=ClosePlanting.IsVisible=UsingBiome && !Generating && Species.SelectedIndex is 27 or 28 or 29 or 31;
+            ReplaceCover.IsVisible=ClosePlanting.IsVisible=UsingBiome && !Generating && Species.SelectedIndex is >=19 and <=29 or 31;
             if(UsingBiome)_protect.IsVisible=false;
             bool whole=Generating && _whole.IsChecked==true;
             _sketchRow.IsVisible=_drawTitle.IsVisible=Shape.IsVisible=!whole && !Polishing;
@@ -145,18 +145,18 @@ public sealed partial class MainWindow
                     7=>"Draw over a hill to hang vines down its face, or over flat ground for trailing plants.",
                     <4=>"Draw an area large enough for the whole tree. Try a width of 9.",
                     >=12 and <=17=>"Paint beneath scenery and along banks. Existing paths keep their shape.",
-                    19=>"Grow solid crystal boulders with small shards on ground and cliff faces.",
-                    23=>"Grow clusters directly from soil and cliff faces. Small shards leave the ground walkable.",
-                    24=>"Paint a patch for giant mushrooms. Only the stems block movement.",
-                    25=>"Place small, liftable rocks. The usual glove rules apply.",
+                    19=>ClassicDark?"Paint a full-size native Skull Woods tree. Two solid roots; canopy sorts above the player.":"Grow solid crystal boulders with small shards on ground and cliff faces.",
+                    23=>ClassicDark?"Place full native dark boulders.":"Grow clusters directly from soil and cliff faces. Small shards leave the ground walkable.",
+                    24=>ClassicDark?"Scatter native sprouts.":"Paint a patch for giant mushrooms. Only the stems block movement.",
+                    25=>ClassicDark?"Place an authentic liftable skull.":"Place small, liftable rocks. The usual glove rules apply.",
                     26=>"Place jewel bushes to cut or throw.",
                     27=>"Choose a biome or follow the ground. Paint a patch at least 4 × 5 tiles for a tree.",
                     28=>"Cut or lift a local shrub. Click once for one, or brush an area.",
                     29=>"Place a throwable stone. The usual glove rules apply.",
                     31=>"Click to plant a 3 x 3 sapling or drag to scatter. Only the trunk blocks movement.",
                     30=>"Paint an exposed cliff or hill face. Ramps and crossings stay clear.",
-                    20=>"Sticky poison drains magic first, then hearts. Heal to cure it or leave the pool for four seconds.",
-                    32=>"Molten lava burns on contact. Dry banks and bridges are safe.",
+                    20=>ClassicDark?"Paint native Dark World water with swimming collision.":"Sticky poison drains magic first, then hearts. Heal to cure it or leave the pool for four seconds.",
+                    32=>ClassicDark?"Paint native Dark World water; use Extended for lava.":"Molten lava burns on contact. Dry banks and bridges are safe.",
                     21 or 22=>"Paint swaying flowers on dry ground. A single cell plants one flower.",
                     18=>"Draw a shallow marsh with irregular banks and water plants.",
                     _=>"Paint open ground. Existing objects, events and paths stay in place."};

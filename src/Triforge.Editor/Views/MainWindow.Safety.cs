@@ -311,7 +311,7 @@ public sealed partial class MainWindow
         try { if (File.Exists(LockPath) && File.ReadAllText(LockPath).Trim() == Environment.ProcessId.ToString()) File.Delete(LockPath); } catch { }
     }
 
-    /// <summary>Whether a GD Editor (another than this one) has a game data's folder open.</summary>
+    /// <summary>Whether a GD Editor (another than this one), or an AI's (tools/GdeMcp), has a game data's folder open.</summary>
     public static bool OtherEditorHolds(string folder)
     {
         string path = Path.Combine(folder, LockName);
@@ -319,7 +319,7 @@ public sealed partial class MainWindow
         {
             if (!File.Exists(path) || !int.TryParse(File.ReadAllText(path).Trim(), out int pid) || pid == Environment.ProcessId) return false;
             using var p = Process.GetProcessById(pid);
-            return !p.HasExited && p.ProcessName.StartsWith("TriforgeEditor", StringComparison.OrdinalIgnoreCase);
+            return !p.HasExited && (p.ProcessName.StartsWith("TriforgeEditor", StringComparison.OrdinalIgnoreCase) || p.ProcessName.Equals("gde-mcp", StringComparison.OrdinalIgnoreCase));
         }
         catch { return false; }
     }

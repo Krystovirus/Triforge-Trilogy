@@ -318,7 +318,7 @@ public static partial class Dungeon
         do
         {
             j++;
-        } while ((Get_door_type_and_slot(j) & ~1) != 0x30);
+        } while ((Get_door_type_and_slot(j) & 0xfe) != 0x30);   // (01:C694: the type alone; the high byte is the door's slot)
         dung_unk_blast_walls_3 = (ushort)(j * 2);
 
         int i = (((link_y_coord >> 8) & 1) + 1) * 2;

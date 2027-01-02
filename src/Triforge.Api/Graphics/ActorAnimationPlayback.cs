@@ -23,6 +23,11 @@ internal sealed class NativeAnimationPlayback : IActorAnimation
     {
         var pictures = Game.Sprites[source].Pictures;
         var shown = pictures.Shown();
+        if (motion && pose is >= 1 and <= 4)
+        {
+            var steps = pictures.Walking((Facing)(pose - 1));
+            if (steps.Count > 0) return new(source, steps.SelectMany(f => Enumerable.Repeat(f, 8)).ToArray(), loop);
+        }
         if (motion)
         {
             var timeline = pictures.Timeline.Select(i => i >= 0 && i < shown.Count ? shown[i].Frame : null).ToArray();

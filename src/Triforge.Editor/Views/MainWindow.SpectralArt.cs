@@ -62,7 +62,7 @@ public sealed partial class MainWindow
 
         private uint[] SpectralFlower(int kind,int variant)
         {
-            if(ClassicDark)return ClassicProp(kind==21?2:3);
+            if(ClassicDark)return ClassicProp(kind==21?0:3);
             if(_shadowArt.TryGetValue((kind,variant),out var saved))return saved;
             var art=new uint[256];
             var src=_regionTiles;

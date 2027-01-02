@@ -78,6 +78,7 @@ public static class Catalog
     private static readonly Regex s_sha = new("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
     private static readonly object s_lock = new();
     private static CatalogIndex s_current;
+    private static string s_text;   // (what Current was read from)
     private static bool s_loaded;
     private static DateTime s_tried = DateTime.MinValue;
 
@@ -103,7 +104,7 @@ public static class Catalog
                     try
                     {
                         if (File.Exists(CachePath))
-                            s_current = Parse(File.ReadAllText(CachePath));
+                            s_current = Parse(s_text = File.ReadAllText(CachePath));
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { }
                 }
@@ -130,8 +131,11 @@ public static class Catalog
         {
             string text = Net.Text(string.IsNullOrEmpty(given) ? Links.Catalog : given, 6);
             var index = Parse(text);
+            bool changed;
             lock (s_lock)
             {
+                changed = before == null || text != s_text || Offline || Problem != null;
+                s_text = text;
                 s_current = index;
                 s_loaded = true;
                 Offline = false;
@@ -143,7 +147,7 @@ public static class Catalog
                 File.WriteAllText(CachePath, text);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            return true;
+            return changed;
         }
         catch (InvalidDataException ex)
         {
@@ -162,7 +166,7 @@ public static class Catalog
     {
         lock (s_lock)
         {
-            s_current = null;
+            (s_current, s_text) = (null, null);
             s_loaded = false;
             s_tried = DateTime.MinValue;
             Offline = false;

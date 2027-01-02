@@ -79,7 +79,7 @@ internal static partial class SelfTest
         }
         ev.Close(); h.Settle(500);
         // the right button menu on an empty tile
-        w.MapGrid.TestButton(MouseButton.Right, new PixelPoint(12, 12)); w.MapGrid.TestUp(new PixelPoint(12, 12)); h.Settle(300);
+        w.MapGrid.TestButton(MouseButton.Right, new PixelPoint(12, 12), KeyModifiers.Control); w.MapGrid.TestUp(new PixelPoint(12, 12)); h.Settle(300);
         Log("menu: " + string.Join(" | ", w.LastMenu));
         // the common events, the database
         _ = w.EditCommonEvents();

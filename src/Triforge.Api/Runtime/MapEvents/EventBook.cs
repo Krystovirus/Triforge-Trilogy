@@ -229,6 +229,10 @@ public sealed class EventPage
     public bool GameBehavior { get; set; }
     /// <summary>An Enemy Studio variant of Sprite, 0 uses its base definition.</summary>
     public int EnemyVariant { get; set; }
+    /// <summary>Page-local entity material. Null inherits the appearance's database material.</summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public EntityMaterial Material { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public EventEffects Effects { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string Prefab { get; set; }
     /// <summary>This encounter's attacks and tactics. Null inherits its enemy definition.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EnemyCombatSettings Combat { get; set; }
     /// <summary>How its look moves without the game's behavior (RPG Maker's movement type): it stays, walks about at random, or comes toward Link.</summary>
@@ -244,6 +248,8 @@ public sealed class EventPage
     /// <summary>Its steps shown even while it stands (RPG Maker's stepping animation; true by default).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]   // (its default is not C#'s: always written, or false would read back as the default)
     public bool Stepping { get; set; } = true;
+    /// <summary>Optional standing animation: native captured motion, held pose or named database clip. Null preserves directional stepping.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string StandingAnimation { get; set; }
     /// <summary>It keeps facing the same way as it moves (RPG Maker's "Direction fix").</summary>
     public bool FixedFacing { get; set; }
     /// <summary>What starts the page's commands (by default Link facing it presses A).</summary>

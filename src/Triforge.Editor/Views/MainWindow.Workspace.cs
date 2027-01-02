@@ -158,16 +158,18 @@ public sealed partial class MainWindow
     {
         if (_workspaceRoot == null) return;
         double width = _workspaceRoot.Bounds.Width;
-        int preferred = _inspectorWidth == 0 ? (width < 1100 ? 320 : 350) : _inspectorWidth;
-        _inspectDock.Width = Math.Min(preferred, Math.Max(320, width - 312 - 270));
-        double available = width - (_inspectDock.IsVisible ? _inspectDock.Width : 0);
-        if(StampScratchDockVisible)
-        {
-            // Keep the map usable when both the tree and scratch are open.
-            _stampScratchSide.Width=Math.Min(_scratchDockWidth,Math.Max(235,available-(_toolDock.IsVisible?312:0)-270));
-            available-=_stampScratchSide.Width;
-        }
-        _toolDock.Width = Math.Min(_dockWidth, Math.Max(312,available - 270));
+        if(width<=0)return;
+        // Budget all visible docks together rather than enforcing conflicting minimums.
+        // Preserve map + palette, even with scratch or inspector open.
+        double budget=Math.Max(0,width-Math.Min(340,width*.40));
+        double tool=_toolDock.IsVisible?_dockWidth:0;
+        double inspect=_inspectDock.IsVisible?(_inspectorWidth==0?(width<1100?320:350):_inspectorWidth):0;
+        double scratch=StampScratchDockVisible?_scratchDockWidth:0;
+        double total=tool+inspect+scratch;
+        double fraction=total>0?Math.Min(1,budget/total):1;
+        _toolDock.Width=_toolDock.IsVisible?Math.Max(0,tool*fraction):_dockWidth;
+        _inspectDock.Width=_inspectDock.IsVisible?Math.Max(0,inspect*fraction):(_inspectorWidth==0?350:_inspectorWidth);
+        _stampScratchSide.Width=StampScratchDockVisible?Math.Max(0,scratch*fraction):_scratchDockWidth;
     }
 
     private void SetToolSide(bool right)
@@ -197,8 +199,8 @@ public sealed partial class MainWindow
         var mode = BuildMode.IsChecked == true ? BuildMode : GenerateMode.IsChecked == true ? GenerateMode :
             PaintMode.IsChecked == true ? PaintMode : EventMode.IsChecked==true?EventMode:StampMode;
         _dockTitle.Text = mode == BuildMode ? "Construction" : mode == GenerateMode ? "Generators" :
-            mode == PaintMode ? "Brushes" : mode==EventMode?"Events & maps":"Maps";
+            mode == PaintMode ? "Brushes" : mode==EventMode?"Map events":"Maps";
         _dockTitle.Foreground = _modeColors[mode];
-        LimitDock();
+        ApplyLibraryReveal();LimitDock();
     }
 }

@@ -110,7 +110,7 @@ internal sealed class OptionsTour
         var box = Rectangle.Intersect(options.Preview, gd.Viewport.Bounds);
         if (box.IsEmpty)
             return;
-        int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
+        var (w, h) = WindowPicture.Size(gd);
         var window = new Color[w * h];
         WindowPicture.Read(gd, window);
         var picture = new Color[box.Width * box.Height];

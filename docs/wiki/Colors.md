@@ -15,4 +15,5 @@ The game's colors (15 bits: 0bbbbbgggggrrrrr) and RGBA (0xAABBGGRR).
 |---|---|
 | `static uint FromSnes(int c)` | A game color (15 bits, 0bbbbbgggggrrrrr) as opaque RGBA (0xAABBGGRR). |
 | `static uint Rgb(int r, int g, int b)` | An opaque color from its red, green, blue (0-255). |
+| `static int ShiftSnes(int word, double hue, double saturation, double contrast = 0, double light = 0)` | Adjust a BGR555 color from its original value. Hue is degrees; saturation, contrast and light are relative percentages. Saturation -100 is monochrome. A transparent/sentinel value is kept. |
 | `static int ToSnes(uint rgba)` | The nearest game color (5 bits a channel). |

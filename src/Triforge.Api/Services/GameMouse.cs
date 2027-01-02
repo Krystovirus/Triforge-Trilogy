@@ -118,7 +118,7 @@ public sealed class GameMouse
             _wheelAt = null;
             return _now with { Buttons = 0, Wheel = 0 };
         }
-        var m = scripted ?? Mouse.GetState();
+        var m = scripted ?? Presentation.WindowPicture.OnPicture(Mouse.GetState());
         var (window, width, height) = HudPlaces.View;
         bool over = window.Contains(m.Position) && !UiScreens.TakesKeyboard;
         int down = (m.LeftButton == ButtonState.Pressed ? 1 : 0) | (m.RightButton == ButtonState.Pressed ? 2 : 0) | (m.MiddleButton == ButtonState.Pressed ? 4 : 0);

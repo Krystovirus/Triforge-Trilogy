@@ -22,6 +22,7 @@ public sealed partial class MainWindow
     private readonly Button _inspectorToggle=new(){Content="Settings"};
     private readonly List<string> _favorites=["Dirt path","Lake","Cliff","Grove","Meadow","Biome brush","Hills & ramps","Bridges & tunnels","Structures"];
     private bool _canvasFirst, _collapsed;
+    private bool _modifierMapMenu=true;
     private Control _recipes;
     internal readonly Dictionary<string,Button> GeneratorButtons=new();
     private void FitGenerator(Window window)
@@ -40,7 +41,7 @@ public sealed partial class MainWindow
         try
         {
             Directory.CreateDirectory(TerrainFolder);
-            File.WriteAllLines(LayoutFile,new[]{_canvasFirst?"B":"A",$"@dock {(_dockRight ? "R" : "L")} {_dockWidth} {_inspectorWidth}"}.Concat(_favorites));
+            File.WriteAllLines(LayoutFile,new[]{_canvasFirst?"B":"A",$"@dock {(_dockRight ? "R" : "L")} {_dockWidth} {_inspectorWidth}",$"@stamp {_stampPlacement}",$"@mapmenu {_modifierMapMenu}",$"@autohide {_autoHideLibraries}"}.Concat(_favorites));
         }
         catch(Exception e) when(e is IOException or UnauthorizedAccessException){ _state.Text=e.Message; }
     }
@@ -62,11 +63,18 @@ public sealed partial class MainWindow
                         _dockWidth = Math.Clamp(saved,312,640);
                         if (int.TryParse(inspector, out int size) && size > 0) _inspectorWidth = Math.Clamp(size,320,600);
                     }
-                    _favorites.AddRange(lines.Skip(1).Where(x=>x.Length>0 && !x.StartsWith("@dock ")).Distinct());
+                    var stamp=lines.FirstOrDefault(x=>x.StartsWith("@stamp "));
+                    if(stamp!=null&&Enum.TryParse<StampPlacement>(stamp[7..],out var placement)&&Enum.IsDefined(placement))_stampPlacement=placement;
+                    var menu=lines.FirstOrDefault(x=>x.StartsWith("@mapmenu "));
+                    if(menu!=null&&bool.TryParse(menu[9..],out var modifier))_modifierMapMenu=modifier;
+                    var hide=lines.FirstOrDefault(x=>x.StartsWith("@autohide "));
+                    if(hide!=null&&bool.TryParse(hide[10..],out var autoHide))_autoHideLibraries=autoHide;
+                    _favorites.AddRange(lines.Skip(1).Where(x=>x.Length>0 && !x.StartsWith("@")).Distinct());
                 }
             }
             catch(Exception e) when(e is IOException or UnauthorizedAccessException){ _state.Text=e.Message; }
         }
+        _map.ModifiedContext=_modifierMapMenu;
         StampMode.Click+=(_,_)=>SwitchWorkspace(0);
         PaintMode.Click+=(_,_)=>SwitchWorkspace(1);
         BuildMode.Click+=(_,_)=>SwitchWorkspace(3);
@@ -76,6 +84,7 @@ public sealed partial class MainWindow
         LibraryLayout.Click+=(_,_)=>ChangeLayout(false);
         CanvasLayout.Click+=(_,_)=>ChangeLayout(true);
         _inspectorToggle.Click+=(_,_)=>{_collapsed=!_collapsed;ArrangeWorkspace();};
+        ToolTip.SetTip(EventMode,"Place events, people, enemies and travel links");
         ToolTip.SetTip(StampMode,"Use the tile palette and sample blocks from the map");
         ToolTip.SetTip(PaintMode,"Paint terrain or carve dungeon walls, floors, pits and decorations directly on the map (T)");
         ToolTip.SetTip(GenerateMode,"Preview a field, connected world or rooms. Field tools select the lower layer.");
@@ -84,14 +93,18 @@ public sealed partial class MainWindow
         ModeTab(BuildMode,"#ffab84","M2 11L12 2L22 11M5 9V21H19V9M10 21V14H14V21");
         ModeTab(EventMode,"#f1c17e",Ui.LayerEvents.Data);
         ModeTab(GenerateMode,"#c7a6ff","M10 4L12 11L19 13L12 15L10 22L8 15L1 13L8 11ZM19 1V7M16 4H22");
-        _workspaceRoot.SizeChanged += (_,_) => { LimitDock(); FitStampDock(); };
-        _contextBar.SizeChanged += (_,_) => FitStampDock();
+        _workspaceRoot.SizeChanged += (_,_) => {
+            bool compact=_workspaceRoot.Bounds.Width<1120;
+            foreach(var button in _modeColors.Keys)
+                if(button.Content is StackPanel panel&&panel.Children.LastOrDefault() is TextBlock label)label.IsVisible=!compact;
+            LimitDock(); Avalonia.Threading.Dispatcher.UIThread.Post(()=>{UpdateQuickPlacementBar();RefreshStampLayout();ApplyEventListDockLayout();if(StampWorkshopActive){ArrangeStampOptions();if(_stampBottom)FitStampDock();}}); };
+        _contextBar.SizeChanged += (_,_) => { if(StampWorkshopActive&&_stampBottom) FitStampDock(); };
         _inspectDock.PropertyChanged += (_,e) => { if(e.Property==IsVisibleProperty) LimitDock(); };
         ToolTip.SetTip(LibraryLayout,"Show the asset library beside the map; active options remain above it.");
         ToolTip.SetTip(CanvasLayout,"More room for the map: your brushes in a bar below it");
         var line=new Border{Width=1,Background=Ui.Line,Margin=new Thickness(4,4,10,4)};
         var modeAndPlacement=new WrapPanel{ItemSpacing=12,LineSpacing=4,VerticalAlignment=VerticalAlignment.Center,
-            Children={_modesRow,GlobalAuthoringStyle(),WorkspacePanelsBar(),QuickPlacementBar()}};
+            Children={_modesRow,GlobalAuthoringStyle(),WorkspacePanelsBar()}};
         var bar=new DockPanel{Margin=new Thickness(0,4,10,4),Children={Docked(line,Dock.Left),modeAndPlacement}};
         ArrangeWorkspace();
         return bar;
@@ -328,7 +341,7 @@ public sealed partial class MainWindow
         Add("Terrain",Ui.Terrain,"Preview the entire field from a seed",()=>{OpenGenerator();return Task.CompletedTask;});
         Add("Wilderness",Ui.Blend,"Paint a landscape inside a shape",()=>{StartPaint("Wilderness");return Task.CompletedTask;});
         group=Group("Details and cleanup");
-        Add("Encounters",Ui.LayerEvents,"Place enemies and patrols",()=>ShapePaint("Populate enemies"));
+        Add("Encounters",Ui.LayerEvents,"Populate map with themed enemy bands and NPCs",()=>ShapePaint("Populate enemies"));
         Add("Polish field",Ui.Grid,"Refresh shores, paths and cliffs",()=>{StartPaint("Polish field");return Task.CompletedTask;});
         if(!fieldReady || !_decor.Depth.TryGetValue(DepthKey,out var marks) ||
             !marks.Values.Any(m=>m.Terrain is "auto:lake" or "auto:cliff" or "auto:path"))
@@ -355,11 +368,11 @@ public sealed partial class MainWindow
         private readonly Dictionary<string,(string Path,string Label)> _symbols=new();
         private static readonly Dictionary<string,int> NatureBrushes=new()
         {
-            ["Saplings"]=31,["Wildflowers"]=5,["Ferns"]=6
+            ["Saplings"]=31,["Wildflowers"]=5,["Ferns"]=6,["Skull Woods tree"]=19,["Dark water"]=20,["Dark flowers"]=21,["Dark moss"]=22,["Dark boulders"]=23,["Dark sprouts"]=24,["Liftable skulls"]=25,["Dark shrubs"]=26
         };
         internal bool CanPick(string name)=>HasMaterial(name) || NatureBrushes.ContainsKey(name) && HasMaterial("Biome brush");
-        internal string BrushKey=>Style=="Biome brush" && Species.SelectedItem is string item && NatureBrushes.ContainsKey(item)?item:Style;
-        private string BrushLabel=>Style=="Biome brush" && Species.SelectedItem is string item?item:DisplayName(Style);
+        internal string BrushKey=>Style=="Biome brush" ? NatureBrushes.FirstOrDefault(k=>k.Value==Species.SelectedIndex && (k.Value<19 || k.Value==31 || ClassicDark)).Key??Style:Style;
+        private string BrushLabel=>Style=="Biome brush" && Species.SelectedItem is string item?DarkLabel(item):DisplayName(Style);
         private bool _browsing;
 
         internal void BrowseBrushes()
@@ -376,12 +389,13 @@ public sealed partial class MainWindow
             if(NatureBrushes.TryGetValue(name,out int species))
             {
                 Material.SelectedItem="Biome brush";
+                if(species is >=19 and <=26)DarkCollection.SelectedIndex=0;
                 Species.SelectedIndex=species;
             }
             else
             {
                 Material.SelectedItem=name;
-                if(name=="Biome brush" && NatureBrushes.ContainsKey(BrushKey))Species.SelectedIndex=0;
+                if(name=="Biome brush" && NatureBrushes.ContainsKey(BrushKey))Species.SelectedIndex=DarkField?19:0;
             }
             _browsing=false;
             _filter.Text="";
@@ -396,7 +410,7 @@ public sealed partial class MainWindow
         private TextBox _filter;
         private StackPanel _categories;
         private string _category="Terrain";
-        private string GroupOf(string name)=>_objects.ContainsKey(name)?(_objectLabels.GetValueOrDefault(name,"").StartsWith("Tree") || name.StartsWith("Bushes & rocks")?"Nature":"Objects"):name switch {
+        private string GroupOf(string name)=>NatureBrushes.ContainsKey(name)?"Nature":_objects.ContainsKey(name)?(_objectLabels.GetValueOrDefault(name,"").StartsWith("Tree") || name.StartsWith("Bushes & rocks")?"Nature":"Objects"):name switch {
             "Structures" or "Bridges & tunnels"=>"Objects",
             "Shuffle vegetation" or "Saplings" or "Wildflowers" or "Ferns" or "Meadow" or "Grove" or "Wilderness" or "Biome brush" or "Blend biomes" or "Bushes & rocks"=>"Nature",
             _=>"Terrain"

@@ -50,6 +50,15 @@ public sealed class ModStartup
             tex.GetData(px);
             return (tex.Width, tex.Height, px);
         });
+        Presentation.Input.SystemFiles.Ask = Api.Game.Ui.Files.Choose;
+        Presentation.Input.SystemFiles.Save = Api.Game.Ui.Files.Keep;
+        Presentation.Input.SystemFiles.ReadPicture = bytes => Api.ModImage.Decoder(new MemoryStream(bytes));
+        Presentation.Input.SystemFiles.WritePng = (pixels, w, h) =>
+        {
+            var to = new MemoryStream();
+            ImageFiles.WritePng(to, Array.ConvertAll(pixels, c => new Color(c)), w, h, alpha: true);
+            return to.ToArray();
+        };
         _loading = new LoadingScreen(_gd, quick: TestRun.Requested || Triforge.LaunchArgs.Get("TF_TESTHERE") != null);   // (the editor's test: no wait, its own loading screen follows)
         _task = Task.Run(() =>
         {
@@ -97,7 +106,7 @@ public sealed class ModStartup
         _shotAt = now;
         try
         {
-            int w = _gd.PresentationParameters.BackBufferWidth, h = _gd.PresentationParameters.BackBufferHeight;
+            var (w, h) = WindowPicture.Size(_gd);
             var data = new Color[w * h];
             WindowPicture.Read(_gd, data);
             using var tex = new Texture2D(_gd, w, h);
@@ -130,6 +139,7 @@ public sealed class ModStartup
         bool looks = Modding.GameDatabase.Apply(Triforge.ZeldaGame.GameFolders.AssetsFile);   // the editor's database: numbers, looks
         bool rooms = Modding.RoomBook.Apply(Triforge.ZeldaGame.GameFolders.AssetsFile);   // the editor's rooms past the game's, its dungeons
         rooms |= Modding.WorldBook.Apply(Triforge.ZeldaGame.GameFolders.AssetsFile);   // a GD Editor project's own maps and start
+        Triforge.Api.ProjectWorld.Ready();   // what the mods put there as they loaded
         bool test = Modding.EditorTest.Start();   // the GD Editor's Test here (--TF_TESTHERE)
         if (Modding.ModLoader.AnyLoaded || events || looks || rooms || test)
         {

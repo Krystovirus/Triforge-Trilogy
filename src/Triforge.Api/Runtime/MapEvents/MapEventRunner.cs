@@ -281,7 +281,7 @@ internal sealed partial class MapEventRunner
 
     internal void Reset()
     {
-        ResetCombat();
+        ResetCombat(); ClearPageEffects();
         ClearActorCues();
         foreach (var l in _live) RemoveLook(l);
         DropAway();
@@ -621,6 +621,7 @@ internal sealed partial class MapEventRunner
 
     private void Enter(string map)
     {
+        ClearPageEffects();
         ClearActorCues();
         bool walking = _map != null && _map.StartsWith("area") && map.StartsWith("area") && Game.World.IsOpenWorld;
         if (walking)
@@ -706,7 +707,7 @@ internal sealed partial class MapEventRunner
                     (moved.X, moved.Y) = at;
                     if (!st.FixedFacing) st.Facing = faced;
                 }
-                (l.Slot, l.Type, l.Age) = native && l.Sprite != null ? (l.Sprite.Slot, p.Sprite, 0) : (-1, -1, 0);
+                (l.Slot, l.Type, l.Age) = native && l.Sprite != null ? (l.Sprite.Slot, (int)l.Sprite.GameType, 0) : (-1, -1, 0);
                 if (Trace) Game.Log.Write("Events", $"Event {l.Event.Name}: look 0x{p.Sprite:X2} put, slot {l.Sprite?.Slot} (map {_map}, frame {Game.Memory.frame_counter})");
             }
             catch (Exception ex) { Game.Log.Error("Events", $"Event {l.Event.Name}: its look: {ex.Message}"); }
@@ -771,7 +772,7 @@ internal sealed partial class MapEventRunner
         if (Game.Memory.sprite_type[k] != l.Type && Game.Memory.sprite_state[k] == 0)
         {
             var (ox, oy) = Origin(l.Event.Map);
-            l.Sprite = EventActorType.Put(l.Type, l.Page, ox + l.Event.X * 16, oy + l.Event.Y * 16);
+            l.Sprite = EventActorType.Put(l.Page.Sprite, l.Page, ox + l.Event.X * 16, oy + l.Event.Y * 16);
             l.Slot = -1;
             Game.Log.Write("Events", $"Event {l.Event.Name}: sprite 0x{l.Type:X2} gone as the game set it up: its own figure instead");
         }
@@ -838,6 +839,8 @@ internal sealed partial class MapEventRunner
             if (_blocking != null) { Game.Memory.sprite_pause[l.Slot] = 1; l.Paused = true; }
             else if (l.Paused) { Game.Memory.sprite_pause[l.Slot] = 0; l.Paused = false; }   // (only what it paused itself)
         }
+        // set up, its slot is followed by the API's sprite alone: beaten (falling, drowning, exploding, dying) all the same
+        else if (l.Page.GameBehavior && l.Sprite is { Exists: true } s && Game.Memory.sprite_state[s.Slot] is >= 1 and <= 6) l.Killed = true;
         // (no place for its look among the game's sprites: tried again now and then)
         if (!alive && !l.Killed && homeSeen && (!l.HomeSeen || l.Sprite != null || (Game.Memory.frame_counter & 31) == 0))
         {
@@ -951,6 +954,7 @@ internal sealed partial class MapEventRunner
             // the tiles the events changed here, a few a frame (as the game sends tiles to the screen)
             for (int n = 0; n < 8 && _tilesBack.Count > 0 && (Game.Memory.main_module_index is 7 or 9) && Game.Memory.submodule_index == 0; n++) EventWorld.PutBack(_map, _tilesBack.Dequeue());
             foreach (var l in _live) { Refresh(l); KeepPlaced(l); Look(l); }
+            PageEffectsFrame();
             if (_away.Count != 0) AwayFrame();
             if (Game.World.IsPlaying && _blocking == null)
             {
@@ -1308,6 +1312,7 @@ internal sealed partial class MapEventRunner
                 18 => (c.Arg(1) == 0 ? Game.Memory.link_sword_type is >= 1 and <= 4 ? Game.Memory.link_sword_type : 0 : c.Arg(1) == 1 ? Game.Memory.link_shield_type : Game.Memory.link_armor + 1) >= c.Arg(2),
                 19 => Count(c.Arg(1)) >= c.Arg(2),
                 20 => _r.FacingOf(c.Arg(1) < 0 ? _event?.Id ?? -1 : c.Arg(1)) == c.Arg(2),
+                21 => CombatTarget(c.Arg(1)) is { } enemy && HealthPercent(enemy) <= c.Arg(2),
                 _ => false,
             };
         }

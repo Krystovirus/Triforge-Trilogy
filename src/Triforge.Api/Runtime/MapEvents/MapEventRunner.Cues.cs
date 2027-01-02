@@ -130,11 +130,12 @@ internal sealed partial class MapEventRunner
                 var running = _r._enemyAnimations.FirstOrDefault(a => a.Actor == actor);
                 var appearance = running != null ? running.Previous ?? actor.Type?.Look : actor.ActiveLook;
                 if (appearance == null && actor.ModType == EventActorType.Instance && art >= 0)
-                    appearance = Game.Sprites[(SpriteId)art].Look;
+                    appearance = EventActorType.FigureLook(actor);
                 playing = (appearance as DatabaseLook)?.Play((c.T ?? "").Trim(), loop);
             }
             else if (art >= 0)
-                playing = c.Arg(3) == EventCues.NativeMotion ? Game.Sprites[(SpriteId)art].Pictures.Play(loop)
+                playing = c.Arg(3) == EventCues.NativeMotion
+                        ? c.Arg(4) is >= 1 and <= 4 ? Game.Sprites[(SpriteId)art].Pictures.Walk((Facing)(c.Arg(4) - 1), loop) : Game.Sprites[(SpriteId)art].Pictures.Play(loop)
                     : Game.Sprites[(SpriteId)art].Pictures.Hold(c.Arg(4) >> 8, c.Arg(4) & 255, c.Arg(5, 30), loop);
 
             if (playing == null)

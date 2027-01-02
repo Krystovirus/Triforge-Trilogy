@@ -110,7 +110,7 @@ public sealed partial class MainWindow
                 bool edge=false;
                 for(int y=-2;y<=2 && !edge;y++)for(int x=-2;x<=2;x++)if(!Cliff(p.X+x,p.Y+y)){edge=true;break;}
                 var floor=Output.GetValueOrDefault(p)??_known.GetValueOrDefault(p);
-                var regional=floor?.Biome>0 && floor.Under>=0?GroundPixels(floor.Under):null;
+                var regional=LandUnder(floor);
                 if(!edge)
                 {
                     if(regional!=null)regional.CopyTo(canvas(p),0);

@@ -50,7 +50,12 @@ internal static class EditorTools
     {
         var o = new StringBuilder();
         for (int i = 0; i < WorldHost.Windows.Count; i++) o.Append($"window {i + 1}: \"{WorldHost.Windows[i].Title}\" {WorldHost.Windows[i].Bounds.Width:0} x {WorldHost.Windows[i].Bounds.Height:0}\n");
-        return o.Append($"the editor says: {WorldHost.W.RemoteState}").ToString();
+        o.Append($"the editor says: {WorldHost.W.RemoteState}");
+        if (WorldHost.W.EventMode is { IsVisible: true, IsChecked: true }) o.Append("\non the events layer (a map opens so): the keys T and J and all painting need F5 first");
+        // (the map shows a preview as if it were done)
+        if (WorldHost.W.Shapes is { } draft && (draft.Studio || !draft.Inline || draft.NeedsReview))
+            o.Append($"\nA DRAFT: nothing of it is on the map until \"{(Words(draft.ApplyButton) is { Length: > 0 } w ? w : "Apply")}\" is clicked{(draft.ApplyButton.IsEnabled ? "" : " (greyed now)")}.");
+        return o.ToString();
     }
 
     [Tool("editor_read", "Reads a window of the GD Editor as text: its buttons, boxes, lists, tabs, menus and words, each with a number for editor_do and its place.", ReadOnly = true, World = true)]
@@ -64,6 +69,7 @@ internal static class EditorTools
         string find = a.Text("find");
         bool words = a.Flag("words", true);
         var lines = new List<string>();
+        int away = 0;
         void Go(Visual v)
         {
             if (!v.IsVisible || v.Opacity == 0) return;
@@ -72,8 +78,13 @@ internal static class EditorTools
                 var (say, inside) = About(c);
                 if (say != null && (words || c is not TextBlock))
                 {
-                    if (Place(c, w) is { } r && (find == null || say.Contains(find, StringComparison.OrdinalIgnoreCase)))
-                        lines.Add($"{Number(c)} {say} [{r.X:0},{r.Y:0} {r.Width:0}x{r.Height:0}]");
+                    bool asked = find == null || say.Contains(find, StringComparison.OrdinalIgnoreCase);
+                    if (asked && Place(c, w) is { } r) lines.Add($"{Number(c)} {say} [{r.X:0},{r.Y:0} {r.Width:0}x{r.Height:0}]");
+                    else if (asked && c is not TextBlock && !say.EndsWith("\"\"") && c.IsEffectivelyVisible && c.Bounds.Width > 0)
+                    {
+                        away++;
+                        if (away <= 60 || find != null) lines.Add($"{Number(c)} {say} [scrolled away]");
+                    }
                 }
                 if (!inside) return;
             }
@@ -81,7 +92,8 @@ internal static class EditorTools
         }
         Go(w);
         int most = Math.Clamp(a.Int("most", 200), 1, 2000);
-        return State() + "\n" + string.Join("\n", lines.Take(most)) + (lines.Count > most ? $"\n... {lines.Count - most} more: use find" : lines.Count == 0 ? "\n(nothing" + (find == null ? ")" : $" with \"{find}\")") : "");
+        return State() + "\n" + string.Join("\n", lines.Take(most)) + (lines.Count > most ? $"\n... {lines.Count - most} more: use find" : lines.Count == 0 ? "\n(nothing" + (find == null ? ")" : $" with \"{find}\")") : "")
+            + (away > 0 ? $"\n(\"scrolled away\": not in sight, yet editor_do reaches it by its number or words{(away > 60 && find == null ? $"; {away - 60} more such: use find" : "")})" : "");
     }
 
     private static int Number(Control c)
@@ -109,17 +121,17 @@ internal static class EditorTools
             if (x is Control c)
             {
                 (string say, inside) = About(c);
-                if (say != null && Place(c, w) != null)
+                if (say != null && (Place(c, w) != null || c is not TextBlock && c.IsEffectivelyVisible && c.Bounds.Width > 0))
                 {
                     string words = (c is TextBlock t ? Text(t) : c is MenuItem { Header: string head } ? head : c is TextBox b ? b.PlaceholderText : Words(c)) ?? "", plain = words.Replace("_", ""), hint = ToolTip.GetTip(c) as string;
-                    int rank = plain.Equals(want, StringComparison.OrdinalIgnoreCase) ? 0 : hint != null && hint.Equals(want, StringComparison.OrdinalIgnoreCase) ? 1 : plain.StartsWith(want, StringComparison.OrdinalIgnoreCase) ? 2 : say.Contains(want, StringComparison.OrdinalIgnoreCase) ? 3 : 9;
+                    int rank = words.Equals(want, StringComparison.OrdinalIgnoreCase) ? -1 : plain.Equals(want, StringComparison.OrdinalIgnoreCase) ? 0 : hint != null && hint.Equals(want, StringComparison.OrdinalIgnoreCase) ? 1 : plain.StartsWith(want, StringComparison.OrdinalIgnoreCase) ? 2 : say.Contains(want, StringComparison.OrdinalIgnoreCase) ? 3 : 9;
                     if (rank < 9) found.Add((rank * 2 + (c is TextBlock ? 1 : 0), c));
                 }
             }
             if (inside) foreach (var k in x.GetVisualChildren()) Go(k);
         }
         Go(w);
-        if (found.Count == 0) throw new ToolException($"nothing here says \"{want}\"");
+        if (found.Count == 0) throw new ToolException($"nothing here says \"{want}\": editor_read lists what is there (it may be behind another tab, or in another window)");
         var best = found.Where(f => f.Rank == found.Min(g => g.Rank)).ToList();
         return best.Count == 1 ? best[0].C : throw new ToolException($"{best.Count} things say \"{want}\": {string.Join("; ", best.Take(8).Select(f => $"{Number(f.C)} {About(f.C).Say}"))}");
     }
@@ -175,7 +187,7 @@ internal static class EditorTools
     private static string Item(object o) => o switch { null => "", string s => s, ContentControl { Content: string t } => t, Visual v => Words(v), _ => o.ToString() };
 
     [Tool("editor_do", "Works the GD Editor by hand: a list of actions, one after another, each followed by the time the editor needs. For everything that has no tool of its own.", World = true)]
-    [Arg("actions", "array", "each an object (a number is editor_read's): {\"click\": NUMBER, \"its words\" or [x,y], \"right\": true, \"double\": true, \"with\": \"Ctrl\"}, {\"set\": NUMBER, \"to\": value} (a text, number, choice, check, row, branch \"open\"), {\"type\": \"text\"}, {\"key\": \"Ctrl+S\"}, {\"drag\": [[x,y],[x,y]...], \"right\": true}, {\"wheel\": [x,y,steps]}, {\"hover\": NUMBER or [x,y]}, {\"file\": \"path\"} (before the action that asks for a file: the path given to it, under the server's root), {\"close\": WINDOW or true}, {\"wait\": ms}")]
+    [Arg("actions", "array", "each an object (a number is editor_read's): {\"click\": NUMBER, \"its words\", [x,y] or {\"tile\": [x,y]} (of the open map), \"right\": true, \"double\": true, \"with\": \"Ctrl\"}, {\"set\": NUMBER, \"to\": value} (a text, number, choice, check, row, branch \"open\"), {\"type\": \"text\"}, {\"key\": \"Ctrl+S\"}, {\"drag\": [[x,y] or {\"tile\": ..}, ...], \"right\": true}, {\"wheel\": [x,y,steps]}, {\"hover\": like click}, {\"file\": \"path\"} (before the action that asks for a file: the path given to it, under the server's root), {\"close\": WINDOW or true}, {\"wait\": ms}")]
     [Arg("window", "integer?", "which window the places are in (default: the one on top as each action begins)")]
     [Arg("look", "boolean?", "true: show the window after it")]
     internal static Answer DoTool(Args a)
@@ -201,18 +213,19 @@ internal static class EditorTools
         (Window, Point) Spot(JsonNode v)
         {
             if (v is JsonArray { Count: 2 } p) return (w, new((double)p[0], (double)p[1]));
+            if (v is JsonObject t) return (w, Tile(t["tile"] as JsonArray ?? throw new ToolException("{\"tile\": [x, y]}"), w));
             var c = Find(v, w);
             c.BringIntoView();
             WorldHost.Settle(40);
             var on = TopLevel.GetTopLevel(c) as Window ?? w;
-            var r = Place(c, on) ?? throw new ToolException("it is hidden (behind a tab, a closed branch, or scrolled away)");
+            var r = Place(c, on) ?? throw new ToolException("it is hidden (behind a tab, a closed branch, or scrolled away): open that first (click, or wheel), editor_look shows the window");
             return (on, c is TreeViewItem ? new(r.X + Math.Min(60, r.Width / 2), r.Y + 10) : r.Center);
         }
         if (o["click"] is { } click)
         {
             var (on, p) = Spot(click);
             on.MouseMove(p, with);
-            for (int i = 0; i < (o["double"]?.GetValueKind() == JsonValueKind.True ? 2 : 1); i++) { on.MouseDown(p, button, with); on.MouseUp(p, button, with); }
+            for (int i = 0; i < (o["double"]?.GetValueKind() == JsonValueKind.True ? 2 : 1); i++) { on.MouseDown(p, button, with); if (!Open(on)) return; on.MouseUp(p, button, with); if (!Open(on)) return; }
         }
         else if (o["hover"] is { } hover) { var (on, p) = Spot(hover); on.MouseMove(p, with); WorldHost.Settle(700); }
         else if (o["drag"] is JsonArray { Count: > 1 } way)
@@ -228,7 +241,7 @@ internal static class EditorTools
                 for (int i = 1; i <= steps; i++) { on.MouseMove(at + (to - at) * ((double)i / steps), held); WorldHost.Settle(1); }
                 at = to;
             }
-            on.MouseUp(at, button, with);
+            if (Open(on)) on.MouseUp(at, button, with);
         }
         else if (o["wheel"] is JsonArray { Count: 3 } wheel) w.MouseWheel(new((double)wheel[0], (double)wheel[1]), new(0, (double)wheel[2]), with);
         else if (o["type"] is { } text) w.KeyTextInput((string)text);
@@ -238,13 +251,35 @@ internal static class EditorTools
             try { g = KeyGesture.Parse((string)key); } catch (Exception) { throw new ToolException("no such key: \"Ctrl+S\", \"Delete\", \"F5\""); }
             var m = (RawInputModifiers)(int)g.KeyModifiers;
             w.KeyPress(g.Key, m, PhysicalKey.None, null);
-            w.KeyRelease(g.Key, m, PhysicalKey.None, null);
+            if (Open(w)) w.KeyRelease(g.Key, m, PhysicalKey.None, null);
         }
         else if (o["file"] is { } file) WorldHost.Pickers.Next.Enqueue(Project.InsideRoot((string)file));
         else if (o["close"] is { } close) (close.GetValueKind() == JsonValueKind.Number ? At((int)close) : w).Close();
         else if (o["wait"] is { } wait) WorldHost.Settle(Math.Clamp((int)wait, 1, 20000));
         else if (o["set"] is { } set) Put(Find(set, w), o["to"]);
-        else throw new ToolException("click, set, type, key, drag, wheel, hover, file, close or wait");
+        else throw new ToolException("an action is one of click, set, type, key, drag, wheel, hover, file, close, wait");
+    }
+
+    // a press may close the window it is in: then there is nothing left to let go of
+    private static bool Open(Window w) => WorldHost.Windows.Contains(w);
+
+    // a tile's middle on the map a window shows (scrolled to, if it is out of sight)
+    private static Point Tile(JsonArray t, Window w)
+    {
+        var map = w == WorldHost.W && WorldHost.W.Shapes is not { Studio: true } ? WorldHost.W.MapGrid : w.GetVisualDescendants().OfType<Triforge.Editor.Controls.PixelGrid>().Where(g => g.IsEffectivelyVisible && g.Bitmap != null).MaxBy(g => g.Bounds.Width * g.Bounds.Height);
+        if (map is not { IsEffectivelyVisible: true }) throw new ToolException("no map is in this window");
+        var cell = new PixelPoint((int)t[0], (int)t[1]);
+        var at = map.PointOf(cell);
+        if (cell.X < 0 || cell.Y < 0 || at.X >= map.Bounds.Width || at.Y >= map.Bounds.Height) throw new ToolException($"{cell.X},{cell.Y} is outside the map it shows");
+        bool Seen(out Point p)
+        {
+            p = at * (map.TransformToVisual(w) ?? default);
+            return Place(map, w) is { } r && r.Contains(p);
+        }
+        if (Seen(out var seen)) return seen;
+        map.BringIntoView(new Rect(at.X - 24, at.Y - 24, 48, 48));
+        WorldHost.Settle(60);
+        return Seen(out seen) ? seen : throw new ToolException($"{cell.X},{cell.Y} cannot be brought in sight: wheel or Fit first");
     }
 
     private static RawInputModifiers Mods(string s) => (s ?? "").Split('+', StringSplitOptions.RemoveEmptyEntries).Aggregate(RawInputModifiers.None, (m, k) => m | k.Trim().ToLowerInvariant() switch
@@ -254,12 +289,12 @@ internal static class EditorTools
 
     private static void Put(Control c, JsonNode to)
     {
-        if (!c.IsEffectivelyEnabled) throw new ToolException("it is greyed: it cannot be used now");
+        if (!c.IsEffectivelyEnabled) throw new ToolException("it is greyed, it cannot be used now: editor_look shows what has to be picked first");
         string t = to?.GetValueKind() == JsonValueKind.String ? (string)to : to?.ToJsonString() ?? "";
         int Row(IEnumerable<object> items)
         {
             var l = items.ToList();
-            if (to?.GetValueKind() == JsonValueKind.Number) return (int)to is var i && i >= 0 && i < l.Count ? i : throw new ToolException($"0 to {l.Count - 1}");
+            if (to?.GetValueKind() == JsonValueKind.Number) return (int)to is var i && i >= 0 && i < l.Count ? i : throw new ToolException($"\"to\": 0 to {l.Count - 1}, or the row's words");
             int at = l.FindIndex(x => Item(x).Equals(t, StringComparison.OrdinalIgnoreCase));
             if (at < 0) at = l.FindIndex(x => Item(x).Contains(t, StringComparison.OrdinalIgnoreCase));
             return at >= 0 ? at : throw new ToolException($"no \"{t}\" in: {string.Join(" | ", l.Take(60).Select(Item))}");
@@ -268,15 +303,15 @@ internal static class EditorTools
         switch (c)
         {
             case TextBox b: b.Text = t; break;
-            case NumericUpDown n: n.Value = decimal.TryParse(t, System.Globalization.CultureInfo.InvariantCulture, out var d) ? Math.Clamp(d, n.Minimum, n.Maximum) : throw new ToolException("a number"); break;
+            case NumericUpDown n: n.Value = decimal.TryParse(t, System.Globalization.CultureInfo.InvariantCulture, out var d) ? Math.Clamp(d, n.Minimum, n.Maximum) : throw new ToolException($"\"to\": a number, {n.Minimum} to {n.Maximum}"); break;
             case Slider s: s.Value = double.Parse(t, System.Globalization.CultureInfo.InvariantCulture); break;
             case ComboBox b: b.SelectedIndex = Row(b.Items); break;
-            case ToggleButton b: if ((b.IsChecked == true) != (t == "true")) { var r = Place(c, TopLevel.GetTopLevel(c)) ?? throw new ToolException("it is hidden"); var w = (Window)TopLevel.GetTopLevel(c); w.MouseDown(r.Center, MouseButton.Left); w.MouseUp(r.Center, MouseButton.Left); } break;
+            case ToggleButton b: if ((b.IsChecked == true) != (t == "true")) { var r = Place(c, TopLevel.GetTopLevel(c)) ?? throw new ToolException("it is hidden: open its tab or branch first"); var w = (Window)TopLevel.GetTopLevel(c); w.MouseDown(r.Center, MouseButton.Left); w.MouseUp(r.Center, MouseButton.Left); } break;
             case TabItem i: i.IsSelected = true; break;
             case ListBoxItem i: i.IsSelected = t != "false"; break;
             case TreeViewItem i: if (t is "open" or "closed") i.IsExpanded = t == "open"; else i.IsSelected = true; break;
             case ListBox l: l.SelectedIndex = Row(l.Items); break;
-            default: throw new ToolException($"a {c.GetType().Name} is clicked, not set");
+            default: throw new ToolException($"a {c.GetType().Name} cannot be set: \"click\" it");
         }
     }
 }

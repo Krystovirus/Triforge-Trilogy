@@ -25,6 +25,9 @@ public sealed class ModImage
     /// <summary>How many frames it holds.</summary>
     public int FrameCount => (Width / FrameWidth) * (Height / FrameHeight);
 
+    /// <summary>Some of its pixels are half see-through (they show so only with a <see cref="PictureStyle"/>).</summary>
+    public bool HasSoftPixels => Pixels.Alpha != null;
+
     /// <summary>Set by the game: decodes a PNG (or other picture) into RGBA pixels.</summary>
     internal static Func<Stream, (int w, int h, uint[] rgba)> Decoder;
 

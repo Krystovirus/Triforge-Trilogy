@@ -102,6 +102,8 @@ public class Config
     public string LinkGraphics;
     public int LinkHairColor = -1;   // port: [Graphics] LinkHairColor, Link's hair (BGR555; -1: the game's own; Extensions/LinkColors.cs)
     public int[] LinkClothes = LinkColors.NoClothes();   // port: [Graphics] LinkClothes, his clothes (as LinkHairColor, LinkColors.IndexOf)
+    public int[] LinkGear = ZeldaGame.LinkGear.None();   // port: [Graphics] LinkGear, his swords' and shields' (LinkGear.IndexOf)
+    public ushort[][] ShieldPictures = ZeldaGame.LinkGear.NoPictures();   // port: [Graphics] ShieldPictures, the player's own on each of his shields (null: none)
     public string Shader;
     public string Filter, ScreenEffect;
     public bool EnhWater, EnhReflections = true;   // port: [Graphics] EnhWater / EnhReflections, water enhancement
@@ -713,6 +715,22 @@ public class Config
                 if (LinkColors.Read(value) is not { } clothes)
                     return false;
                 g_config.LinkClothes = clothes;
+                return true;
+            }
+            else if (Util.StringEqualsNoCase(key, "LinkGear"))
+            {
+                // port: "" (the game's own) or "masterSwordBlade=#RRGGBB, redShieldFace=#RRGGBB..."
+                if (ZeldaGame.LinkGear.Read(value) is not { } gear)
+                    return false;
+                g_config.LinkGear = gear;
+                return true;
+            }
+            else if (Util.StringEqualsNoCase(key, "ShieldPictures"))
+            {
+                // port: "" (none) or "fighterShield=, redShield=, mirrorShield=", each with its pixels
+                if (ZeldaGame.LinkGear.ReadPictures(value) is not { } pictures)
+                    return false;
+                g_config.ShieldPictures = pictures;
                 return true;
             }
             else if (Util.StringEqualsNoCase(key, "Shader"))

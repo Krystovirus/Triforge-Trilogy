@@ -74,7 +74,9 @@ public class Look : ILook
     {
         if (Shadow && actor.Z > 0)
             GraphicsRegistry.Instance.DrawWorld(Shadow_, 0, actor.X + 2, actor.Y + 10, priority);
-        GraphicsRegistry.Instance.DrawWorld(Image, frame, actor.X + x, actor.Y + y - actor.Z, priority, mirrored);
+        if(Image.Pixels.Alpha!=null)
+            GraphicsRegistry.Instance.DrawWorld(Image,frame,actor.X+x,actor.Y+y-actor.Z,new PictureStyle{Priority=priority,FlipX=mirrored});
+        else GraphicsRegistry.Instance.DrawWorld(Image, frame, actor.X + x, actor.Y + y - actor.Z, priority, mirrored);
     }
 
     // the game's small shadow, as the mods' sprites draw it
@@ -204,7 +206,7 @@ internal static class LookRunner
         if (s_installed)
             return;
         s_installed = true;
-        ModHost.Enemies.LookWatches = k => ActorTable.At(k) is { } a && (a.ActiveLook != null || a.IsScaled || TraitRunner.Colors(k)
+        ModHost.Enemies.LookWatches = k => ActorTable.At(k) is { } a && (a.ActiveLook != null || a.IsScaled || a.HasMaterial || TraitRunner.Colors(k)
             || ArrowFlightLook.For(a as Sprite) != null || MapEventRunner.Instance.WalkOf(a as Sprite) != null || MapEventRunner.Instance.ActorCueColor(a) != null);
         ModHost.Enemies.LookDrawn = SpriteDrawn;
         ModHost.Items.AncillaBeforeDraw = AncillaDrawing;
@@ -229,10 +231,10 @@ internal static class LookRunner
         int st = (int)a.State;
         var cue = st is 9 or 10 or 11 ? MapEventRunner.Instance.ActorCueColor(a) : null;
         // Mod sprites submit their pictures directly. DrawsModSprite already colored those pictures.
-        if (cue != null && a is Sprite { ModType: not null, IsActive: true }) return;
-        if (look == null && !scaled && !painted && cue == null)
+        if ((cue != null || a.HasMaterial) && a is Sprite { ModType: not null, IsActive: true }) return;
+        if (look == null && !scaled && !painted && cue == null && !a.HasMaterial)
             return;
-        if (st is not (6 or 9 or 10 or 11) && look != null && !scaled && !painted)
+        if (st is not (6 or 9 or 10 or 11) && look != null && !scaled && !painted && !a.HasMaterial)
             return;
         if (look != null && st is not (6 or 9 or 10 or 11))
             look = null;   // falling, drowning, burning: the game's picture (at its size)
@@ -241,14 +243,15 @@ internal static class LookRunner
             return;   // dying: it blinks (the game's own picture blinks by itself)
         int mark = GraphicsRegistry.Instance.QueueMark;
         (Bank, Colors) = (Triforge.ZeldaGame.Sprite.BankOf(k), ModHost.Enemies.ColorsOf(k));
-        Draw(a, look, priority, AreBlended());
-        (Bank, Colors) = (null, null);
+        try { Draw(a, look, priority, AreBlended()); }
+        finally { (Bank, Colors) = (null, null); }
         if (painted)
             TraitRunner.Paint(k, mark);
         if (cue != null)
             GraphicsRegistry.Instance.RecolorSince(mark, cue);
         if (scaled)
             ScaleDrawn(a, mark);
+        if(a.HasMaterial) GraphicsRegistry.Instance.MaterialSince(mark,a.ActiveMaterial,frame_counter);
     }
 
     // A mod's sprite: its look (instead of its own Draw), or its own Draw at its size. True: drawn here.
@@ -258,9 +261,10 @@ internal static class LookRunner
             return false;
         bool painted = TraitRunner.Colors(k);
         var cue = MapEventRunner.Instance.ActorCueColor(a);
-        if (!a.IsScaled && !painted && cue == null)
+        if (!a.IsScaled && !painted && cue == null && !a.HasMaterial)
             return a.ActiveLook != null;
         int mark = GraphicsRegistry.Instance.QueueMark;
+        Pieces.Clear(); // a mod owns its draw; never reuse another actor's OAM pieces
         if (a.ActiveLook is { } look)
             Draw(a, look, 2, (sprite_oam_flags[k] & 8) != 0);
         else if (a is Sprite s && s.ModType is { } type)
@@ -274,6 +278,7 @@ internal static class LookRunner
             GraphicsRegistry.Instance.RecolorSince(mark, cue);
         if (a.IsScaled)
             ScaleDrawn(a, mark);
+        if(a.HasMaterial) GraphicsRegistry.Instance.MaterialSince(mark,a.ActiveMaterial,frame_counter);
         return true;
     }
 
@@ -284,7 +289,7 @@ internal static class LookRunner
     private static void AncillaDrawing(int k)
     {
         s_watching = -1;
-        if (AncillaTable.At(k) is not { } a || a.ActiveLook == null && !a.IsScaled)
+        if (AncillaTable.At(k) is not { } a || a.ActiveLook == null && !a.IsScaled && !a.HasMaterial)
             return;
         Array.Copy(g_ram, Triforge.ZeldaGame.Oam.oam_buf, s_oam, 0, s_oam.Length);
         s_watching = k;
@@ -295,13 +300,14 @@ internal static class LookRunner
         if (s_watching != k)
             return;
         s_watching = -1;
-        if (AncillaTable.At(k) is not { } a || a.ActiveLook == null && !a.IsScaled)
+        if (AncillaTable.At(k) is not { } a || a.ActiveLook == null && !a.IsScaled && !a.HasMaterial)
             return;
         int priority = Hide(s_oam);
         int mark = GraphicsRegistry.Instance.QueueMark;
         Draw(a, a.ActiveLook, priority, AreBlended());
         if (a.IsScaled)
             ScaleDrawn(a, mark);
+        if(a.HasMaterial) GraphicsRegistry.Instance.MaterialSince(mark,a.ActiveMaterial,frame_counter);
     }
 
     /// <summary>One OAM entry the game drew of the actor being drawn: its place on the screen, char, attributes, size.</summary>
@@ -363,10 +369,12 @@ internal static class LookRunner
     {
         if (look == null)
         {
-            GraphicsRegistry.Instance.DrawGamePicture();
+            if(a.HasMaterial)GraphicsRegistry.Instance.DrawCapturedGamePicture();
+            else GraphicsRegistry.Instance.DrawGamePicture();
             return;
         }
         Blended = blended;
+        int mark=GraphicsRegistry.Instance.QueueMark;
         try { look.Draw(a, priority); }
         catch (Exception ex)
         {
@@ -375,6 +383,12 @@ internal static class LookRunner
                 a.Look = null;
             else if (a.Type?.Look == look)
                 a.Type.Look = null;
+            GraphicsRegistry.Instance.DiscardSince(mark);
+            if(a is not Sprite{ModType:not null})
+            {
+                if(a.HasMaterial) GraphicsRegistry.Instance.DrawCapturedGamePicture();
+                else GraphicsRegistry.Instance.DrawGamePicture();
+            }
         }
         Blended = false;
     }

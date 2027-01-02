@@ -7,6 +7,7 @@ using Triforge.Editor.Engine;
 using Triforge.Editor.Views;
 using Triforge.Editor.Controls;
 using Triforge.RomData;
+using Triforge.Api;
 
 namespace Triforge.Editor;
 
@@ -35,6 +36,10 @@ internal static partial class SelfTest
         w.ToggleTerrainTools();
         Check(w.TerrainTools,"Enable terrain tools");
         if(Environment.GetCommandLineArgs().Contains("--video-feedback")){VideoFeedbackTest(w,folder,assets,log);return;}
+        if(Environment.GetCommandLineArgs().Contains("--native-plus")){NativePlusTest(w,folder,assets,log);return;}
+        if(Environment.GetCommandLineArgs().Contains("--native-feedback")){NativeFeedbackTest(w,folder,log);return;}
+        if(Environment.GetCommandLineArgs().Contains("--ground-color")){GroundColorTest(w,folder,log);return;}
+        if(Environment.GetCommandLineArgs().Contains("--native-banks")){NativeBanksTest(w,folder,log);return;}
         if(Environment.GetCommandLineArgs().Contains("--native-smart")){NativeSmartTest(w,folder,assets,log);return;}
         if(Environment.GetCommandLineArgs().Contains("--construction-kit")){ConstructionKitTest(w,folder,assets,log);return;}
         if(Environment.GetCommandLineArgs().Contains("--hillfield"))
@@ -256,6 +261,36 @@ internal static partial class SelfTest
             w.SetLayer(EditLayer.Upper); w.SetTool(PaintTool.Eraser); Drag(map,0,2,12,2); Drag(map,0,3,12,3); Drag(map,0,4,12,4); w.SetLayer(EditLayer.Lower);
             w.TestSetBrush(new[,]{{52}}); w.SetTool(PaintTool.Rectangle); Drag(map,0,0,29,29); w.SetTool(PaintTool.Pencil);
             var original=(int[,])w.OpenTiles.Clone();
+            if(Environment.GetCommandLineArgs().Contains("--population"))
+            {
+                w.GenerateMode.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pause();
+                Check(w.GeneratorButtons.ContainsKey("Encounters"),"Generate > Encounters available");
+                int populationBefore=w.OpenEvents.Count;
+                w.GeneratorButtons["Encounters"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pause();
+                var populationTool=w.Shapes;
+                Check(populationTool is not null && populationTool.IsVisible,"Map population opens from Generate");
+                Check(populationTool.EnemyCount.Value==0 && populationTool.NpcCount.Value==0 && !populationTool.ApplyButton.IsEnabled,"Population is opt-in");
+                populationTool.PopulationBiome.SelectedIndex=7;
+                populationTool.EnemyCount.Value=4;
+                populationTool.NpcCount.Value=2;
+                var dune=MainWindow.PopulationHabitat(6);
+                Check(populationTool.Population.Count==6 && populationTool.Population.Count(e=>e.Pages[0].GameBehavior)==4,"Preview four enemies and two NPCs");
+                Check(populationTool.Population.Where(e=>e.Pages[0].GameBehavior).All(e=>dune.Enemies.Contains((SpriteId)e.Pages[0].Sprite)),"Dune enemies retain native AI");
+                Check(populationTool.Population.Where(e=>!e.Pages[0].GameBehavior).All(e=>e.Pages[0].Move==EventMove.Random && e.Pages[0].Commands.Count>0),"NPCs wander and talk");
+                Snap(populationTool,Path.Combine(folder,"population-preview.png"));
+                populationTool.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pause();
+                Check(w.OpenEvents.Count==populationBefore+6,"Apply places six editable events");
+                Pump(w.UndoStep(true));Pause();
+                Check(w.OpenEvents.Count==populationBefore,"Population has one undo");
+                Pump(w.UndoStep(false));Pause();
+                Check(w.OpenEvents.Count==populationBefore+6,"Population redo restores all actors");
+                var sites=Enumerable.Range(0,20).SelectMany(y=>Enumerable.Range(0,20).Select(x=>new PixelPoint(x,y))).ToArray();
+                var band=MainWindow.PopulateBands("sample",sites,8,6,41);
+                var repeat=MainWindow.PopulateBands("sample",sites.Reverse(),8,6,41);
+                Check(band.Count==8 && band.Select(e=>(e.X,e.Y,e.Pages[0].Sprite)).SequenceEqual(repeat.Select(e=>(e.X,e.Y,e.Pages[0].Sprite))),"World bands deterministic");
+                Check(band.Select(e=>(e.X,e.Y)).Distinct().Count()==8 && band.All(e=>dune.Enemies.Contains((SpriteId)e.Pages[0].Sprite)),"World bands use distinct sites and habitat");
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--darkart")) { DarkArtTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--overview")) { OverviewTest(w,folder,assets,log);return; }
             if(Environment.GetCommandLineArgs().Contains("--replace-world")) { ReplaceWorldTest(w,assets,log);return; }
@@ -357,6 +392,18 @@ internal static partial class SelfTest
                         Check(w.Shapes.EnemyCount.Value==0 && !w.Shapes.ApplyButton.IsEnabled,"Enemy placement defaults off");
                         w.Shapes.EnemyCount.Value=2;
                         Check(w.Shapes.Population.Count==2 && w.Shapes.Population.All(e=>e.Pages.Single().GameBehavior),"Preview native enemies on request");
+                        w.Shapes.PopulationBiome.SelectedIndex=7; // Dunes
+                        var dune=MainWindow.PopulationHabitat(6);
+                        Check(w.Shapes.Population.All(e=>dune.Enemies.Contains((SpriteId)e.Pages[0].Sprite)),"Habitat changes native enemy selection");
+                        w.Shapes.EnemyCount.Value=0;
+                        w.Shapes.NpcCount.Value=2;
+                        Check(w.Shapes.Population.Count==2 && w.Shapes.Population.All(e=>!e.Pages[0].GameBehavior &&
+                            e.Pages[0].Move==EventMove.Random && e.Pages[0].Trigger==EventTrigger.Action),"Preview friendly wandering NPCs");
+                        var populationSites=Enumerable.Range(0,20).SelectMany(y=>Enumerable.Range(0,20).Select(x=>new PixelPoint(x,y))).ToArray();
+                        var band=MainWindow.PopulateBands("sample",populationSites,8,6,41);
+                        var secondBand=MainWindow.PopulateBands("sample",populationSites.Reverse(),8,6,41);
+                        Check(band.Count==8 && band.Select(e=>(e.X,e.Y,e.Pages[0].Sprite)).SequenceEqual(secondBand.Select(e=>(e.X,e.Y,e.Pages[0].Sprite))),"World bands are deterministic");
+                        Check(band.Select(e=>(e.X,e.Y)).Distinct().Count()==8 && band.All(e=>dune.Enemies.Contains((SpriteId)e.Pages[0].Sprite)),"World bands occupy distinct sites and stay biome-themed");
                     }
                     if(tool is "Dungeon" or "Cave")
                         Check(w.DungeonTool.Sliders["Enemies"].Value==0 && w.DungeonTool.Sliders["Treasure"].Value==0 &&

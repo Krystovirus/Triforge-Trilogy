@@ -9,6 +9,9 @@ internal enum ItemStroke { None, Slash, Thrust, Slam, Spin, Lash }
 internal sealed class ItemParts
 {
     public ItemStroke Stroke { get; set; }
+    public ItemStroke FollowUp { get; set; }
+    public ItemStroke Finisher { get; set; }
+    public int ComboPace { get; set; } = 75;
     public int StrokeReach { get; set; } = 32;
     public int StrokePower { get; set; } = 100;
     public bool Deflect { get; set; }
@@ -35,6 +38,9 @@ internal sealed class ItemParts
     {
         var parts = Copy();
         if (!Enum.IsDefined(Stroke)) parts.Stroke = ItemStroke.None;
+        if(!Enum.IsDefined(FollowUp)||parts.Stroke==ItemStroke.None)parts.FollowUp=ItemStroke.None;
+        if(!Enum.IsDefined(Finisher)||parts.Stroke==ItemStroke.None)parts.Finisher=ItemStroke.None;
+        parts.ComboPace=Math.Clamp(ComboPace,40,100);
         parts.StrokeReach = Math.Clamp(StrokeReach, 12, 80);
         parts.StrokePower = Math.Clamp(StrokePower, 0, 400);
         parts.Terrain &= SupportedTerrain;
@@ -47,9 +53,9 @@ internal sealed class ItemParts
         return parts;
     }
 
-    internal WeaponStroke MakeStroke()
+    internal WeaponStroke MakeStroke(ItemStroke? motion=null)
     {
-        var stroke = Stroke switch
+        var stroke = (motion??Stroke) switch
         {
             ItemStroke.Slash => WeaponStroke.Slash(StrokeReach),
             ItemStroke.Thrust => WeaponStroke.Thrust(StrokeReach),
@@ -62,6 +68,7 @@ internal sealed class ItemParts
         {
             stroke.Deflects = Deflect;
             stroke.Cuts *= StrokePower / 100.0;
+            if(FollowUp!=ItemStroke.None||Finisher!=ItemStroke.None)stroke=stroke with{NextFrom=Math.Max(1,stroke.Frames*ComboPace/100)};
             if (Flair != null) stroke.Trail = Flair.Afterimages;
         }
         return stroke;

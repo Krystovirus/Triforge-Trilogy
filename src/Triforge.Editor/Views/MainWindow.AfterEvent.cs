@@ -33,7 +33,7 @@ public sealed partial class MainWindow
     };
 
     /// <summary>The tiles painted now: after the event's (that view on), else the area's own.</summary>
-    private int[,] Painted => _after && _afterTiles != null ? _afterTiles : UpperPainting ? UpperOf(OpenKey) : _work[OpenKey];
+    private int[,] Painted => _after && _afterTiles != null ? _afterTiles : UpperPainting ? ActiveUpper : _work[OpenKey];
 
     /// <summary>The arrow takes and moves the area's tiles (not after its event: its brushes only).</summary>
     private bool CanMoveTiles => CanPaint && !_after;

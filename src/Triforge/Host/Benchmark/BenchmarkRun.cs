@@ -496,7 +496,7 @@ internal sealed class BenchmarkRun
             Device = new(d.System, d.Device == "" ? d.Processor : $"{d.Device}, {d.Processor}", d.Cores, d.MemoryGB, d.Graphics, d.Window),
             Picture = $"{_display.SnesWidth} x {_display.SnesHeight}",
             Overall = all, Sections = sections, PassFps = _passes,
-            GoalFps = goal, Targets = targets.Select(t => BenchmarkAdvisor.For(all, Options, t, own, limit, _gd.PresentationParameters.BackBufferHeight, Tried)).ToArray(),
+            GoalFps = goal, Targets = targets.Select(t => BenchmarkAdvisor.For(all, Options, t, own, limit, Presentation.WindowPicture.Size(_gd).Y, Tried)).ToArray(),
             Tried = Tried.Where(a => !Options.Unlimited || a.Key != BenchmarkAdvisor.kLimit).Select(a => $"{a.Setting}: {a.To}").ToArray(),
         };
     }

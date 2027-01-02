@@ -16,3 +16,6 @@ How the shots of a phase leave.
 | `Ring` | 2 | All around. |
 | `Spiral` | 3 | All around, turning a little each time. |
 | `Orbit` | 4 | Projectiles circle their owner. |
+| `Cross` | 5 | Four rotating spokes. |
+| `AlternatingFan` | 6 | Alternating fan with staggered gaps. |
+| `GapRing` | 7 | A ring with a dodge lane aimed at the target. |

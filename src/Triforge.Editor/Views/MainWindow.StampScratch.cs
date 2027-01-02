@@ -111,7 +111,7 @@ public sealed partial class MainWindow
     {
         if(_scratchToggle!=null)return _scratchToggle;
         _scratchToggle=new ToggleButton{Name="ShowStampScratch",Content=Ui.WithText(Ui.Grid,"Scratch canvas",15),Padding=new Thickness(6,3),MinHeight=28};
-        ToolTip.SetTip(_scratchToggle,"Show the resizable right-hand scratch dock. The full-width bottom asset library stays open. F4 switches to Inspector. Nothing here edits the map.");
+        ToolTip.SetTip(_scratchToggle,"Show the resizable right-hand scratch dock. The stamp asset library stays available. F4 switches to Inspector. Nothing here edits the map.");
         _scratchToggle.Click+=(_,_)=>{CreateStampScratch().IsVisible=_scratchToggle.IsChecked==true;RefreshStampScratch();};
         return _scratchToggle;
     }

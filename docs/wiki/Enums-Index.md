@@ -11,11 +11,12 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [AmbientSound](AmbientSound) | 13 | The game's ambient sound loops and commands (sound_effect_ambient): [GameSound.PlayAmbient](GameSound), [SoundBus.SetAmbient](SoundBus). |
 | [AncillaId](AncillaId) | 67 | Every ancilla type of the game (0x01-0x43: what Link's items and the scenes put in the world) by name. |
 | [AreaId](AreaId) | 140 | The game's overworld areas (overworld_area_index): the Light World 0x00-0x3F, the Dark World 0x40-0x7F (the same places, 0x40 further), the special areas from 0x80. Each is a screen of an 8 x 8 grid (0x00 at the top left, 0x07 the top right, 0x08 the next row...). A large area (2 x 2 screens) is its top left screen: the game's area number for all of it; its other screens are named after it with NE, SW, SE (they matter for a screen's own map, not as an area). Mods' worlds number their own areas ([ModWorld](ModWorld)): those are plain numbers. |
-| [AttackAim](AttackAim) | 5 | Where a phase is aimed. |
-| [AttackArt](AttackArt) | 12 | What an attack looks like: pictures drawn by Triforge itself. |
-| [AttackFlight](AttackFlight) | 4 | How a shot flies. |
-| [AttackFormation](AttackFormation) | 5 | How the shots of a phase leave. |
-| [AttackManeuver](AttackManeuver) | 5 | How an enemy moves while a phase plays ([AttackPhaseKind.Maneuver](AttackPhaseKind)). |
+| [AttackAim](AttackAim) | 6 | Where a phase is aimed. |
+| [AttackArt](AttackArt) | 17 | What an attack looks like: pictures drawn by Triforge itself. |
+| [AttackCue](AttackCue) | 7 |  |
+| [AttackFlight](AttackFlight) | 5 | How a shot flies. |
+| [AttackFormation](AttackFormation) | 8 | How the shots of a phase leave. |
+| [AttackManeuver](AttackManeuver) | 7 | How an enemy moves while a phase plays ([AttackPhaseKind.Maneuver](AttackPhaseKind)). |
 | [AttackPhaseKind](AttackPhaseKind) | 4 | What a phase of an attack is. |
 | [BackgroundSheetId](BackgroundSheetId) | 115 | The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). |
 | [BarsFor](BarsFor) | 5 | Which sprites are shown ([HealthBars.Show](HealthBars), [DamageNumbers.Show](DamageNumbers)). |
@@ -36,9 +37,11 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [DungeonId](DungeonId) | 15 | The game's dungeons, by the game's number (its palace index): [DungeonRegistry](DungeonRegistry). A mod's dungeon has its own ([ModDungeon.DungeonId](ModDungeon), 0x20 on). |
 | [EnemyDoing](EnemyDoing) | 4 | What an enemy is about, as far as those who fight it care. |
 | [EnemyId](EnemyId) | 82 | The game's sprite types of kind Enemy (the same values as [SpriteId](SpriteId)). |
+| [EntityPixelEffect](EntityPixelEffect) | 4 | An effect on an actor's pixels ([EntityMaterial.Effect](EntityMaterial)). What is transparent stays so. |
 | [EntranceId](EntranceId) | 133 | The game's entrances (0x00-0x84): the doors, caves and holes of the overworld that lead into rooms, and where Link arrives. [EntranceRegistry](EntranceRegistry) holds them; a mod's entrances come after them, by number ([EntranceRegistry.AddLike](EntranceRegistry) gives it). Several entrances of a cave or a dungeon lead to its different rooms (West, East...); a "drop" is a hole Link falls through. |
 | [Equipment](Equipment) | 7 | Link's equipment (not on Y): `Game.Items[Equipment.Sword]`. |
 | [EventMove](EventMove) | 4 | How an event's look moves. |
+| [EventParticleKind](EventParticleKind) | 6 |  |
 | [EventPriority](EventPriority) | 3 | Where an event's look is drawn and met, from Link: under him (a rug: never in his way), like him (in his way), over him (a bird). |
 | [EventTrigger](EventTrigger) | 11 | What starts a page's commands. |
 | [Facing](Facing) | 4 | Four ways to face, as the game counts them. |
@@ -97,6 +100,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [Precipitation](Precipitation) | 3 | What falls from the sky ([Sky.Fall](Sky)). |
 | [PrizeKind](PrizeKind) | 2 | What a dungeon gives once its boss is beaten. |
 | [ProjectileId](ProjectileId) | 11 | The game's sprite types of kind Projectile (the same values as [SpriteId](SpriteId)). |
+| [ProjectPlaceKind](ProjectPlaceKind) | 3 | What a [ProjectPlace](ProjectPlace) is. |
 | [PropId](PropId) | 31 | The game's sprite types of kind Prop (the same values as [SpriteId](SpriteId)). |
 | [QuestState](QuestState) | 4 | How a quest stands ([Quest.State](Quest)). |
 | [ReceiptId](ReceiptId) | 76 | The items the game gives Link, held up over his head with their text (a chest's, a person's, a prize's): the game's receipt ids (0x00-0x4B), as [ItemGivingArgs.Item](ItemGivingArgs), [PlayerCharacter.Receive](PlayerCharacter) and a room's chests take them. |

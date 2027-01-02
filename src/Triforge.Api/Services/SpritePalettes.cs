@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Triforge.ZeldaGame;
 
 using Triforge.Modding;
@@ -27,6 +29,69 @@ public sealed partial class SpritePalettes
     private readonly Dictionary<int, Dictionary<int, ushort[][]>> s_places = new();
     private readonly ushort[][][] s_slots = new ushort[ExtSpriteSlots.Most][][];
     private readonly int[] s_slotTypes = new int[ExtSpriteSlots.Most];
+
+    private sealed class Grade
+    {
+        public double Hue, Saturation, Contrast, Light;
+        public ushort[][] LastInput, LastOutput;
+    }
+    private readonly ConditionalWeakTable<Sprite, Grade> _grades = new();
+    private bool _gradesActive;
+
+    /// <summary>Apply an absolute, non-accumulating color grade to a living native sprite, in every palette it draws in.
+    /// Hue is degrees; saturation, contrast and light are relative percentages. The grade follows the sprite's own
+    /// graphics bank and current palette overrides, not the rest of the scene. Zeroes remove the grade.
+    /// Full-color custom images are not palette-indexed; they need their own image tint.</summary>
+    public void SetHueSaturation(Sprite sprite, double hue, double saturation, double contrast = 0, double light = 0)
+    {
+        ArgumentNullException.ThrowIfNull(sprite);
+        if (!sprite.Exists) return;
+        if (!double.IsFinite(hue) || !double.IsFinite(saturation) || !double.IsFinite(contrast) || !double.IsFinite(light))
+            throw new ArgumentOutOfRangeException(nameof(hue));
+        _grades.Remove(sprite);
+        if (hue%360 != 0 || saturation != 0 || contrast != 0 || light != 0)
+        {
+            _grades.Add(sprite,new Grade { Hue=hue%360, Saturation=Math.Clamp(saturation,-100,100), Contrast=Math.Clamp(contrast,-100,100), Light=Math.Clamp(light,-100,100) });
+            _gradesActive=true;
+        }
+        Hook();
+    }
+
+    /// <summary>Restore this sprite's ungraded colors without removing its palette overrides.</summary>
+    public void ClearHueSaturation(Sprite sprite) => SetHueSaturation(sprite,0,0);
+
+    /// <summary>The color grade <see cref="SetHueSaturation"/> gave this sprite; null: none.</summary>
+    public (double Hue,double Saturation,double Contrast,double Light)? GradeOf(Sprite sprite) =>
+        _grades.TryGetValue(sprite,out var grade) ? (grade.Hue,grade.Saturation,grade.Contrast,grade.Light) : null;
+
+    private ushort[][] WithGrade(int k, ushort[][] own)
+    {
+        if (!_gradesActive || ActorTable.Peek(k) is not { } actor || !actor.Exists || !_grades.TryGetValue(actor,out var grade)) return own;
+        // A transported/placed sprite may draw with a different bank than Link's current room.
+        var bank=ZeldaGame.Sprite.BankOf(k);
+        var input=new ushort[8][];
+        bool same=grade.LastInput!=null;
+        for (int p=0;p<8;p++)
+        {
+            var row=input[p]=new ushort[16];
+            for (int i=1;i<16;i++)
+            {
+                ushort color=own?[p]?[i] ?? 0;
+                if ((color&0x8000)==0) color=bank?.ObjRows[p]?[i] ?? BitConverter.ToUInt16(Ram.g_ram,Ram.main_palette_buffer_offset+(128+p*16+i)*2);
+                row[i]=(ushort)(color&0x7fff);
+            }
+            if (same && !row.AsSpan().SequenceEqual(grade.LastInput[p])) same=false;
+        }
+        if (same) return grade.LastOutput;
+        var result=new ushort[8][];
+        for (int p=0;p<8;p++)
+        {
+            result[p]=new ushort[16];
+            for(int i=1;i<16;i++) result[p][i]=(ushort)(0x8000|Triforge.Api.Colors.ShiftSnes(input[p][i],grade.Hue,grade.Saturation,grade.Contrast,grade.Light));
+        }
+        grade.LastInput=input;grade.LastOutput=result;
+        return result;
+    }
 
     /// <summary>BGR555 (the Super Nintendo's colors) of an RGB color (0-255 each).</summary>
     public int Bgr555(int r, int g, int b) => (r >> 3 & 31) | (g >> 3 & 31) << 5 | (b >> 3 & 31) << 10;
@@ -115,6 +180,7 @@ public sealed partial class SpritePalettes
         s_types.Clear();
         s_places.Clear();
         System.Array.Clear(s_slots);
+        _grades.Clear(); _gradesActive=false;
         Hook();
     }
 
@@ -145,12 +211,14 @@ public sealed partial class SpritePalettes
 
     private void Hook()
     {
-        bool any = s_types.Count > 0 || s_places.Count > 0 || System.Array.Exists(s_slots, x => x != null);
+        bool any = _gradesActive || s_types.Count > 0 || s_places.Count > 0 || System.Array.Exists(s_slots, x => x != null);
         ModHost.Enemies.SpriteColors = any ? ColorsOf : null;
     }
 
     // the colors sprite k draws in now, by palette (one sprite's over its place's over its type's)
-    private ushort[][] ColorsOf(int k)
+    private ushort[][] ColorsOf(int k) => WithGrade(k, BaseColorsOf(k));
+
+    private ushort[][] BaseColorsOf(int k)
     {
         int type = Ram.sprite_type[k];
         ushort[][] slot = null, place = null, all = null;

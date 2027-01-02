@@ -371,6 +371,13 @@ public sealed class SystemSettings
     /// <summary>The colors of Link's clothes, "greenTunic=#RRGGBB, titansMitt=#RRGGBB..." (greenTunic, greenCap, greenSleeves, the same for
     /// blue and red, powerGlove, titansMitt); what is not named, "" for all of it, is the game's own.</summary>
     public string LinkClothes { get; set; } = "";
+    /// <summary>The colors of Link's swords and shields, "masterSwordBlade=#RRGGBB, mirrorShieldFace=#RRGGBB..." (fighterSword, masterSword,
+    /// temperedSword, goldenSword: Blade, Shine, Hilt; fighterShield, redShield, mirrorShield: Edge, Face, Pattern); what is not named, "" for
+    /// all of it, is the game's own.</summary>
+    public string LinkGear { get; set; } = "";
+    /// <summary>The player's own pictures on Link's shields, "fighterShield=..., redShield=..., mirrorShield=...": 16 x 16 pixels of two bytes
+    /// each, in base 64; "" none.</summary>
+    public string ShieldPictures { get; set; } = "";
     /// <summary>The options show the debug menu (the debug mode, the bug logs).</summary>
     public bool DebugMenu { get; set; }
     /// <summary>The session is kept for a bug report (bug-log.jsonl, bug-log.tfreplay).</summary>

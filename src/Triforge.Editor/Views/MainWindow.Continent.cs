@@ -162,8 +162,8 @@ public sealed partial class MainWindow
                     regions.Add(world.AddMap(land.Name(n),group.Id,land.Wide(n),land.Tall(n),look,52));
                 if(roadGroup==0)roadGroup=regions[0].Id;
                 for(int n=0;n<regions.Count;n++)
-                    regions[n].Region=new RegionAddress(regions[0].Id,n%land.Columns,n/land.Columns,openBorders,land.District[n],
-                        Route:roadGroup,Stage:0);
+                    regions[n].Region=new RegionAddress(regions[0].Id,n%land.Columns,n/land.Columns,openBorders||land.Geography.Landform==5,land.District[n],
+                        Route:roadGroup,Stage:0,Sea:land.Geography.Landform==5);
                 if(gates.Length!=0)await canvas.SetWarpTiles(gates);
                 int setId=world.Tilesets.Select(t=>t.Id).DefaultIfEmpty().Max()+1;
                 for(int n=0;n<land.Hubs.Length;n++)
@@ -252,7 +252,7 @@ public sealed partial class MainWindow
         internal readonly NumericUpDown Seed=new(){Minimum=1,Maximum=999999,Increment=1,FormatString="0",Value=Random.Shared.Next(1,999999)};
         internal readonly ComboBox Across=new(){ItemsSource=new[]{"2 wide","3 wide","4 wide","5 wide"},SelectedIndex=1,MinWidth=110};
         internal readonly ComboBox Down=new(){ItemsSource=new[]{"2 tall","3 tall","4 tall","5 tall"},SelectedIndex=1,MinWidth=110};
-        internal readonly ComboBox Extent=new(){ItemsSource=new[]{"Classic  ·  32 × 32","Varied  ·  40–72 tiles","Vast  ·  56–88 tiles"},SelectedIndex=1,HorizontalAlignment=HorizontalAlignment.Stretch};
+        internal readonly ComboBox Extent=new(){ItemsSource=new[]{"Classic  ·  32 × 32","Varied  ·  40–72 tiles","Vast  ·  56–88 tiles","Super-sized 128 x 128"},SelectedIndex=1,HorizontalAlignment=HorizontalAlignment.Stretch};
         internal readonly CheckBox Move=new(){Content="Start new games here"};
         internal readonly TextBox TitleBox=new(){Watermark="World name",MaxLength=54};
         internal readonly CheckBox Pair=new(){Content="Also create Dark World",IsChecked=false};
@@ -373,9 +373,9 @@ public sealed partial class MainWindow
                 legend.IsVisible=LiveTerrain.IsChecked!=true;
                 _liveLegend.IsVisible=!legend.IsVisible;
                 ScheduleTerrain(w,pic);
-                summary.Text=Night==null?$"{Plan.Hubs.Length} maps of 32 × 32 tiles  ·  {Plan.Links.Count} two-way roads":
+                summary.Text=Plan.Geography.Landform==5?$"{Plan.Width} x {Plan.Height} tiles · {Plan.Water.Count*100/(Plan.Width*Plan.Height)}% ocean · {Plan.Hubs.Length} island clearings":Night==null?$"{Plan.Hubs.Length} maps of 32 × 32 tiles  ·  {Plan.Links.Count} two-way roads":
                     $"{Plan.Hubs.Length*2} maps  ·  {Plan.Hubs.Length} portal pairs  ·  {Plan.Links.Count} light and {Night.Links.Count} dark roads";
-                if(Plan.Scale>0)
+                if(Plan.Scale>0 && Plan.Geography.Landform!=5)
                 {
                     int open=Plan.District.Count(z=>z==0),total=Plan.Hubs.Length;
                     summary.Text=$"{Plan.Width} × {Plan.Height} tiles   ·   {open} of {total} regions open from the start"+
@@ -384,7 +384,8 @@ public sealed partial class MainWindow
                 legend.Text=Requests==null?"Pink diamond · central clearing     White · other clearings     Gold · roads\nFollow roads to cross between maps. Scenery is placed when you create the world.":
                     "V  Village     C  Cave     D  Dungeon     E  Enemies\nClick a map to edit population for its biome. Crowded maps may skip sites to keep routes open.";
                 status.Text=Requests==null?$"Central map  ·  {Shown.Name(Shown.Home)}":PlannedSummary();
-                if(WalkEdges.IsChecked==true)
+                if(Plan.Geography.Landform==5){legend.Text="Open ocean. Large explorable islands, smaller outlying islets and navigable sea lanes; crossings require flippers.";}
+                else if(WalkEdges.IsChecked==true)
                 {
                     legend.Text=legend.Text.Replace("Follow roads to cross between maps. ","");
                     legend.Text+="Walk across shared dry land. Water and cliffs still block travel.";
@@ -422,7 +423,10 @@ public sealed partial class MainWindow
             WalkEdges.IsCheckedChanged+=(_,_)=>ShowPlan();
             ShowNight.IsCheckedChanged+=(_,_)=>ShowPlan();
             shuffle.Click+=(_,_)=>Seed.Value=Random.Shared.Next(1,999999);
-            Extent.SelectionChanged+=(_,_)=>Preview();
+            Extent.SelectionChanged+=(_,_)=>{
+                if(Extent.SelectedIndex==3&&LiveTerrain.IsChecked==true){bool wasAdjusting=_adjusting;_adjusting=true;LiveTerrain.IsChecked=false;_adjusting=wasAdjusting;}
+                Preview();
+            };
             Across.SelectionChanged+=(_,_)=>Preview();Down.SelectionChanged+=(_,_)=>Preview();
             Seed.ValueChanged+=(_,_)=>Preview();
             // While the world is made: stopped at its next step, everything put back.

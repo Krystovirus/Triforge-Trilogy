@@ -20,6 +20,10 @@ public sealed partial class MainWindow
     private readonly Dictionary<string,int> _quickSpawnShown = new();
     private ToggleButton _repeatPlaceButton;
     private Border _quickPlacementHost;
+    private TextBlock _quickPlacementTitle;
+    private readonly StackPanel _eventRibbonSlot=new(){Name="EventPlacementRibbon",Orientation=Orientation.Horizontal,IsVisible=false};
+    private StackPanel _eventDockPlacementSlot;
+    private bool PlacementRibbonFits => (_workspaceRoot?.Bounds.Width??0)>=(InRoomObjects?1650:1500);
     internal Window PlacementPaletteWindow;
     internal Task QuickPlacementAction = Task.CompletedTask;
     private sealed record PlacementChoice(PlaceBrush Brush, Func<Control> Art);
@@ -35,16 +39,20 @@ public sealed partial class MainWindow
         yield return "All sprites";
         foreach (var f in SpawnFamilies) yield return f.Category;
         yield return "Events & rewards";
+        yield return "Ambient effects";
         if (InRoomObjects) yield return "Room objects";
         yield return "Secrets";
     }
 
     private Control QuickPlacementBar()
     {
+        // Reuse the same controls when the dock rebuilds after a search, map
+        // change, or switching between its pinned and scrolling header.
+        if(_quickPlacementHost!=null)return _quickPlacementHost;
         var row = new WrapPanel { ItemSpacing=3, LineSpacing=3, VerticalAlignment=VerticalAlignment.Center };
         foreach (var (category, label, fallback) in new[] {
             ("Enemies","Enemies",Ui.Star), ("People","People",Ui.Talk),
-            ("Traps","Traps",Ui.Star), ("Events & rewards","Place",Ui.Chest),
+            ("Traps","Traps",Ui.Star), ("Secrets","Secrets",Ui.Star), ("Events & rewards","Place",Ui.Chest),
             ("Room objects","Props",Ui.Pot), ("All sprites","Browse",Ui.Picture) })
         {
             string name = category;
@@ -52,7 +60,7 @@ public sealed partial class MainWindow
             var button = new Button { Name="QuickSpawn"+label, Padding=new Thickness(5,4),
                 Content=new StackPanel { Orientation=Orientation.Horizontal, Spacing=4, Children={icon,
                     new TextBlock { Text=label, FontSize=11.5, VerticalAlignment=VerticalAlignment.Center } }} };
-            ToolTip.SetTip(button, $"Open a searchable thumbnail palette for {category.ToLowerInvariant()}. Choose a card, then click the map.");
+            ToolTip.SetTip(button, category=="Events & rewards" ? "Place events and rewards. Optional lights and smoke are in the Ambient effects category." : $"Open a searchable thumbnail palette for {category.ToLowerInvariant()}. Choose a card, then click the map.");
             AutomationProperties.SetName(button, "Browse "+category);
             button.Click += (_,_) => OpenPlacementPalette(name);
             _quickSpawnButtons[category]=button; _quickSpawnArt[category]=icon; row.Children.Add(button);
@@ -61,19 +69,25 @@ public sealed partial class MainWindow
         _repeatPlaceButton.Click += (_,_) => { _repeatPlacement = _repeatPlaceButton.IsChecked == true; UpdateHint(); };
         ToolTip.SetTip(_repeatPlaceButton,"Off: place one sprite, event or prop, then return to Select. On: continue placing copies until you press S or Esc. Tile and room-piece Stamp brushes always repeat.");
         row.Children.Add(_repeatPlaceButton);
-        _quickPlacementHost=new Border { Background=Ui.Island2, CornerRadius=new CornerRadius(5), Padding=new Thickness(3), Child=row };
-        UpdateQuickPlacementBar();
+        _quickPlacementTitle=new TextBlock{Text="Browse placeables",FontWeight=FontWeight.SemiBold,FontSize=12,Foreground=Ui.Muted};
+        _quickPlacementHost=new Border { Name="EventPlacementLibrary", Background=Ui.Island2, CornerRadius=new CornerRadius(5), Padding=new Thickness(5), ClipToBounds=true,
+            Child=new StackPanel{Spacing=4,Children={_quickPlacementTitle,row}} };
         return _quickPlacementHost;
     }
     private void UpdateQuickPlacementBar()
     {
         EventMode.IsEnabled=_open!=null && CanEditEvents && !_bookBroken;
-        if (_repeatPlaceButton == null) return;
+        if (_repeatPlaceButton == null)
+        {
+            if(!EventsOn)return;
+            QuickPlacementBar();
+        }
         bool available = _open != null && CanEditEvents && !_bookBroken && Shapes == null && !GeneratorsOpen;
         foreach (var (category, button) in _quickSpawnButtons)
         {
             button.IsEnabled = available;
-            button.IsVisible = category!="Room objects" || InRoomObjects;
+            button.IsVisible = (category!="Room objects" || InRoomObjects) &&
+                (category!="Secrets" || InRoomObjects || _open?.Kind==MapKind.Field || _open is {Kind:MapKind.Area,Id:<0x80});
             var family=SpawnFamilies.FirstOrDefault(f=>f.Category==category).Kinds;
             if(family==null || s_spriteKinds.Count==0 || _quickSpawnShown.ContainsKey(category)) continue;
             var candidate=SpriteChoices.FirstOrDefault(s=>s_spriteKinds.TryGetValue(s.Type,out var k)&&family.Contains(k));
@@ -81,13 +95,31 @@ public sealed partial class MainWindow
             _quickSpawnShown[category]=candidate.Type;
             _quickSpawnArt[category].Child=new Viewbox { Width=22,Height=22,Child=SpritePictureControl(candidate.Type) };
         }
-        _quickPlacementHost.IsVisible=Shapes==null && !GeneratorsOpen && EventsOn;
+        bool active=Shapes==null && !GeneratorsOpen && EventsOn;
+        bool inline=active&&PlacementRibbonFits;
+        var host=inline?_eventRibbonSlot:_eventDockPlacementSlot;
+        if(active && host!=null && _quickPlacementHost.Parent!=host)
+        {
+            if(_quickPlacementHost.Parent is Panel old)old.Children.Remove(_quickPlacementHost);
+            host.Children.Add(_quickPlacementHost);
+        }
+        _quickPlacementTitle.IsVisible=!inline;
+        _quickPlacementHost.Padding=inline?new Thickness(3,0):new Thickness(5);
+        _quickPlacementHost.IsVisible=active;
+        _eventRibbonSlot.IsVisible=inline;
+        if(_eventDockPlacementSlot!=null)_eventDockPlacementSlot.IsVisible=active&&!inline;
         _repeatPlaceButton.IsEnabled=available;
         _repeatPlaceButton.IsChecked=_repeatPlacement;
     }
 
     private IEnumerable<PlacementChoice> SpawnChoices(string category)
     {
+        if(category=="Ambient effects")
+        {
+            // Optional, event-backed decorations, not native construction assets.
+            foreach(var effect in PrefabChoices())yield return effect;
+            yield break;
+        }
         var kinds=SpawnFamilies.FirstOrDefault(f=>f.Category==category).Kinds;
         if (category=="All sprites" || kinds!=null)
         {
@@ -134,10 +166,12 @@ public sealed partial class MainWindow
         }
         if(category=="Secrets")
         {
+            if(!InRoomObjects&&_open?.Kind!=MapKind.Field&&_open is not {Kind:MapKind.Area,Id:<0x80})yield break;
             var codes=InRoomObjects ? RoomEvents.PotCodes.Where(c=>c!=0) : SecretCodesHere;
-            foreach(var code in codes.Distinct())
+            Func<int,string> nameOf=InRoomObjects?RoomEvents.PotName:Events.SecretName;
+            foreach(var code in Once(codes,nameOf))
             {
-                string name=InRoomObjects?RoomEvents.PotName(code):Events.SecretName(code);
+                string name=nameOf(code);
                 yield return new(new(PlaceKind.Secret,code,name),()=>SecretPicture(code));
             }
         }
@@ -176,14 +210,14 @@ public sealed partial class MainWindow
             var choices=SpawnChoices(tab.SelectedItem as string??category).Where(c=>Matches(c.Brush.Name,search.Text?.Trim()??"")).ToArray();
             const int size=48;
             page=Math.Clamp(page,0,Math.Max(0,(choices.Length-1)/size)); grid.Children.Clear();
-            hint.Text=target==null?"Choose a thumbnail, then click the map. S or Esc returns to Select. Repeat is optional.":"The chosen object will be placed at the clicked tile, if it is valid and clear.";
+            hint.Text=(tab.SelectedItem as string)=="Secrets" ? (InRoomObjects?"Choose what a pot hides, then place it on a pot tile.":"Choose what a bush or rock hides, then place it on a matching tile. Use Stamp or Paint to place the cover first.") : target==null?"Choose a thumbnail, then click the map. S or Esc returns to Select. Repeat is optional.":"The chosen object will be placed at the clicked tile, if it is valid and clear.";
             foreach(var choice in choices.Skip(page*size).Take(size))
             {
                 var brush=choice.Brush; string reason=QuickPlacementProblem(brush);
                 var button=new Button { Name="SpawnChoice_"+brush.Kind+"_"+brush.Value, Tag=brush,Width=104,Height=92,Padding=new Thickness(4),IsEnabled=reason==null,
                     VerticalContentAlignment=VerticalAlignment.Top,HorizontalContentAlignment=HorizontalAlignment.Center,
                     Content=new StackPanel{Spacing=3,Children={new Border{Height=46,Child=choice.Art()},new TextBlock{Text=brush.Name,TextAlignment=TextAlignment.Center,TextWrapping=TextWrapping.Wrap,FontSize=11.5}}}};
-                AutomationProperties.SetName(button,brush.Name); ToolTip.SetTip(button,reason??brush.Name+" - "+(target==null?"choose placement brush":"place at this tile"));
+                AutomationProperties.SetName(button,brush.Name); ToolTip.SetTip(button,reason??(brush.Kind==PlaceKind.Prefab?MapPrefabs.All[brush.Value].Description:brush.Name)+" - "+(target==null?"choose placement brush":"place at this tile"));
                 button.Click+=(_,_)=>{if(_open!=map)return;window.Close();QuickPlacementAction=ChooseQuickPlacement(brush,target,map);};
                 grid.Children.Add(button);
             }

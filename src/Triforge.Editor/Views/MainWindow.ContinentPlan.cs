@@ -134,6 +134,7 @@ public sealed partial class MainWindow
             var style=landscape??echo?.Geography??WorldGeography.Standard;
             _seed=style.LayoutLock>0 && !single?style.LayoutLock^(echo==null?0:0x576b1):seed;
             var a=new Continent(cols,rows,seed,scale:scale,passes:passes,echo:echo,layoutSeed:_seed){Dark=echo!=null,ExtraRoads=roads,Geography=style};
+            if(style.Landform==5)return PlanOpenOcean(a,sea,style,echo);
             var bias=style.Bias(a.Dark);
             double coast=1+(style.Coast-50)*.014,patch=Math.Pow(2,(style.Patches-50)/50d);
             double curves=style.Bends/50d;

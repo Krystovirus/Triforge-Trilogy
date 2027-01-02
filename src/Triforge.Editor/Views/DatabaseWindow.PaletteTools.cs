@@ -15,11 +15,7 @@ public sealed partial class DatabaseWindow
     // Work in display RGB, then quantize once from the initial snapshot on every preview.
     internal static int PaletteShift(int word, int hue, int saturation, int contrast, int light)
     {
-        if (hue == 0 && saturation == 0 && contrast == 0 && light == 0) return word;
-        var c = new HslColor(ToColor(GameSheets.FromSnes(word)));
-        var rgb = new HslColor(1, (c.H + hue + 360) % 360, Math.Clamp(c.S * (1 + saturation / 100d), 0, 1), c.L).ToRgb();
-        int Channel(byte v) => Math.Clamp((int)Math.Round(((v - 127.5) * (1 + contrast / 100d) + 127.5 + light * 2.55) * 31 / 255), 0, 31);
-        return SnesOf(Channel(rgb.R), Channel(rgb.G), Channel(rgb.B));
+        return Triforge.Api.Colors.ShiftSnes(word,hue,saturation,contrast,light);
     }
 
     internal static int PaletteReplace(int word, int source, int target, int tolerance, bool shade)

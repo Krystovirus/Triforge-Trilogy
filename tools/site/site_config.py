@@ -43,7 +43,7 @@ SECTIONS = [
                         "Items-and-the-Game-File", "Save-Editor-for-Mods", "Loot-Tables", "Quests", "Companions", "Story-and-Cutscenes", "Events-with-Commands", "Screens-and-Menus", "Data-Files",
                         "Multiplayer", "Other-Players", "Mods-Working-Together", "A-Complete-Game", "A-Game-of-Your-Own", "Debug-Tools", "Bug-Reports-and-Replays",
                         "Benchmarks"]),
-            ("Enemies and fights", ["New-Enemies-and-Bosses", "Enemies-That-Think", "Enemy-Traits",
+            ("Enemies and fights", ["New-Enemies-and-Bosses", "Enemies-That-Think", "Enemy-Traits", "Enemy-Materials",
                                     "Elements-and-Effects", "Waves-and-Room-Types", "Fight-Scores", "Fight-Screens",
                                     "Perks"]),
             ("Sharing", ["Publishing-a-Mod", "Compatibility-and-Versioning", "Rules-and-Limits"]),

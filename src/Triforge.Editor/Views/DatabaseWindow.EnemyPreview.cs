@@ -43,6 +43,7 @@ public sealed partial class DatabaseWindow
         uint[] lastPicture = null;
         int[] lastColors = null;
         int lastSize = -1;
+        Triforge.Api.EntityMaterial lastMaterial=null; int lastPhase=-1;
         int index = 0;
 
         void Refresh()
@@ -53,13 +54,17 @@ public sealed partial class DatabaseWindow
             var frame = frames[index];
             var look = s.Look;
             uint[] picture = EnemyLookFrame(look, frame, tick);
-            if (last == frame && lastPicture == picture && lastColors == s.Colors && lastSize == s.Size) return;
+            var material=s.Material;
+            int phase=material?.Phase(tick)??0;
+            bool materialChanged=material!=lastMaterial||phase!=lastPhase;
+            if (last == frame && lastPicture == picture && lastColors == s.Colors && lastSize == s.Size && !materialChanged) return;
             if (last != frame) original.Image.ShowColours(frame.Draw(SheetNow), frame.Width, frame.Height);
             int width = picture == null ? frame.Width : look.FrameWidth;
             int height = picture == null ? frame.Height : look.FrameHeight;
-            if (last != frame || lastPicture != picture || lastColors != s.Colors)
+            if (last != frame || lastPicture != picture || lastColors != s.Colors || materialChanged)
             {
                 var pixels = picture ?? frame.WithColours(frame.MainPalette, s.Colors).Draw(SheetNow);
+                if(material is {IsNeutral:false})pixels=material.PreviewPixels(pixels,tick);
                 variant.Image.ShowColours(pixels, width, height);
             }
             double scale = Math.Clamp(s.Size / 100.0, 0.25, 4);
@@ -71,6 +76,7 @@ public sealed partial class DatabaseWindow
             variant.Box.Height = height * zoom * scale;
             variant.Caption.Text = $"Variant · {s.Size}%";
             (last, lastPicture, lastColors, lastSize) = (frame, picture, s.Colors, s.Size);
+            (lastMaterial,lastPhase)=(material,phase);
         }
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.0 / 30) };

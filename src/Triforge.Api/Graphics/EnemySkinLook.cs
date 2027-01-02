@@ -9,21 +9,32 @@ namespace Triforge.Modding;
 internal sealed class EnemySkinLook : ILook
 {
     private readonly SpriteId _source;
+    internal SpriteId Source => _source;
     private readonly Dictionary<Facing, List<SpriteFrame>> _walking = new();
     private readonly Dictionary<SpriteFrame, ModImage> _painted = new();
     private int[][] _colors;
+    private (double Hue,double Saturation,double Contrast,double Light)? _grade;
     internal bool HasPictures => _walking.Values.Any(frames => frames.Count > 0);
 
     internal EnemySkinLook(SpriteId source)
     {
         _source = source;
-        foreach (var facing in Enum.GetValues<Facing>()) _walking[facing] = Game.Sprites[source].Pictures.Walking(facing);
+        var native = Game.Sprites[source].Pictures;
+        foreach (var facing in Enum.GetValues<Facing>()) _walking[facing] = native.Walking(facing);
+        // Some native enemies are hidden, child sprites, or have no four-way walking animation.
+        // Keep the appearance using their real featured/reference pose, never the AI donor's pixels.
+        if (_walking.Values.Any(frames => frames.Count == 0) &&
+            SpritePlacementArt.Reference(source, Game.World.IsIndoors)?.Frame is { } fallback)
+            foreach (var facing in Enum.GetValues<Facing>())
+                if (_walking[facing].Count == 0) _walking[facing].Add(fallback);
     }
 
     public void Draw(Actor actor, int priority)
     {
-        if (actor is not Sprite s || !_walking.TryGetValue(s.Facing, out var frames) || frames.Count == 0) return;
-        DrawStep(s, priority, s.Facing, s.VelocityX == 0 && s.VelocityY == 0 ? 0 : Game.Memory.frame_counter);
+        if (actor is not Sprite s) return;
+        var direction = s.MovesTo;
+        if (!DrawStep(s, priority, direction, s.VelocityX == 0 && s.VelocityY == 0 ? 0 : Game.Memory.frame_counter))
+            Game.Graphics.DrawGamePicture();
     }
 
     internal SpriteFrame StepFrame(Facing facing, int ticks) => _walking.TryGetValue(facing,out var frames) && frames.Count>0
@@ -39,9 +50,10 @@ internal sealed class EnemySkinLook : ILook
     internal ModImage PictureFor(Sprite s, SpriteFrame frame)
     {
         var colors = Enumerable.Range(0, 8).Select(p => Game.Graphics.SpritePalettes.ColorsSet(s, p)).ToArray();
-        if (_colors == null || colors.Where((row, i) => !(row == _colors[i] || row != null && _colors[i] != null && row.SequenceEqual(_colors[i]))).Any())
-        { _colors = colors; _painted.Clear(); }
-        if (colors.All(row => row == null)) return frame.Image;
+        var grade = Game.Graphics.SpritePalettes.GradeOf(s);
+        if (_grade != grade || _colors == null || colors.Where((row, i) => !(row == _colors[i] || row != null && _colors[i] != null && row.SequenceEqual(_colors[i]))).Any())
+        { _colors = colors; _grade = grade; _painted.Clear(); }
+        if (grade == null && colors.All(row => row == null)) return frame.Image;
         if (!_painted.TryGetValue(frame, out var picture))
         {
             var palette = frame.Colours.ToArray();
@@ -51,6 +63,7 @@ internal sealed class EnemySkinLook : ILook
                 var row = colors[p == donor ? own : p];
                 for (int i = 0; row != null && i < 15 && p * 16 + i + 1 < palette.Length; i++) if (row[i] >= 0) palette[p * 16 + i + 1] = (ushort)row[i];
             }
+            if (grade is { } g) for (int i=0;i<palette.Length;i++) if (i%16!=0) palette[i]=(ushort)Triforge.Api.Colors.ShiftSnes(palette[i],g.Hue,g.Saturation,g.Contrast,g.Light);
             picture = Recolor(frame, palette);
             _painted[frame] = picture;
         }

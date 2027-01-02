@@ -110,7 +110,11 @@ public sealed class TriforgeEngine : Game
         Window.AllowUserResizing = true;
 #if !ANDROID   // (a phone has no typed text for the game)
         Window.TextInput += (_, e) => Presentation.Ui.UiScreens.Typed(e.Character);   // typed text for the HD screens (the inspector's search)
-        Window.FileDrop += (_, e) => Presentation.Input.GivenFiles.Drop(e.Files);
+        Window.FileDrop += (_, e) =>
+        {
+            if (!Presentation.Ui.ShieldPaintScreen.Dropped(e.Files))
+                Presentation.Input.GivenFiles.Drop(e.Files);
+        };
 #endif
 
         base.Initialize();
@@ -338,6 +342,8 @@ public sealed class TriforgeEngine : Game
             else if (ask == "Touch") Presentation.Ui.UiScreens.Open(new Presentation.Ui.TouchLayoutScreen());
             else if (ask == "Buttons") Presentation.Ui.ButtonsScreen.Show();
             else if (ask == "Describe") DescribeScreen.Try();
+            else if (ask == "Clothes") Presentation.Settings.GameSettings.All.Find(x => x.Key == "LinkClothes").Run();
+            else if (ask?.StartsWith("Shield") == true) Presentation.Settings.GameSettings.PaintShield(ask[^1] - '0');
             else OpenPauseMenu(ask);
         }
         _input.Update(IsActive || scriptedKeys, _testRun.Active ? _testRun.HeldButtons(_runner.FrameCount) : 0);
@@ -370,6 +376,8 @@ public sealed class TriforgeEngine : Game
             if (Modding.ModHooks.Started)
                 Modding.ModHooks.Paused(paused);   // Game.Events.Program.Paused / Resumed
         }
+        while (Presentation.Input.SystemFiles.Answers.TryDequeue(out var answer))   // (the system's answers about files: Triforge's own screens ask for some too, with no mod at all)
+            answer();
         if (Modding.ModHooks.Started)
         {
             Modding.ModHooks.Around(ZeldaGame.GameFolders.Profile);

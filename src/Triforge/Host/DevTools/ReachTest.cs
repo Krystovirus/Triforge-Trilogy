@@ -154,7 +154,7 @@ internal sealed class ReachTest
 
     private static void Picture(GraphicsDevice gd, string path, List<Rectangle> never, List<Rectangle> dead)
     {
-        int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
+        var (w, h) = WindowPicture.Size(gd);
         var data = new Color[w * h];
         WindowPicture.Read(gd, data);
         void Frame(Rectangle r, Color c)

@@ -21,6 +21,13 @@ public abstract class ActorType
     private IBehavior _behavior;
     private ILook _look;
 
+    private EntityMaterial _material;
+    /// <summary>How the pictures of all its actors are drawn, unless one has its own (<see cref="Actor.Material"/>). Null: as in the game.</summary>
+    public EntityMaterial Material
+    {
+        get => _material;
+        set { _material=value?.Clean(); LookRunner.Install(); }
+    }
     private double _scale = 1;
 
     /// <summary>

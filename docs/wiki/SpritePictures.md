@@ -25,6 +25,7 @@ Made the first time a frame is asked, between two game frames (a Frame event, a 
 |---|---|
 | `AreaId? Area { get; }` | The overworld area whose graphics and colors the pictures have: one where the game puts this sprite (the one asked with [SpritePictures.In](SpritePictures)); null when it lives only indoors ([SpritePictures.Room](SpritePictures)) or nowhere the game places it (spawned by another sprite: no pictures). |
 | `bool Exists { get; }` | The game has pictures of it (it lives in an area or a room). |
+| `bool HasMotion { get; }` | It moves in the game, so that [SpritePictures.MotionAt](SpritePictures) has pictures to give. |
 | `SpriteId Id { get; }` | The sprite. |
 | `RoomId? Room { get; }` | The room whose graphics and colors the pictures have, for a sprite the game puts in no overworld area (a Keese: a cave's); null otherwise. |
 
@@ -36,7 +37,11 @@ Made the first time a frame is asked, between two game frames (a Frame event, a 
 | `SpriteFrame[] Frames(int from, int to, int direction = 0, int behavior = -1)` | Frames `from` to `to` (the game's sprite_graphics), each as [SpritePictures.Frame](SpritePictures). |
 | `IActorAnimation Hold(int graphics, int direction = 0, int frames = 30, bool loop = false)` | One of its pictures (the game's sprite_graphics and direction) held for that many frames, to show on an actor of yours; null when there is none. |
 | `SpritePictures In(AreaId area)` | The same sprite as it looks in `area` (that area's graphics and colors: the game loads other ones in the Dark World...). The sprite's own area when it lives in several. |
+| `SpriteFrame MotionAt(int ticks)` | The picture the game shows at that frame of the way it moves this sprite ([SpritePictures.Play](SpritePictures)), to draw yourself; null: none at that frame. |
 | `IActorAnimation Play(bool loop = false)` | The way the game moves this sprite, picture after picture, to show on an actor of yours; null when the game has none to show. |
+| `SpriteFrame Seen(int graphics, int direction)` | The picture the game showed as it moved this sprite, with these sprite_graphics and direction; null: it did not show that one. |
+| `IActorAnimation Walk(Facing facing, bool loop = false)` | Its walk the way `facing`, to show on an actor of yours; the way the game moves it where it has no walk, null when there is nothing to show. |
+| `SpriteFrame WalkAt(Facing facing, int ticks)` | The picture of its walk at that frame (each stays 8 frames), to draw yourself. An enemy that hides or has no walk of its own gives the picture it is known by; null when it has none. |
 | `List<SpriteFrame> Walking(Facing facing)` | Its pictures facing a way as it walks (the events' people): the pictures the game showed while it moved that way (Shown), else those of its sprite_D most seen moving that way, else its first. |
 
 **Types used here:** [AreaId](AreaId), [Facing](Facing), [IActorAnimation](IActorAnimation), [RoomId](RoomId), [SpriteFrame](SpriteFrame), [SpriteId](SpriteId)

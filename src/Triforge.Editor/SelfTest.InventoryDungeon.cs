@@ -64,9 +64,9 @@ internal static partial class SelfTest
             Settle();
             var node = Find(w.Maps, MapKind.Room, room);
             Pump(w.Open(node)); Pump(w.EnterMapEvents()); Settle();
-            Named<ToggleButton>(w, "MapTrapCatalog").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Settle();
+            Named<ComboBox>(w, "MapDockView").SelectedIndex=2; Settle();
             Check(Named<Button>(w, "DungeonKitDungeonTrap3").IsEnabled, "the room Traps tab also offers its rolling-ball and cannon mechanisms");
-            Named<ToggleButton>(w, "MapEventBrowse").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Settle();
+            Named<ComboBox>(w, "MapDockView").SelectedIndex=1; Settle();
             Check(Named<Button>(w, "DungeonKitRewardChest").IsEnabled && Named<Button>(w, "DungeonKitDungeonTrap3").IsEnabled,
                 "the room palette exposes a treasure chest and real dungeon traps");
             Snap(w, Path.Combine(folder, "dungeon-kit.png"));
@@ -180,7 +180,7 @@ internal static partial class SelfTest
     {
         const int antiFairy = (int)SpriteId.AntiFairy;
         bool blank = w.EmptyProject;
-        w.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Name == "MapTrapCatalog").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        w.GetVisualDescendants().OfType<ComboBox>().Single(b => b.Name == "MapDockView").SelectedIndex=2;
         Pump(Task.Delay(200));
         check(w.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "MapTrap_15" && b.IsEffectivelyVisible),
             "Events has a visible Traps tab with an Anti Fairy card");

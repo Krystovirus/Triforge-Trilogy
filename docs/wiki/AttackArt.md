@@ -23,3 +23,8 @@ What an attack looks like: pictures drawn by Triforge itself.
 | `Blade` | 9 | A blade that turns. |
 | `Rock` | 10 | A rock. |
 | `Seed` | 11 | A seed. |
+| `Arrow` | 12 |  |
+| `Bone` | 13 |  |
+| `Beam` | 14 |  |
+| `Boomerang` | 15 |  |
+| `Dust` | 16 |  |

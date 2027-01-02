@@ -261,6 +261,7 @@ public sealed partial class MainWindow
                 MatchObjectGround.IsChecked=previous.MatchObjectGround.IsChecked;
                 BankStyle.SelectedIndex=previous.BankStyle.SelectedIndex;
                 Blends.IsChecked=previous.Blends.IsChecked;
+                if(previous._native==_native)MatchGround.IsChecked=previous.MatchGround.IsChecked;
                 _protect.IsChecked=previous._protect.IsChecked;
                 ClearSite.IsChecked=previous.ClearSite.IsChecked;KeepGround.IsChecked=previous.KeepGround.IsChecked;
                 AutoBridge.IsChecked=previous.AutoBridge.IsChecked;
@@ -298,7 +299,7 @@ public sealed partial class MainWindow
         }
         private void UpdatePaintPanel()
         {
-            _instant.IsVisible=!BuildWorkspace && !AreaGenerator && (ObjectBrush || Style=="Biome brush" && Species.SelectedIndex is 27 or 28 or 29 or 31 || Cleaning || Finishing || Style is "Dirt path" or "Lake" or "Cliff" or "Grove" or "Meadow" or "Bushes & rocks" or "Local ground" or "Tile pattern" or "Water only");
+            _instant.IsVisible=!BuildWorkspace && !AreaGenerator && (ObjectBrush || Style=="Biome brush" && Species.SelectedIndex is >=19 and <=29 or 31 || Cleaning || Finishing || Style is "Dirt path" or "Lake" or "Cliff" or "Grove" or "Meadow" or "Bushes & rocks" or "Local ground" or "Tile pattern" or "Water only");
             UpdateReview();
             _shuffle.IsVisible=!Shuffling;
             foreach(var (name,button) in _quick)
@@ -424,6 +425,8 @@ public sealed partial class MainWindow
             Add("Saplings","Saplings","M12 22V10M12 14Q2 14 2 4Q12 4 12 14M12 17Q22 17 22 7Q12 7 12 17","#91dc83");
             Add("Wildflowers","Flowers","M12 22V12M12 12Q0 13 5 5Q10 0 12 9Q14 0 19 5Q24 13 12 12","#ffb4df");
             Add("Ferns","Ferns","M12 22V2M12 18L3 12M12 18L21 12M12 12L5 6M12 12L19 6","#8bd791");
+            foreach(var name in NatureBrushes.Keys.Where(n=>NatureBrushes[n] is >=19 and <=26))
+                Add(name,name.Replace("Dark ",""),"M3 21L12 2L21 21ZM12 9V18","#b7a2c8");
             Add("Hills & ramps","Hills / ramps","M1 20L9 5L14 12L18 8L23 20ZM6 11L9 12L12 10","#c4da89");
             Add("Waterfalls","Falls","M2 3H17V14L22 19H16Q13 16 10 19T3 19M6 3V14L3 16M12 4V13","#80deff");
             Add("Bridges & tunnels","Crossings","M2 8Q12 3 22 8M2 12Q12 7 22 12M4 7V16M20 7V16M8 6V10M15 6V10M2 20Q6 17 10 20T18 20","#e6b485");

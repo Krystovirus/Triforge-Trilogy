@@ -51,7 +51,7 @@ never references the engine and talks to the game only through files and the gam
 - **The save editor, and the saves of emulators** (`Model/SaveEditor`, `ui/saves.js`, `Shell/SavesBridge`): `GameFileData` is a game file's bytes (its sum, its mark,
   its name), `SaveFields` what the editor shows of it, for the original and for the hacks, `ModSaves` the mods' pages (their `Content/save-editor.json`: the wiki's
   Save-Editor-for-Mods; no mod is run), `EmulatorSaves` finds game files in any file by their sum and mark. Parallel Worlds' own ROM marks its files 0x9210, Triforge 0x55AA:
-  changed both ways. A file changed here gets `saves\fileN.edited`, which the game reads (`AchievementBook`: not clean). Tests: `SelfTestSaves`, alone with
+  changed both ways. A file with more than its name changed here gets `saves\fileN.edited`, which the game reads (`AchievementBook`: not clean). Tests: `SelfTestSaves`, alone with
   `--TF_SELFTEST=<log> --TF_ONLY=saves` (needs neither a ROM nor the game's data); `--TF_SAVES=<folder>` says what is found in each file of a folder.
 - **The crash report** (`Model/CrashReports`): the game that stops on an error writes `crash-report.txt` in the profile
   (`src/Triforge/Host/CrashReport.cs`: the version, the system, the graphics card, the mods, the error, the log's last

@@ -122,6 +122,12 @@ public sealed class ScenePicture
             env.vram = vram;
             Buffer.BlockCopy(_liveRam, 0, env.ram, 0, n);
             PortState.Restore(livePort);
+            // (what it was drawn with is the game's and the mods' own: nothing of it is left for the moment to be put back over)
+            _scenePpu.hudObjs.Clear();
+            _scenePpu.hudPieces.Clear();
+            _scenePpu.hudKept = null;
+            _scenePpu.extObjs.Clear();
+            _scenePpu.backObjs.Clear();
         }
     }
 }

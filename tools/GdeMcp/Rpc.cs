@@ -15,14 +15,21 @@ internal static class Rpc
     private const string Modern = "2026-07-28", VersionKey = "io.modelcontextprotocol/protocolVersion";
     private static readonly string[] kLegacy = { "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05" };
 
-    private static JsonObject Info => new() { ["name"] = "gde-mcp", ["title"] = "GD Editor for Triforge", ["version"] = "0.2.0" };
+    private static JsonObject Info => new() { ["name"] = "gde-mcp", ["title"] = "GD Editor for Triforge", ["version"] = "0.3.0" };
     private static JsonObject Capabilities => new() { ["tools"] = new JsonObject() };
-    private const string Instructions =
-        "Runs the whole GD Editor for Triforge: worlds, maps, tilesets, passage, depth, events, rooms and dungeons, the game's areas, texts and database; and makes creatures, bosses, people, animations and spell effects (a mod project, art in .aseprite). Start with project_create or project_open, "
-        + "read the guide tool once (topics: loop, drawing, creatures, effects, world), draw with sprite_draw, LOOK at sprite_preview after every change and correct what is weak, "
-        + "then creature_set / effect_set, place, validate, mod_build, play. Every write in the project can be taken back with project_undo. "
-        + "For a world: world_create or world_open, tileset_set, map_set, map_tiles or tiles_paint, depth_set, event_set, look_set, room_set; LOOK at world_picture after every change, then world_check and world_play; world_undo takes back. "
-        + "What no tool names is reached with editor_look, editor_read and editor_do.";
+    private static string Instructions
+    {
+        get
+        {
+            const string worlds = "worlds, maps, tilesets, passage, depth, events, rooms and dungeons, the game's areas, texts and database", mods = "creatures, bosses, people, animations and spell effects (a mod project, art in .aseprite)";
+            string half = Settings.Half;
+            return (half switch { "mod" => $"Makes {mods} for Triforge. ", "world" => $"Runs the GD Editor for Triforge: {worlds}. ", _ => $"Runs the whole GD Editor for Triforge: {worlds}; and makes {mods}. A mod adds to the game as it is; a world is a game of one's own, or the game's world changed. " })
+                + $"Start with project_create or project_open, read the guide tool once (topics: {half switch { "mod" => "loop, drawing, creatures, effects", "world" => "world, build, drawing", _ => "loop, drawing, creatures, effects, world, build" }}), draw with sprite_draw, LOOK at sprite_preview after every change and correct what is weak. Every write in the project can be taken back with project_undo. "
+                + (half == "world" ? "" : "For a mod: then creature_set / effect_set, place, validate, play, and mod_build with package: true for the one file the person plays and shares. What no tool makes is written in C#: code_get, code_set. ")
+                + (half == "mod" ? "" : "For a world: world_create or world_open, map_set, the ground with generate (the editor's own terrain, villages, dungeons, caves and brushes: call it with nothing first) or with art of its own (tileset_set, map_tiles or tiles_paint, depth_set), event_set, look_set, room_set, file_add (own music, sounds, pictures); LOOK at world_picture after every change, then world_check and world_play; world_undo takes back. What no tool names is reached with editor_look, editor_read and editor_do. ")
+                + Setup.Hint();
+        }
+    }
 
     public static JsonObject Answer(string line)
     {
@@ -50,17 +57,21 @@ internal static class Rpc
                     result = new() { ["protocolVersion"] = kLegacy.Contains(want) ? want : kLegacy[0], ["capabilities"] = Capabilities, ["serverInfo"] = Info, ["instructions"] = Instructions };
                     break;
                 case "server/discover":
-                    result = new() { ["supportedVersions"] = new JsonArray(Modern), ["capabilities"] = Capabilities, ["instructions"] = Instructions, ["ttlMs"] = 3600000, ["cacheScope"] = "public" };
+                    result = new() { ["supportedVersions"] = new JsonArray(Modern), ["capabilities"] = Capabilities, ["instructions"] = Instructions, ["ttlMs"] = 3600000, ["cacheScope"] = "private" };
                     break;
                 case "ping": result = new(); break;
                 case "tools/list":
-                    result = new() { ["tools"] = new JsonArray(Toolbox.All.Select(t => (JsonNode)t.Describe()).ToArray()) };
-                    if (modern) { result["ttlMs"] = 3600000; result["cacheScope"] = "public"; }
+                    result = new() { ["tools"] = new JsonArray(Toolbox.Loaded.Select(t => (JsonNode)t.Describe()).ToArray()) };
+                    if (modern) { result["ttlMs"] = 3600000; result["cacheScope"] = "private"; }
                     break;
                 case "tools/call":
                     var tool = Toolbox.All.FirstOrDefault(t => t.Name == (string)p["name"]);
                     if (tool == null) return Error(id, -32602, $"Unknown tool: {p["name"]}");
-                    result = tool.Call(p["arguments"] as JsonObject ?? new JsonObject());
+                    var meta = p["_meta"] as JsonObject;
+                    if (Settings.World != null) { if ((string)meta?[Bridge.WorldLink.ProjectKey] is { } open && !(Project.IsOpen && Project.Folder == open)) Project.Open(open); }   // (opened after the world)
+                    else Progress.Begin(meta?["progressToken"], tool.Name);
+                    try { result = tool.Call(p["arguments"] as JsonObject ?? new JsonObject()); }
+                    finally { Progress.End(); }
                     break;
                 default: return Error(id, -32601, "Method not found: " + method);
             }
@@ -110,12 +121,15 @@ internal sealed class ToolAttribute(string name, string help) : Attribute
     public bool ReadOnly { get; init; }
     /// <summary>A tool of the world open: run by the editor that holds it (Bridge/WorldLink).</summary>
     public bool World { get; init; }
+    /// <summary>Only for mods ("mod") or only for worlds ("world": all with World too); null: for both. The config's "tools" loads one half.</summary>
+    public string Half { get; init; }
 }
 
 /// <summary>A tool: a static method (Args) → Answer, described by its attributes.</summary>
 internal sealed class Tool(ToolAttribute about, ArgAttribute[] args, Func<Args, Answer> run)
 {
     public string Name => about.Name;
+    public bool Loaded => Settings.World != null || Settings.Half is not ("mod" or "world") || (about.World ? "world" : about.Half) is not { } half || half == Settings.Half;
 
     public JsonObject Describe()
     {
@@ -141,6 +155,8 @@ internal sealed class Tool(ToolAttribute about, ArgAttribute[] args, Func<Args, 
     {
         try
         {
+            if (Settings.World == null) Setup.NeedAny();
+            if (!Loaded) throw new ToolException($"{Name} is not loaded: the config says \"tools\": \"{Settings.Half}\". The person takes that line out and starts the AI app again to have all tools.");
             foreach (var (k, v) in given)
             {
                 var a = args.FirstOrDefault(x => x.Name == k) ?? throw new ToolException($"{Name} has no argument \"{k}\" (it takes: {string.Join(", ", args.Select(x => x.Name))})");
@@ -193,6 +209,7 @@ internal readonly struct Args(JsonObject o)
 
 internal static class Toolbox
 {
+    public static IEnumerable<Tool> Loaded => All.Where(t => t.Loaded);
     public static readonly List<Tool> All = typeof(Toolbox).Assembly.GetTypes()
         .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public))
         .Select(m => (Method: m, About: m.GetCustomAttribute<ToolAttribute>())).Where(x => x.About != null)

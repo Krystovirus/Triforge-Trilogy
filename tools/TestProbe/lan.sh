@@ -19,6 +19,12 @@ one() {
   cp -r "$B"/*.dll "$B"/Triforge.exe "$B"/Triforge.runtimeconfig.json "$B"/Triforge.deps.json "$B"/Content "$B"/runtimes "$T/" 2>/dev/null
   cp -r "${TF_ASSETS:-$R/src/Triforge/bin/Debug/net9.0/Assets}" "$T/"
   [ "$mods" = mods ] && cp -r "$out/mods.all"/* "$T/Mods/"
+  # (what the launcher keeps beside the game's data, on one device only: a phone films no title. It is the same game; 1.14.0 to 1.15.1 refused it)
+  [ "$name" = beside/guest ] && for i in title-scene.bin title.tfclip rom.json rom.sfc original.sfc; do echo "$i $RANDOM" > "$T/Assets/$i"; done
+  # (a patch the player put on their game, a translation: the same one on both, whatever it is called; then on the guest's only. local/lan-patched: that game's data)
+  if [[ "$name" = patch/* || "$name" = patch_one/guest ]]; then
+    cp local/lan-patched/* "$T/Assets/"; printf '{ "Patch": { "Names": [ "%s" ] } }' "$([ "$name" = patch/host ] && echo "Translation (1)" || echo "My translation")" > "$T/Assets/rom.json"
+  fi
   cp "$U/saves/sram.dat" "$T/saves/"; for i in 1 2 3; do cp "$U/saves/file$i.json" "$T/saves/" 2>/dev/null; done
   python tools/settings_edit.py "$U/settings.json" "$T/settings.json" display.resolution=1280x720 display.showFps=off display.showPlayTime=off audio.enabled=false \
     system.autosave=false system.skipIntro=true controls.stickAsDpad=true "effects.*=false" display.filter= display.screenEffect= $set > /dev/null
@@ -54,6 +60,16 @@ pair() {
   for i in "" $(seq 2 ${GUESTS:-1}); do python -X utf8 tools/TestProbe/lan_seen.py "$name" "$out/$name" "guest$i"; done
 }
 
+# refused NAME GROUP "WORDS": the one who joins has not the same game: not let in, and told why in those words
+refused() {
+  want "$1" || return 0
+  one "$1/host" none "" TF_LANLOCAL=$2 TF_LAN=menu TF_OPEN=pause:430 TF_HOLD="$hold" TF_PAD="0:1-99999:;" TF_SHOT="-1,420;99999999,$(cygpath -w "$R/$out/$1/host")" &
+  one "$1/guest" none "" TF_LANLOCAL=$2 TF_LAN=join TF_SHOTPICTURES=1 TF_SHOT="-1,1500,$(cygpath -w "$R/$out/$1/guest")"
+  over "$1/host"; wait
+  if grep -q "is not let in (not the same game: .*$3" "$out/$1/host/zelda_debug.log"; then echo "OK   $1: $(grep -o "not the same game: .*" "$out/$1/host/zelda_debug.log" | head -1)"
+  else echo "FAIL $1: not told \"$3\""; echo x > "$out/$1/FAILED"; fi
+}
+
 # cut NAME GROUP: the network of the one who joined is cut for four seconds; they are back by themselves, and it goes on
 cutoff() {
   want "$1" || return 0
@@ -77,4 +93,5 @@ SMOOTH="display.motionSmoothing=true display.fpsLimit=120"
 BAD="TF_LANLAG=20,60,8"   # each message 20 to 60 ms late, 8 in 100 lost
 pair plain 1 none "" & pair badwifi 2 none "" $BAD & pair hd120 3 none "$HD $SMOOTH" & wait
 pair mods 1 mods "" & pair mods_badwifi 2 mods "$HD $SMOOTH" $BAD & wait
-cutoff cut 4 & GUESTS=3 pair three 5 none "" & wait
+cutoff cut 4 & GUESTS=3 pair three 5 none "" & pair beside 6 none "" & wait
+if [ -d local/lan-patched ]; then pair patch 1 none "" & refused patch_one 2 "patch My translation" & wait; fi

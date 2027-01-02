@@ -8,7 +8,7 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class MainWindow
 {
-    internal sealed record WorldRequest(int Biome,int Seed,bool Village,bool Cave,bool Dungeon,int Enemies,bool Residents)
+    internal sealed record WorldRequest(int Biome,int Seed,bool Village,bool Cave,bool Dungeon,int Enemies,bool Residents,int BandSize=3)
     {
         internal bool Any=>Village || Cave || Dungeon || Enemies>0;
         internal bool Interiors=>Village || Cave || Dungeon;
@@ -28,6 +28,7 @@ public sealed partial class MainWindow
             SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};
         internal readonly Slider[] Rates=new Slider[4];
         internal WorldRequest[] Requests;
+        internal readonly Slider WorldBandSize=new(){Minimum=1,Maximum=5,Value=3,TickFrequency=1,IsSnapToTickEnabled=true,Height=25};
         private readonly TextBlock _selection=new(){FontSize=12,TextWrapping=TextWrapping.Wrap};
         private bool _loadingRates;
         // Columns are village, cave, dungeon, outdoor enemies.
@@ -62,6 +63,10 @@ public sealed partial class MainWindow
                 };
                 Caption();edit.Children.Add(label);edit.Children.Add(s);
             }
+            var bandLabel=Note("Enemies per roaming band · 3");
+            edit.Children.Add(bandLabel);edit.Children.Add(WorldBandSize);
+            edit.Children.Add(Note("Native enemy groups match the region’s habitat. Bands use clear ground and avoid gateways."));
+            WorldBandSize.ValueChanged+=(_,_)=>{bandLabel.Text=$"Enemies per roaming band · {(int)WorldBandSize.Value}";update();};
             edit.Children.Add(Residents);
             var all=new Button{Content="Copy to all",Name="AllWorldRates"};
             var reset=new Button{Content="Defaults",Name="DefaultWorldRates"};
@@ -148,7 +153,7 @@ public sealed partial class MainWindow
                 var roll=new Random(seed);
                 // Independent rolls keep previously chosen sites stable as another slider moves.
                 bool Pick(int column)=>roll.Next(100)<rates[column];
-                jobs[n]=new(kind,seed,Pick(0),Pick(1),Pick(2),(int)Math.Round(rates[3]/10d),Residents.IsChecked==true);
+                jobs[n]=new(kind,seed,Pick(0),Pick(1),Pick(2),(int)Math.Round(rates[3]/10d),Residents.IsChecked==true,(int)WorldBandSize.Value);
             }
             return jobs;
         }

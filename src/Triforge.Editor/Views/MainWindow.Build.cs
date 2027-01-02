@@ -23,11 +23,20 @@ public sealed partial class MainWindow
         internal readonly TextBox BuildSearch=new(){Watermark="Search prefabs & parts…",Name="BuildSearch"};
         internal Button PrefabTab,EditBuildTab,ResizePrefabButton;
         private static bool LandmarkPrefab(int id)=>RegionPart(id)?.Name is
-            "Smart Eastern Palace frontage" or "Smart Tower of Hera frontage" or "Witch's hut" or "Lakeside cottage" or "Broken village house" or "Eastern shrine";
+            "Smart Eastern Palace frontage" or "Smart Tower of Hera frontage" or "Witch's hut" or "Lakeside cottage" or "Broken village house" or "Eastern shrine" or
+            "Outcast manor" or "Outcast timber shed" or "Palace of Darkness entrance" or "Mire shrine platform";
         private static string LibraryRegion(int id)=>id switch
         {
             0 or 1 or 4 or 8=>"Village",2=>"Castle",3=>"Eastern Ruins",<0=>"All regions",_=>PieceGroup(id)
         };
+        private bool InDarkWorld=>_w.LookArea is >=0x40 and <0x80;
+        private static bool DarkPart(int id)=>RegionPart(id) is {Bank:>=0x40 and <0x80};
+        private string ContextBuildRegion(int page)=>InDarkWorld?"Dark World":page==1?"Village":"All regions";
+        private int DarkTool(bool prefab)=>Enumerable.Range(26,RegionalParts.Length)
+            .Where(id=>DarkPart(id) && (prefab?LandmarkPrefab(id):!LandmarkPrefab(id)))
+            .OrderByDescending(id=>RegionPart(id).Bank==_w.LookArea)
+            .ThenByDescending(id=>RegionPart(id).Name.StartsWith("Outcast",StringComparison.Ordinal))
+            .FirstOrDefault(prefab?0:13);
         private static bool EditCard(int id)=>id is 5 or 6 or 7 or 9 or 10 or 11 or 12;
         private Control BuildCatalog()
         {
@@ -95,7 +104,7 @@ public sealed partial class MainWindow
                 Material.SelectedItem="Hills & ramps";RefreshGhost();_w._map.Focus();
             };
             ToolTip.SetTip(sculpt,"Create actual elevation, cliffs and traversable ramps with the existing terrain tool.");
-            BuildRegionPicker.SelectedItem="All regions";
+            BuildRegionPicker.SelectedItem=ContextBuildRegion(0);
             ToolTip.SetTip(BuildRegionPicker,"Filter the library by native art family.");
             void Filter()
             {
@@ -107,7 +116,7 @@ public sealed partial class MainWindow
                     bool category=page==2?EditCard(type):page==0?
                         type is 0 or 1 or 2 or 3 or 4 or 8 || LandmarkPrefab(type):
                         type<0 || type>=13;
-                    bool matches=page==2 || region=="All regions" || LibraryRegion(type)==region || LibraryRegion(type)=="All regions";
+                    bool matches=page==2 || region=="All regions" || LibraryRegion(type)==region || LibraryRegion(type)=="All regions" || region=="Dark World" && DarkPart(type);
                     bool name=query.Length==0 || (card.Tag as string??"").Contains(query,StringComparison.OrdinalIgnoreCase) ||
                         LibraryRegion(type).Contains(query,StringComparison.OrdinalIgnoreCase);
                     card.IsVisible=category&&matches&&name;
@@ -123,7 +132,7 @@ public sealed partial class MainWindow
             void Page(int next,bool reset=false)
             {
                 page=next;
-                if(reset){BuildSearch.Text="";BuildRegionPicker.SelectedItem=next==1?"Village":"All regions";}
+                if(reset){BuildSearch.Text="";BuildRegionPicker.SelectedItem=ContextBuildRegion(next);}
                 title.Text=next==0?"Native prefabs":next==1?"Construction parts":"Edit existing";
                 hint.Text=next==0?"Click to place; drag to size. Native doors and decorations stay intact.":next==1?
                     "Paint or stretch native parts. Right-drag to remove.":"Choose an action, then touch an existing building.";
@@ -136,12 +145,12 @@ public sealed partial class MainWindow
                 if(!Building && !ReadyToChangeTool())return;
                 Material.SelectedItem="Structures";Page(0,true);
                 if(HouseTool.SelectedIndex>=13 && !LandmarkPrefab(HouseTool.SelectedIndex) || EditCard(HouseTool.SelectedIndex))
-                    HouseTool.SelectedIndex=0;
+                    HouseTool.SelectedIndex=InDarkWorld?DarkTool(true):0;
             };
             PiecesTab.Click+=(_,_)=>{
                 if(!Building && !ReadyToChangeTool())return;
                 Material.SelectedItem="Structures";Page(1,true);
-                if(HouseTool.SelectedIndex<13)HouseTool.SelectedIndex=13;
+                if(HouseTool.SelectedIndex<13 || InDarkWorld && !DarkPart(HouseTool.SelectedIndex))HouseTool.SelectedIndex=InDarkWorld?DarkTool(false):13;
                 RefreshGhost();
             };
             EditBuildTab.Click+=(_,_)=>{
@@ -152,10 +161,11 @@ public sealed partial class MainWindow
                 int type=HouseTool.SelectedIndex;
                 int next=EditCard(type)?2:type>=13 && !(page==0 && LandmarkPrefab(type))?1:0;
                 if(next!=page)Page(next,true);
-                if(page==1 && type>=13 && BuildRegionPicker.SelectedItem is string r && r!="All regions" && r!=PieceGroup(type))
+                if(page==1 && type>=13 && BuildRegionPicker.SelectedItem is string r && r!="All regions" && r!=PieceGroup(type) && !(r=="Dark World" && DarkPart(type)))
                     BuildRegionPicker.SelectedItem=PieceGroup(type);
             };
             Page(0);
+            if(InDarkWorld && HouseTool.SelectedIndex<13)HouseTool.SelectedIndex=DarkTool(true);
             return new StackPanel{Spacing=6,Children={title,tabbar,BuildSearch,BuildRegionPicker,results,sculpt,cards,actions,hint}};
         }
         private House Example(int tool,bool sample)

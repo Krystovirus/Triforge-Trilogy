@@ -15,10 +15,13 @@ internal static class WorldLink
     private static StreamReader s_from;
     private static readonly Queue<string> s_said = new();
     private static int s_id;
+    /// <summary>In a call's _meta: the project open now (it may have been opened after the world).</summary>
+    public const string ProjectKey = "gde/project";
 
     /// <summary>The world's folder; null: none is open.</summary>
     public static string Folder { get; private set; }
     public static bool Running => s_child is { HasExited: false };
+    public static int Pid => Running ? s_child.Id : 0;
 
     public static void Open(string folder)
     {
@@ -46,11 +49,11 @@ internal static class WorldLink
     /// <summary>A tool's call sent on; what it answered (tools/call's result).</summary>
     public static JsonObject Call(string tool, JsonObject args)
     {
-        if (s_child == null) throw new ToolException("No world is open: world_open, or world_create, first.");
+        if (s_child == null) throw new ToolException("No world is open. world_create makes one, world_open opens one (with no folder it lists them).");
         int id = ++s_id;
         try
         {
-            s_to.WriteLine(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["method"] = "tools/call", ["params"] = new JsonObject { ["name"] = tool, ["arguments"] = args.DeepClone() } }.ToJsonString(Rpc.Json));
+            s_to.WriteLine(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["method"] = "tools/call", ["params"] = new JsonObject { ["name"] = tool, ["arguments"] = args.DeepClone(), ["_meta"] = new JsonObject { [ProjectKey] = Project.IsOpen ? Project.Folder : null } } }.ToJsonString(Rpc.Json));
             while (s_from.ReadLine() is { } line)
                 if (JsonNode.Parse(line) is JsonObject o && (int?)o["id"] == id)
                     return o["result"] is JsonObject r ? (JsonObject)r.DeepClone() : throw new ToolException((string)o["error"]?["message"] ?? "The editor gave no answer.");

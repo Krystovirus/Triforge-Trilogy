@@ -22,7 +22,7 @@ namespace Triforge.Editor.Views;
 public sealed partial class MainWindow
 {
     /// <summary>A thing put by a click (not tiles): what it is and its value (a sprite's type, a secret's code...).</summary>
-    public enum PlaceKind { Sprite, Secret, Entrance, Hole, WayOut, Script, Chest, Pot, Block, Torch, Grave, Whirlpool, Flute, RewardChest, InventoryChest, DungeonTrap, WallDoor, RoomPiece }
+    public enum PlaceKind { Sprite, Secret, Entrance, Hole, WayOut, Script, Chest, Pot, Block, Torch, Grave, Whirlpool, Flute, RewardChest, InventoryChest, DungeonTrap, WallDoor, RoomPiece, Prefab }
 
     public sealed record PlaceBrush(PlaceKind Kind, int Value, string Name)
     {
@@ -47,6 +47,7 @@ public sealed partial class MainWindow
     /// <summary>The Place tab: the palette of the map open, the search applied.</summary>
     private void BuildPalette()
     {
+        if(StampWorkshopActive)_stampBottom=WantsStampBottom();
         bool stamp=StampAssetPalette;
         _stampToolRow.Children.Clear();
         _paletteHost.Orientation=stamp?Orientation.Horizontal:Orientation.Vertical;
@@ -99,7 +100,6 @@ public sealed partial class MainWindow
             if (!_eventCatalog)
             {
                 BuildMapEventBrowser(find);
-                if (room && CanEditEvents && find.Length == 0) _paletteHost.Children.Add(DungeonKit());
                 _paletteScroll.Offset = sameMap ? offset : default;
                 return;
             }
@@ -875,6 +875,7 @@ public sealed partial class MainWindow
         if (!CanEditEvents && b.Kind is not PlaceKind.Block and not PlaceKind.Torch) return;
         bool room = InRoomObjects;
         var ec = EventCell(c);
+        if (b.Kind == PlaceKind.Prefab) {await PutPrefab(b,ec);return;}
         if (b.Kind == PlaceKind.Sprite)
         {
             var (type, variant) = SpriteOfBrush(b.Value);

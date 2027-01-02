@@ -80,7 +80,7 @@ public sealed partial class MainWindow
                 else
                 {
                     int tile = BookMap.GameTile(s.Tile);
-                    RequireClipboard(tile < _tiles.Count && (!VanillaOnly || tile < _tiles.GameCount) &&
+                    RequireClipboard(tile < _tiles.Count && (!VanillaOnly || NativeAuthoringTile(tile)) &&
                         (ours || _tiles.Types(tile).SequenceEqual(s.Types) && NativeDigest(s.Look, tile) == s.Appearance),
                         "A source tile's artwork or collision differs in this project. No tiles were pasted.");
                     // Special native scenes do not have ordinary overworld coordinates.

@@ -80,7 +80,8 @@ public sealed partial class MainWindow
                 double alt=PatchNoise(p,240,scale*.76);
                 plan[p]=biome switch{
                     8=>patch?12:10,9=>patch?14:11,10=>patch?10:12,11=>patch?11:14,12=>patch && alt<.5?11:15,
-                    _ when !patch=>Local,4=>alt>.4?37:32,5=>alt>.5?34:35,6=>alt>.47?36:33,
+                    4=>patch?(alt>.4?37:32):alt>.6?Reeds:Marsh,5=>patch?(alt>.5?34:35):alt>.66?Stone:Upland,6=>patch?(alt>.47?36:33):alt>.55?Dunes:Sand,
+                      1 or 3 when !patch=>Woods,2 or 7 when !patch=>Glade,_ when !patch=>Local,
                     _=>alt<.27?35:alt>.72?33:32};
             }
             return plan;

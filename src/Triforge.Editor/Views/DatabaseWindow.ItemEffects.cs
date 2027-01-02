@@ -63,7 +63,7 @@ internal sealed class ItemEffectDesigner
         var left = new StackPanel { Spacing = 9 };
         var right = new StackPanel { Spacing = 8 };
         var e = Draft;
-        _preview = new ItemEffectPreview { Name = "EffectPreview", Height = inline ? 120 : 232, GameArt = GameArt, Palette = Palette };
+        _preview = new ItemEffectPreview { Name = "EffectPreview", Height = inline ? 160 : 272, GameArt = GameArt, Palette = Palette };
         void Changed() { _preview.Set(e); edited?.Invoke(e); }
         static TextBlock Header(string text) => new() { Text = text, FontSize = 17, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) };
         static Grid Field(string label, Control c)
@@ -88,6 +88,19 @@ internal sealed class ItemEffectDesigner
         var chooseRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 6 };
         chooseRow.Children.Add(choices); Grid.SetColumn(apply, 1); chooseRow.Children.Add(apply); left.Children.Add(chooseRow);
 
+        if(!inline)
+        {
+            var presetsGrid=new WrapPanel{ItemSpacing=5,LineSpacing=5};
+            for(int i=6;i<ItemEffect.PresetNames.Length;i++)
+            {
+                int index=i;var sample=ItemEffect.Preset(i);var badge=new Image{Width=24,Height=24,Source=ElementIcons.Value[Array.FindIndex(ItemEffectArt.All,m=>m.Id==sample.Element)]};
+                RenderOptions.SetBitmapInterpolationMode(badge,BitmapInterpolationMode.None);
+                var tile=new Button{Name="Technique_"+i,Content=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={badge,new TextBlock{Text=ItemEffect.PresetNames[i],VerticalAlignment=VerticalAlignment.Center,FontSize=12}}}};
+                ToolTip.SetTip(tile,$"{ItemEffect.ShapeName(sample.Shape)} · {sample.Flight} · {sample.Impact} impact");
+                tile.Click+=(_,_)=>{_preset=index;Draft=ItemEffect.Preset(index);Rebuild();};presetsGrid.Children.Add(tile);
+            }
+            left.Children.Add(Header("Combat techniques"));left.Children.Add(presetsGrid);
+        }
         left.Children.Add(Header("Cast"));
         var elements = new ComboBox { Name = "EffectElement", HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = ItemEffectArt.All.Select((m, index) =>
@@ -106,7 +119,7 @@ internal sealed class ItemEffectDesigner
         void Number(string name, string label, int value, int min, int max, Action<int> set, StackPanel panel = null)
         {
             var input = new NumericUpDown { Name = "Effect" + name, Minimum = min, Maximum = max, Increment = 1, Value = value,
-                FormatString = "0", Width = 100, HorizontalAlignment = HorizontalAlignment.Left };
+                FormatString = "0", Width = 134, HorizontalAlignment = HorizontalAlignment.Left };
             input.ValueChanged += (_, _) => { if (input.Value is decimal v) { set((int)Math.Clamp(v, min, max)); Changed(); } };
             (panel ?? left).Children.Add(Field(label, input));
         }
@@ -117,7 +130,17 @@ internal sealed class ItemEffectDesigner
             Number("Range", "Range (px)", e.Range, 16, 224, v => e.Range = v);
             if (e.Shape != ItemCast.Beam) Number("Speed", "Speed (px/frame)", e.Speed, 1, 12, v => e.Speed = v);
             if (e.Shape is ItemCast.Volley or ItemCast.Cone) Number("Spread", "Spread (°)", e.Spread, 5, 120, v => e.Spread = v);
-            if (e.Shape == ItemCast.Volley) Number("Count", "Projectiles", e.Count, 2, 9, v => e.Count = v);
+            if (e.Shape is ItemCast.Volley or ItemCast.Ring) Number("Count", "Projectiles", e.Count, 2, e.Shape==ItemCast.Ring?16:9, v => e.Count = v);
+            if(e.MovingCast)
+            {
+                var flights=Enum.GetValues<ItemFlight>();
+                var flight=new ComboBox{Name="EffectFlight",ItemsSource=new[]{"Straight","Sine wave","Zigzag","Curving arc","Seek enemies","Return to caster"},SelectedIndex=(int)e.Flight,HorizontalAlignment=HorizontalAlignment.Stretch};
+                flight.SelectionChanged+=(_,_)=>{if(flight.SelectedIndex>=0&&e.Flight!=flights[flight.SelectedIndex]){e.Flight=flights[flight.SelectedIndex];Rebuild();}};
+                left.Children.Add(Field("Flight path",flight));
+                if(e.Flight is ItemFlight.Wave or ItemFlight.Zigzag)Number("Wobble","Deviation (degrees)",e.Wobble,0,80,v=>e.Wobble=v);
+                if(e.Flight is ItemFlight.Curve or ItemFlight.Homing)Number("Turn","Turn rate",e.Turn,1,24,v=>e.Turn=v);
+                if(e.Shape is ItemCast.Volley or ItemCast.Ring)Number("ShotGap","Shot interval (frames)",e.ShotGap,0,20,v=>e.ShotGap=v);
+            }
         }
         Number("Radius", "Hit radius (px)", e.Radius, 2, 12, v => e.Radius = v);
         Number("Damage", e.Shape == ItemCast.Hook ? "Extra damage" : "Damage", e.Damage, 0, 127, v => e.Damage = v);
@@ -134,6 +157,13 @@ internal sealed class ItemEffectDesigner
         if (e.Status != null) Number("StatusFrames", "Status duration (frames)", e.StatusFrames, 1, 1800, v => e.StatusFrames = v);
         Number("Knockback", "Knockback", e.Knockback, 0, 96, v => e.Knockback = v);
         Number("Cooldown", "Recovery (frames)", e.Cooldown, 4, 120, v => e.Cooldown = v);
+        Number("HitInterval","Repeat hit delay (0 = once)",e.HitInterval,0,120,v=>e.HitInterval=v);
+        if(e.Shape!=ItemCast.Hook)
+        {
+            var impact=new ComboBox{Name="EffectImpact",ItemsSource=Enum.GetNames<ItemImpact>(),SelectedIndex=(int)e.Impact,HorizontalAlignment=HorizontalAlignment.Stretch};
+            impact.SelectionChanged+=(_,_)=>{if(impact.SelectedIndex>=0){e.Impact=(ItemImpact)impact.SelectedIndex;Changed();}};
+            left.Children.Add(Field("Impact visual",impact));
+        }
 
         var rehearsal = new StackPanel { Spacing = 5 };
         rehearsal.Children.Add(Header(inline ? "Cast preview" : "Rehearsal"));

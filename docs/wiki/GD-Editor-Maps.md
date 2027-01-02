@@ -41,7 +41,7 @@ holds the blocks you kept with **Edit › Keep the tiles chosen as my object...*
 What you choose there keeps its own picture on your map.
 
 **Tiles: Vanilla** or **Expanded**, over the map, says whether you draw with the game's own tiles only: see
-[Vanilla or Expanded](GD-Editor-Paint-and-Generate#vanilla-or-expanded).
+[Vanilla, Native+ or Expanded](GD-Editor-Paint-and-Generate#vanilla-native-or-expanded).
 
 A click on a tile, or a rectangle dragged over several, makes it the brush. The brush shows under the mouse on the
 map, see-through, before you click.
